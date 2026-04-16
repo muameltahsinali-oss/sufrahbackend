@@ -1,0 +1,215 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { cn } from "../ui/cn";
+import { Button } from "../ui/Button";
+import { canTransition } from "../../lib/orderWorkflow";
+import { useI18n } from "../../lib/i18n/useI18n";
+
+function formatPrice(value) {
+  const num = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(num)) return "-";
+  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(num);
+}
+
+/**
+ * @param {object} props
+ * @param {boolean} props.open
+ * @param {object | null} props.order
+ * @param {() => void} props.onClose
+ * @param {(orderId: string|number, next: string) => void} props.onStatusChange
+ * @param {string | number | null} props.busyId
+ */
+export default function OrderDetailDrawer({ open, order, onClose, onStatusChange, busyId }) {
+  const printRef = useRef(null);
+  const { t } = useI18n();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!open || !order) return null;
+
+  const id = order.id;
+  const st = String(order.status || "").toLowerCase();
+  const busy = busyId != null && String(busyId) === String(id);
+
+  function statusLabelLoc(s) {
+    const k = String(s || "").toLowerCase();
+    const key = `order.status.${k}`;
+    const tr = t(key);
+    return tr === key ? s : tr;
+  }
+
+  function printOrder() {
+    const w = window.open("", "_blank", "width=720,height=900");
+    if (!w) return;
+    const el = printRef.current;
+    if (!el) return;
+    w.document.write(`<!DOCTYPE html><html><head><title>${t("orders.drawer.title", { id })}</title>
+      <style>
+        body{font-family:system-ui,sans-serif;padding:24px;color:#111}
+        h1{font-size:18px;margin:0 0 8px}
+        .muted{color:#666;font-size:13px}
+        table{width:100%;border-collapse:collapse;margin-top:16px}
+        th,td{text-align:left;padding:8px;border-bottom:1px solid #eee;font-size:14px}
+        .total{font-size:18px;font-weight:700;margin-top:16px}
+      </style></head><body>`);
+    w.document.write(el.innerHTML);
+    w.document.write("</body></html>");
+    w.document.close();
+    w.focus();
+    w.print();
+    w.close();
+  }
+
+  return (
+    <>
+      <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]" aria-hidden onClick={onClose} />
+      <div
+        className={cn(
+          "fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-2xl transition-transform duration-200 ease-out dark:border-white/10 dark:bg-zinc-950",
+        )}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="order-drawer-title"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-white/10">
+          <div className="min-w-0">
+            <h2 id="order-drawer-title" className="truncate text-base font-semibold text-zinc-900 dark:text-zinc-100">
+              {t("orders.drawer.title", { id })}
+            </h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{statusLabelLoc(st)}</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <Button type="button" variant="secondary" className="text-xs" onClick={printOrder}>
+              {t("common.print")}
+            </Button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/10"
+              aria-label={t("orders.drawer.close")}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
+                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div ref={printRef} className="space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("orders.drawer.customer")}</h3>
+              <dl className="mt-2 space-y-1 text-sm text-zinc-700 dark:text-zinc-300">
+                <div>
+                  <dt className="text-xs text-zinc-500">{t("common.name")}</dt>
+                  <dd>{order.customer_name || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-zinc-500">{t("common.phone")}</dt>
+                  <dd dir="ltr" className="text-end sm:text-start">
+                    {order.phone || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-zinc-500">{t("common.address")}</dt>
+                  <dd>{order.address || "—"}</dd>
+                </div>
+                {order.customer_note || order.notes ? (
+                  <div>
+                    <dt className="text-xs text-zinc-500">{t("common.note")}</dt>
+                    <dd className="whitespace-pre-wrap">{order.customer_note || order.notes}</dd>
+                  </div>
+                ) : null}
+                {order.fulfillment_type ? (
+                  <div>
+                    <dt className="text-xs text-zinc-500">{t("common.fulfillment")}</dt>
+                    <dd>{order.fulfillment_type === "pickup" ? t("common.pickup") : t("common.delivery")}</dd>
+                  </div>
+                ) : null}
+                {order.requested_time ? (
+                  <div>
+                    <dt className="text-xs text-zinc-500">{t("common.preferredTime")}</dt>
+                    <dd>{order.requested_time}</dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt className="text-xs text-zinc-500">{t("common.created")}</dt>
+                  <dd>{order.created_at ? new Date(order.created_at).toLocaleString() : "—"}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("common.items")}</h3>
+              <div className="mt-2 overflow-hidden rounded-xl border border-zinc-200 dark:border-white/10">
+                <table className="w-full text-sm">
+                  <thead className="bg-zinc-50 text-xs text-zinc-600 dark:bg-white/5 dark:text-zinc-400">
+                    <tr>
+                      <th className="px-3 py-2 text-start">{t("orders.drawer.thItem")}</th>
+                      <th className="px-3 py-2 text-center">{t("orders.drawer.thQty")}</th>
+                      <th className="px-3 py-2 text-end">{t("orders.drawer.thLine")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(order.items ?? []).length === 0 ? (
+                      <tr>
+                        <td colSpan={3} className="px-3 py-4 text-center text-zinc-500">
+                          {t("common.noItems")}
+                        </td>
+                      </tr>
+                    ) : (
+                      (order.items ?? []).map((it) => (
+                        <tr key={it.id ?? `${it.name}-${it.quantity}`} className="border-t border-zinc-100 dark:border-white/10">
+                          <td className="px-3 py-2 font-medium text-zinc-900 dark:text-zinc-100">{it.name}</td>
+                          <td className="px-3 py-2 text-center">{it.quantity}</td>
+                          <td className="px-3 py-2 text-end font-medium">{formatPrice(it.line_total)}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-3 flex justify-between text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                <span>{t("common.total")}</span>
+                <span>{formatPrice(order.total)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-zinc-200 p-4 dark:border-white/10">
+          <div className="flex flex-wrap gap-2">
+            {canTransition(st, "accepted") ? (
+              <Button type="button" disabled={busy} onClick={() => onStatusChange(id, "accepted")}>
+                {t("orders.action.accept")}
+              </Button>
+            ) : null}
+            {canTransition(st, "preparing") ? (
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => onStatusChange(id, "preparing")}>
+                {t("orders.action.preparing")}
+              </Button>
+            ) : null}
+            {canTransition(st, "done") ? (
+              <Button type="button" disabled={busy} onClick={() => onStatusChange(id, "done")}>
+                {t("orders.action.done")}
+              </Button>
+            ) : null}
+            {canTransition(st, "cancelled") ? (
+              <Button type="button" variant="ghost" className="text-red-700 dark:text-red-400" disabled={busy} onClick={() => onStatusChange(id, "cancelled")}>
+                {t("orders.action.rejectCancel")}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

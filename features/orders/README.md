@@ -1,0 +1,1 @@
+Order-related HTTP calls are exposed on **`menuApi`** (`features/menu/menu.api.js`) because routes are nested under `/menus/:id/orders` or public `POST /orders`. Import `menuApi.getOrders`, `menuApi.updateOrderStatus`, and `menuApi.placePublicOrder` as needed.

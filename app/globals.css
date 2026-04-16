@@ -1,0 +1,602 @@
+@import "tailwindcss";
+
+/* Softer “ink” backgrounds (less harsh than pure black) + Arabic typography */
+:root {
+  /* Public menu theme tokens (overridden per menu via inline --safrah-* on MenuRenderer) */
+  --safrah-primary: #6366f1;
+  --safrah-secondary: #12131a;
+  --safrah-accent: #a5b4fc;
+  --safrah-ink: #161822;
+  --safrah-ink-deep: #12141c;
+  --safrah-ink-muted: rgba(22, 24, 34, 0.92);
+}
+
+html[lang="ar"] body {
+  font-family: var(--font-tajawal), "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
+  font-feature-settings: "kern" 1;
+  line-height: 1.65;
+}
+
+html[lang="ar"] h1,
+html[lang="ar"] h2,
+html[lang="ar"] h3 {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+/* Small global defaults for a clean UI */
+html,
+body {
+  height: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Landing page — cinematic hero */
+@keyframes safrahLandingFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.safrah-float {
+  animation: safrahLandingFloat 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safrah-float {
+    animation: none;
+  }
+}
+
+.safrah-landing-glow {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 18px 50px -12px rgba(139, 92, 246, 0.35);
+}
+
+.safrah-landing-aurora {
+  background:
+    radial-gradient(ellipse 100% 80% at 50% -30%, rgba(139, 92, 246, 0.35), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(34, 211, 238, 0.12), transparent 50%),
+    radial-gradient(ellipse 60% 40% at 0% 100%, rgba(167, 139, 250, 0.15), transparent 50%);
+}
+
+.safrah-landing-blob {
+  will-change: transform;
+}
+
+/* Hero — editorial, refined (landing only) */
+.safrah-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.03) 100%);
+  padding: 0.4rem 1rem 0.45rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(228, 228, 231, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 32px -12px rgba(139, 92, 246, 0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.safrah-hero-badge-dot {
+  height: 0.375rem;
+  width: 0.375rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #a78bfa, #22d3ee);
+  box-shadow: 0 0 12px rgba(167, 139, 250, 0.55);
+}
+
+.safrah-hero-headline {
+  letter-spacing: -0.03em;
+  font-weight: 500;
+  color: #fafafa;
+  text-shadow: 0 2px 40px rgba(139, 92, 246, 0.12);
+}
+
+@media (min-width: 1024px) {
+  .safrah-hero-headline {
+    letter-spacing: -0.035em;
+  }
+}
+
+.safrah-hero-sub {
+  color: rgba(161, 161, 170, 0.95);
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  max-width: 28rem;
+}
+
+.safrah-hero-accent {
+  width: 1px;
+  background: linear-gradient(180deg, rgba(167, 139, 250, 0.5) 0%, rgba(34, 211, 238, 0.2) 55%, transparent 100%);
+  opacity: 0.85;
+}
+
+.safrah-hero-device-shell {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(0, 0, 0, 0.35) inset,
+    0 32px 64px -20px rgba(0, 0, 0, 0.55),
+    0 0 80px -24px rgba(139, 92, 246, 0.2);
+}
+
+.safrah-hero-bottom-fade {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 7rem;
+  background: linear-gradient(to top, var(--safrah-ink) 0%, transparent 100%);
+}
+
+html[lang="ar"] .safrah-hero-headline {
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+/* Cinematic hero — extra depth, kept subtle */
+.safrah-hero-cinematic .safrah-hero-bottom-fade {
+  height: 8rem;
+}
+
+/* —— Landing glass system & premium CTAs —— */
+.safrah-glass-nav {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--safrah-ink-deep) 78%, transparent) 0%,
+    color-mix(in srgb, var(--safrah-ink-deep) 56%, transparent) 100%
+  );
+  backdrop-filter: blur(20px) saturate(1.35);
+  -webkit-backdrop-filter: blur(20px) saturate(1.35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.safrah-landing-bg {
+  background-color: var(--safrah-ink);
+  background-image:
+    radial-gradient(ellipse 120% 80% at 50% -40%, rgba(139, 92, 246, 0.09), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 100% 0%, rgba(34, 211, 238, 0.05), transparent 50%);
+}
+
+/* Subtle film grain — keeps large flat areas from feeling “AI flat” */
+.safrah-noise {
+  opacity: 0.045;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safrah-noise {
+    opacity: 0.02;
+  }
+}
+
+.safrah-glass-footer {
+  background: color-mix(in srgb, var(--safrah-ink) 52%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.safrah-glass-cta {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 24px 80px -24px rgba(139, 92, 246, 0.4);
+}
+
+.safrah-glass-device {
+  filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.45));
+}
+
+.safrah-cta-primary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding-left: 1.75rem;
+  padding-right: 1.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: rgb(9 9 11);
+  background: linear-gradient(180deg, #fafafa 0%, #f4f4f5 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.15),
+    0 18px 48px -12px rgba(167, 139, 250, 0.55),
+    0 0 40px -8px rgba(34, 211, 238, 0.2);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease;
+}
+
+.safrah-cta-primary:hover {
+  transform: scale(1.03);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.55),
+    0 22px 56px -10px rgba(167, 139, 250, 0.65),
+    0 0 48px -6px rgba(34, 211, 238, 0.25);
+}
+
+.safrah-cta-primary:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--safrah-ink-deep) 92%, transparent),
+    0 0 0 4px rgba(167, 139, 250, 0.45);
+}
+
+.safrah-cta-glass {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgb(228 228 231);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease,
+    background 0.3s ease;
+}
+
+.safrah-cta-glass:hover {
+  transform: scale(1.03);
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.safrah-cta-glass:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.45);
+}
+
+.safrah-cta-nav {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: rgb(9 9 11);
+  background: linear-gradient(180deg, #fafafa 0%, #f4f4f5 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.35),
+    0 10px 28px -8px rgba(167, 139, 250, 0.45);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+
+@media (min-width: 640px) {
+  .safrah-cta-nav {
+    font-size: 0.875rem;
+    padding-left: 1.1rem;
+    padding-right: 1.1rem;
+  }
+}
+
+.safrah-cta-nav:hover {
+  transform: scale(1.04);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 14px 36px -8px rgba(167, 139, 250, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safrah-cta-primary:hover,
+  .safrah-cta-glass:hover,
+  .safrah-cta-nav:hover {
+    transform: none;
+  }
+}
+
+@keyframes safrahHighlight {
+  0% {
+    box-shadow: 0 0 0 0 rgba(17, 24, 39, 0.0);
+  }
+  30% {
+    box-shadow: 0 0 0 6px rgba(17, 24, 39, 0.10);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(17, 24, 39, 0.0);
+  }
+}
+
+@keyframes safrahFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Template switch: crossfade + subtle scale (Webflow-like) */
+@keyframes safrahTemplateCrossfade {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.safrah-anim {
+  --safrah-motion: 1;
+  --safrah-tpl-dur: 220ms;
+  --safrah-tpl-ease: cubic-bezier(.2,.8,.2,1);
+}
+
+.safrah-anim[data-motion="off"] {
+  --safrah-motion: 0;
+}
+
+.safrah-anim[data-motion="off"] * {
+  transition: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safrah-anim {
+    --safrah-motion: 0;
+  }
+
+  .safrah-anim * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+.safrah-section-highlight {
+  animation: safrahHighlight 520ms ease-out;
+}
+
+.safrah-template-enter {
+  animation: safrahTemplateCrossfade var(--safrah-tpl-dur) var(--safrah-tpl-ease);
+}
+
+/* “Add section” chip: fade + slide instead of abrupt pop */
+.safrah-add-section-btn {
+  transition:
+    opacity 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 200ms ease;
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.group:hover .safrah-add-section-btn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.safrah-anim[data-motion="off"] .safrah-add-section-btn {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.safrah-dnd-overlay-pill {
+  animation: safrahFadeInUp 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Space / Futuristic template — GPU-friendly motion (avoid filter: blur in keyframes — very costly) */
+@keyframes safrahSpaceHeroIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes safrahSpaceHudPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes safrahSpacePulseDot {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.safrah-space-hud-edge {
+  animation: safrahSpaceHudPulse 6s ease-in-out infinite;
+}
+
+.safrah-space-pulse-dot .safrah-space-pulse-dot-inner {
+  animation: safrahSpacePulseDot 2.8s ease-in-out infinite;
+}
+
+/* CRT / cyber readout — static pattern, one composite layer */
+.safrah-space-scanlines {
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 2px,
+    color-mix(in srgb, var(--safrah-primary, #22d3ee) 12%, transparent) 2px,
+    color-mix(in srgb, var(--safrah-primary, #22d3ee) 12%, transparent) 3px
+  );
+}
+
+.safrah-space-vignette-cyber {
+  background: radial-gradient(ellipse 100% 60% at 50% 0%, transparent 40%, rgba(3, 7, 18, 0.5) 100%),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--safrah-accent, #a78bfa) 8%, transparent),
+      transparent 30%,
+      transparent 70%,
+      color-mix(in srgb, var(--safrah-primary, #22d3ee) 7%, transparent)
+    );
+}
+
+.safrah-space-hero-in {
+  animation: safrahSpaceHeroIn 1.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safrah-space-hero-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes safrahSpaceNebulaDrift {
+  0%,
+  100% {
+    transform: translate3d(-2%, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.03);
+  }
+}
+
+@keyframes safrahSpaceAuroraDrift {
+  0%,
+  100% {
+    transform: translate3d(2%, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-3%, -2%, 0) scale(1.04);
+  }
+}
+
+@keyframes safrahSpaceStarDrift {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 100% 80%;
+  }
+}
+
+.safrah-space-nebula-drift {
+  animation: safrahSpaceNebulaDrift 22s ease-in-out infinite;
+}
+
+.safrah-space-aurora-drift {
+  animation: safrahSpaceAuroraDrift 28s ease-in-out infinite;
+}
+
+.safrah-space-star-drift {
+  animation: safrahSpaceStarDrift 90s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safrah-space-nebula-drift,
+  .safrah-space-aurora-drift,
+  .safrah-space-star-drift,
+  .safrah-space-grid-pan,
+  .safrah-space-twinkle,
+  .safrah-space-hud-edge,
+  .safrah-space-pulse-dot .safrah-space-pulse-dot-inner {
+    animation: none !important;
+  }
+}
+
+@keyframes safrahSpaceGridPan {
+  0% {
+    transform: rotateX(68deg) translateX(-3%);
+  }
+  100% {
+    transform: rotateX(68deg) translateX(3%);
+  }
+}
+
+.safrah-space-grid-pan {
+  animation: safrahSpaceGridPan 50s linear infinite;
+}
+
+@keyframes safrahSpaceTwinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.2);
+  }
+}
+
+.safrah-space-twinkle {
+  animation: safrahSpaceTwinkle 3.5s ease-in-out infinite;
+}
+
+@keyframes safrahSpaceCartPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.12),
+      0 0 28px color-mix(in srgb, var(--safrah-primary, #00e5ff) 40%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.2),
+      0 0 48px color-mix(in srgb, var(--safrah-primary, #00e5ff) 65%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+}
+
+.safrah-space-cart-btn {
+  animation: safrahSpaceCartPulse 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .safrah-space-cart-btn {
+    animation: none;
+  }
+}
+
