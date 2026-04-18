@@ -740,6 +740,8 @@ export function LandingPage() {
           </div>
         </section>
 
+        <BeforeAfterSection />
+
         <section id="features" className="border-t border-zinc-200 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
             <div className="max-w-2xl">
@@ -913,8 +915,6 @@ export function LandingPage() {
             </div>
           </div>
         </section>
-
-        <BeforeAfterSection />
 
         <section className="border-t border-zinc-200 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-18 sm:px-6 lg:px-8" data-reveal>
