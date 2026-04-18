@@ -12,7 +12,7 @@ import { cn } from "../../components/ui/cn";
 import { useToastStore } from "../../components/ui/toastStore";
 import { menuApi } from "../../features/menu/menu.api";
 import { useUserPlanStore } from "../../store/userPlanStore";
-import { canCreateMenu } from "../../lib/permissions";
+import { canCreateMenu, isTemplateAllowed } from "../../lib/permissions";
 import UpgradeModal from "../../components/saas/UpgradeModal";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useDashboardUxStore } from "../../store/dashboardUxStore";
@@ -20,6 +20,7 @@ import BasicProgressCard from "../../components/dashboard/BasicProgressCard";
 import { createDemoMenu } from "../../features/menu/createDemoMenu";
 
 const DEMO_DISMISSED_KEY = "safrah_demo_dismissed_v1";
+const TEMPLATE_IDS = ["minimal", "modern", "luxury", "classic", "street-food", "coffee", "space"];
 
 function isDemoDismissed() {
   if (typeof window === "undefined") return false;
@@ -112,6 +113,13 @@ export default function DashboardHomePage() {
   const sortedMenus = useMemo(() => {
     return [...menus].sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
   }, [menus]);
+  const templateSelectOptions = useMemo(() => {
+    let opts = TEMPLATE_IDS.filter((tid) => isTemplateAllowed(planUser, tid));
+    if (!opts.length) opts = [...TEMPLATE_IDS];
+    const cur = String(draft.template || "");
+    if (cur && !opts.includes(cur)) opts = [cur, ...opts];
+    return opts;
+  }, [planUser, draft.template]);
 
   const fetchMenus = useCallback(async () => {
     setError("");
@@ -228,7 +236,7 @@ export default function DashboardHomePage() {
 
   function startCreate() {
     if (!assertCanCreateMenu()) return;
-    setDraft({ id: null, name: "", slug: "", template: "", mode: "online" });
+    setDraft({ id: null, name: "", slug: "", template: templateSelectOptions[0] || "minimal", mode: "online" });
     setCreateOpen(true);
   }
 
@@ -254,6 +262,10 @@ export default function DashboardHomePage() {
     setError("");
     setBusyId("create");
     try {
+      if (!isTemplateAllowed(planUser, draft.template)) {
+        setUpgradeOpen(true);
+        return;
+      }
       const payload = {
         name: draft.name.trim(),
         slug: draft.slug.trim() || undefined,
@@ -280,6 +292,10 @@ export default function DashboardHomePage() {
     setError("");
     setBusyId(draft.id);
     try {
+      if (!isTemplateAllowed(planUser, draft.template)) {
+        setUpgradeOpen(true);
+        return;
+      }
       const payload = {
         name: draft.name.trim(),
         slug: draft.slug.trim() || null, // allow auto-regenerate if blank
@@ -461,12 +477,17 @@ export default function DashboardHomePage() {
             onChange={(e) => setDraft((d) => ({ ...d, slug: e.target.value }))}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <FloatingInput
-              id="menu-template"
+            <SelectField
               label={t("dash.home.templateOptional")}
               value={draft.template}
               onChange={(e) => setDraft((d) => ({ ...d, template: e.target.value }))}
-            />
+            >
+              {templateSelectOptions.map((tid) => (
+                <option key={tid} value={tid}>
+                  {t(`settings.template.${tid}`)}
+                </option>
+              ))}
+            </SelectField>
             <SelectField label={t("common.mode")} value={draft.mode} onChange={(e) => setDraft((d) => ({ ...d, mode: e.target.value }))}>
               <option value="online">{t("dash.home.mode.online")}</option>
               <option value="internal">{t("dash.home.mode.internal")}</option>
@@ -507,12 +528,17 @@ export default function DashboardHomePage() {
             onChange={(e) => setDraft((d) => ({ ...d, slug: e.target.value }))}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <FloatingInput
-              id="edit-template"
+            <SelectField
               label={t("dash.nav.templates")}
               value={draft.template}
               onChange={(e) => setDraft((d) => ({ ...d, template: e.target.value }))}
-            />
+            >
+              {templateSelectOptions.map((tid) => (
+                <option key={tid} value={tid}>
+                  {t(`settings.template.${tid}`)}
+                </option>
+              ))}
+            </SelectField>
             <SelectField label={t("common.mode")} value={draft.mode} onChange={(e) => setDraft((d) => ({ ...d, mode: e.target.value }))}>
               <option value="online">{t("dash.home.mode.online")}</option>
               <option value="internal">{t("dash.home.mode.internal")}</option>

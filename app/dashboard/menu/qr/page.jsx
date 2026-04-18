@@ -70,7 +70,7 @@ export default function MenuQrPage() {
     if (!canvas) return;
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
-    a.download = `safrah-${activeMenu?.slug || "menu"}-qr.png`;
+    a.download = `sufrah-${activeMenu?.slug || "menu"}-qr.png`;
     a.click();
     pushToast({ title: t("qr.toast.downloadedTitle"), message: t("qr.toast.download"), variant: "success" });
   }

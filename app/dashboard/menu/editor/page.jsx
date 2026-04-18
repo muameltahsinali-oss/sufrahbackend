@@ -48,6 +48,50 @@ function ColorPicker({ value, onChange, ariaLabel, label }) {
   );
 }
 
+function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
+  const baseMenu = menu && typeof menu === "object" ? menu : {};
+  const categories = Array.isArray(categoriesRes?.data) ? categoriesRes.data : [];
+  const items = Array.isArray(itemsRes?.data) ? itemsRes.data : [];
+
+  const grouped = new Map();
+  for (const cat of categories) {
+    const id = String(cat?.id ?? "");
+    if (!id) continue;
+    grouped.set(id, {
+      id: cat.id,
+      name: String(cat?.name ?? ""),
+      items: [],
+    });
+  }
+
+  for (const item of items) {
+    const categoryId = String(item?.category_id ?? "");
+    if (!grouped.has(categoryId)) continue;
+    grouped.get(categoryId).items.push({
+      id: item.id,
+      name: String(item?.name ?? ""),
+      price: item?.price,
+      image: item?.image ?? null,
+      available: Boolean(item?.available),
+    });
+  }
+
+  return {
+    menu: {
+      id: baseMenu.id,
+      name: String(baseMenu?.name ?? ""),
+      slug: String(baseMenu?.slug ?? ""),
+      phone: baseMenu?.phone ?? null,
+      whatsapp: baseMenu?.whatsapp ?? null,
+      template: baseMenu?.template ?? null,
+      mode: baseMenu?.mode ?? null,
+      settings: baseMenu?.settings ?? {},
+      created_at: baseMenu?.created_at ?? null,
+    },
+    categories: Array.from(grouped.values()),
+  };
+}
+
 export default function MenuEditorPage() {
   const router = useRouter();
   const { t } = useI18n();
@@ -174,9 +218,22 @@ export default function MenuEditorPage() {
       const settings = m?.settings && typeof m.settings === "object" ? m.settings : {};
       hydrateEditor({ settings, template: m?.template });
 
-      // Load public menu data for preview (categories + items)
-      const pubJson = await menuApi.getPublishedMenuBySlug(slug);
-      setMenuData(pubJson?.data || null);
+      // Editor preview should work even before publish; source categories/items from auth APIs.
+      const [catsRes, itemsRes] = await Promise.all([
+        menuApi.getCategories(menuId),
+        menuApi.getItems(menuId),
+      ]);
+      setMenuData(buildPreviewDataFromAuthMenu(m, catsRes, itemsRes));
+
+      // Optional sync with public endpoint if available.
+      if (slug) {
+        try {
+          const pubJson = await menuApi.getPublishedMenuBySlug(slug);
+          if (pubJson?.data) setMenuData(pubJson.data);
+        } catch {
+          // Keep authenticated preview data when public endpoint is unavailable.
+        }
+      }
     } catch (e) {
       setError(e?.message || t("editor.err.load"));
     } finally {

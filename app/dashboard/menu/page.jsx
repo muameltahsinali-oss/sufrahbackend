@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import QRCode from "qrcode";
 
 import { useMenuStore } from "../../../store/menuStore";
 import { useMenuContext } from "../../../store/menuContext";
@@ -10,6 +11,8 @@ import { formatMenuCurrency } from "../../../lib/currencyFormat";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import ContextTip from "../../../components/dashboard/ContextTip";
+import { menuApi } from "../../../features/menu/menu.api";
+import { useToastStore } from "../../../components/ui/toastStore";
 
 function ItemRow({ item, formatPrice, unavailableLabel }) {
   const initials = (item.name.trim()[0] ?? "I").toUpperCase();
@@ -51,6 +54,7 @@ export default function MenuPreviewPage() {
   const { t, locale } = useI18n();
   const hydrated = useMenuContext((s) => s.hydrated);
   const activeMenu = useMenuContext((s) => s.activeMenu);
+  const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
   const hydrate = useMenuContext((s) => s.hydrate);
 
   useEffect(() => {
@@ -78,8 +82,12 @@ export default function MenuPreviewPage() {
   const lastPublishedAt = useMenuStore((s) => s.lastPublishedAt);
   const publishMenu = useMenuStore((s) => s.publishMenu);
   const [publishMsg, setPublishMsg] = useState("");
+  const [publishing, setPublishing] = useState(false);
   const uxMode = useDashboardUxStore((s) => s.mode);
   const markProgress = useDashboardUxStore((s) => s.markProgress);
+  const pushToast = useToastStore((s) => s.push);
+  const [publishUrl, setPublishUrl] = useState("");
+  const qrCanvasRef = useRef(null);
 
   const { itemsByCategoryId, uncategorized } = useMemo(() => {
     const map = new Map();
@@ -102,11 +110,81 @@ export default function MenuPreviewPage() {
     return { itemsByCategoryId: map, uncategorized: unc };
   }, [categories, items]);
 
-  function onPublish() {
+  useEffect(() => {
+    let cancelled = false;
+    async function drawQr() {
+      const canvas = qrCanvasRef.current;
+      if (!canvas || !publishUrl) return;
+      try {
+        await QRCode.toCanvas(canvas, publishUrl, {
+          width: 156,
+          margin: 1,
+          errorCorrectionLevel: "M",
+        });
+      } catch {
+        if (!cancelled) {
+          // keep UI usable even if QR generation fails
+        }
+      }
+    }
+    drawQr();
+    return () => {
+      cancelled = true;
+    };
+  }, [publishUrl, qrCanvasRef]);
+
+  async function onPublish() {
+    if (!activeMenu?.id) return;
+    setPublishing(true);
+    let nextMenu = activeMenu;
+    try {
+      if (!String(activeMenu?.slug || "").trim()) {
+        const updated = await menuApi.updateMenu(activeMenu.id, { slug: null });
+        if (updated?.data) {
+          nextMenu = updated.data;
+          setActiveMenu(updated.data);
+        }
+      }
+    } catch (e) {
+      setPublishing(false);
+      pushToast({
+        title: "Error",
+        message: e?.message || t("preview.noSlug"),
+        variant: "danger",
+      });
+      return;
+    }
+
     publishMenu();
     markProgress("published");
     setPublishMsg(t("preview.publishedMsg"));
+    if (typeof window !== "undefined" && nextMenu?.slug) {
+      setPublishUrl(`${window.location.origin}/${encodeURIComponent(String(nextMenu.slug))}`);
+    } else {
+      setPublishUrl("");
+    }
     window.setTimeout(() => setPublishMsg(""), 2500);
+    setPublishing(false);
+  }
+
+  async function copyPublishLink() {
+    if (!publishUrl) return;
+    try {
+      await navigator.clipboard.writeText(publishUrl);
+      pushToast({ title: t("qr.toast.copiedTitle"), message: t("preview.linkCopied"), variant: "success" });
+    } catch {
+      pushToast({ title: t("qr.toast.copyFailedTitle"), message: t("qr.toast.copyFail"), variant: "danger" });
+    }
+  }
+
+  function downloadPublishQr() {
+    const canvas = qrCanvasRef.current;
+    if (!canvas) return;
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = `sufrah-${activeMenu?.slug || "menu"}-qr.png`;
+    a.click();
+    pushToast({ title: t("qr.toast.downloadedTitle"), message: t("qr.toast.download"), variant: "success" });
   }
 
   useEffect(() => {
@@ -133,9 +211,10 @@ export default function MenuPreviewPage() {
             type="button"
             onClick={onPublish}
             data-tour="menu-publish"
+            disabled={publishing}
             className="inline-flex min-h-11 items-center justify-center rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20"
           >
-            {t("preview.publish")}
+            {publishing ? t("preview.publishing") : t("preview.publish")}
           </button>
           {publishMsg ? (
             <div className="text-xs font-medium text-emerald-700">{publishMsg}</div>
@@ -152,6 +231,37 @@ export default function MenuPreviewPage() {
         </div>
       </div>
       {uxMode === "basic" ? <ContextTip>{t("ux.tip.preview.publish")}</ContextTip> : null}
+
+      {publishUrl ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+          <div className="text-sm font-semibold text-emerald-900">{t("preview.shareTitle")}</div>
+          <div className="mt-1 text-sm text-emerald-800">{t("preview.shareSub")}</div>
+          <div className="mt-3 grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+            <div className="w-fit rounded-lg bg-white p-2 shadow-sm">
+              <canvas ref={(el) => (qrCanvasRef.current = el)} />
+            </div>
+            <div className="space-y-2">
+              <div className="break-all rounded-md border border-emerald-200 bg-white px-3 py-2 text-sm text-zinc-700">
+                {publishUrl}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => window.open(publishUrl, "_blank", "noopener,noreferrer")} className="inline-flex min-h-10 items-center justify-center rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800">
+                  {t("preview.openLive")}
+                </button>
+                <button type="button" onClick={copyPublishLink} className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">
+                  {t("preview.copyLink")}
+                </button>
+                <button type="button" onClick={downloadPublishQr} className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">
+                  {t("preview.downloadQr")}
+                </button>
+                <button type="button" onClick={() => router.push("/dashboard/menu/qr")} className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">
+                  {t("preview.openQrPage")}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
