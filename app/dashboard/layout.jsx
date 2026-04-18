@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { isAuthenticated } from "../../lib/auth";
 import { useMenuContext } from "../../store/menuContext";
@@ -128,13 +129,13 @@ function NavItem({ href, icon, label, active, disabled, locked, onClick }) {
   }
 
   return (
-    <a href={href} onClick={onClick} className={cls}>
+    <Link href={href} onClick={onClick} className={cls}>
       <Icon name={icon} className={active ? "text-white dark:text-zinc-950" : ""} />
       <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
         {label}
         {locked ? <LockIcon className={active ? "text-white dark:text-zinc-950" : ""} /> : null}
       </span>
-    </a>
+    </Link>
   );
 }
 
@@ -195,7 +196,6 @@ export default function DashboardLayout({ children }) {
   const [advancedConfirmOpen, setAdvancedConfirmOpen] = useState(false);
   const [authUser, setAuthUserState] = useState(null);
 
-  const isLoginRoute = false;
   const needsActiveMenu =
     (pathname?.startsWith("/dashboard/menu") || pathname?.startsWith("/dashboard/orders"));
 
@@ -268,7 +268,7 @@ export default function DashboardLayout({ children }) {
 
   const activeMenuName = activeMenu?.name || t("dash.switchMenu.placeholder");
   const isCashier = authUser?.role === "cashier";
-  const roleLabel = isCashier ? "Cashier" : "Owner";
+  const roleLabel = isCashier ? t("dash.role.cashier") : t("dash.role.owner");
 
   const menuOptions = useMemo(() => {
     return (menus ?? []).map((m) => ({
@@ -357,7 +357,7 @@ export default function DashboardLayout({ children }) {
       {
         title: t("dash.nav.settings"),
         items: [
-          { href: "/dashboard/settings/staff", icon: "settings", label: "Staff Management" },
+          { href: "/dashboard/settings/staff", icon: "settings", label: t("dash.nav.staff") },
           { href: "/dashboard/billing", icon: "card", label: t("dash.nav.billing") },
           { href: "/dashboard/templates", icon: "palette", label: t("dash.nav.templates") },
           { href: "/dashboard/create", icon: "settings", label: t("dash.nav.createMenu") },
@@ -759,14 +759,14 @@ export default function DashboardLayout({ children }) {
                 <Card className="border-none shadow-none">
                   <CardHeader className="px-0 pt-0">
                     <div className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-                      Access restricted
+                      {t("dash.accessRestricted.title")}
                     </div>
                     <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                      Your cashier account can only access orders, items, and categories.
+                      {t("dash.accessRestricted.desc")}
                     </div>
                   </CardHeader>
                   <CardContent className="px-0 pb-0">
-                    <Button onClick={() => router.push("/dashboard/orders")}>Go to Orders</Button>
+                    <Button onClick={() => router.push("/dashboard/orders")}>{t("dash.accessRestricted.cta")}</Button>
                   </CardContent>
                 </Card>
               ) : uxMode === "basic" && isAdvancedRoute ? (

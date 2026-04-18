@@ -151,6 +151,7 @@ export default function ItemsPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [available, setAvailable] = useState(true);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [submittingItem, setSubmittingItem] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importingCsv, setImportingCsv] = useState(false);
   const [csvFile, setCsvFile] = useState(null);
@@ -235,33 +236,38 @@ export default function ItemsPage() {
     if (!Number.isFinite(numericPrice) || numericPrice < 0) return;
     if (!categoryId) return;
 
-    if (editingId) {
-      await editItemInStore(editingId, {
-        name: trimmedName,
-        price: numericPrice,
-        categoryId,
-        imageUrl: imageUrl.trim(),
-        available,
-      });
-      pushToast({ title: t("items.toast.saved"), message: t("items.toast.updated"), variant: "success" });
-    } else {
-      const gate = canAddItem(planUser, items.length);
-      if (!gate.allowed) {
-        setUpgradeOpen(true);
-        return;
+    setSubmittingItem(true);
+    try {
+      if (editingId) {
+        await editItemInStore(editingId, {
+          name: trimmedName,
+          price: numericPrice,
+          categoryId,
+          imageUrl: imageUrl.trim(),
+          available,
+        });
+        pushToast({ title: t("items.toast.saved"), message: t("items.toast.updated"), variant: "success" });
+      } else {
+        const gate = canAddItem(planUser, items.length);
+        if (!gate.allowed) {
+          setUpgradeOpen(true);
+          return;
+        }
+        await addItemToStore({
+          name: trimmedName,
+          price: numericPrice,
+          categoryId,
+          imageUrl: imageUrl.trim(),
+          available,
+        });
+        markProgress("firstItemAdded");
+        pushToast({ title: t("dash.home.saved"), message: t("items.toast.added"), variant: "success" });
       }
-      await addItemToStore({
-        name: trimmedName,
-        price: numericPrice,
-        categoryId,
-        imageUrl: imageUrl.trim(),
-        available,
-      });
-      markProgress("firstItemAdded");
-      pushToast({ title: t("dash.home.saved"), message: t("items.toast.added"), variant: "success" });
-    }
 
-    closeModal();
+      closeModal();
+    } finally {
+      setSubmittingItem(false);
+    }
   }
 
   function askDelete(item) {
@@ -331,7 +337,7 @@ export default function ItemsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.setAttribute("download", "safrah-import-template.csv");
+    a.setAttribute("download", "sufrah-import-template.csv");
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -629,7 +635,7 @@ export default function ItemsPage() {
           </div>
 
           <div className="flex flex-wrap gap-2 pt-2">
-            <Button type="submit" disabled={!canSubmit || uploadingImage} loading={loading}>
+            <Button type="submit" disabled={!canSubmit || uploadingImage || submittingItem} loading={submittingItem}>
               {editingId ? t("common.save") : t("items.addBtn")}
             </Button>
             <Button type="button" variant="ghost" onClick={closeModal}>

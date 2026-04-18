@@ -86,8 +86,10 @@ export default function MenuPreviewPage() {
   const uxMode = useDashboardUxStore((s) => s.mode);
   const markProgress = useDashboardUxStore((s) => s.markProgress);
   const pushToast = useToastStore((s) => s.push);
-  const [publishUrl, setPublishUrl] = useState("");
+  const [publishShare, setPublishShare] = useState({ menuId: null, url: "" });
   const qrCanvasRef = useRef(null);
+  const publishUrl =
+    activeMenu?.id && publishShare.menuId === activeMenu.id ? publishShare.url : "";
 
   const { itemsByCategoryId, uncategorized } = useMemo(() => {
     const map = new Map();
@@ -159,9 +161,12 @@ export default function MenuPreviewPage() {
     markProgress("published");
     setPublishMsg(t("preview.publishedMsg"));
     if (typeof window !== "undefined" && nextMenu?.slug) {
-      setPublishUrl(`${window.location.origin}/${encodeURIComponent(String(nextMenu.slug))}`);
+      setPublishShare({
+        menuId: nextMenu.id ?? activeMenu.id ?? null,
+        url: `${window.location.origin}/${encodeURIComponent(String(nextMenu.slug))}`,
+      });
     } else {
-      setPublishUrl("");
+      setPublishShare({ menuId: activeMenu.id ?? null, url: "" });
     }
     window.setTimeout(() => setPublishMsg(""), 2500);
     setPublishing(false);
