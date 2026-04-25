@@ -39,11 +39,11 @@ export function FinalCtaSection() {
                 {t("landing.final.sub")}
               </p>
               <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Link href="/dashboard/create" className="safrah-cta-primary min-h-[3.25rem] px-12 text-[1rem]">
+                <Link href="/auth/register?next=%2Fdashboard%2Fcreate" className="safrah-cta-primary min-h-[3.25rem] px-12 text-[1rem]">
                   {t("landing.final.cta")}
                 </Link>
                 <div className="text-xs text-zinc-500 font-medium tracking-wide uppercase px-4 py-2 border border-white/5 rounded-full bg-white/5">
-                  No credit card required
+                  {t("landing.noCardRequired")}
                 </div>
               </div>
             </div>

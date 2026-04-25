@@ -21,6 +21,7 @@ import { formatMenuCurrency } from "../../../../lib/currencyFormat";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import { useDashboardUxStore } from "../../../../store/dashboardUxStore";
 import ContextTip from "../../../../components/dashboard/ContextTip";
+import OptionGroupsBuilder from "../../../../components/dashboard/OptionGroupsBuilder";
 
 function Toggle({ checked, onChange, label }) {
   return (
@@ -33,14 +34,14 @@ function Toggle({ checked, onChange, label }) {
       className={cn(
         "relative inline-flex h-6 w-11 items-center rounded-full border transition-colors",
         checked
-          ? "border-zinc-900 bg-zinc-900 dark:border-white dark:bg-white"
-          : "border-zinc-200 bg-zinc-100 dark:border-white/10 dark:bg-white/10",
+          ? "border-zinc-900 bg-zinc-900"
+          : "border-zinc-200 bg-zinc-100",
       )}
     >
       <span
         className={cn(
           "inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform",
-          checked ? "translate-x-5 bg-white dark:bg-zinc-950" : "translate-x-0.5 bg-white dark:bg-zinc-950",
+          checked ? "translate-x-5 bg-white" : "translate-x-0.5 bg-white",
         )}
       />
     </button>
@@ -52,6 +53,63 @@ function normalizePriceInput(value) {
   const parts = cleaned.split(".");
   if (parts.length <= 1) return cleaned;
   return `${parts[0]}.${parts.slice(1).join("")}`;
+}
+
+function normalizeOptionGroupsInput(groups) {
+  if (!Array.isArray(groups)) return [];
+  return groups.map((group, groupIndex) => {
+    const kind = group?.kind === "preference" ? "preference" : "option";
+    const preferenceInputType = kind === "preference" ? (group?.preference_input_type || "single") : null;
+    const options = Array.isArray(group?.options) ? group.options : [];
+    const normalizedGroup = {
+      ...(group?.id ? { id: Number(group.id) } : {}),
+      name: String(group?.name ?? "").trim(),
+      kind,
+      required: Boolean(group?.required),
+      min_select: Math.max(0, Number(group?.min_select ?? (group?.required ? 1 : 0))),
+      max_select: Math.max(1, Number(group?.max_select ?? 1)),
+      sort_order: Number(group?.sort_order ?? groupIndex),
+      options:
+        kind === "preference" && preferenceInputType === "text"
+          ? []
+          : options.map((option, optionIndex) => ({
+              ...(option?.id ? { id: Number(option.id) } : {}),
+              name: String(option?.name ?? "").trim(),
+              value: String(option?.value ?? "").trim() || null,
+              price_delta: kind === "preference" ? 0 : Math.max(0, Number(option?.price_delta ?? 0)),
+              available: option?.available !== false,
+              sort_order: Number(option?.sort_order ?? optionIndex),
+            })),
+    };
+    if (kind === "preference") {
+      normalizedGroup.preference_key = String(group?.preference_key ?? "").trim();
+      normalizedGroup.preference_input_type = preferenceInputType;
+      if (preferenceInputType === "text") {
+        normalizedGroup.preference_max_length = Math.max(1, Number(group?.preference_max_length ?? 250));
+      }
+    }
+    return normalizedGroup;
+  });
+}
+
+function validateOptionGroupsInput(groups) {
+  for (const group of groups) {
+    if (!group.name) return "Each group needs a name.";
+    if (group.max_select < group.min_select) return `Max select must be >= min select for ${group.name}.`;
+    if (group.kind === "option" && (!Array.isArray(group.options) || group.options.length === 0)) {
+      return `Option group ${group.name} needs at least one option.`;
+    }
+    if (group.kind === "preference") {
+      if ((group.preference_input_type ?? "single") === "text") continue;
+      if (!Array.isArray(group.options) || group.options.length === 0) {
+        return `Preference group ${group.name} needs at least one choice.`;
+      }
+    }
+    if ((group.options ?? []).some((option) => !option.name)) {
+      return `Each option in ${group.name} needs a name.`;
+    }
+  }
+  return "";
 }
 
 async function uploadItemImage({ menuId, file }) {
@@ -72,17 +130,16 @@ function SelectField({ label, value, onChange, disabled, children }) {
         className={cn(
           "h-12 w-full appearance-none rounded-xl border border-zinc-200 bg-white px-3 pt-4 text-sm text-zinc-900 shadow-sm outline-none transition",
           "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10 disabled:opacity-60",
-          "dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:ring-white/10",
         )}
       >
         {children}
       </select>
-      <label className="pointer-events-none absolute left-3 top-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+      <label className="pointer-events-none absolute left-3 top-2 text-xs font-semibold text-zinc-500">
         {label}
       </label>
       <svg
         viewBox="0 0 24 24"
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400"
+        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
         fill="none"
         aria-hidden="true"
       >
@@ -133,6 +190,9 @@ export default function ItemsPage() {
   const editItemInStore = useMenuStore((s) => s.editItem);
   const deleteItemFromStore = useMenuStore((s) => s.deleteItem);
   const toggleItemAvailability = useMenuStore((s) => s.toggleItemAvailability);
+  const addCategoryToStore = useMenuStore((s) => s.addCategory);
+  const editCategoryInStore = useMenuStore((s) => s.editCategory);
+  const deleteCategoryFromStore = useMenuStore((s) => s.deleteCategory);
 
   const planUser = useUserPlanStore((s) => s.user);
   const hydratePlan = useUserPlanStore((s) => s.hydrate);
@@ -152,9 +212,17 @@ export default function ItemsPage() {
   const [available, setAvailable] = useState(true);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [submittingItem, setSubmittingItem] = useState(false);
+  const [optionGroups, setOptionGroups] = useState([]);
+  const [optionGroupsError, setOptionGroupsError] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const [importingCsv, setImportingCsv] = useState(false);
   const [csvFile, setCsvFile] = useState(null);
+  const [categoryAddOpen, setCategoryAddOpen] = useState(false);
+  const [categoryName, setCategoryName] = useState("");
+  const [categoryEditingId, setCategoryEditingId] = useState(null);
+  const [categoryEditingName, setCategoryEditingName] = useState("");
+  const [categoryDeleteOpen, setCategoryDeleteOpen] = useState(false);
+  const [pendingCategoryDelete, setPendingCategoryDelete] = useState(null);
 
   useEffect(() => {
     ensureLoaded();
@@ -181,6 +249,8 @@ export default function ItemsPage() {
     setCategoryId(next.categoryId ?? (categories[0]?.id ?? ""));
     setImageUrl(next.imageUrl ?? "");
     setAvailable(next.available ?? true);
+    setOptionGroups(normalizeOptionGroupsInput(next.optionGroups ?? []));
+    setOptionGroupsError("");
   }
 
   function openAdd() {
@@ -202,6 +272,7 @@ export default function ItemsPage() {
       categoryId: item.categoryId,
       imageUrl: item.imageUrl ?? "",
       available: item.available,
+      optionGroups: item.optionGroups ?? [],
     });
     setModalOpen(true);
   }
@@ -238,6 +309,13 @@ export default function ItemsPage() {
 
     setSubmittingItem(true);
     try {
+      const normalizedOptionGroups = normalizeOptionGroupsInput(optionGroups);
+      const optionErr = validateOptionGroupsInput(normalizedOptionGroups);
+      if (optionErr) {
+        setOptionGroupsError(optionErr);
+        return;
+      }
+      setOptionGroupsError("");
       if (editingId) {
         await editItemInStore(editingId, {
           name: trimmedName,
@@ -245,6 +323,7 @@ export default function ItemsPage() {
           categoryId,
           imageUrl: imageUrl.trim(),
           available,
+          optionGroups: normalizedOptionGroups,
         });
         pushToast({ title: t("items.toast.saved"), message: t("items.toast.updated"), variant: "success" });
       } else {
@@ -259,6 +338,7 @@ export default function ItemsPage() {
           categoryId,
           imageUrl: imageUrl.trim(),
           available,
+          optionGroups: normalizedOptionGroups,
         });
         markProgress("firstItemAdded");
         pushToast({ title: t("dash.home.saved"), message: t("items.toast.added"), variant: "success" });
@@ -364,21 +444,58 @@ export default function ItemsPage() {
     return { groups, uncategorized };
   }, [categories, items]);
 
+  async function createCategory(e) {
+    e.preventDefault();
+    const trimmed = categoryName.trim();
+    if (!trimmed) return;
+    await addCategoryToStore(trimmed);
+    pushToast({ title: t("dash.home.saved"), message: t("cat.toast.added"), variant: "success" });
+    setCategoryName("");
+    setCategoryAddOpen(false);
+  }
+
+  function startCategoryEdit(category) {
+    setCategoryEditingId(category.id);
+    setCategoryEditingName(category.name || "");
+  }
+
+  async function saveCategoryEdit() {
+    const trimmed = categoryEditingName.trim();
+    if (!categoryEditingId || !trimmed) return;
+    await editCategoryInStore(categoryEditingId, trimmed);
+    pushToast({ title: t("dash.home.saved"), message: t("cat.toast.saved"), variant: "success" });
+    setCategoryEditingId(null);
+    setCategoryEditingName("");
+  }
+
+  function askDeleteCategory(category) {
+    setPendingCategoryDelete(category);
+    setCategoryDeleteOpen(true);
+  }
+
+  async function confirmDeleteCategory() {
+    if (!pendingCategoryDelete?.id) return;
+    await deleteCategoryFromStore(pendingCategoryDelete.id);
+    pushToast({ title: t("dash.home.deleted"), message: pendingCategoryDelete.name, variant: "success" });
+    setCategoryDeleteOpen(false);
+    setPendingCategoryDelete(null);
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 [color-scheme:light]">
       <div className="flex justify-end">
       </div>
       {hydrated && !activeMenu ? (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           {t("items.selectMenu")}
         </div>
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{t("items.title")}</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900">{t("dash.nav.categories")} + {t("dash.nav.items")}</h1>
+          <p className="mt-1 text-sm text-zinc-600">
             {t("items.subtitle")}{" "}
-            <span className="text-zinc-500 dark:text-zinc-500">
+            <span className="text-zinc-500">
               {t("items.planLine", { current: items.length, max: maxItems.toLocaleString() })}
             </span>
           </p>
@@ -392,6 +509,9 @@ export default function ItemsPage() {
           >
             {t("items.import.cta")}
           </Button>
+          <Button type="button" variant="secondary" onClick={() => setCategoryAddOpen(true)} disabled={loading || (hydrated && !activeMenu)} title="Create a new category without leaving this page">
+            {t("cat.add")}
+          </Button>
           <Button type="button" onClick={openAdd} disabled={loading || (hydrated && !activeMenu) || categories.length === 0} data-tour="add-item">
             {t("items.addBtn")}
           </Button>
@@ -399,7 +519,7 @@ export default function ItemsPage() {
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       ) : null}
@@ -407,14 +527,14 @@ export default function ItemsPage() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-3">
-            <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            <div className="text-sm font-semibold text-zinc-900">
               {t("items.allItems")}{" "}
-              <span className="ml-2 rounded-full border border-zinc-200/70 bg-white px-2 py-0.5 text-xs font-semibold text-zinc-700 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200">
+              <span className="ml-2 rounded-full border border-zinc-200/70 bg-white px-2 py-0.5 text-xs font-semibold text-zinc-700">
                 {items.length}
               </span>
             </div>
             {categories.length === 0 ? (
-              <Button variant="secondary" onClick={() => router.push("/dashboard/menu/categories")}>
+              <Button variant="secondary" onClick={() => setCategoryAddOpen(true)}>
                 {t("items.createCatsFirst")}
               </Button>
             ) : null}
@@ -428,8 +548,8 @@ export default function ItemsPage() {
               <Skeleton className="h-44" />
             </div>
           ) : items.length === 0 ? (
-            <div className="rounded-2xl border border-zinc-200/70 bg-white p-5 text-sm text-zinc-600 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-400">
-              <div className="font-semibold text-zinc-900 dark:text-zinc-100">{t("empty.items.title")}</div>
+            <div className="rounded-2xl border border-zinc-200/70 bg-white p-5 text-sm text-zinc-600">
+              <div className="font-semibold text-zinc-900">{t("empty.items.title")}</div>
               <p className="mt-2">{t("empty.items.hint")}</p>
               <div className="mt-4">
                 <Button className="min-h-11" onClick={openAdd} disabled={categories.length === 0}>
@@ -445,16 +565,24 @@ export default function ItemsPage() {
                   <div key={cat.id} className="space-y-3">
                     <div className="flex items-end justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{cat.name}</div>
-                        <div className="text-xs text-zinc-500 dark:text-zinc-400">{t("preview.itemCount", { n: list.length })}</div>
+                        <div className="truncate text-sm font-semibold text-zinc-900">{cat.name}</div>
+                        <div className="text-xs text-zinc-500">{t("preview.itemCount", { n: list.length })}</div>
                       </div>
-                      <Button variant="ghost" size="sm" onClick={() => { setCategoryId(cat.id); openAdd(); }}>
-                        {t("items.addShort")}
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="sm" onClick={() => { setCategoryId(cat.id); openAdd(); }}>
+                          {t("items.addShort")}
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => startCategoryEdit(cat)}>
+                          {t("common.edit")}
+                        </Button>
+                        <Button variant="danger" size="sm" onClick={() => askDeleteCategory(cat)}>
+                          {t("common.delete")}
+                        </Button>
+                      </div>
                     </div>
 
                     {list.length === 0 ? (
-                      <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-600 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-400">
+                      <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-600">
                         {t("empty.categoryItems")}
                       </div>
                     ) : (
@@ -464,14 +592,14 @@ export default function ItemsPage() {
                           return (
                             <div
                               key={item.id}
-                              className="group flex flex-col gap-3 rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-card dark:border-white/10 dark:bg-zinc-950"
+                              className="group flex flex-col gap-3 rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-card"
                             >
                               <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">
-                                  <div className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                  <div className="truncate text-sm font-semibold text-zinc-900">
                                     {item.name}
                                   </div>
-                                  <div className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                  <div className="mt-0.5 text-xs text-zinc-500">
                                     {formatPrice(item.price)}
                                   </div>
                                 </div>
@@ -483,19 +611,19 @@ export default function ItemsPage() {
                               </div>
 
                               <div className="flex items-center gap-3">
-                                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-white/10">
+                                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50">
                                   {item.imageUrl ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={item.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
                                   ) : (
-                                    <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-zinc-500 dark:text-zinc-300">
+                                    <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-zinc-500">
                                       {initials}
                                     </div>
                                   )}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <div className="text-xs text-zinc-500 dark:text-zinc-400">{t("items.idLabel")}</div>
-                                  <div className="truncate font-mono text-xs text-zinc-700 dark:text-zinc-200">{item.id}</div>
+                                  <div className="text-xs text-zinc-500">{t("items.idLabel")}</div>
+                                  <div className="truncate font-mono text-xs text-zinc-700">{item.id}</div>
                                 </div>
                               </div>
 
@@ -519,19 +647,19 @@ export default function ItemsPage() {
               {grouped.uncategorized.length > 0 ? (
                 <div className="space-y-3">
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("items.uncategorized")}</div>
-                    <div className="text-xs text-zinc-500 dark:text-zinc-400">{t("items.count", { n: grouped.uncategorized.length })}</div>
+                    <div className="truncate text-sm font-semibold text-zinc-900">{t("items.uncategorized")}</div>
+                    <div className="text-xs text-zinc-500">{t("items.count", { n: grouped.uncategorized.length })}</div>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {grouped.uncategorized.map((item) => (
                       <div
                         key={item.id}
-                        className="group flex flex-col gap-3 rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-card dark:border-white/10 dark:bg-zinc-950"
+                        className="group flex flex-col gap-3 rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:shadow-card"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{item.name}</div>
-                            <div className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{formatPrice(item.price)}</div>
+                            <div className="truncate text-sm font-semibold text-zinc-900">{item.name}</div>
+                            <div className="mt-0.5 text-xs text-zinc-500">{formatPrice(item.price)}</div>
                           </div>
                           <Toggle
                             checked={item.available}
@@ -556,6 +684,17 @@ export default function ItemsPage() {
           )}
         </CardContent>
       </Card>
+      <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-sm font-semibold text-zinc-900">{t("cat.add")}</div>
+            <div className="text-xs text-zinc-600">Keep items organized by creating categories here directly.</div>
+          </div>
+          <Button type="button" variant="secondary" onClick={() => setCategoryAddOpen(true)}>
+            {t("cat.add")}
+          </Button>
+        </div>
+      </div>
 
       <Modal
         open={modalOpen}
@@ -584,7 +723,7 @@ export default function ItemsPage() {
                 placeholder=" "
                 autoComplete="off"
               />
-              <div className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              <div className="mt-1 text-xs text-zinc-500">
                 {t("items.shownAs", { price: formatPrice(price) })}
               </div>
             </div>
@@ -615,23 +754,28 @@ export default function ItemsPage() {
             placeholder=" "
             autoComplete="off"
           />
-          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700 shadow-soft dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200">
+          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700 shadow-soft">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="font-semibold">{t("items.uploadTitle")}</div>
-                <div className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-400">{t("items.uploadHint")}</div>
+                <div className="mt-0.5 text-xs text-zinc-600">{t("items.uploadHint")}</div>
               </div>
               <input type="file" accept="image/*" onChange={onPickImageFile} disabled={uploadingImage || !activeMenu?.id} />
             </div>
           </div>
           {uxMode === "basic" ? <ContextTip>{t("ux.tip.items.image")}</ContextTip> : null}
 
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 dark:border-white/10 dark:bg-zinc-950">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/70 bg-white px-4 py-3">
             <div>
-              <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("items.availability")}</div>
-              <div className="text-xs text-zinc-600 dark:text-zinc-400">{t("items.availabilityHint")}</div>
+              <div className="text-sm font-semibold text-zinc-900">{t("items.availability")}</div>
+              <div className="text-xs text-zinc-600">{t("items.availabilityHint")}</div>
             </div>
             <Toggle checked={available} onChange={setAvailable} label={t("items.toggleAria")} />
+          </div>
+
+          <div className="space-y-1.5">
+            <OptionGroupsBuilder value={optionGroups} onChange={setOptionGroups} />
+            {optionGroupsError ? <div className="text-xs text-red-600">{optionGroupsError}</div> : null}
           </div>
 
           <div className="flex flex-wrap gap-2 pt-2">
@@ -652,7 +796,7 @@ export default function ItemsPage() {
         onClose={() => setConfirmDeleteOpen(false)}
       >
         <div className="space-y-4">
-          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200">
+          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700">
             {t("items.deletePrefix")}{" "}
             <span className="font-semibold">{pendingDelete?.name || t("common.item")}</span>
           </div>
@@ -687,10 +831,10 @@ export default function ItemsPage() {
         }}
       >
         <div className="space-y-4">
-          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-xs text-zinc-600 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-300">
-            <div className="font-semibold text-zinc-900 dark:text-zinc-100">{t("items.import.columnsTitle")}</div>
+          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-xs text-zinc-600">
+            <div className="font-semibold text-zinc-900">{t("items.import.columnsTitle")}</div>
             <div className="mt-1">{t("items.import.columnsHint")}</div>
-            <div className="mt-2 rounded-lg bg-zinc-100 px-2 py-1 font-mono text-[11px] text-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
+            <div className="mt-2 rounded-lg bg-zinc-100 px-2 py-1 font-mono text-[11px] text-zinc-800">
               category,name,price,image,available
             </div>
             <div className="mt-3">
@@ -720,6 +864,85 @@ export default function ItemsPage() {
                 setCsvFile(null);
               }}
             >
+              {t("common.cancel")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        title={t("cat.addModalTitle")}
+        description={t("cat.addModalDesc")}
+        open={categoryAddOpen}
+        onClose={() => setCategoryAddOpen(false)}
+      >
+        <form onSubmit={createCategory} className="space-y-3">
+          <FloatingInput
+            id={`${formId}-new-category`}
+            label={t("cat.name")}
+            value={categoryName}
+            onChange={(e) => setCategoryName(e.target.value)}
+            placeholder=" "
+            autoComplete="off"
+          />
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button type="submit" disabled={!categoryName.trim() || loading}>
+              {t("common.add")}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setCategoryAddOpen(false)} disabled={loading}>
+              {t("common.cancel")}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        title={t("common.edit")}
+        description={t("cat.name")}
+        open={Boolean(categoryEditingId)}
+        onClose={() => {
+          setCategoryEditingId(null);
+          setCategoryEditingName("");
+        }}
+      >
+        <div className="space-y-3">
+          <FloatingInput
+            id={`${formId}-edit-category`}
+            label={t("cat.name")}
+            value={categoryEditingName}
+            onChange={(e) => setCategoryEditingName(e.target.value)}
+            placeholder=" "
+            autoComplete="off"
+          />
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Button type="button" onClick={saveCategoryEdit} disabled={!categoryEditingName.trim() || loading}>
+              {t("common.save")}
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => {
+              setCategoryEditingId(null);
+              setCategoryEditingName("");
+            }}>
+              {t("common.cancel")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        title={t("cat.deleteTitle")}
+        description={t("cat.deleteDesc")}
+        open={categoryDeleteOpen}
+        onClose={() => setCategoryDeleteOpen(false)}
+      >
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700">
+            {t("cat.deleting")} <span className="font-semibold">{pendingCategoryDelete?.name || t("cat.title")}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="danger" type="button" onClick={confirmDeleteCategory} disabled={!pendingCategoryDelete?.id || loading}>
+              {t("common.delete")}
+            </Button>
+            <Button variant="ghost" type="button" onClick={() => setCategoryDeleteOpen(false)} disabled={loading}>
               {t("common.cancel")}
             </Button>
           </div>

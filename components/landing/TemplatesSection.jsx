@@ -95,7 +95,7 @@ export function TemplatesSection() {
                   <h3 className={cn("font-semibold text-white", i === 1 ? "text-xl" : "text-lg")}>{title}</h3>
                   <div className="mt-5">
                     <Link
-                      href="/dashboard/create"
+                      href="/auth/register?next=%2Fdashboard%2Fcreate"
                       className={cn(
                         "inline-flex items-center text-sm font-medium transition",
                         i === 0 && "text-orange-300/95 hover:text-orange-200",

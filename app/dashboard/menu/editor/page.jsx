@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../../../store/menuContext";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
@@ -40,7 +40,7 @@ function ColorPicker({ value, onChange, ariaLabel, label }) {
         type="color"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-14 cursor-pointer rounded-xl border border-zinc-200 bg-white p-1 shadow-soft dark:border-white/10 dark:bg-zinc-950"
+        className="h-10 w-14 cursor-pointer rounded-xl border border-zinc-200 bg-white p-1 shadow-soft"
         aria-label={ariaLabel}
       />
       <FloatingInput id="primaryColor" label={label} value={value} onChange={(e) => onChange(e.target.value)} />
@@ -140,12 +140,13 @@ export default function MenuEditorPage() {
   const [previewZoom, setPreviewZoom] = useState(1.1);
   const [addOpen, setAddOpen] = useState(false);
   const [addIndex, setAddIndex] = useState(0);
-  const [mode, setMode] = useState("basic"); // basic | advanced
-  const [confirmAdvancedOpen, setConfirmAdvancedOpen] = useState(false);
   const [upgradeAdvancedOpen, setUpgradeAdvancedOpen] = useState(false);
   const [upgradeTemplateOpen, setUpgradeTemplateOpen] = useState(false);
   const [dragActiveId, setDragActiveId] = useState(null);
   const [advancedTab, setAdvancedTab] = useState("design"); // design | sections | motion | inspector
+  const loadReqRef = useRef(0);
+  const hasAdvancedAccess = canAccessFeature(planUser, "advanced_editor").allowed;
+  const mode = "advanced";
 
   const undo = useCallback(() => {
     const ok = useEditorStore.getState().undo();
@@ -186,9 +187,11 @@ export default function MenuEditorPage() {
       patchDraft((s) => {
         const current = Array.isArray(s.sections) ? s.sections : [];
         const key = String(typeOrId || "");
+        if (!key) return s;
         const matchById = current.some((sec) => String(sec.id) === key);
+        if (!matchById) return s;
         const next = current.map((sec) => {
-          const matches = matchById ? String(sec.id) === key : String(sec.type).toLowerCase() === key.toLowerCase();
+          const matches = String(sec.id) === key;
           if (!matches) return sec;
           const props = sec.props && typeof sec.props === "object" ? sec.props : {};
           return { ...sec, props: { ...props, ...patch } };
@@ -209,6 +212,8 @@ export default function MenuEditorPage() {
       setLoading(false);
       return;
     }
+    const reqId = Date.now();
+    loadReqRef.current = reqId;
     setLoading(true);
     setError("");
     try {
@@ -219,25 +224,38 @@ export default function MenuEditorPage() {
       hydrateEditor({ settings, template: m?.template });
 
       // Editor preview should work even before publish; source categories/items from auth APIs.
-      const [catsRes, itemsRes] = await Promise.all([
+      const [catsResSettled, itemsResSettled] = await Promise.allSettled([
         menuApi.getCategories(menuId),
         menuApi.getItems(menuId),
       ]);
-      setMenuData(buildPreviewDataFromAuthMenu(m, catsRes, itemsRes));
+      const catsRes = catsResSettled.status === "fulfilled" ? catsResSettled.value : { data: [] };
+      const itemsRes = itemsResSettled.status === "fulfilled" ? itemsResSettled.value : { data: [] };
+      if (loadReqRef.current !== reqId) return;
+      const authPreview = buildPreviewDataFromAuthMenu(m, catsRes, itemsRes);
+      setMenuData(authPreview);
 
-      // Optional sync with public endpoint if available.
+      // Keep authenticated preview as source of truth, but fallback to published payload
+      // when auth category/item endpoints are empty or unavailable.
       if (slug) {
         try {
           const pubJson = await menuApi.getPublishedMenuBySlug(slug);
-          if (pubJson?.data) setMenuData(pubJson.data);
+          if (loadReqRef.current !== reqId) return;
+          const authHasItems = Array.isArray(authPreview?.categories)
+            && authPreview.categories.some((c) => Array.isArray(c?.items) && c.items.length > 0);
+          const pubHasItems = Array.isArray(pubJson?.data?.categories)
+            && pubJson.data.categories.some((c) => Array.isArray(c?.items) && c.items.length > 0);
+          if (!authHasItems && pubHasItems) {
+            setMenuData(pubJson.data);
+          }
         } catch {
           // Keep authenticated preview data when public endpoint is unavailable.
         }
       }
     } catch (e) {
+      if (loadReqRef.current !== reqId) return;
       setError(e?.message || t("editor.err.load"));
     } finally {
-      setLoading(false);
+      if (loadReqRef.current === reqId) setLoading(false);
     }
   }
 
@@ -251,16 +269,20 @@ export default function MenuEditorPage() {
   }, [hydrated, menuId, router]);
 
   useEffect(() => {
-    // default = basic
-    try {
-      const saved = window.localStorage.getItem("safrah_editor_mode_v1");
-      if (saved === "advanced" || saved === "basic") setMode(saved);
-    } catch {
-      // ignore
-    }
-  }, []);
+    if (!hasAdvancedAccess) setUpgradeAdvancedOpen(true);
+  }, [hasAdvancedAccess]);
 
-  const previewSettings = useMemo(() => buildPreviewSettings(draft), [draft]);
+  const deferredDraft = useDeferredValue(draft);
+  const previewSettings = useMemo(() => buildPreviewSettings(deferredDraft), [deferredDraft]);
+  const allMenuItems = useMemo(() => {
+    const all = [];
+    for (const c of menuData?.categories ?? []) {
+      for (const it of c.items ?? []) {
+        all.push({ id: String(it.id), name: String(it.name), category: String(c.name || "") });
+      }
+    }
+    return all;
+  }, [menuData]);
 
   const enabledSections = useMemo(() => {
     const list = Array.isArray(draft.sections) ? draft.sections : [];
@@ -423,13 +445,12 @@ export default function MenuEditorPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [onSave, undo, redo, saving, loading, menuId, hydrated]);
 
-  // Auto-select first enabled section when entering Advanced or when nothing selected
+  // Auto-select first enabled section when nothing selected
   useEffect(() => {
-    if (mode !== "advanced") return;
     if (selectedSectionId) return;
     const first = enabledSections?.[0]?.id ? String(enabledSections[0].id) : "";
     if (first) setSelectedSectionId(first);
-  }, [enabledSections, selectedSectionId, mode]);
+  }, [enabledSections, selectedSectionId]);
 
   // Selection must point at a row that still exists and is enabled (preview only renders enabled)
   useEffect(() => {
@@ -447,7 +468,6 @@ export default function MenuEditorPage() {
 
   // Smoothly scroll preview to selected section
   useEffect(() => {
-    if (mode !== "advanced") return;
     const id = String(selectedSectionId || "").trim();
     if (!id) return;
     const root = previewWrapRef.current;
@@ -459,7 +479,7 @@ export default function MenuEditorPage() {
     } catch {
       // ignore
     }
-  }, [selectedSectionId, mode]);
+  }, [selectedSectionId]);
 
   const previewBuilder = useMemo(
     () => ({
@@ -486,33 +506,12 @@ export default function MenuEditorPage() {
     ],
   );
 
-  function setModeSafe(next) {
-    const m = next === "advanced" ? "advanced" : "basic";
-    setMode(m);
-    try {
-      window.localStorage.setItem("safrah_editor_mode_v1", m);
-    } catch {
-      // ignore
-    }
-  }
-
-  useEffect(() => {
-    if (canAccessFeature(planUser, "advanced_editor").allowed) return;
-    if (mode !== "advanced") return;
-    setMode("basic");
-    try {
-      window.localStorage.setItem("safrah_editor_mode_v1", "basic");
-    } catch {
-      // ignore
-    }
-  }, [planUser, mode]);
-
   return (
-    <div className="flex flex-col gap-3 lg:-mt-4">
+    <div className="flex flex-col gap-3 lg:-mt-4 [color-scheme:light]">
       <div className="flex justify-end">
       </div>
       {/* Sticky toolbar — Shopify / Elementor style */}
-      <div className="sticky top-0 z-50 flex flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-white/95 px-4 py-3 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-zinc-950/95 sm:flex-row sm:items-center sm:justify-between lg:-mx-6 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:px-6">
+      <div className="sticky top-0 z-50 flex flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-white/95 px-4 py-3 shadow-sm backdrop-blur-md sm:flex-row sm:items-center sm:justify-between lg:-mx-6 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:px-6">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
           <Button type="button" variant="secondary" className="shrink-0" onClick={() => router.push("/dashboard/menu")}>
             {t("editor.back")}
@@ -530,73 +529,30 @@ export default function MenuEditorPage() {
             {t("editor.viewMenu")}
           </Button>
           <div className="min-w-0">
-            <h1 className="truncate text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{t("editor.title")}</h1>
-            <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-              {activeMenu?.name || t("common.menu")} · {mode === "basic" ? t("editor.sub.quick") : t("editor.sub.full")}
+            <h1 className="truncate text-base font-semibold tracking-tight text-zinc-900">{t("editor.title")}</h1>
+            <p className="truncate text-xs text-zinc-500">
+              {activeMenu?.name || t("common.menu")} · {t("editor.sub.full")}
             </p>
           </div>
-          <div className="inline-flex overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-950">
-            <button
-              type="button"
-              onClick={() => setModeSafe("basic")}
-              className={cn(
-                "h-9 px-3 text-xs font-semibold transition sm:text-sm",
-                mode === "basic" ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950" : "text-zinc-700 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-white/10",
-              )}
-            >
-              {t("editor.mode.basic")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (mode === "advanced") return;
-                if (!canAccessFeature(planUser, "advanced_editor").allowed) {
-                  setUpgradeAdvancedOpen(true);
-                  return;
-                }
-                setConfirmAdvancedOpen(true);
-              }}
-              className={cn(
-                "h-9 px-3 text-xs font-semibold transition sm:text-sm",
-                mode === "advanced" ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950" : "text-zinc-700 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-white/10",
-              )}
-              title={!canAccessFeature(planUser, "advanced_editor").allowed ? t("editor.premiumTooltip") : undefined}
-            >
-              {t("editor.mode.advanced")}
-              {!canAccessFeature(planUser, "advanced_editor").allowed ? (
-                <svg
-                  viewBox="0 0 24 24"
-                  width={12}
-                  height={12}
-                  className="ml-1 inline-block h-3 w-3 max-h-3 max-w-3 shrink-0 opacity-60"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M7 11V8a5 5 0 0 1 10 0v3"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                  <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="1.8" />
-                </svg>
-              ) : null}
-            </button>
-          </div>
+          {!hasAdvancedAccess ? (
+            <Button type="button" variant="secondary" onClick={() => setUpgradeAdvancedOpen(true)}>
+              {t("editor.upgradeAdv.title")}
+            </Button>
+          ) : null}
           {isDirty ? (
             <span
-              className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200"
+              className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900"
               title={t("editor.unsavedTitle")}
             >
-              <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-amber-600 dark:bg-amber-300" aria-hidden />
+              <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-amber-600" aria-hidden />
               {t("editor.unsaved")}
             </span>
           ) : (
-            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">{t("editor.saved")}</span>
+            <span className="text-xs font-medium text-emerald-700">{t("editor.saved")}</span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="mr-1 inline-flex rounded-xl border border-zinc-200 bg-zinc-50 p-0.5 dark:border-white/10 dark:bg-zinc-900/80">
+          <div className="mr-1 inline-flex rounded-xl border border-zinc-200 bg-zinc-50 p-0.5">
             <button
               type="button"
               onClick={() => {
@@ -607,8 +563,8 @@ export default function MenuEditorPage() {
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
                 device === "desktop"
-                  ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100"
-                  : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400",
+                  ? "bg-white text-zinc-900 shadow-sm"
+                  : "text-zinc-600 hover:text-zinc-900",
               )}
             >
               {t("editor.device.desktop")}
@@ -622,15 +578,15 @@ export default function MenuEditorPage() {
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
                 device === "mobile"
-                  ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100"
-                  : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400",
+                  ? "bg-white text-zinc-900 shadow-sm"
+                  : "text-zinc-600 hover:text-zinc-900",
               )}
             >
               {t("editor.device.mobile")}
             </button>
           </div>
           <div
-            className="mr-1 inline-flex items-center gap-0.5 rounded-xl border border-zinc-200 bg-zinc-50 p-0.5 dark:border-white/10 dark:bg-zinc-900/80"
+            className="mr-1 inline-flex items-center gap-0.5 rounded-xl border border-zinc-200 bg-zinc-50 p-0.5"
             title={t("editor.zoomTitle")}
           >
             <span className="hidden px-1 text-[10px] font-semibold uppercase tracking-wide text-zinc-500 sm:inline">{t("editor.zoom")}</span>
@@ -646,8 +602,8 @@ export default function MenuEditorPage() {
                 className={cn(
                   "rounded-lg px-2 py-1.5 text-[11px] font-semibold transition sm:text-xs",
                   previewZoom === z
-                    ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100"
-                    : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400",
+                    ? "bg-white text-zinc-900 shadow-sm"
+                    : "text-zinc-600 hover:text-zinc-900",
                 )}
               >
                 {label}
@@ -673,12 +629,24 @@ export default function MenuEditorPage() {
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       ) : null}
 
-      <div className="grid items-start gap-3 lg:grid-cols-[320px_minmax(0,1fr)]">
+      {!hasAdvancedAccess ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <div className="font-semibold">{t("editor.upgradeAdv.title")}</div>
+          <div className="mt-1">{t("editor.upgradeAdv.desc")}</div>
+        </div>
+      ) : null}
+
+      <div
+        className={cn(
+          "grid items-start gap-3 lg:grid-cols-[320px_minmax(0,1fr)]",
+          !hasAdvancedAccess && "pointer-events-none select-none opacity-60",
+        )}
+      >
         {/* Controls — independent scroll so preview stays visible (Elementor-style) */}
         <div
           className={cn(
@@ -694,8 +662,8 @@ export default function MenuEditorPage() {
             <>
               <Card>
                 <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.presets.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("editor.presets.sub")}</div>
+                  <div className="text-sm font-semibold text-zinc-900">{t("editor.presets.title")}</div>
+                  <div className="mt-1 text-sm text-zinc-600">{t("editor.presets.sub")}</div>
                 </CardHeader>
                 <CardContent className="grid gap-2 sm:grid-cols-3">
                   {PRESETS.map((p) => (
@@ -703,7 +671,7 @@ export default function MenuEditorPage() {
                       key={p.id}
                       type="button"
                       onClick={() => applyPreset(p)}
-                      className="rounded-xl border border-zinc-200/70 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 shadow-soft transition hover:-translate-y-[1px] hover:shadow-card dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100"
+                      className="rounded-xl border border-zinc-200/70 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 shadow-soft transition hover:-translate-y-[1px] hover:shadow-card"
                     >
                       {t(`editor.preset.${p.id}`)}
                     </button>
@@ -713,8 +681,8 @@ export default function MenuEditorPage() {
 
               <Card>
                 <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.theme.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("editor.theme.sub")}</div>
+                  <div className="text-sm font-semibold text-zinc-900">{t("editor.theme.title")}</div>
+                  <div className="mt-1 text-sm text-zinc-600">{t("editor.theme.sub")}</div>
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {TEMPLATE_OPTIONS.map((o) => {
@@ -734,8 +702,8 @@ export default function MenuEditorPage() {
                         className={cn(
                           "relative rounded-xl border px-3 py-2.5 text-sm font-semibold transition",
                           active
-                            ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-950"
-                            : "border-zinc-200/70 bg-white text-zinc-900 shadow-soft hover:-translate-y-[1px] hover:shadow-card dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-white/10",
+                            ? "border-zinc-900 bg-zinc-900 text-white"
+                            : "border-zinc-200/70 bg-white text-zinc-900 shadow-soft hover:-translate-y-[1px] hover:shadow-card",
                           !allowed ? "opacity-80" : "",
                         )}
                       >
@@ -751,12 +719,12 @@ export default function MenuEditorPage() {
 
               <Card>
                 <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.simple.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("editor.simple.sub")}</div>
+                  <div className="text-sm font-semibold text-zinc-900">{t("editor.simple.title")}</div>
+                  <div className="mt-1 text-sm text-zinc-600">{t("editor.simple.sub")}</div>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div>
-                    <div className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.primary")}</div>
+                    <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.primary")}</div>
                     <ColorPicker
                       value={draft.primaryColor}
                       onChange={(v) => patchDraft((s) => ({ ...s, primaryColor: v }))}
@@ -765,34 +733,11 @@ export default function MenuEditorPage() {
                     />
                   </div>
 
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => patchDraft((s) => ({ ...s, colorScheme: "light" }))}
-                      className={cn(
-                        "h-10 rounded-xl border px-3 text-sm font-semibold transition",
-                        draft.colorScheme === "light"
-                          ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-950"
-                          : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-white/10",
-                      )}
-                    >
-                      {t("editor.light")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => patchDraft((s) => ({ ...s, colorScheme: "dark" }))}
-                      className={cn(
-                        "h-10 rounded-xl border px-3 text-sm font-semibold transition",
-                        draft.colorScheme === "dark"
-                          ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-950"
-                          : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-white/10",
-                      )}
-                    >
-                      {t("editor.dark")}
-                    </button>
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
+                    {t("editor.light")}
                   </div>
 
-                  <label className="flex items-center gap-3 text-sm text-zinc-700 dark:text-zinc-200">
+                  <label className="flex items-center gap-3 text-sm text-zinc-700">
                     <input
                       type="checkbox"
                       checked={Boolean(draft.showImages)}
@@ -802,7 +747,7 @@ export default function MenuEditorPage() {
                   </label>
 
                   <div>
-                    <div className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.layout")}</div>
+                    <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.layout")}</div>
                     <div className="grid grid-cols-2 gap-2">
                       {LAYOUT_OPTIONS.map((o) => {
                         const active = draft.layout === o.id;
@@ -814,8 +759,8 @@ export default function MenuEditorPage() {
                             className={cn(
                               "h-10 rounded-xl border px-3 text-sm font-semibold transition",
                               active
-                                ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-950"
-                                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-white/10",
+                                ? "border-zinc-900 bg-zinc-900 text-white"
+                                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50",
                             )}
                           >
                             {t(`editor.layout.${o.id}`)}
@@ -829,7 +774,7 @@ export default function MenuEditorPage() {
             </>
           ) : (
             <>
-              <div className="mb-3 flex flex-wrap gap-1 rounded-xl bg-zinc-100/90 p-1 dark:bg-white/5">
+              <div className="mb-3 flex flex-wrap gap-1 rounded-xl bg-zinc-100/90 p-1">
                 {(
                   [
                     { id: "design", key: "editor.tab.design" },
@@ -845,8 +790,8 @@ export default function MenuEditorPage() {
                     className={cn(
                       "min-w-[4.5rem] flex-1 rounded-lg px-2 py-2 text-center text-xs font-semibold transition sm:min-w-0 sm:px-3 sm:text-sm",
                       advancedTab === tab.id
-                        ? "bg-white text-zinc-900 shadow-sm dark:bg-zinc-900 dark:text-zinc-50"
-                        : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100",
+                        ? "bg-white text-zinc-900 shadow-sm"
+                        : "text-zinc-600 hover:text-zinc-900",
                     )}
                   >
                     {t(tab.key)}
@@ -857,28 +802,28 @@ export default function MenuEditorPage() {
               {advancedTab === "motion" ? (
               <Card>
                 <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.motion.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("editor.motion.sub")}</div>
+                  <div className="text-sm font-semibold text-zinc-900">{t("editor.motion.title")}</div>
+                  <div className="mt-1 text-sm text-zinc-600">{t("editor.motion.sub")}</div>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <div className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.motion.label")}</div>
+                      <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.motion.label")}</div>
                       <select
                         value={draft.motion}
                         onChange={(e) => patchDraft((s) => ({ ...s, motion: e.target.value }))}
-                        className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none dark:border-white/10 dark:bg-zinc-950"
+                        className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
                       >
                         <option value="on">{t("editor.motion.on")}</option>
                         <option value="off">{t("editor.motion.off")}</option>
                       </select>
                     </div>
                     <div>
-                      <div className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.speed")}</div>
+                      <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.speed")}</div>
                       <select
                         value={draft.animationSpeed}
                         onChange={(e) => patchDraft((s) => ({ ...s, animationSpeed: e.target.value }))}
-                        className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none dark:border-white/10 dark:bg-zinc-950"
+                        className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
                       >
                         <option value="fast">{t("editor.speed.fast")}</option>
                         <option value="normal">{t("editor.speed.normal")}</option>
@@ -889,17 +834,17 @@ export default function MenuEditorPage() {
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <div className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.tplTransition")}</div>
+                      <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.tplTransition")}</div>
                       <select
                         value={draft.templateTransition}
                         onChange={(e) => patchDraft((s) => ({ ...s, templateTransition: e.target.value }))}
-                        className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none dark:border-white/10 dark:bg-zinc-950"
+                        className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
                       >
                         <option value="fade">{t("editor.fade")}</option>
                         <option value="none">{t("editor.none")}</option>
                       </select>
                     </div>
-                    <label className="flex items-center gap-3 text-sm text-zinc-700 dark:text-zinc-200">
+                    <label className="flex items-center gap-3 text-sm text-zinc-700">
                       <input
                         type="checkbox"
                         checked={Boolean(draft.sectionHighlight)}
@@ -915,17 +860,17 @@ export default function MenuEditorPage() {
               {advancedTab === "inspector" ? (
               <Card>
                 <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.inspector.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("editor.inspector.sub")}</div>
+                  <div className="text-sm font-semibold text-zinc-900">{t("editor.inspector.title")}</div>
+                  <div className="mt-1 text-sm text-zinc-600">{t("editor.inspector.sub")}</div>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {!inspector.selected ? (
-                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-600 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-300">
+                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-600">
                       {t("editor.inspector.pick")}
                     </div>
                   ) : String(inspector.selected.type).toLowerCase() === "banner" ? (
-                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 dark:border-white/10 dark:bg-zinc-950">
-                      <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.banner")}</div>
+                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4">
+                      <div className="text-sm font-semibold text-zinc-900">{t("editor.banner")}</div>
                       <div className="mt-3 space-y-3">
                         <FloatingInput
                           id="inspector-banner-title"
@@ -956,8 +901,8 @@ export default function MenuEditorPage() {
                       </div>
                     </div>
                   ) : String(inspector.selected.type).toLowerCase() === "featureditems" ? (
-                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 dark:border-white/10 dark:bg-zinc-950">
-                      <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.featuredTitle")}</div>
+                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4">
+                      <div className="text-sm font-semibold text-zinc-900">{t("editor.featuredTitle")}</div>
                       <div className="mt-3 space-y-3">
                         <FloatingInput
                           id="inspector-featured-title"
@@ -969,23 +914,21 @@ export default function MenuEditorPage() {
                           id="inspector-featured-max"
                           label={t("editor.label.maxItems")}
                           value={String(inspector.selected.props?.maxItems ?? 6)}
-                          onChange={(e) => updateSectionProps(inspector.selected.id, { maxItems: e.target.value })}
+                          onChange={(e) =>
+                            updateSectionProps(inspector.selected.id, {
+                              maxItems: Math.max(1, Math.min(24, Number(e.target.value || 1))),
+                            })}
                         />
 
-                        <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.pickItems")}</div>
-                        <div className="max-h-56 space-y-2 overflow-auto rounded-xl border border-zinc-200/70 bg-white p-3 dark:border-white/10 dark:bg-zinc-950">
+                        <div className="text-xs font-semibold text-zinc-500">{t("editor.pickItems")}</div>
+                        <div className="max-h-56 space-y-2 overflow-auto rounded-xl border border-zinc-200/70 bg-white p-3">
                           {(() => {
-                            const allItems = [];
-                            for (const c of menuData?.categories ?? []) {
-                              for (const it of c.items ?? [])
-                                allItems.push({ id: String(it.id), name: String(it.name), category: String(c.name || "") });
-                            }
-                            if (!allItems.length) return (
-                              <div className="text-sm text-zinc-600 dark:text-zinc-400">{t("editor.noMenuItems")}</div>
+                            if (!allMenuItems.length) return (
+                              <div className="text-sm text-zinc-600">{t("editor.noMenuItems")}</div>
                             );
                             const selected = Array.isArray(inspector.selected.props?.itemIds) ? inspector.selected.props.itemIds.map(String) : [];
-                            return allItems.map((it) => (
-                              <label key={it.id} className="flex items-center gap-3 text-sm text-zinc-800 dark:text-zinc-200">
+                            return allMenuItems.map((it) => (
+                              <label key={it.id} className="flex items-center gap-3 text-sm text-zinc-800">
                                 <input
                                   type="checkbox"
                                   checked={selected.includes(it.id)}
@@ -995,7 +938,7 @@ export default function MenuEditorPage() {
                                   }}
                                 />
                                 <span className="min-w-0 flex-1 truncate">
-                                  {it.name} <span className="text-xs text-zinc-500 dark:text-zinc-400">· {it.category}</span>
+                                  {it.name} <span className="text-xs text-zinc-500">· {it.category}</span>
                                 </span>
                               </label>
                             ));
@@ -1003,8 +946,52 @@ export default function MenuEditorPage() {
                         </div>
                       </div>
                     </div>
+                  ) : String(inspector.selected.type).toLowerCase() === "categories" && template === "street-food" ? (
+                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4">
+                      <div className="text-sm font-semibold text-zinc-900">Popular items</div>
+                      <div className="mt-3 max-h-56 space-y-2 overflow-auto rounded-xl border border-zinc-200/70 bg-white p-3">
+                        {allMenuItems.map((it) => {
+                          const selected = Array.isArray(draft.popularItemIds) ? draft.popularItemIds.map(String) : [];
+                          return (
+                            <label key={it.id} className="flex items-center gap-3 text-sm text-zinc-800">
+                              <input
+                                type="checkbox"
+                                checked={selected.includes(it.id)}
+                                onChange={(e) => {
+                                  const next = e.target.checked
+                                    ? Array.from(new Set([...selected, it.id]))
+                                    : selected.filter((x) => x !== it.id);
+                                  patchDraft((s) => ({ ...s, popularItemIds: next }));
+                                }}
+                              />
+                              <span className="min-w-0 flex-1 truncate">
+                                {it.name} <span className="text-xs text-zinc-500">· {it.category}</span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : String(inspector.selected.type).toLowerCase() === "hero" && template === "coffee-premium" ? (
+                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4">
+                      <div className="text-sm font-semibold text-zinc-900">Hero content</div>
+                      <div className="mt-3 space-y-3">
+                        <FloatingInput
+                          id="inspector-coffee-premium-hero-title"
+                          label={t("editor.label.title")}
+                          value={String(draft.coffeePremiumHeroTitle || "")}
+                          onChange={(e) => patchDraft((s) => ({ ...s, coffeePremiumHeroTitle: e.target.value }))}
+                        />
+                        <FloatingInput
+                          id="inspector-coffee-premium-hero-subtitle"
+                          label={t("editor.label.subtitle")}
+                          value={String(draft.coffeePremiumHeroSubtitle || "")}
+                          onChange={(e) => patchDraft((s) => ({ ...s, coffeePremiumHeroSubtitle: e.target.value }))}
+                        />
+                      </div>
+                    </div>
                   ) : (
-                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-600 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-300">
+                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-600">
                       {t("editor.noProps")}
                     </div>
                   )}
@@ -1016,8 +1003,8 @@ export default function MenuEditorPage() {
               <>
               <Card>
                 <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.presets.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("editor.presets.subAdv")}</div>
+                  <div className="text-sm font-semibold text-zinc-900">{t("editor.presets.title")}</div>
+                  <div className="mt-1 text-sm text-zinc-600">{t("editor.presets.subAdv")}</div>
                 </CardHeader>
                 <CardContent className="grid gap-2 sm:grid-cols-3">
                   {PRESETS.map((p) => (
@@ -1025,7 +1012,7 @@ export default function MenuEditorPage() {
                       key={p.id}
                       type="button"
                       onClick={() => applyPreset(p)}
-                      className="rounded-xl border border-zinc-200/70 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 shadow-soft transition hover:-translate-y-[1px] hover:shadow-card dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100"
+                      className="rounded-xl border border-zinc-200/70 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 shadow-soft transition hover:-translate-y-[1px] hover:shadow-card"
                     >
                       {t(`editor.preset.${p.id}`)}
                     </button>
@@ -1034,8 +1021,8 @@ export default function MenuEditorPage() {
               </Card>
           <Card>
             <CardHeader>
-              <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.template.title")}</div>
-              <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("editor.template.sub")}</div>
+              <div className="text-sm font-semibold text-zinc-900">{t("editor.template.title")}</div>
+              <div className="mt-1 text-sm text-zinc-600">{t("editor.template.sub")}</div>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-3 gap-2">
@@ -1056,8 +1043,8 @@ export default function MenuEditorPage() {
                       className={cn(
                         "relative rounded-xl border px-3 py-2 text-sm font-semibold transition",
                         active
-                          ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-950"
-                          : "border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-white/10",
+                          ? "border-zinc-900 bg-zinc-900 text-white"
+                          : "border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-50",
                         !allowed ? "opacity-80" : "",
                       )}
                     >
@@ -1074,12 +1061,12 @@ export default function MenuEditorPage() {
 
           <Card>
             <CardHeader>
-              <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.brand.title")}</div>
-              <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("editor.brand.sub")}</div>
+              <div className="text-sm font-semibold text-zinc-900">{t("editor.brand.title")}</div>
+              <div className="mt-1 text-sm text-zinc-600">{t("editor.brand.sub")}</div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <div className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.primary")}</div>
+                <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.primary")}</div>
                 <ColorPicker
                   value={draft.primaryColor}
                   onChange={(v) => patchDraft((s) => ({ ...s, primaryColor: v }))}
@@ -1090,11 +1077,11 @@ export default function MenuEditorPage() {
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.font")}</div>
+                  <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.font")}</div>
                   <select
                     value={draft.fontFamily}
                     onChange={(e) => patchDraft((s) => ({ ...s, fontFamily: e.target.value }))}
-                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none dark:border-white/10 dark:bg-zinc-950"
+                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
                   >
                     {FONT_OPTIONS.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -1105,11 +1092,11 @@ export default function MenuEditorPage() {
                 </div>
 
                 <div>
-                  <div className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.radius")}</div>
+                  <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.radius")}</div>
                   <select
                     value={draft.radius}
                     onChange={(e) => patchDraft((s) => ({ ...s, radius: e.target.value }))}
-                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none dark:border-white/10 dark:bg-zinc-950"
+                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
                   >
                     {RADIUS_OPTIONS.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -1124,17 +1111,17 @@ export default function MenuEditorPage() {
 
           <Card>
             <CardHeader>
-              <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.layoutCard.title")}</div>
-              <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("editor.layoutCard.sub")}</div>
+              <div className="text-sm font-semibold text-zinc-900">{t("editor.layoutCard.title")}</div>
+              <div className="mt-1 text-sm text-zinc-600">{t("editor.layoutCard.sub")}</div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.layoutStyle")}</div>
+                  <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.layoutStyle")}</div>
                   <select
                     value={draft.layout}
                     onChange={(e) => patchDraft((s) => ({ ...s, layout: e.target.value }))}
-                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none dark:border-white/10 dark:bg-zinc-950"
+                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
                   >
                     {LAYOUT_OPTIONS.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -1145,11 +1132,11 @@ export default function MenuEditorPage() {
                 </div>
 
                 <div>
-                  <div className="mb-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.spacing")}</div>
+                  <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.spacing")}</div>
                   <select
                     value={draft.spacing}
                     onChange={(e) => patchDraft((s) => ({ ...s, spacing: e.target.value }))}
-                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none dark:border-white/10 dark:bg-zinc-950"
+                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
                   >
                     {SPACING_OPTIONS.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -1160,7 +1147,7 @@ export default function MenuEditorPage() {
                 </div>
               </div>
 
-              <label className="flex items-center gap-3 text-sm text-zinc-700 dark:text-zinc-200">
+              <label className="flex items-center gap-3 text-sm text-zinc-700">
                 <input
                   type="checkbox"
                   checked={Boolean(draft.showImages)}
@@ -1176,8 +1163,8 @@ export default function MenuEditorPage() {
               {advancedTab === "sections" ? (
           <Card>
             <CardHeader>
-              <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("editor.sections.title")}</div>
-              <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+              <div className="text-sm font-semibold text-zinc-900">{t("editor.sections.title")}</div>
+              <div className="mt-1 text-sm text-zinc-600">
                 {t("editor.sections.sub")}
               </div>
             </CardHeader>
@@ -1203,13 +1190,13 @@ export default function MenuEditorPage() {
                     className={cn(
                       "flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 transition-colors",
                       rowSelected
-                        ? "border-zinc-900/60 bg-zinc-50 dark:border-white/25 dark:bg-white/5"
-                        : "border-zinc-200/70 bg-white hover:border-zinc-300 dark:border-white/10 dark:bg-zinc-950 dark:hover:border-white/20",
+                        ? "border-zinc-900/60 bg-zinc-50"
+                        : "border-zinc-200/70 bg-white hover:border-zinc-300",
                     )}
                     onClick={() => selectSection(row.id)}
                   >
                     <label
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm font-semibold text-zinc-900"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <input
@@ -1219,7 +1206,7 @@ export default function MenuEditorPage() {
                       />
                       <span className="min-w-0 truncate">
                         {label}
-                        <span className="ml-1 font-mono text-[11px] font-normal text-zinc-500 dark:text-zinc-400">
+                        <span className="ml-1 font-mono text-[11px] font-normal text-zinc-500">
                           · {String(row.id).length > 14 ? `…${String(row.id).slice(-10)}` : String(row.id)}
                         </span>
                       </span>
@@ -1228,7 +1215,7 @@ export default function MenuEditorPage() {
                       <button
                         type="button"
                         onClick={() => moveSection(row.id, "up")}
-                        className="h-9 w-9 rounded-xl border border-zinc-200 text-sm transition hover:bg-zinc-50 dark:border-white/10 dark:hover:bg-white/10"
+                        className="h-9 w-9 rounded-xl border border-zinc-200 text-sm transition hover:bg-zinc-50"
                         aria-label={t("editor.moveUp", { label })}
                       >
                         ↑
@@ -1236,7 +1223,7 @@ export default function MenuEditorPage() {
                       <button
                         type="button"
                         onClick={() => moveSection(row.id, "down")}
-                        className="h-9 w-9 rounded-xl border border-zinc-200 text-sm transition hover:bg-zinc-50 dark:border-white/10 dark:hover:bg-white/10"
+                        className="h-9 w-9 rounded-xl border border-zinc-200 text-sm transition hover:bg-zinc-50"
                         aria-label={t("editor.moveDown", { label })}
                       >
                         ↓
@@ -1246,7 +1233,7 @@ export default function MenuEditorPage() {
                         disabled={!removable}
                         title={removable ? t("editor.removeTitle") : t("editor.removeLocked")}
                         onClick={() => removeSection(row.id)}
-                        className="h-9 w-9 rounded-xl border border-red-200 text-sm text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-red-900/40 dark:text-red-300 dark:hover:bg-red-950/40"
+                        className="h-9 w-9 rounded-xl border border-red-200 text-sm text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label={t("editor.removeAria", { label })}
                       >
                         ×
@@ -1266,7 +1253,7 @@ export default function MenuEditorPage() {
         {/* Live preview — own scroll region; does not follow settings panel scroll */}
         <div
           className={cn(
-            "flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-zinc-200/70 bg-white shadow-soft dark:border-white/10 dark:bg-zinc-950 lg:min-h-0",
+            "flex min-h-[520px] flex-col overflow-hidden rounded-2xl border border-zinc-200/70 bg-white shadow-soft lg:min-h-0",
             "lg:sticky lg:top-2 lg:max-h-[calc(100dvh-5rem)] lg:self-start",
           )}
         >
@@ -1282,19 +1269,19 @@ export default function MenuEditorPage() {
             </div>
           ) : menuData ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-2.5">
-              <div className="mb-3 shrink-0 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("editor.preview.live")}</div>
+              <div className="mb-3 shrink-0 text-xs font-semibold text-zinc-500">{t("editor.preview.live")}</div>
 
               <div
                 className={cn(
                   "min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain transition-all duration-300 ease-out",
                   device === "mobile"
-                    ? "mx-auto w-full max-w-[min(420px,100%)] rounded-[2.5rem] border-[12px] border-zinc-800 bg-zinc-800 p-1.5 shadow-2xl dark:border-zinc-600"
-                    : "w-full rounded-2xl border border-zinc-200/70 bg-zinc-50 p-1.5 dark:border-white/10 dark:bg-white/5",
+                    ? "mx-auto w-full max-w-[min(420px,100%)] rounded-[2.5rem] border-[12px] border-zinc-800 bg-zinc-800 p-1.5 shadow-2xl"
+                    : "w-full rounded-2xl border border-zinc-200/70 bg-zinc-50 p-1.5",
                 )}
               >
                 <div
                   className={cn(
-                    "w-full overflow-hidden rounded-2xl bg-white shadow-soft transition-[opacity,transform] duration-300 ease-out dark:bg-zinc-950",
+                    "w-full overflow-hidden rounded-2xl bg-white shadow-soft transition-[opacity,transform] duration-300 ease-out",
                     device === "mobile" ? "min-h-[720px] rounded-[1.6rem]" : "editor-desktop-preview min-h-[620px]",
                   )}
                   ref={previewWrapRef}
@@ -1335,7 +1322,7 @@ export default function MenuEditorPage() {
 
                       <DragOverlay>
                         {dragActiveId ? (
-                          <div className="safrah-dnd-overlay-pill flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 shadow-card dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100">
+                          <div className="safrah-dnd-overlay-pill flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 shadow-card">
                             <span
                               className="inline-block h-2 w-2 rounded-full"
                               style={{ background: "var(--safrah-primary, #111827)" }}
@@ -1358,7 +1345,7 @@ export default function MenuEditorPage() {
               </div>
             </div>
           ) : (
-            <div className="p-6 text-sm text-zinc-600 dark:text-zinc-400">
+            <div className="p-6 text-sm text-zinc-600">
               {t("editor.preview.unavailable")}
             </div>
           )}
@@ -1375,53 +1362,30 @@ export default function MenuEditorPage() {
         <div className="grid gap-2 sm:grid-cols-2">
           <button
             type="button"
-            className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left text-sm font-semibold text-zinc-900 transition hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-white/10"
+            className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left text-sm font-semibold text-zinc-900 transition hover:bg-zinc-50"
             onClick={() => {
               addSectionAt("banner", addIndex);
               setAddOpen(false);
             }}
           >
             {t("editor.banner")}
-            <div className="mt-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("editor.addSection.bannerSub")}</div>
+            <div className="mt-1 text-xs font-medium text-zinc-500">{t("editor.addSection.bannerSub")}</div>
           </button>
           <button
             type="button"
-            className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left text-sm font-semibold text-zinc-900 transition hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-white/10"
+            className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left text-sm font-semibold text-zinc-900 transition hover:bg-zinc-50"
             onClick={() => {
               addSectionAt("featuredItems", addIndex);
               setAddOpen(false);
             }}
           >
             {t("editor.featuredTitle")}
-            <div className="mt-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("editor.addSection.featuredSub")}</div>
+            <div className="mt-1 text-xs font-medium text-zinc-500">{t("editor.addSection.featuredSub")}</div>
           </button>
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-3 text-left text-sm font-semibold text-zinc-700 dark:border-white/15 dark:bg-zinc-950 dark:text-zinc-200">
+          <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-3 text-left text-sm font-semibold text-zinc-700">
             {t("editor.addSection.soon")}
-            <div className="mt-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">{t("editor.addSection.soonSub")}</div>
+            <div className="mt-1 text-xs font-medium text-zinc-500">{t("editor.addSection.soonSub")}</div>
           </div>
-        </div>
-      </Modal>
-
-      {/* Confirm Advanced */}
-      <Modal
-        open={confirmAdvancedOpen}
-        title={t("editor.confirmAdv.title")}
-        description={t("editor.confirmAdv.desc")}
-        onClose={() => setConfirmAdvancedOpen(false)}
-      >
-        <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-          <Button type="button" variant="secondary" onClick={() => setConfirmAdvancedOpen(false)}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="button"
-            onClick={() => {
-              setConfirmAdvancedOpen(false);
-              setModeSafe("advanced");
-            }}
-          >
-            {t("editor.switchAdvanced")}
-          </Button>
         </div>
       </Modal>
 

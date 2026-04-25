@@ -9,6 +9,7 @@ import { Button } from "../../../../components/ui/Button";
 import { FloatingInput } from "../../../../components/ui/FloatingInput";
 import { useToastStore } from "../../../../components/ui/toastStore";
 import { useI18n } from "../../../../lib/i18n/useI18n";
+import { menuApi } from "../../../../features/menu/menu.api";
 
 export default function MenuQrPage() {
   const router = useRouter();
@@ -17,12 +18,19 @@ export default function MenuQrPage() {
 
   const hydrated = useMenuContext((s) => s.hydrated);
   const activeMenu = useMenuContext((s) => s.activeMenu);
+  const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
   const hydrate = useMenuContext((s) => s.hydrate);
 
   const canvasRef = useRef(null);
   const [size, setSize] = useState(320);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [slugEnsuring, setSlugEnsuring] = useState(false);
+  const ensureAttemptedRef = useRef(false);
+
+  useEffect(() => {
+    ensureAttemptedRef.current = false;
+  }, [activeMenu?.id]);
 
   useEffect(() => {
     hydrate();
@@ -37,6 +45,25 @@ export default function MenuQrPage() {
     if (typeof window === "undefined") return "";
     return `${window.location.origin}/${encodeURIComponent(activeMenu.slug)}`;
   }, [activeMenu?.slug]);
+
+  useEffect(() => {
+    const menuId = activeMenu?.id;
+    if (!menuId) return;
+    if (String(activeMenu?.slug || "").trim()) return;
+    if (ensureAttemptedRef.current) return;
+    ensureAttemptedRef.current = true;
+    setSlugEnsuring(true);
+    (async () => {
+      try {
+        const updated = await menuApi.updateMenu(menuId, { slug: null });
+        if (updated?.data) setActiveMenu(updated.data);
+      } catch (e) {
+        setError(e?.message || t("preview.noSlug"));
+      } finally {
+        setSlugEnsuring(false);
+      }
+    })();
+  }, [activeMenu?.id, activeMenu?.slug, setActiveMenu, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,14 +117,14 @@ export default function MenuQrPage() {
         <div className="min-w-0" />
       </div>
       <div className="min-w-0">
-        <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{t("qr.title")}</h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+        <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900">{t("qr.title")}</h1>
+        <p className="mt-1 text-sm text-zinc-600">
           {t("qr.subtitle")}
         </p>
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       ) : null}
@@ -105,14 +132,17 @@ export default function MenuQrPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("qr.preview")}</div>
-            <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("qr.previewSub")}</div>
+            <div className="text-sm font-semibold text-zinc-900">{t("qr.preview")}</div>
+            <div className="mt-1 text-sm text-zinc-600">{t("qr.previewSub")}</div>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col items-center gap-4">
-              <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft dark:border-white/10 dark:bg-zinc-950">
+              <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft">
                 <canvas ref={canvasRef} />
               </div>
+              {slugEnsuring ? (
+                <div className="text-xs text-zinc-600">Generating your slug automatically...</div>
+              ) : null}
 
               <div className="flex flex-wrap gap-2">
                 <Button onClick={download} disabled={loading || !url}>
@@ -128,8 +158,8 @@ export default function MenuQrPage() {
 
         <Card>
           <CardHeader>
-            <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("qr.linkTitle")}</div>
-            <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("qr.linkSub")}</div>
+            <div className="text-sm font-semibold text-zinc-900">{t("qr.linkTitle")}</div>
+            <div className="mt-1 text-sm text-zinc-600">{t("qr.linkSub")}</div>
           </CardHeader>
           <CardContent className="space-y-3">
             <FloatingInput id="menu-url" label={t("common.url")} value={url} readOnly />
@@ -141,9 +171,9 @@ export default function MenuQrPage() {
                 value={String(size)}
                 onChange={(e) => setSize(Math.max(200, Math.min(800, Number(e.target.value) || 320)))}
               />
-              <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-700 shadow-soft dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200">
+              <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-700 shadow-soft">
                 <div className="font-semibold">{t("qr.tip")}</div>
-                <div className="mt-1 text-zinc-600 dark:text-zinc-400">
+                <div className="mt-1 text-zinc-600">
                   {t("qr.tipBody")}
                 </div>
               </div>

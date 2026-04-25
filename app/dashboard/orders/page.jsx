@@ -15,6 +15,7 @@ import { useI18n } from "../../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../../lib/currencyFormat";
 import { normalizeMenuSettings } from "../../../lib/menuSettings";
 import { createOrdersRealtime } from "../../../lib/realtime";
+import { isAuthenticated } from "../../../lib/auth";
 
 const STATUS_RANK = { pending: 0, accepted: 1, preparing: 2, done: 3, cancelled: 4 };
 
@@ -109,6 +110,7 @@ export default function OrdersPage() {
 
   const fetchOrders = useCallback(
     async () => {
+      if (!isAuthenticated()) return;
       setError("");
       setLoading(true);
       try {
@@ -131,6 +133,7 @@ export default function OrdersPage() {
   );
 
   useEffect(() => {
+    if (!isAuthenticated()) return;
     const mid = activeMenu?.id;
     if (!mid) return;
 
@@ -258,8 +261,8 @@ export default function OrdersPage() {
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{t("orders.title")}</h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("orders.subtitle")}</p>
+          <h1 className="truncate text-lg font-semibold tracking-tight text-zinc-900">{t("orders.title")}</h1>
+          <p className="text-sm text-zinc-600">{t("orders.subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <RealtimeStatusIndicator />
@@ -269,7 +272,7 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b border-zinc-200 pb-3 dark:border-white/10">
+      <div className="flex flex-wrap gap-2 border-b border-zinc-200 pb-3">
         {FILTER_TABS.map((tab) => (
           <button
             key={tab.id}
@@ -278,8 +281,8 @@ export default function OrdersPage() {
             className={cn(
               "rounded-full px-3 py-1.5 text-sm font-medium transition",
               filterId === tab.id
-                ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900"
-                : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-white/10 dark:text-zinc-300 dark:hover:bg-white/15",
+                ? "bg-zinc-900 text-white"
+                : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200",
             )}
           >
             {t(`orders.filter.${tab.id}`)}
@@ -288,19 +291,19 @@ export default function OrdersPage() {
       </div>
 
       {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-200">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       ) : null}
 
       {loading ? (
-        <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-900/40 dark:text-zinc-300">
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
           {t("orders.loading")}
         </div>
       ) : null}
 
       {!loading && visibleOrders.length === 0 ? (
-        <div className="rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-400">
+        <div className="rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600">
           {t("orders.emptyFilter")}
         </div>
       ) : (
@@ -312,18 +315,18 @@ export default function OrdersPage() {
               <div
                 key={order.id}
                 className={cn(
-                  "rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-white/10 dark:bg-zinc-950",
-                  highlightIds.has(order.id) ? "ring-2 border-emerald-200 ring-emerald-500/30 dark:border-emerald-900/40" : null,
+                  "rounded-xl border border-zinc-200 bg-white p-4 sm:p-5",
+                  highlightIds.has(order.id) ? "ring-2 border-emerald-200 ring-emerald-500/30" : null,
                 )}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{order.customer_name}</div>
+                      <div className="truncate text-sm font-semibold text-zinc-900">{order.customer_name}</div>
                       <StatusPill status={order.status} label={statusLabelLoc(order.status)} />
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400">#{order.id}</span>
+                      <span className="text-xs text-zinc-500">#{order.id}</span>
                     </div>
-                    <div className="text-xs text-zinc-600 dark:text-zinc-400">
+                    <div className="text-xs text-zinc-600">
                       {order.phone} · {order.address}
                     </div>
                   </div>
@@ -352,7 +355,7 @@ export default function OrdersPage() {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="text-red-700 dark:text-red-400"
+                        className="text-red-700"
                         disabled={busy}
                         onClick={() => requestStatusChange(order.id, "cancelled")}
                       >
@@ -363,31 +366,31 @@ export default function OrdersPage() {
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-white/10 dark:bg-white/5">
-                    <div className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t("common.items")}</div>
+                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3">
+                    <div className="text-xs font-semibold text-zinc-700">{t("common.items")}</div>
                     <div className="mt-2 space-y-2">
                       {(order.items ?? []).length === 0 ? (
-                        <div className="text-sm text-zinc-600 dark:text-zinc-400">{t("common.noItems")}</div>
+                        <div className="text-sm text-zinc-600">{t("common.noItems")}</div>
                       ) : (
                         (order.items ?? []).map((it) => (
                           <div key={it.id} className="flex items-start justify-between gap-3 text-sm">
                             <div className="min-w-0">
-                              <div className="truncate font-medium text-zinc-900 dark:text-zinc-100">
-                                {it.name} <span className="font-normal text-zinc-500 dark:text-zinc-400">× {it.quantity}</span>
+                              <div className="truncate font-medium text-zinc-900">
+                                {it.name} <span className="font-normal text-zinc-500">× {it.quantity}</span>
                               </div>
-                              <div className="text-xs text-zinc-600 dark:text-zinc-400">{formatPrice(it.price)}</div>
+                              <div className="text-xs text-zinc-600">{formatPrice(it.price)}</div>
                             </div>
-                            <div className="shrink-0 font-semibold text-zinc-900 dark:text-zinc-100">{formatPrice(it.line_total)}</div>
+                            <div className="shrink-0 font-semibold text-zinc-900">{formatPrice(it.line_total)}</div>
                           </div>
                         ))
                       )}
                     </div>
                   </div>
 
-                  <div className="rounded-lg border border-zinc-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-zinc-900/40">
-                    <div className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{t("common.total")}</div>
-                    <div className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{formatPrice(order.total)}</div>
-                    <div className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  <div className="rounded-lg border border-zinc-200 bg-white px-4 py-3">
+                    <div className="text-xs font-semibold text-zinc-700">{t("common.total")}</div>
+                    <div className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900">{formatPrice(order.total)}</div>
+                    <div className="mt-1 text-xs text-zinc-500">
                       {order.created_at ? new Date(order.created_at).toLocaleString() : "—"}
                     </div>
                   </div>

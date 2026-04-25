@@ -5,8 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useDashboardUxStore } from "../../store/dashboardUxStore";
 import { Button } from "../ui/Button";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { getAuthUser } from "../../lib/authSession";
 
-export default function OnboardingTour() {
+export default function OnboardingTour({ disabled = false }) {
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useI18n();
@@ -14,10 +15,15 @@ export default function OnboardingTour() {
   const tourCompleted = useDashboardUxStore((s) => s.tourCompleted);
   const hydrated = useDashboardUxStore((s) => s.hydrated);
   const mode = useDashboardUxStore((s) => s.mode);
+  const onboardingByUser = useDashboardUxStore((s) => s.onboardingByUser);
   const [idx, setIdx] = useState(0);
   const [targetRect, setTargetRect] = useState(null);
+  const userId = String(getAuthUser()?.id || "");
+  const onboarding = userId ? onboardingByUser?.[userId] : null;
+  const entryChosen = onboarding?.entryChosen || null;
+  const onboardingDone = Boolean(onboarding?.aiCompleted || onboarding?.wizardCompleted || onboarding?.published);
 
-  const open = hydrated && !tourCompleted && mode === "basic";
+  const open = hydrated && !tourCompleted && mode === "basic" && !disabled && entryChosen && !onboardingDone;
   const TOUR_STEPS = useMemo(
     () => [
       {
@@ -28,7 +34,7 @@ export default function OnboardingTour() {
       {
         text: t("ux.tour.s2"),
         selector: '[data-tour="add-item"]',
-        route: "/dashboard/menu/items",
+        route: "/dashboard/menu/catalog",
       },
       {
         text: t("ux.tour.s3"),
@@ -38,7 +44,7 @@ export default function OnboardingTour() {
       {
         text: t("ux.tour.s4"),
         selector: '[data-tour="add-item"]',
-        route: "/dashboard/menu/items",
+        route: "/dashboard/menu/catalog",
       },
     ],
     [t],
@@ -99,11 +105,11 @@ export default function OnboardingTour() {
         </>
       ) : null}
 
-      <div className="fixed inset-x-0 bottom-4 z-[60] mx-auto w-[min(760px,calc(100%-2rem))] rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xl dark:border-white/10 dark:bg-zinc-950">
-        <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+      <div className="fixed inset-x-0 bottom-4 z-[60] mx-auto w-[min(760px,calc(100%-2rem))] rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xl">
+        <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
           {t("ux.tour.title")} ({idx + 1}/{TOUR_STEPS.length})
         </div>
-        <div className="mt-1 text-sm text-zinc-800 dark:text-zinc-100">{step?.text}</div>
+        <div className="mt-1 text-sm text-zinc-800">{step?.text}</div>
         <div className="mt-3 flex items-center justify-between gap-2">
           <Button variant="ghost" size="sm" onClick={() => completeTour()}>
             {t("ux.tour.skip")}

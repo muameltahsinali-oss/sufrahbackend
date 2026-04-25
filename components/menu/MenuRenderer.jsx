@@ -1,20 +1,22 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
 import MinimalTemplate from "../../templates/minimal/Template";
 import ModernTemplate from "../../templates/modern/Template";
 import LuxuryTemplate from "../../templates/luxury/Template";
 import StreetFoodTemplate from "../../templates/street-food/Template";
 import CoffeeTemplate from "../../templates/coffee/Template";
+import CoffeePremiumTemplate from "../../templates/coffee-premium/Template";
 import SpaceTemplate from "../../templates/space/Template";
 import { normalizeMenuSettings, themeStyleFromSettings } from "../../lib/menuSettings";
 import { useOrderRuntime } from "./useOrderRuntime";
 import CheckoutModal from "./CheckoutModal";
 import FloatingCartButton from "./FloatingCartButton";
-import { LanguageToggle } from "../ui/LanguageToggle";
-import { cn } from "../ui/cn";
+import ItemCustomizeSheet from "./ItemCustomizeSheet";
+import { useLocaleStore } from "../../store/localeStore";
+import TemplateRatingCard from "./TemplateRatingCard";
 
-function MenuRendererInner({ data, previewTemplate, previewSettings, builder, draftSettingsOnly, hideChrome }) {
+function MenuRendererInner({ data, previewTemplate, previewSettings, builder, draftSettingsOnly, hideChrome, previewMode }) {
   const menu = data?.menu || null;
   const categories = data?.categories || [];
 
@@ -23,7 +25,9 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
   const base = menu?.settings && typeof menu.settings === "object" ? menu.settings : {};
   const mergedSettings = normalizeMenuSettings(draftSettingsOnly ? override : { ...base, ...override });
   const theme = themeStyleFromSettings(mergedSettings);
-  const runtime = useOrderRuntime({ menu, categories });
+  const runtime = useOrderRuntime({ menu, categories, lightweight: Boolean(previewMode) });
+  const setLocale = useLocaleStore((s) => s.setLocale);
+  const previousLocaleRef = useRef(null);
 
   const motionOff = theme?.settings?.motion === "off";
   const tplTransition = String(theme?.settings?.templateTransition || "fade").toLowerCase();
@@ -31,6 +35,15 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
   const dur = speed === "fast" ? 160 : speed === "slow" ? 320 : 220;
   const colorScheme = String(theme?.settings?.colorScheme || "");
   const transitionKey = `${templateName}:${colorScheme}`;
+
+  useEffect(() => {
+    if (builder || hideChrome) return undefined;
+    previousLocaleRef.current = useLocaleStore.getState().locale === "ar" ? "ar" : "en";
+    setLocale("ar");
+    return () => {
+      setLocale(previousLocaleRef.current === "ar" ? "ar" : "en");
+    };
+  }, [builder, hideChrome, setLocale]);
 
   if (!menu) return null;
 
@@ -46,6 +59,8 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
       <StreetFoodTemplate {...templateProps} />
     ) : templateName === "coffee" || templateName === "cozy-cafe" || templateName === "cozycafe" ? (
       <CoffeeTemplate {...templateProps} />
+    ) : templateName === "coffee-premium" || templateName === "coffeepremium" ? (
+      <CoffeePremiumTemplate {...templateProps} />
     ) : templateName === "space" || templateName === "futuristic" || templateName === "space-experience" ? (
       <SpaceTemplate {...templateProps} />
     ) : (
@@ -54,18 +69,12 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
 
   return (
     <div
-      className={cn(theme?.settings?.colorScheme === "dark" || streetFood || spaceTemplate ? "dark" : "")}
       style={{
         ...theme.cssVars,
         fontFamily: theme.fontFamily,
         "--safrah-tpl-dur": `${dur}ms`,
       }}
     >
-      {!builder && !hideChrome ? (
-        <div className="pointer-events-auto fixed end-3 top-3 z-[60] max-w-[calc(100%-1.5rem)] rounded-xl border border-zinc-200/80 bg-white/90 p-0.5 shadow-lg backdrop-blur-sm dark:border-white/15 dark:bg-zinc-950/90">
-          <LanguageToggle className="border-0 bg-transparent" />
-        </div>
-      ) : null}
       <div
         className="safrah-anim"
         data-motion={motionOff ? "off" : "on"}
@@ -77,28 +86,29 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
           {renderedTemplate}
         </div>
       </div>
-      <CheckoutModal runtime={runtime} />
-      <FloatingCartButton runtime={runtime} alwaysVisible={streetFood} variant={spaceTemplate ? "space" : "default"} />
+      {!hideChrome ? <CheckoutModal runtime={runtime} /> : null}
+      {!hideChrome ? <TemplateRatingCard menuId={menu?.id} variant={templateName} /> : null}
+      {!hideChrome ? (
+        <ItemCustomizeSheet
+          open={runtime.customizeOpen}
+          item={runtime.customizingItem}
+          runtime={runtime}
+          onClose={runtime.closeCustomize}
+        />
+      ) : null}
+      {!hideChrome ? <FloatingCartButton runtime={runtime} alwaysVisible={streetFood} variant={spaceTemplate ? "space" : "default"} /> : null}
     </div>
   );
-}
-
-function previewSig(previewTemplate, previewSettings, draftSettingsOnly) {
-  return JSON.stringify({
-    previewTemplate,
-    previewSettings,
-    draftSettingsOnly,
-  });
 }
 
 const MenuRenderer = memo(MenuRendererInner, (prev, next) => {
   if (prev.data !== next.data) return false;
   if (prev.builder !== next.builder) return false;
   if (prev.hideChrome !== next.hideChrome) return false;
+  if (prev.previewMode !== next.previewMode) return false;
   if (prev.previewTemplate !== next.previewTemplate) return false;
   if (prev.draftSettingsOnly !== next.draftSettingsOnly) return false;
-  return previewSig(prev.previewTemplate, prev.previewSettings, prev.draftSettingsOnly) ===
-    previewSig(next.previewTemplate, next.previewSettings, next.draftSettingsOnly);
+  return prev.previewSettings === next.previewSettings;
 });
 
 export default MenuRenderer;

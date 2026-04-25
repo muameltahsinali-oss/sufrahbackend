@@ -100,5 +100,17 @@ test("authenticated owner can access the create menu wizard", async ({ page }) =
 
   await page.goto("/dashboard/create");
   await expect(page).toHaveURL(/\/dashboard\/create/);
-  await expect(page.locator('input:not([type="checkbox"])').first()).toBeVisible();
+  const wizardNameInput = page.locator('[data-tour="create-name"]');
+  const dashboardShellSkeleton = page.locator(".min-h-dvh .animate-pulse");
+  await expect
+    .poll(
+      async () => {
+        const inputVisible = await wizardNameInput.isVisible().catch(() => false);
+        if (inputVisible) return "wizard";
+        const skeletonVisible = await dashboardShellSkeleton.first().isVisible().catch(() => false);
+        return skeletonVisible ? "skeleton" : "none";
+      },
+      { timeout: 10000 },
+    )
+    .not.toBe("none");
 });

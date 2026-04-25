@@ -18,6 +18,7 @@ import { LanguageToggle } from "../../components/ui/LanguageToggle";
 import { Modal } from "../../components/ui/Modal";
 import { useDashboardUxStore } from "../../store/dashboardUxStore";
 import OnboardingTour from "../../components/dashboard/OnboardingTour";
+import AiMenuOnboardingModal from "../../components/dashboard/AiMenuOnboardingModal";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
 
 function Icon({ name, className = "" }) {
@@ -39,6 +40,13 @@ function Icon({ name, className = "" }) {
       <svg {...common}>
         <path d="M7 7h10M7 12h10M7 17h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <path d="M6 3h12a2 2 0 0 1 2 2v15l-3-2-3 2-3-2-3 2-2-1V5a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      </svg>
+    );
+  if (name === "eye")
+    return (
+      <svg {...common}>
+        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" strokeWidth="1.8" />
+        <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.8" />
       </svg>
     );
   if (name === "palette")
@@ -112,17 +120,17 @@ function NavItem({ href, icon, label, active, disabled, locked, onClick }) {
     disabled
       ? "cursor-not-allowed opacity-50"
       : active
-        ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-950"
-        : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/10",
+        ? "bg-zinc-100 text-zinc-900 shadow-sm"
+        : "text-zinc-700 hover:bg-zinc-100",
   );
 
   if (disabled) {
     return (
       <div className={cls} aria-disabled="true">
-        <Icon name={icon} className={active ? "text-white dark:text-zinc-950" : ""} />
+        <Icon name={icon} className={active ? "text-zinc-900" : ""} />
         <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
           {label}
-          {locked ? <LockIcon className={active ? "text-white dark:text-zinc-950" : ""} /> : null}
+          {locked ? <LockIcon className={active ? "text-zinc-900" : ""} /> : null}
         </span>
       </div>
     );
@@ -130,12 +138,67 @@ function NavItem({ href, icon, label, active, disabled, locked, onClick }) {
 
   return (
     <Link href={href} onClick={onClick} className={cls}>
-      <Icon name={icon} className={active ? "text-white dark:text-zinc-950" : ""} />
+      <Icon name={icon} className={active ? "text-zinc-900" : ""} />
       <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
         {label}
-        {locked ? <LockIcon className={active ? "text-white dark:text-zinc-950" : ""} /> : null}
+        {locked ? <LockIcon className={active ? "text-zinc-900" : ""} /> : null}
       </span>
     </Link>
+  );
+}
+
+function MenuNavDropdown({ icon, label, active, options, onPick, emptyLabel, isAr, activeMenuId }) {
+  return (
+    <div className="group relative">
+      <button
+        type="button"
+        className={cn(
+          "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
+          active
+            ? "bg-zinc-100 text-zinc-900 shadow-sm"
+            : "text-zinc-700 hover:bg-zinc-100",
+        )}
+      >
+        <Icon name={icon} className={active ? "text-zinc-900" : ""} />
+        <span className="min-w-0 flex-1 truncate text-start">{label}</span>
+        <svg viewBox="0 0 24 24" className="h-4 w-4 opacity-70" fill="none" aria-hidden="true">
+          <path d={isAr ? "M14 7l-5 5 5 5" : "M10 7l5 5-5 5"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
+
+      <div
+        className={cn(
+          "pointer-events-none absolute start-0 top-full z-30 mt-1 w-full min-w-[15rem] rounded-xl border border-zinc-200 bg-white p-1 opacity-0 shadow-xl transition duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:top-0 md:mt-0 md:w-64",
+          isAr
+            ? "md:right-full md:mr-2 md:translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0"
+            : "md:left-full md:ml-2 md:-translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0",
+        )}
+      >
+        {options.length ? (
+          options.map((o) => {
+            const selected = String(activeMenuId || "") === String(o.id);
+            return (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => onPick(o)}
+                className={cn(
+                  "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-sm transition",
+                  selected
+                    ? "bg-zinc-100 text-zinc-900"
+                    : "text-zinc-700 hover:bg-zinc-100",
+                )}
+              >
+                <span className="truncate">{o.name}</span>
+                <span className={cn("text-[11px]", selected ? "text-zinc-600" : "text-zinc-500")}>#{o.id}</span>
+              </button>
+            );
+          })
+        ) : (
+          <div className="px-2.5 py-2 text-xs text-zinc-500">{emptyLabel}</div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -148,7 +211,6 @@ function MenuSelect({ value, options, onChange, ariaLabel, placeholder }) {
         className={cn(
           "h-11 min-h-[44px] w-full min-w-[180px] appearance-none rounded-xl border border-zinc-200 bg-white px-3 pe-9 text-sm text-zinc-900 shadow-sm outline-none transition sm:w-[220px]",
           "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
-          "dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:ring-white/10",
         )}
         aria-label={ariaLabel}
       >
@@ -161,7 +223,7 @@ function MenuSelect({ value, options, onChange, ariaLabel, placeholder }) {
       </select>
       <svg
         viewBox="0 0 24 24"
-        className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 dark:text-zinc-400"
+        className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
         fill="none"
         aria-hidden="true"
       >
@@ -188,13 +250,21 @@ export default function DashboardLayout({ children }) {
   const uxMode = useDashboardUxStore((s) => s.mode);
   const setUxMode = useDashboardUxStore((s) => s.setMode);
   const hydrateUx = useDashboardUxStore((s) => s.hydrate);
+  const aiOnboardingDoneByUser = useDashboardUxStore((s) => s.aiOnboardingDoneByUser);
+  const completeAiOnboardingFor = useDashboardUxStore((s) => s.completeAiOnboardingFor);
+  const onboardingByUser = useDashboardUxStore((s) => s.onboardingByUser);
+  const setOnboardingEntryFor = useDashboardUxStore((s) => s.setOnboardingEntryFor);
+  const markOnboardingStepFor = useDashboardUxStore((s) => s.markOnboardingStepFor);
 
   const [menus, setMenus] = useState([]);
   const [menusLoaded, setMenusLoaded] = useState(false);
   const [menusError, setMenusError] = useState("");
   const [mounted, setMounted] = useState(false);
+  const [authResolved, setAuthResolved] = useState(false);
+  const [authed, setAuthed] = useState(false);
   const [advancedConfirmOpen, setAdvancedConfirmOpen] = useState(false);
   const [authUser, setAuthUserState] = useState(null);
+  const [aiOnboardingBusy, setAiOnboardingBusy] = useState(false);
 
   const needsActiveMenu =
     (pathname?.startsWith("/dashboard/menu") || pathname?.startsWith("/dashboard/orders"));
@@ -215,20 +285,24 @@ export default function DashboardLayout({ children }) {
     hydrateUx();
   }, [hydrateUx]);
 
-  const authed = mounted && isAuthenticated();
   const hasActiveMenu = Boolean(hydrated && activeMenu?.id);
 
   useEffect(() => {
-    if (!isAuthenticated()) {
-      router.replace("/auth/login");
+    if (!mounted) return;
+    const ok = isAuthenticated();
+    if (!ok) {
+      const nextPath = pathname?.startsWith("/dashboard") ? pathname : "/dashboard";
+      router.replace(`/auth/login?next=${encodeURIComponent(nextPath)}`);
     }
-  }, [router]);
+    setAuthed(ok);
+    setAuthResolved(true);
+  }, [mounted, pathname, router]);
 
   useEffect(() => {
     const cached = getAuthUser();
     if (cached) setAuthUserState(cached);
 
-    if (!isAuthenticated()) return;
+    if (!authed) return;
     (async () => {
       try {
         const json = await menuApi.getMe();
@@ -241,7 +315,7 @@ export default function DashboardLayout({ children }) {
         // keep cached user if /auth/me is temporarily unavailable
       }
     })();
-  }, []);
+  }, [authed]);
 
   const loadMenus = useCallback(async () => {
     if (!authed) {
@@ -268,7 +342,48 @@ export default function DashboardLayout({ children }) {
 
   const activeMenuName = activeMenu?.name || t("dash.switchMenu.placeholder");
   const isCashier = authUser?.role === "cashier";
+  const currentUserId = authUser?.id ? String(authUser.id) : "";
+  const aiOnboardingDone = currentUserId ? Boolean(aiOnboardingDoneByUser?.[currentUserId]) : false;
+  const onboardingStateRaw = currentUserId ? onboardingByUser?.[currentUserId] : null;
+  const onboardingState = {
+    entryChosen: onboardingStateRaw?.entryChosen || null,
+    aiCompleted: Boolean(onboardingStateRaw?.aiCompleted || aiOnboardingDone),
+    wizardStarted: Boolean(onboardingStateRaw?.wizardStarted),
+    wizardCompleted: Boolean(onboardingStateRaw?.wizardCompleted),
+    published: Boolean(onboardingStateRaw?.published),
+  };
+  const onboardingDone = onboardingState.aiCompleted || onboardingState.wizardCompleted || onboardingState.published;
+  const shouldShowEntryChoice = Boolean(mounted && hydrated && authed && currentUserId && !isCashier && !onboardingDone && !onboardingState.entryChosen);
+  const suppressEntryChoiceOnWizardRoute = pathname?.startsWith("/dashboard/create");
+  const shouldRenderEntryChoice = shouldShowEntryChoice && !suppressEntryChoiceOnWizardRoute;
+  const shouldShowAiOnboarding = Boolean(
+    mounted &&
+      hydrated &&
+      authed &&
+      currentUserId &&
+      !isCashier &&
+      !onboardingDone &&
+      onboardingState.entryChosen === "ai" &&
+      !onboardingState.aiCompleted,
+  );
   const roleLabel = isCashier ? t("dash.role.cashier") : t("dash.role.owner");
+
+  useEffect(() => {
+    if (!currentUserId || isCashier) return;
+    if (onboardingDone) return;
+    if (onboardingState.entryChosen) return;
+    if (!pathname?.startsWith("/dashboard/create")) return;
+    setOnboardingEntryFor(currentUserId, "wizard");
+    markOnboardingStepFor(currentUserId, "wizardStarted", true);
+  }, [
+    currentUserId,
+    isCashier,
+    markOnboardingStepFor,
+    onboardingDone,
+    onboardingState.entryChosen,
+    pathname,
+    setOnboardingEntryFor,
+  ]);
 
   const menuOptions = useMemo(() => {
     return (menus ?? []).map((m) => ({
@@ -279,6 +394,107 @@ export default function DashboardLayout({ children }) {
   }, [menus]);
 
   const didAutoSelectRef = useRef(false);
+  const pickActiveMenu = useCallback((option) => {
+    if (!option?.raw) return;
+    setActiveMenu(option.raw);
+    pushToast({ title: t("toast.menuSelected"), message: option.name, variant: "success" });
+    const targetPath = pathname?.startsWith("/dashboard") ? pathname : "/dashboard/menu";
+    router.push(targetPath || "/dashboard/menu");
+  }, [pathname, pushToast, router, setActiveMenu, t]);
+
+  const markAiOnboardingDoneForUser = useCallback(() => {
+    if (!currentUserId) return;
+    completeAiOnboardingFor(currentUserId);
+  }, [completeAiOnboardingFor, currentUserId]);
+
+  const handleSkipAiOnboarding = useCallback(() => {
+    if (aiOnboardingBusy) return;
+    markAiOnboardingDoneForUser();
+    if (currentUserId) {
+      markOnboardingStepFor(currentUserId, "aiCompleted", true);
+    }
+    pushToast({
+      title: t("ai.onboarding.skippedTitle"),
+      message: t("ai.onboarding.skippedMsg"),
+      variant: "default",
+    });
+  }, [aiOnboardingBusy, currentUserId, markAiOnboardingDoneForUser, markOnboardingStepFor, pushToast, t]);
+
+  const handleAiOnboardingSubmit = useCallback(async (transcript) => {
+    if (!transcript || aiOnboardingBusy) return;
+    setAiOnboardingBusy(true);
+    let createdMenuId = null;
+    try {
+      const parsedJson = await menuApi.parseMenuWithAi({
+        transcript,
+        locale: isAr ? "ar" : "en",
+      });
+      const parsedData = parsedJson?.data;
+      const categories = Array.isArray(parsedData?.categories) ? parsedData.categories : [];
+      if (!categories.length) {
+        throw new Error(t("ai.onboarding.err.emptyCatalog"));
+      }
+
+      const createMenuJson = await menuApi.createMenu({
+        name: String(parsedData?.menu_name_suggestion || t("ai.onboarding.defaultMenuName")).trim(),
+        settings: {
+          aiGenerated: true,
+          aiSource: "gemini",
+        },
+      });
+      const createdMenu = createMenuJson?.data;
+      if (!createdMenu?.id) throw new Error(t("ai.onboarding.err.createMenu"));
+      createdMenuId = createdMenu.id;
+
+      for (const category of categories) {
+        const categoryName = String(category?.name || "").trim();
+        if (!categoryName) continue;
+        const createdCategoryJson = await menuApi.createCategory(createdMenu.id, { name: categoryName });
+        const createdCategory = createdCategoryJson?.data;
+        if (!createdCategory?.id) continue;
+
+        const items = Array.isArray(category?.items) ? category.items : [];
+        for (const item of items) {
+          const itemName = String(item?.name || "").trim();
+          const itemPrice = Number(item?.price);
+          if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
+          await menuApi.createItem(createdMenu.id, {
+            category_id: createdCategory.id,
+            name: itemName,
+            price: itemPrice,
+            available: true,
+          });
+        }
+      }
+
+      markAiOnboardingDoneForUser();
+      if (currentUserId) {
+        markOnboardingStepFor(currentUserId, "aiCompleted", true);
+      }
+      setActiveMenu(createdMenu);
+      pushToast({
+        title: t("ai.onboarding.successTitle"),
+        message: createdMenu.name || t("common.menu"),
+        variant: "success",
+      });
+      router.push("/dashboard/menu");
+    } catch (e) {
+      if (createdMenuId) {
+        try {
+          await menuApi.deleteMenu(createdMenuId);
+        } catch {
+          // ignore rollback failure
+        }
+      }
+      pushToast({
+        title: t("ai.onboarding.errorTitle"),
+        message: e?.message || t("ai.onboarding.errorMsg"),
+        variant: "danger",
+      });
+    } finally {
+      setAiOnboardingBusy(false);
+    }
+  }, [aiOnboardingBusy, currentUserId, isAr, markAiOnboardingDoneForUser, markOnboardingStepFor, pushToast, router, setActiveMenu, t]);
 
   /** Once per session, if user has menus but none active, pick last-used or first. */
   useEffect(() => {
@@ -309,13 +525,10 @@ export default function DashboardLayout({ children }) {
     () => {
       const basicMenuItems = isCashier
         ? [
-            { href: "/dashboard/menu/categories", icon: "menu", label: t("dash.nav.categories"), requiresMenu: true },
-            { href: "/dashboard/menu/items", icon: "menu", label: t("dash.nav.items"), requiresMenu: true },
+            { href: "/dashboard/menu/catalog", icon: "menu", label: `${t("dash.nav.categories")} + ${t("dash.nav.items")}`, requiresMenu: true },
           ]
         : [
-            { href: "/dashboard/menu/settings", icon: "settings", label: t("dash.nav.menuSettings"), requiresMenu: true },
-            { href: "/dashboard/menu/categories", icon: "menu", label: t("dash.nav.categories"), requiresMenu: true },
-            { href: "/dashboard/menu/items", icon: "menu", label: t("dash.nav.items"), requiresMenu: true },
+            { href: "/dashboard/menu/catalog", icon: "menu", label: `${t("dash.nav.categories")} + ${t("dash.nav.items")}`, requiresMenu: true },
             { href: "/dashboard/menu/appearance", icon: "palette", label: t("dash.nav.appearance"), requiresMenu: true },
             { href: "/dashboard/menu", icon: "menu", label: t("dash.nav.preview"), requiresMenu: true },
           ];
@@ -344,6 +557,12 @@ export default function DashboardLayout({ children }) {
             requiresMenu: true,
             feature: "analytics",
           },
+          {
+            href: "/dashboard/ratings",
+            icon: "orders",
+            label: t("dash.nav.ratings"),
+            requiresMenu: true,
+          },
         ],
       },
       {
@@ -357,6 +576,7 @@ export default function DashboardLayout({ children }) {
       {
         title: t("dash.nav.settings"),
         items: [
+          { href: "/dashboard/menu/settings", icon: "settings", label: t("dash.nav.menuSettings"), requiresMenu: true },
           { href: "/dashboard/settings/staff", icon: "settings", label: t("dash.nav.staff") },
           { href: "/dashboard/billing", icon: "card", label: t("dash.nav.billing") },
           { href: "/dashboard/templates", icon: "palette", label: t("dash.nav.templates") },
@@ -370,17 +590,28 @@ export default function DashboardLayout({ children }) {
 
   const isAdvancedRoute =
     pathname?.startsWith("/dashboard/menu/editor") ||
-    pathname?.startsWith("/dashboard/menu/appearance") ||
     pathname?.startsWith("/dashboard/menu/qr");
   const isEditorFullscreen = pathname?.startsWith("/dashboard/menu/editor");
   const cashierBlocked =
     isCashier &&
-    !(pathname?.startsWith("/dashboard/orders") || pathname?.startsWith("/dashboard/menu/items") || pathname?.startsWith("/dashboard/menu/categories"));
+    !(pathname?.startsWith("/dashboard/orders") || pathname?.startsWith("/dashboard/menu/catalog"));
 
   const showActiveMenuGate = Boolean(needsActiveMenu && hydrated && !activeMenu?.id);
 
+  if (!authResolved) {
+    return (
+      <div className="min-h-dvh bg-zinc-50 px-4 py-6">
+        <div className="mx-auto max-w-7xl">
+          <Skeleton className="h-16 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!authed) return null;
+
   return (
-    <div className="dark min-h-dvh bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="min-h-dvh bg-zinc-50 text-zinc-900">
       {!isEditorFullscreen ? (
         <>
           {/* Mobile nav toggle (CSS-only) */}
@@ -396,17 +627,17 @@ export default function DashboardLayout({ children }) {
           {/* Mobile sidebar */}
           <aside
             className={cn(
-              "fixed inset-y-0 z-50 w-80 border-zinc-200 bg-white/90 shadow-card backdrop-blur transition-transform duration-200 dark:border-white/10 dark:bg-zinc-950/80 md:hidden",
+              "fixed inset-y-0 z-50 w-80 border-zinc-200 bg-white/95 shadow-card backdrop-blur transition-transform duration-200 md:hidden",
               isAr
                 ? "end-0 border-s translate-x-full peer-checked:translate-x-0"
                 : "start-0 border-e -translate-x-full peer-checked:translate-x-0",
             )}
           >
         <div className="flex h-14 items-center justify-between px-4">
-          <div className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{t("dash.brand")}</div>
+          <div className="text-sm font-semibold tracking-tight text-zinc-900">{t("dash.brand")}</div>
           <label
             htmlFor="dashboard-nav"
-            className="inline-flex h-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/10"
+            className="inline-flex h-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100"
             aria-label={t("dash.sidebar.close")}
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
@@ -420,9 +651,9 @@ export default function DashboardLayout({ children }) {
           </label>
         </div>
         <div className="px-4 pb-4 pt-2">
-          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 shadow-soft dark:border-white/10 dark:bg-zinc-950">
-            <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("dash.activeMenu")}</div>
-            <div className="mt-1 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{activeMenuName}</div>
+          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 shadow-soft">
+            <div className="text-xs font-semibold text-zinc-500">{t("dash.activeMenu")}</div>
+            <div className="mt-1 truncate text-sm font-semibold text-zinc-900">{activeMenuName}</div>
           </div>
         </div>
         <nav className="px-3 pb-4">
@@ -430,7 +661,7 @@ export default function DashboardLayout({ children }) {
             <div className="space-y-4">
               {nav.map((section) => (
                 <div key={section.title}>
-                  <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                  <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
                     {section.title}
                   </div>
                   <div className="space-y-1">
@@ -439,6 +670,22 @@ export default function DashboardLayout({ children }) {
                       const disabled = Boolean(it.requiresMenu && !hasActiveMenu);
                       const locked =
                         it.feature === "analytics" && !canAccessFeature(planUser, "analytics").allowed;
+                      const isMenusDropdown = !isCashier && it.href === "/dashboard";
+                      if (isMenusDropdown) {
+                        return (
+                          <MenuNavDropdown
+                            key={it.href}
+                            icon={it.icon}
+                            label={it.label}
+                            active={isActive}
+                            options={menuOptions}
+                            onPick={pickActiveMenu}
+                            emptyLabel={t("gate.noMenus.title")}
+                            isAr={isAr}
+                            activeMenuId={activeMenu?.id}
+                          />
+                        );
+                      }
                       return (
                         <NavItem
                           key={it.href}
@@ -464,7 +711,7 @@ export default function DashboardLayout({ children }) {
                   onClick={() => {
                     router.push("/auth/logout");
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/10"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
                 >
                   <Icon name="logout" />
                   {t("dash.logout")}
@@ -484,27 +731,27 @@ export default function DashboardLayout({ children }) {
       <div className={cn(isEditorFullscreen ? "" : "md:flex")}>
         {/* Desktop sidebar */}
         {!isEditorFullscreen ? (
-        <aside className="hidden w-72 shrink-0 border-e border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-950 md:block">
+        <aside className="hidden w-72 shrink-0 border-e border-zinc-200 bg-white md:block">
           <div className="flex h-16 items-center px-6">
             <div className="flex items-center gap-3">
-              <div className="grid h-9 w-9 place-items-center rounded-2xl bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-950">
+              <div className="grid h-9 w-9 place-items-center rounded-2xl bg-zinc-100 text-zinc-900 shadow-sm">
                 S
               </div>
               <div className="min-w-0">
-                <div className="truncate text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                <div className="truncate text-sm font-semibold tracking-tight text-zinc-900">
                   {t("dash.brand")}
                 </div>
-                <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">{t("dash.dashboard")}</div>
+                <div className="truncate text-xs text-zinc-500">{t("dash.dashboard")}</div>
               </div>
             </div>
           </div>
 
           <div className="px-6 pb-4">
-            <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 shadow-soft dark:border-white/10 dark:bg-zinc-950">
-              <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("dash.activeMenu")}</div>
-              <div className="mt-1 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{activeMenuName}</div>
+            <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 shadow-soft">
+              <div className="text-xs font-semibold text-zinc-500">{t("dash.activeMenu")}</div>
+              <div className="mt-1 truncate text-sm font-semibold text-zinc-900">{activeMenuName}</div>
               {!hasActiveMenu ? (
-                <div className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">{t("dash.activeMenu.hint")}</div>
+                <div className="mt-2 text-xs text-zinc-600">{t("dash.activeMenu.hint")}</div>
               ) : null}
             </div>
           </div>
@@ -514,7 +761,7 @@ export default function DashboardLayout({ children }) {
               <div className="space-y-4">
                 {nav.map((section) => (
                   <div key={section.title}>
-                    <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                    <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
                       {section.title}
                     </div>
                     <div className="space-y-1">
@@ -523,6 +770,22 @@ export default function DashboardLayout({ children }) {
                         const disabled = Boolean(it.requiresMenu && !hasActiveMenu);
                         const locked =
                           it.feature === "analytics" && !canAccessFeature(planUser, "analytics").allowed;
+                      const isMenusDropdown = !isCashier && it.href === "/dashboard";
+                      if (isMenusDropdown) {
+                        return (
+                          <MenuNavDropdown
+                            key={it.href}
+                            icon={it.icon}
+                            label={it.label}
+                            active={isActive}
+                            options={menuOptions}
+                            onPick={pickActiveMenu}
+                            emptyLabel={t("gate.noMenus.title")}
+                            isAr={isAr}
+                            activeMenuId={activeMenu?.id}
+                          />
+                        );
+                      }
                         return (
                           <NavItem
                             key={it.href}
@@ -548,7 +811,7 @@ export default function DashboardLayout({ children }) {
                     onClick={() => {
                       router.push("/auth/logout");
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/10"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
                   >
                     <Icon name="logout" />
                     {t("dash.logout")}
@@ -567,12 +830,12 @@ export default function DashboardLayout({ children }) {
         {/* Main column */}
         <div className="min-w-0 flex-1">
           {/* Topbar */}
-          <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/70 backdrop-blur dark:border-white/10 dark:bg-zinc-950/70">
+          <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur">
             <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
               {!isEditorFullscreen ? (
                 <label
                   htmlFor="dashboard-nav"
-                  className="inline-flex h-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/10 md:hidden"
+                  className="inline-flex h-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100 md:hidden"
                   aria-label={t("dash.sidebar.open")}
                 >
                   <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
@@ -587,10 +850,10 @@ export default function DashboardLayout({ children }) {
               ) : null}
 
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                <div className="truncate text-sm font-semibold tracking-tight text-zinc-900">
                   {pathname?.startsWith("/dashboard") ? t("dash.dashboard") : t("dash.brand")}
                 </div>
-                <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                <div className="truncate text-xs text-zinc-500">
                   {hasActiveMenu ? t("dash.topSubtitle.active", { name: activeMenuName }) : t("dash.topSubtitle.pick")}
                 </div>
               </div>
@@ -598,17 +861,17 @@ export default function DashboardLayout({ children }) {
               {/* Switch Menu */}
               {authed && menusLoaded ? (
                 <div className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
-                  <span className="inline-flex items-center rounded-full border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-700 dark:border-white/10 dark:text-zinc-200">
+                  <span className="inline-flex items-center rounded-full border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-700">
                     {roleLabel}
                   </span>
                   {!isCashier ? (
-                    <div className="inline-flex overflow-hidden rounded-xl border border-zinc-200 dark:border-white/10">
+                    <div className="inline-flex overflow-hidden rounded-xl border border-zinc-200">
                       <button
                         type="button"
                         onClick={() => setUxMode("basic")}
                         className={cn(
                           "px-3 py-2 text-xs font-semibold",
-                          uxMode === "basic" ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950" : "text-zinc-700 dark:text-zinc-200",
+                          uxMode === "basic" ? "bg-zinc-100 text-zinc-900" : "text-zinc-700",
                         )}
                       >
                         {t("editor.mode.basic")}
@@ -621,14 +884,22 @@ export default function DashboardLayout({ children }) {
                         }}
                         className={cn(
                           "px-3 py-2 text-xs font-semibold",
-                          uxMode === "advanced" ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950" : "text-zinc-700 dark:text-zinc-200",
+                          uxMode === "advanced" ? "bg-zinc-100 text-zinc-900" : "text-zinc-700",
                         )}
                       >
                         {t("editor.mode.advanced")}
                       </button>
                     </div>
                   ) : null}
-                  <LanguageToggle />
+                  {hasActiveMenu ? (
+                    <Link
+                      href="/dashboard/menu"
+                      aria-label={t("dash.nav.preview")}
+                      className="inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-100"
+                    >
+                      <Icon name="eye" />
+                    </Link>
+                  ) : null}
                   <MenuSelect
                     ariaLabel={t("dash.switchMenu")}
                     placeholder={t("dash.switchMenu.placeholder")}
@@ -641,7 +912,6 @@ export default function DashboardLayout({ children }) {
                         didAutoSelectRef.current = false;
                         pushToast({ title: t("toast.menuCleared"), message: t("toast.pickAnother"), variant: "default" });
                         router.push("/dashboard");
-                        router.refresh();
                         return;
                       }
                       const found = menuOptions.find((o) => o.id === id);
@@ -649,39 +919,40 @@ export default function DashboardLayout({ children }) {
                         setActiveMenu(found.raw);
                         pushToast({ title: t("toast.switched"), message: found.name, variant: "success" });
                       }
-                      router.push("/dashboard/menu");
-                      router.refresh();
+                      const targetPath = pathname?.startsWith("/dashboard") ? pathname : "/dashboard/menu";
+                      router.push(targetPath || "/dashboard/menu");
                     }}
                   />
+                  <LanguageToggle variant="icon" />
                 </div>
               ) : (
-                <LanguageToggle />
+                <LanguageToggle variant="icon" />
               )}
             </div>
           </header>
 
           {hasActiveMenu ? (
-            <div className="border-b border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-center text-sm font-medium text-emerald-950 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-100">
+            <div className="border-b border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-center text-sm font-medium text-emerald-950">
               {t("dash.editingBanner", { name: activeMenuName })}
             </div>
           ) : null}
 
           {/* Page content */}
           <main className={cn("mx-auto px-4 py-6 sm:px-6 lg:px-8", isEditorFullscreen ? "max-w-none" : "max-w-7xl")}>
-            <div className="rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-soft dark:border-white/10 dark:bg-zinc-950 sm:p-6">
+            <div className="rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-soft sm:p-6">
               {showActiveMenuGate ? (
                 <Card className="border-none shadow-none">
                   <CardHeader className="px-0 pt-0">
-                    <div className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                    <div className="text-base font-semibold tracking-tight text-zinc-900">
                       {t("gate.title")}
                     </div>
-                    <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                    <div className="mt-1 text-sm text-zinc-600">
                       {t("gate.desc")}
                     </div>
                   </CardHeader>
                   <CardContent className="px-0 pb-0">
                     {menusError ? (
-                      <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+                      <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                         {menusError}
                       </div>
                     ) : null}
@@ -695,9 +966,9 @@ export default function DashboardLayout({ children }) {
                     ) : null}
 
                     {menusLoaded && menuOptions.length === 0 ? (
-                      <div className="mt-4 rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-soft dark:border-white/10 dark:bg-zinc-950">
-                        <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("gate.noMenus.title")}</div>
-                        <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                      <div className="mt-4 rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-soft">
+                        <div className="text-sm font-semibold text-zinc-900">{t("gate.noMenus.title")}</div>
+                        <div className="mt-1 text-sm text-zinc-600">
                           {t("gate.noMenus.desc")}
                         </div>
                         <div className="mt-4">
@@ -720,23 +991,22 @@ export default function DashboardLayout({ children }) {
                             onClick={() => {
                               setActiveMenu(o.raw);
                               pushToast({ title: t("toast.menuSelected"), message: o.name, variant: "success" });
-                              router.refresh();
                             }}
-                            className="group rounded-2xl border border-zinc-200/70 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-card dark:border-white/10 dark:bg-zinc-950 dark:hover:border-white/20"
+                            className="group rounded-2xl border border-zinc-200/70 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-card"
                           >
-                            <div className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                            <div className="truncate text-sm font-semibold text-zinc-900">
                               {o.name}
                             </div>
-                            <div className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t("gate.selectHint")}</div>
+                            <div className="mt-1 text-xs text-zinc-600">{t("gate.selectHint")}</div>
                           </button>
                         ))}
                         <button
                           type="button"
                           onClick={() => router.push("/dashboard/create")}
-                          className="rounded-2xl border border-dashed border-zinc-300 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:shadow-card dark:border-white/20 dark:bg-zinc-950"
+                          className="rounded-2xl border border-dashed border-zinc-300 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:shadow-card"
                         >
-                          <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("gate.createNew")}</div>
-                          <div className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{t("gate.createNew.hint")}</div>
+                          <div className="text-sm font-semibold text-zinc-900">{t("gate.createNew")}</div>
+                          <div className="mt-1 text-xs text-zinc-600">{t("gate.createNew.hint")}</div>
                         </button>
                       </div>
                     ) : null}
@@ -747,7 +1017,6 @@ export default function DashboardLayout({ children }) {
                         onClick={() => {
                           clearActiveMenu();
                           router.push("/dashboard");
-                          router.refresh();
                         }}
                       >
                         {t("gate.back")}
@@ -758,10 +1027,10 @@ export default function DashboardLayout({ children }) {
               ) : cashierBlocked ? (
                 <Card className="border-none shadow-none">
                   <CardHeader className="px-0 pt-0">
-                    <div className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                    <div className="text-base font-semibold tracking-tight text-zinc-900">
                       {t("dash.accessRestricted.title")}
                     </div>
-                    <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                    <div className="mt-1 text-sm text-zinc-600">
                       {t("dash.accessRestricted.desc")}
                     </div>
                   </CardHeader>
@@ -772,10 +1041,10 @@ export default function DashboardLayout({ children }) {
               ) : uxMode === "basic" && isAdvancedRoute ? (
                 <Card className="border-none shadow-none">
                   <CardHeader className="px-0 pt-0">
-                    <div className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+                    <div className="text-base font-semibold tracking-tight text-zinc-900">
                       {t("ux.advancedGate.title")}
                     </div>
-                    <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                    <div className="mt-1 text-sm text-zinc-600">
                       {t("ux.advancedGate.desc")}
                     </div>
                   </CardHeader>
@@ -811,7 +1080,58 @@ export default function DashboardLayout({ children }) {
           </Button>
         </div>
       </Modal>
-      <OnboardingTour />
+      <Modal
+        open={shouldRenderEntryChoice}
+        onClose={() => {}}
+        title={t("onboarding.entry.title")}
+        description={t("onboarding.entry.desc")}
+      >
+        <div className="space-y-3">
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button
+              type="button"
+              onClick={() => {
+                if (!currentUserId) return;
+                setOnboardingEntryFor(currentUserId, "ai");
+                pushToast({
+                  title: t("onboarding.entry.ai.title"),
+                  message: t("onboarding.entry.ai.toast"),
+                  variant: "default",
+                });
+              }}
+            >
+              {t("onboarding.entry.ai.cta")}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                if (!currentUserId) return;
+                setOnboardingEntryFor(currentUserId, "wizard");
+                markOnboardingStepFor(currentUserId, "wizardStarted", true);
+                pushToast({
+                  title: t("onboarding.entry.wizard.title"),
+                  message: t("onboarding.entry.wizard.toast"),
+                  variant: "default",
+                });
+                router.push("/dashboard/create");
+              }}
+            >
+              {t("onboarding.entry.wizard.cta")}
+            </Button>
+          </div>
+          <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
+            {t("onboarding.entry.hint")}
+          </div>
+        </div>
+      </Modal>
+      <AiMenuOnboardingModal
+        open={shouldShowAiOnboarding}
+        busy={aiOnboardingBusy}
+        onSkip={handleSkipAiOnboarding}
+        onSubmitTranscript={handleAiOnboardingSubmit}
+      />
+      <OnboardingTour disabled={shouldRenderEntryChoice || shouldShowAiOnboarding || aiOnboardingBusy} />
     </div>
   );
 }

@@ -35,6 +35,20 @@ function flatItems(categories) {
   return out;
 }
 
+function hasItemCustomization(item) {
+  const groups = Array.isArray(item?.option_groups) ? item.option_groups : [];
+  return groups.some((group) => {
+    const kind = String(group?.kind || "option");
+    if (kind === "option") return (group?.options ?? []).length > 0;
+    if (kind === "preference") {
+      const inputType = String(group?.preference_input_type || "single");
+      if (inputType === "text") return true;
+      return (group?.options ?? []).length > 0;
+    }
+    return false;
+  });
+}
+
 /**
  * Cinematic backdrop: mesh lights, perspective grid, star field, micro-noise.
  * `overlayOnly`: when hero has a cover photo underneath — skip solid base & heavy vignette so the image shows through.
@@ -304,18 +318,19 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
   });
   const firstCategoryId = categories?.[0]?.id ? String(categories[0].id) : "";
   const currentCatId = activeCatId || firstCategoryId;
+  const allItemsFlat = useMemo(() => flatItems(categories), [categories]);
 
   const motionOn = settings?.motion !== "off";
   const anim = motionOn && !reduceMotion;
 
-  const heroWelcome = String(settings?.spaceHeroWelcome ?? "Welcome aboard");
-  const heroBrand = String(settings?.spaceHeroBrand ?? "Sufrah · Space");
-  const heroTitleLine1 = String(settings?.spaceHeroTitleLine1 ?? "Explore the");
-  const heroTitleLine2 = String(settings?.spaceHeroTitleLine2 ?? "Menu Universe");
+  const heroWelcome = String(settings?.spaceHeroWelcome ?? "أهلاً بك على متن التجربة");
+  const heroBrand = String(settings?.spaceHeroBrand ?? "سفرة · فضاء");
+  const heroTitleLine1 = String(settings?.spaceHeroTitleLine1 ?? "استكشف");
+  const heroTitleLine2 = String(settings?.spaceHeroTitleLine2 ?? "عالم القائمة");
   const heroLeadStored = String(settings?.spaceHeroLead ?? "").trim();
-  const heroHint = String(settings?.spaceHeroHint ?? "Scroll to open sectors — your menu, in orbit.");
-  const heroCtaLabel = String(settings?.spaceHeroCtaLabel ?? "Start exploring");
-  const heroLeadPlaceholder = String(menu?.name || "A new way to experience food.");
+  const heroHint = String(settings?.spaceHeroHint ?? "مرر للأسفل لفتح القطاعات — قائمتك في المدار.");
+  const heroCtaLabel = String(settings?.spaceHeroCtaLabel ?? "ابدأ الاستكشاف");
+  const heroLeadPlaceholder = String(menu?.name || "طريقة جديدة لتجربة الطلب.");
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -376,7 +391,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
 
   function renderBanner(props, sectionId) {
     const sk = sectionId || "banner";
-    const title = String(props?.title || "Transmission");
+    const title = String(props?.title || "إشارة");
     const subtitle = String(props?.subtitle || "");
     const ctaLabel = String(props?.ctaLabel || "").trim();
     const ctaHref = String(props?.ctaHref || "").trim();
@@ -388,7 +403,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
             <div className="flex min-w-0 gap-4">
               <div className="hidden h-full min-h-[3rem] w-1 shrink-0 rounded-full bg-gradient-to-b from-cyan-400/80 to-violet-500/80 shadow-[0_0_20px_rgba(34,211,238,0.4)] sm:block" />
               <div className="min-w-0">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.55em] text-cyan-300/55">Signal</div>
+                <div className="text-[10px] font-semibold uppercase tracking-[0.55em] text-cyan-300/55">إشارة</div>
                 <EditableText
                   enabled={builderEnabled}
                   value={title}
@@ -398,7 +413,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                 <EditableText
                   enabled={builderEnabled}
                   value={subtitle}
-                  placeholder="Add a line…"
+                  placeholder="أضف سطرًا..."
                   className="mt-2 max-w-xl text-sm leading-relaxed text-white/55"
                   onCommit={(v) => builder?.updateSectionProps?.(sk, { subtitle: String(v || "") })}
                 />
@@ -431,12 +446,11 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
 
   function renderFeaturedItems(props, sectionId) {
     const sk = sectionId || "featuredItems";
-    const title = String(props?.title || "Featured");
+    const title = String(props?.title || "الأصناف المميزة");
     const maxItems = Math.max(1, Math.min(24, Number(props?.maxItems || 6)));
     const wanted = Array.isArray(props?.itemIds) ? props.itemIds.map(String) : [];
-    const all = flatItems(categories);
-    const byId = new Map(all.map((it) => [String(it.id), it]));
-    const picked = wanted.length ? wanted.map((id) => byId.get(id)).filter(Boolean) : all.slice(0, maxItems);
+    const byId = new Map(allItemsFlat.map((it) => [String(it.id), it]));
+    const picked = wanted.length ? wanted.map((id) => byId.get(id)).filter(Boolean) : allItemsFlat.slice(0, maxItems);
     const final = picked.slice(0, maxItems);
     if (!final.length) return null;
 
@@ -447,7 +461,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
         <div>
           <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.5em] text-violet-300/50">Curated</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.5em] text-violet-300/50">مختارة</p>
               <EditableText
                 enabled={builderEnabled}
                 value={title}
@@ -455,11 +469,12 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                 onCommit={(v) => builder?.updateSectionProps?.(sk, { title: String(v || "") })}
               />
             </div>
-            <span className="font-mono text-[11px] text-white/35">{String(final.length).padStart(2, "0")} plates</span>
+            <span className="font-mono text-[11px] text-white/35">{String(final.length).padStart(2, "0")} صنف</span>
           </div>
           <div className={isGrid ? "grid gap-6 sm:grid-cols-2 xl:grid-cols-3" : "space-y-4"}>
             {final.map((it) => {
               const unavailable = !it.available;
+              const customizable = hasItemCustomization(it);
               const addBtn = orderingEnabled ? (
                 isGrid ? (
                   <button
@@ -475,9 +490,9 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                       background: `linear-gradient(145deg, color-mix(in srgb, ${ion} 85%, white), ${neon})`,
                       boxShadow: `0 0 22px color-mix(in srgb, ${ion} 45%, transparent), inset 0 1px 0 rgba(255,255,255,0.35)`,
                     }}
-                    aria-label="Add to cart"
+                    aria-label="إضافة إلى السلة"
                   >
-                    +
+                    {customizable ? "⋯" : "+"}
                   </button>
                 ) : (
                   <button
@@ -494,7 +509,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                       boxShadow: `0 0 20px color-mix(in srgb, ${neon} 28%, transparent)`,
                     }}
                   >
-                    Add
+                    {customizable ? "تخصيص" : "إضافة"}
                   </button>
                 )
               ) : null;
@@ -523,7 +538,10 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                       <div className="mt-2 inline-flex items-baseline gap-2">
                         <span className="font-mono text-lg tabular-nums tracking-tight text-cyan-200/95">{formatPrice(it.price)}</span>
                         {isGrid ? (
-                          <span className="text-[10px] font-medium uppercase tracking-wider text-white/30">{it.categoryName}</span>
+                          <span className="text-[10px] font-medium uppercase tracking-wider text-white/30">
+                            {it.categoryName}
+                            {customizable ? " · تخصيص" : ""}
+                          </span>
                         ) : null}
                       </div>
                     </div>
@@ -598,7 +616,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                 <EditableText
                   enabled={builderEnabled}
                   value={heroWelcome}
-                  placeholder="Welcome aboard"
+                  placeholder="أهلاً بك"
                   className="min-w-0 text-[10px] font-semibold uppercase tracking-[0.4em] text-cyan-200/80"
                   onCommit={(v) => builder?.updateSettings?.({ spaceHeroWelcome: String(v || "") })}
                 />
@@ -615,21 +633,21 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
               <EditableText
                 enabled={builderEnabled}
                 value={heroBrand}
-                placeholder="Brand · Space"
+                  placeholder="العلامة · فضاء"
                 className="block text-[11px] font-semibold uppercase tracking-[0.55em] text-cyan-300/90 sm:text-xs"
                 onCommit={(v) => builder?.updateSettings?.({ spaceHeroBrand: String(v || "") })}
               />
               <EditableText
                 enabled={builderEnabled}
                 value={heroTitleLine1}
-                placeholder="Explore the"
+                  placeholder="استكشف"
                 className="mt-6 block text-4xl font-semibold uppercase leading-[1.02] tracking-tight text-white drop-shadow-[0_0_40px_rgba(0,0,0,0.85)] sm:text-5xl md:text-6xl lg:text-7xl"
                 onCommit={(v) => builder?.updateSettings?.({ spaceHeroTitleLine1: String(v || "") })}
               />
               <EditableText
                 enabled={builderEnabled}
                 value={heroTitleLine2}
-                placeholder="Menu Universe"
+                  placeholder="عالم القائمة"
                 className="mt-1 block bg-clip-text text-4xl font-bold uppercase leading-[1.02] tracking-tight text-transparent sm:text-5xl md:text-6xl lg:text-7xl"
                 style={{
                   WebkitBackgroundClip: "text",
@@ -655,7 +673,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
               <EditableText
                 enabled={builderEnabled}
                 value={heroHint}
-                placeholder="Hint text…"
+                  placeholder="نص توضيحي..."
                 className="text-pretty text-sm leading-relaxed text-white/45"
                 onCommit={(v) => builder?.updateSettings?.({ spaceHeroHint: String(v || "") })}
               />
@@ -675,7 +693,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                 <EditableText
                   enabled={builderEnabled}
                   value={heroCtaLabel}
-                  placeholder="Start exploring"
+                  placeholder="ابدأ الاستكشاف"
                   className="relative z-[1] min-w-0 flex-1 px-6 text-xs font-bold uppercase tracking-[0.2em] text-[#0B0F1A]"
                   onCommit={(v) => builder?.updateSettings?.({ spaceHeroCtaLabel: String(v || "") })}
                 />
@@ -683,7 +701,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                   type="button"
                   onClick={scrollToMenu}
                   className="relative z-[1] shrink-0 px-4 text-lg font-light leading-none text-[#0B0F1A] transition hover:bg-black/10"
-                  aria-label="Scroll to menu"
+                  aria-label="الانتقال إلى القائمة"
                 >
                   +
                 </button>
@@ -693,7 +711,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                   href={`tel:${normalizePhone(menu.phone)}`}
                   className="inline-flex h-12 items-center rounded-full border border-white/20 bg-black/35 px-6 text-[11px] font-semibold uppercase tracking-wider text-white/85 backdrop-blur-md transition hover:bg-white/10"
                 >
-                  Call
+                  اتصال
                 </a>
               ) : null}
               {menu?.whatsapp ? (
@@ -703,7 +721,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                   rel="noreferrer"
                   className="inline-flex h-12 items-center rounded-full border border-white/20 bg-black/35 px-6 text-[11px] font-semibold uppercase tracking-wider text-white/85 backdrop-blur-md transition hover:bg-white/10"
                 >
-                  WhatsApp
+                  واتساب
                 </a>
               ) : null}
             </div>
@@ -715,7 +733,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                 disabled={!runtime || runtime.cartLines.length === 0}
                 className="relative z-[2] mt-12 hidden items-center gap-3 rounded-full border border-white/20 bg-black/40 px-6 py-3 text-sm font-medium text-white/95 backdrop-blur-md transition hover:bg-black/50 disabled:opacity-35 sm:inline-flex"
               >
-                <span className="font-mono text-[10px] uppercase tracking-widest text-cyan-300/60">Cart</span>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-cyan-300/60">السلة</span>
                 <span className="h-4 w-px bg-white/20" />
                 <span>{runtime?.cartCount || 0}</span>
                 <span className="text-white/40">·</span>
@@ -723,7 +741,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
               </button>
             ) : (
               <span className="mt-12 hidden rounded-full border border-white/15 bg-black/50 px-4 py-2 text-xs font-medium text-white/45 sm:inline-flex">
-                Ordering unavailable
+                الطلب غير متاح
               </span>
             )}
             </div>
@@ -745,7 +763,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                   onClick={() => heroRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
                   className="shrink-0 snap-start rounded-xl border border-transparent px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/45 transition hover:text-white"
                 >
-                  Origin
+                  البداية
                 </button>
                 {categories.map((c) => {
                   const id = String(c.id);
@@ -806,6 +824,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                   {(cat.items ?? []).map((it) => {
                     const id = String(it.id);
                     const unavailable = !it.available;
+                    const customizable = hasItemCustomization(it);
                     const isGrid = layout !== "list";
                     const addBtn = orderingEnabled ? (
                       isGrid ? (
@@ -822,9 +841,9 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                             background: `linear-gradient(145deg, color-mix(in srgb, ${ion} 85%, white), ${neon})`,
                             boxShadow: `0 0 22px color-mix(in srgb, ${ion} 40%, transparent), inset 0 1px 0 rgba(255,255,255,0.35)`,
                           }}
-                          aria-label="Add to cart"
+                          aria-label="إضافة إلى السلة"
                         >
-                          +
+                          {customizable ? "⋯" : "+"}
                         </button>
                       ) : (
                         <button
@@ -841,11 +860,11 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                             boxShadow: `0 0 24px color-mix(in srgb, ${neon} 28%, transparent)`,
                           }}
                         >
-                          Add
+                          {customizable ? "تخصيص" : "إضافة"}
                         </button>
                       )
                     ) : (
-                      <span className="text-[10px] font-medium uppercase tracking-wider text-white/30">View</span>
+                      <span className="text-[10px] font-medium uppercase tracking-wider text-white/30">عرض</span>
                     );
 
                     return (
@@ -874,11 +893,14 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                                 <div className="min-w-0 truncate text-sm font-bold uppercase tracking-wide text-white">{it.name}</div>
                                 {!it.available ? (
                                   <span className="shrink-0 rounded-md border border-red-400/25 bg-red-950/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-red-300/90">
-                                    Out
+                                    نفد
                                   </span>
                                 ) : null}
                               </div>
                               <div className="mt-2 font-mono text-base tabular-nums text-cyan-200/95">{formatPrice(it.price)}</div>
+                              {customizable ? (
+                                <div className="mt-1 text-[10px] font-medium uppercase tracking-widest text-white/35">التخصيص مطلوب</div>
+                              ) : null}
                             </div>
                             <div className="mt-5 flex justify-end">{addBtn}</div>
                           </div>
@@ -897,6 +919,9 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                             <div className="min-w-0 flex-1">
                               <div className="truncate text-sm font-bold uppercase tracking-wide text-white">{it.name}</div>
                               <div className="mt-0.5 font-mono text-sm tabular-nums text-cyan-200/90">{formatPrice(it.price)}</div>
+                              {customizable ? (
+                                <div className="mt-1 text-[10px] font-medium uppercase tracking-widest text-white/35">التخصيص مطلوب</div>
+                              ) : null}
                             </div>
                             <div className="shrink-0">{addBtn}</div>
                           </div>
@@ -917,8 +942,8 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
     return (
       <Reveal motionOn={anim}>
         <footer className="border-t border-white/[0.06] pt-16 text-center">
-          <p className="font-mono text-[10px] uppercase tracking-[0.55em] text-white/30">Sufrah</p>
-          <p className="mt-3 text-xs text-white/20">Space template · immersive menu</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.55em] text-white/30">سفرة</p>
+          <p className="mt-3 text-xs text-white/20">قالب الفضاء · تجربة قائمة غامرة</p>
         </footer>
       </Reveal>
     );
@@ -977,8 +1002,8 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
         ) : null}
         {runtime?.success ? (
           <div className="mt-10 rounded-2xl border border-emerald-400/20 bg-emerald-950/35 px-4 py-3 text-sm text-emerald-100 backdrop-blur-xl">
-            <div className="font-medium">Order received</div>
-            <div className="mt-1 text-emerald-200/75">We’ll confirm shortly.</div>
+            <div className="font-medium">تم استلام الطلب</div>
+            <div className="mt-1 text-emerald-200/75">سيتم التأكيد قريباً.</div>
             {runtime.waLink ? (
               <a
                 href={runtime.waLink}
@@ -986,7 +1011,7 @@ export default function SpaceTemplate({ menu, categories, settings, runtime, bui
                 rel="noreferrer"
                 className="mt-4 inline-flex rounded-full bg-emerald-400 px-5 py-2.5 text-sm font-semibold text-emerald-950"
               >
-                WhatsApp
+                واتساب
               </a>
             ) : null}
           </div>

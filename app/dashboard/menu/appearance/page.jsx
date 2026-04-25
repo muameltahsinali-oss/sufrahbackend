@@ -12,17 +12,43 @@ import { menuApi } from "../../../../features/menu/menu.api";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import { resolveThemeColors } from "../../../../lib/menuSettings";
 
-function ColorPicker({ value, onChange, ariaLabel, label }) {
+function ColorPicker({ id, value, onChange, ariaLabel, label }) {
   return (
     <div className="flex items-center gap-3">
       <input
         type="color"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-14 cursor-pointer rounded-xl border border-zinc-200 bg-white p-1 shadow-soft dark:border-white/10 dark:bg-zinc-950"
+        className="h-10 w-14 cursor-pointer rounded-xl border border-zinc-200 bg-white p-1 shadow-soft"
         aria-label={ariaLabel}
       />
-      <FloatingInput id="primaryColor" label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+      <FloatingInput id={id} label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+function UploadField({ id, label, hint, busy, disabled, onPick, hasValue, onClear, isAr }) {
+  return (
+    <div className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="text-sm font-semibold text-zinc-900">{label}</div>
+          <div className="mt-1 text-xs text-zinc-600">{hint}</div>
+        </div>
+        <Button type="button" variant="ghost" onClick={onClear} disabled={!hasValue || disabled || busy}>
+          {isAr ? "مسح" : "Clear"}
+        </Button>
+      </div>
+      <label
+        htmlFor={id}
+        className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-4 py-2 text-sm font-medium transition ${
+          disabled || busy ? "cursor-not-allowed opacity-60" : "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100"
+        }`}
+      >
+        {busy ? (isAr ? "جارٍ الرفع..." : "Uploading...") : (isAr ? "اختيار صورة" : "Choose image")}
+      </label>
+      <input id={id} type="file" accept="image/*" onChange={onPick} disabled={disabled || busy} className="hidden" />
+      <div className="text-xs text-zinc-500">{hasValue ? (isAr ? "تم حفظ الصورة بنجاح." : "Image uploaded successfully.") : (isAr ? "ماكو صورة مرفوعة بعد." : "No uploaded image yet.")}</div>
     </div>
   );
 }
@@ -37,7 +63,7 @@ async function uploadImage({ menuId, kind, file }) {
 
 export default function AppearancePage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, isAr } = useI18n();
   const pushToast = useToastStore((s) => s.push);
   const hydrated = useMenuContext((s) => s.hydrated);
   const activeMenu = useMenuContext((s) => s.activeMenu);
@@ -59,6 +85,7 @@ export default function AppearancePage() {
   const [cover, setCover] = useState("");
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [initialSnapshot, setInitialSnapshot] = useState(null);
 
   const activeMenuId = activeMenu?.id ? String(activeMenu.id) : "";
   const isReady = hydrated && Boolean(activeMenuId);
@@ -80,6 +107,22 @@ export default function AppearancePage() {
     };
   }, [resolvedPalette]);
 
+  const currentSnapshot = useMemo(
+    () => ({
+      primaryColor: String(primaryColor || "").trim() || "#FF7A00",
+      secondaryColor: String(secondaryColor || "").trim(),
+      accentColor: String(accentColor || "").trim(),
+      logo: String(logo || "").trim(),
+      cover: String(cover || "").trim(),
+    }),
+    [accentColor, cover, logo, primaryColor, secondaryColor],
+  );
+
+  const hasPendingChanges = useMemo(() => {
+    if (!initialSnapshot) return false;
+    return JSON.stringify(initialSnapshot) !== JSON.stringify(currentSnapshot);
+  }, [currentSnapshot, initialSnapshot]);
+
   async function load() {
     if (!activeMenuId) {
       setLoading(false);
@@ -97,6 +140,13 @@ export default function AppearancePage() {
       setAccentColor(String(settings.accentColor || "").trim());
       setLogo(String(settings.logo || ""));
       setCover(String(settings.cover || ""));
+      setInitialSnapshot({
+        primaryColor: String(settings.primaryColor || "#FF7A00"),
+        secondaryColor: String(settings.secondaryColor || "").trim(),
+        accentColor: String(settings.accentColor || "").trim(),
+        logo: String(settings.logo || ""),
+        cover: String(settings.cover || ""),
+      });
     } catch (e) {
       setError(e?.message || t("app.err.load"));
     } finally {
@@ -130,6 +180,7 @@ export default function AppearancePage() {
       };
       await menuApi.updateMenu(activeMenuId, body);
       setSuccess(t("app.saved"));
+      setInitialSnapshot(currentSnapshot);
       pushToast({ title: t("dash.home.saved"), message: t("app.toast.saved"), variant: "success" });
       window.setTimeout(() => setSuccess(""), 2000);
     } catch (e) {
@@ -138,6 +189,12 @@ export default function AppearancePage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  function applyPalette(palette) {
+    setPrimaryColor(palette.primaryColor);
+    setSecondaryColor(palette.secondaryColor || "");
+    setAccentColor(palette.accentColor || "");
   }
 
   async function onPickLogo(e) {
@@ -185,18 +242,66 @@ export default function AppearancePage() {
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{t("app.title")}</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("app.subtitle")}</p>
+          <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900">{t("app.title")}</h1>
+          <p className="mt-1 text-sm text-zinc-600">{t("app.subtitle")}</p>
+          {hasPendingChanges ? (
+            <p className="mt-1 text-xs font-medium text-amber-700">{isAr ? "عندك تغييرات غير محفوظة." : "You have unsaved appearance changes."}</p>
+          ) : null}
         </div>
         <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              if (!initialSnapshot) return;
+              setPrimaryColor(initialSnapshot.primaryColor);
+              setSecondaryColor(initialSnapshot.secondaryColor);
+              setAccentColor(initialSnapshot.accentColor);
+              setLogo(initialSnapshot.logo);
+              setCover(initialSnapshot.cover);
+            }}
+            disabled={!hasPendingChanges || saving}
+          >
+            {isAr ? "تراجع" : "Revert"}
+          </Button>
           <Button type="button" variant="secondary" onClick={() => router.push("/dashboard")}>
             {t("common.back")}
           </Button>
-          <Button type="button" onClick={onSave} disabled={!isReady || saving || loading || uploadingLogo || uploadingCover} loading={saving}>
+          <Button type="button" onClick={onSave} disabled={!isReady || !hasPendingChanges || saving || loading || uploadingLogo || uploadingCover} loading={saving}>
             {t("common.save")}
           </Button>
         </div>
       </div>
+
+      <Card>
+        <CardHeader>
+          <div className="text-sm font-semibold text-zinc-900">{isAr ? "ألوان جاهزة سريعة" : "Quick ready palettes"}</div>
+          <div className="mt-1 text-sm text-zinc-600">{isAr ? "اختيار سريع لباليتة متناسقة، وتكدر تعدلها بعدين." : "Pick a balanced palette quickly, then fine-tune it."}</div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {[
+              { id: "warm", label: isAr ? "دافئ" : "Warm", primaryColor: "#C26A3D", secondaryColor: "#F4ECE3", accentColor: "#7A4D32" },
+              { id: "fresh", label: isAr ? "منعش" : "Fresh", primaryColor: "#0F766E", secondaryColor: "#E8F5F3", accentColor: "#155E75" },
+              { id: "classic", label: isAr ? "كلاسيكي" : "Classic", primaryColor: "#111827", secondaryColor: "#F3F4F6", accentColor: "#4B5563" },
+            ].map((palette) => (
+              <button
+                key={palette.id}
+                type="button"
+                onClick={() => applyPalette(palette)}
+                className="rounded-xl border border-zinc-200 bg-white p-3 text-start transition hover:border-zinc-300 hover:bg-zinc-50"
+              >
+                <div className="text-xs font-semibold text-zinc-800">{palette.label}</div>
+                <div className="mt-2 flex items-center gap-1.5">
+                  <span className="h-5 w-5 rounded-md border border-black/10" style={{ background: palette.primaryColor }} />
+                  <span className="h-5 w-5 rounded-md border border-black/10" style={{ background: palette.secondaryColor }} />
+                  <span className="h-5 w-5 rounded-md border border-black/10" style={{ background: palette.accentColor }} />
+                </div>
+              </button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       {hydrated && !activeMenuId ? (
         <div className="rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600">
@@ -205,10 +310,10 @@ export default function AppearancePage() {
       ) : null}
 
       {error ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">{error}</div>
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
       ) : null}
       {success ? (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-200">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           {success}
         </div>
       ) : null}
@@ -223,61 +328,57 @@ export default function AppearancePage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("app.primaryCard")}</div>
-            <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("app.primaryHint")}</div>
+            <div className="text-sm font-semibold text-zinc-900">{t("app.primaryCard")}</div>
+            <div className="mt-1 text-sm text-zinc-600">{t("app.primaryHint")}</div>
           </CardHeader>
           <CardContent>
             <ColorPicker
+              id="appearance-primary-color"
               value={primaryColor}
               onChange={setPrimaryColor}
               ariaLabel={t("app.colorAria")}
               label={t("app.primaryLabel")}
             />
-            <div className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-              {t("app.savedTo")} <span className="font-mono">settings.primaryColor</span>.
-            </div>
+            <div className="mt-2 text-xs text-zinc-500">{t("app.savedTo")} <span className="font-mono">settings.primaryColor</span>.</div>
 
-            <details className="group mt-6 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3 dark:border-white/10 dark:bg-white/[0.03]">
-              <summary className="cursor-pointer list-none text-xs font-semibold text-zinc-700 outline-none marker:content-none dark:text-zinc-200 [&::-webkit-details-marker]:hidden">
-                {t("app.secondaryCard")} · {t("app.accentCard")}
-              </summary>
-              <div className="mt-4 space-y-4">
-                <ColorPicker
-                  value={secondaryColor || resolvedPalette.secondary}
-                  onChange={setSecondaryColor}
-                  ariaLabel={t("app.secondaryCard")}
-                  label={`${t("app.secondaryCard")} (hex)`}
-                />
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("app.secondaryHint")}</p>
-                <ColorPicker
-                  value={accentColor || resolvedPalette.accent}
-                  onChange={setAccentColor}
-                  ariaLabel={t("app.accentCard")}
-                  label={`${t("app.accentCard")} (hex)`}
-                />
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("app.accentHint")}</p>
-                <button
-                  type="button"
-                  className="text-xs font-medium text-zinc-600 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
-                  onClick={() => {
-                    setSecondaryColor("");
-                    setAccentColor("");
-                  }}
-                >
-                  {t("app.resetAutoPalette")}
-                </button>
-              </div>
-            </details>
+            <div className="mt-6 space-y-4 rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3">
+              <ColorPicker
+                id="appearance-secondary-color"
+                value={secondaryColor || resolvedPalette.secondary}
+                onChange={setSecondaryColor}
+                ariaLabel={t("app.secondaryCard")}
+                label={`${t("app.secondaryCard")} (hex)`}
+              />
+              <p className="text-xs text-zinc-500">{t("app.secondaryHint")}</p>
+              <ColorPicker
+                id="appearance-accent-color"
+                value={accentColor || resolvedPalette.accent}
+                onChange={setAccentColor}
+                ariaLabel={t("app.accentCard")}
+                label={`${t("app.accentCard")} (hex)`}
+              />
+              <p className="text-xs text-zinc-500">{t("app.accentHint")}</p>
+              <button
+                type="button"
+                className="text-xs font-medium text-zinc-600 underline underline-offset-2 hover:text-zinc-900"
+                onClick={() => {
+                  setSecondaryColor("");
+                  setAccentColor("");
+                }}
+              >
+                {t("app.resetAutoPalette")}
+              </button>
+            </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("app.previewCard")}</div>
-            <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("app.previewSub")}</div>
+            <div className="text-sm font-semibold text-zinc-900">{t("app.previewCard")}</div>
+            <div className="mt-1 text-sm text-zinc-600">{t("app.previewSub")}</div>
           </CardHeader>
           <CardContent>
-            <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">{t("app.palettePreviewHint")}</p>
+            <p className="mb-3 text-xs text-zinc-500">{t("app.palettePreviewHint")}</p>
             <div className="mb-3 flex flex-wrap gap-2">
               {[
                 { label: t("common.primary"), color: resolvedPalette.primary },
@@ -286,31 +387,36 @@ export default function AppearancePage() {
               ].map((sw) => (
                 <div
                   key={sw.label}
-                  className="flex items-center gap-2 rounded-lg border border-zinc-200/80 bg-white/80 px-2 py-1.5 text-[11px] dark:border-white/10 dark:bg-zinc-950/80"
+                  className="flex items-center gap-2 rounded-lg border border-zinc-200/80 bg-white/80 px-2 py-1.5 text-[11px]"
                 >
                   <span className="h-6 w-6 rounded-md border border-black/10 shadow-inner" style={{ background: sw.color }} />
-                  <span className="font-medium text-zinc-700 dark:text-zinc-200">{sw.label}</span>
+                  <span className="font-medium text-zinc-700">{sw.label}</span>
                 </div>
               ))}
             </div>
-            <div className="rounded-2xl border bg-zinc-50 p-4 dark:bg-white/5" style={previewStyle}>
+            <div className="rounded-2xl border bg-zinc-50 p-4" style={previewStyle}>
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-950">
+                <div className="h-10 w-10 overflow-hidden rounded-xl border border-zinc-200 bg-white">
                   {logo ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={logo} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-zinc-500 dark:text-zinc-300">
+                    <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-zinc-500">
                       {t("common.logo")}
                     </div>
                   )}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("common.menu")}</div>
-                  <div className="text-xs text-zinc-600 dark:text-zinc-400">
+                  <div className="text-sm font-semibold text-zinc-900">{t("common.menu")}</div>
+                  <div className="text-xs text-zinc-600">
                     {t("common.primary")}: {resolvedPalette.primary}
                   </div>
                 </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <span className="rounded-full px-2 py-1 text-[11px] text-white" style={{ background: resolvedPalette.primary }}>Burger</span>
+                <span className="rounded-full px-2 py-1 text-[11px] text-zinc-700" style={{ background: resolvedPalette.secondary }}>Drinks</span>
+                <span className="rounded-full px-2 py-1 text-[11px] text-white" style={{ background: resolvedPalette.accent }}>Dessert</span>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
@@ -323,17 +429,31 @@ export default function AppearancePage() {
                 >
                   {t("app.previewCta")}
                 </button>
+                <button
+                  type="button"
+                  className="rounded-full border px-4 py-2 text-xs font-semibold text-zinc-800"
+                  style={{ borderColor: resolvedPalette.accent, background: resolvedPalette.secondary }}
+                >
+                  {isAr ? "زر ثانوي" : "Secondary button"}
+                </button>
               </div>
               {cover ? (
-                <div className="mt-3 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-950">
+                <div className="mt-3 overflow-hidden rounded-xl border border-zinc-200 bg-white">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={cover} alt="" className="h-28 w-full object-cover" />
                 </div>
               ) : (
-                <div className="mt-3 rounded-xl border border-dashed border-zinc-300 bg-white px-3 py-8 text-center text-xs text-zinc-500 dark:border-white/15 dark:bg-zinc-950 dark:text-zinc-400">
+                <div className="mt-3 rounded-xl border border-dashed border-zinc-300 bg-white px-3 py-8 text-center text-xs text-zinc-500">
                   {t("app.coverPlaceholder")}
                 </div>
               )}
+              <div className="mt-3 rounded-xl border border-zinc-200 bg-white p-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-zinc-800">{isAr ? "مثال صنف" : "Sample item"}</span>
+                  <span className="font-semibold text-zinc-900" style={{ color: resolvedPalette.primary }}>$8.50</span>
+                </div>
+                <p className="mt-1 text-[11px] text-zinc-500">{isAr ? "هنا توضيح مختصر للصنف لتحسين اتخاذ القرار." : "A short helpful description improves item clarity."}</p>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -342,41 +462,41 @@ export default function AppearancePage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("common.logo")}</div>
-                <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("app.logoUpload")}</div>
-              </div>
-              <Button type="button" variant="ghost" onClick={() => setLogo("")} disabled={!logo || saving || uploadingLogo}>
-                {t("common.clear")}
-              </Button>
-            </div>
+            <div className="text-sm font-semibold text-zinc-900">{t("common.logo")}</div>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <input type="file" accept="image/*" onChange={onPickLogo} disabled={!isReady || saving || uploadingLogo} />
-            <div className="text-xs text-zinc-500 dark:text-zinc-400">
-              {t("app.savedTo")} <span className="font-mono">settings.logo</span>.
-            </div>
+          <CardContent className="space-y-3">
+            <UploadField
+              id="appearance-logo-upload"
+              label={isAr ? "رفع الشعار" : "Upload logo"}
+              hint={t("app.logoUpload")}
+              busy={uploadingLogo}
+              disabled={!isReady || saving}
+              onPick={onPickLogo}
+              hasValue={Boolean(logo)}
+              onClear={() => setLogo("")}
+              isAr={isAr}
+            />
+            <div className="text-xs text-zinc-500">{t("app.savedTo")} <span className="font-mono">settings.logo</span>.</div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("app.coverTitle")}</div>
-                <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("app.coverUpload")}</div>
-              </div>
-              <Button type="button" variant="ghost" onClick={() => setCover("")} disabled={!cover || saving || uploadingCover}>
-                {t("common.clear")}
-              </Button>
-            </div>
+            <div className="text-sm font-semibold text-zinc-900">{t("app.coverTitle")}</div>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <input type="file" accept="image/*" onChange={onPickCover} disabled={!isReady || saving || uploadingCover} />
-            <div className="text-xs text-zinc-500 dark:text-zinc-400">
-              {t("app.savedTo")} <span className="font-mono">settings.cover</span>.
-            </div>
+          <CardContent className="space-y-3">
+            <UploadField
+              id="appearance-cover-upload"
+              label={isAr ? "رفع صورة الغلاف" : "Upload cover image"}
+              hint={t("app.coverUpload")}
+              busy={uploadingCover}
+              disabled={!isReady || saving}
+              onPick={onPickCover}
+              hasValue={Boolean(cover)}
+              onClear={() => setCover("")}
+              isAr={isAr}
+            />
+            <div className="text-xs text-zinc-500">{t("app.savedTo")} <span className="font-mono">settings.cover</span>.</div>
           </CardContent>
         </Card>
       </div>

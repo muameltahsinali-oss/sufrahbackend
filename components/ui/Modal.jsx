@@ -1,4 +1,7 @@
+"use client";
+
 import { useEffect, useId, useRef } from "react";
+import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "./cn";
 
 function getFocusableElements(container) {
@@ -11,6 +14,7 @@ function getFocusableElements(container) {
 }
 
 export function Modal({ open, title, description, onClose, children, className }) {
+  const { t } = useI18n();
   const panelRef = useRef(null);
   const previouslyFocused = useRef(null);
   const titleId = useId();
@@ -87,7 +91,6 @@ export function Modal({ open, title, description, onClose, children, className }
           className={cn(
             "relative z-10 flex w-full max-w-[min(640px,calc(100%-1.25rem))] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-card",
             "max-h-[min(92dvh,calc(100vh-1rem))] sm:max-h-[min(90dvh,calc(100vh-2rem))]",
-            "dark:border-white/10 dark:bg-zinc-950",
             className,
           )}
           role="dialog"
@@ -95,13 +98,13 @@ export function Modal({ open, title, description, onClose, children, className }
           aria-labelledby={titleId}
           aria-describedby={description ? descriptionId : undefined}
         >
-          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-200/70 px-5 py-4 dark:border-white/10">
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-200/70 px-5 py-4">
             <div className="min-w-0">
-              <div id={titleId} className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              <div id={titleId} className="truncate text-sm font-semibold text-zinc-900">
                 {title}
               </div>
               {description ? (
-                <div id={descriptionId} className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                <div id={descriptionId} className="mt-1 text-sm text-zinc-600">
                   {description}
                 </div>
               ) : null}
@@ -109,8 +112,8 @@ export function Modal({ open, title, description, onClose, children, className }
             <button
               type="button"
               onClick={() => onClose?.()}
-              className="inline-flex h-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/10"
-              aria-label="Close"
+              className="inline-flex h-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-zinc-600 transition hover:bg-zinc-100"
+              aria-label={t("common.close")}
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
                 <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />

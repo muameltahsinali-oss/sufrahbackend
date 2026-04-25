@@ -43,10 +43,10 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview,
     <article
       aria-labelledby={`tmpl-title-${template.id}`}
       className={cn(
-        "group relative flex flex-col overflow-hidden rounded-2xl border bg-white transition duration-300 dark:bg-zinc-950",
+        "group relative flex flex-col overflow-hidden rounded-2xl border bg-white transition duration-300",
         selected
-          ? "border-zinc-900 shadow-[0_0_0_1px_rgba(24,24,27,1),0_12px_40px_-12px_rgba(24,24,27,0.35)] ring-2 ring-zinc-900/15 dark:border-white dark:shadow-[0_0_0_1px_rgba(255,255,255,1),0_12px_40px_-12px_rgba(0,0,0,0.5)] dark:ring-white/20"
-          : "border-zinc-200/80 shadow-soft hover:z-[1] hover:scale-[1.02] hover:border-zinc-300/90 hover:shadow-[0_20px_50px_-24px_rgba(24,24,27,0.45)] dark:border-white/10 dark:hover:border-white/20",
+          ? "border-zinc-900 shadow-[0_0_0_1px_rgba(24,24,27,1),0_12px_40px_-12px_rgba(24,24,27,0.35)] ring-2 ring-zinc-900/15"
+          : "border-zinc-200/80 shadow-soft hover:z-[1] hover:scale-[1.02] hover:border-zinc-300/90 hover:shadow-[0_20px_50px_-24px_rgba(24,24,27,0.45)]",
       )}
       onClick={(e) => {
         if (e.target.closest("[data-preview]")) return;
@@ -62,7 +62,7 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview,
 
       {selected ? (
         <div
-          className="pointer-events-none absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-white shadow-md dark:bg-white dark:text-zinc-950"
+          className="pointer-events-none absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-white shadow-md"
           aria-hidden="true"
         >
           <CheckIcon className="h-4 w-4" />
@@ -70,12 +70,12 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview,
       ) : null}
 
       {lockPro && !selected ? (
-        <div className="pointer-events-none absolute right-3 top-3 z-20 rounded-full bg-zinc-900/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur-sm dark:bg-white/90 dark:text-zinc-950">
+        <div className="pointer-events-none absolute right-3 top-3 z-20 rounded-full bg-zinc-900/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur-sm">
           {t("common.pro")}
         </div>
       ) : null}
 
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-900">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100">
         {/* eslint-disable-next-line @next/next/no-img-element -- remote Unsplash URLs; avoids next.config remotePatterns */}
         <img
           src={template.previewSrc}
@@ -101,7 +101,7 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview,
               variant="secondary"
               size="sm"
               data-preview
-              className="flex-1 bg-white/95 text-zinc-900 shadow-lg hover:bg-white dark:bg-zinc-100"
+              className="flex-1 bg-white/95 text-zinc-900 shadow-lg hover:bg-white"
               onClick={(e) => {
                 e.stopPropagation();
                 onPreview();
@@ -126,10 +126,10 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview,
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div>
-          <h3 id={`tmpl-title-${template.id}`} className="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+          <h3 id={`tmpl-title-${template.id}`} className="text-base font-semibold tracking-tight text-zinc-900">
             {displayName}
           </h3>
-          <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+          <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-zinc-600">
             {displayDesc}
           </p>
         </div>
@@ -137,7 +137,7 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview,
           {template.tags.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center rounded-lg bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700 dark:bg-white/10 dark:text-zinc-300"
+              className="inline-flex items-center rounded-lg bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700"
             >
               {(() => {
                 const tk = tagI18nKey(tag);
@@ -151,7 +151,7 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview,
 
       {/* Touch: explicit actions */}
       <div
-        className="mt-auto flex gap-2 border-t border-zinc-100 p-3 dark:border-white/10 [@media(hover:hover)]:hidden"
+        className="mt-auto flex gap-2 border-t border-zinc-100 p-3 [@media(hover:hover)]:hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <Button

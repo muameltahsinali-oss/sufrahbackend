@@ -6,7 +6,7 @@ import { cn } from "./cn";
 function ToastIcon({ variant }) {
   if (variant === "success") {
     return (
-      <svg viewBox="0 0 24 24" className="h-4 w-4 text-emerald-600 dark:text-emerald-400" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-4 w-4 text-emerald-600" fill="none" aria-hidden="true">
         <path
           d="M20 6L9 17l-5-5"
           stroke="currentColor"
@@ -19,7 +19,7 @@ function ToastIcon({ variant }) {
   }
   if (variant === "danger") {
     return (
-      <svg viewBox="0 0 24 24" className="h-4 w-4 text-red-600 dark:text-red-400" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-4 w-4 text-red-600" fill="none" aria-hidden="true">
         <path d="M12 9v4m0 4h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <path
           d="M10.3 4.3h3.4l8.3 14.4-1.7 2.9H3.7L2 18.7 10.3 4.3z"
@@ -31,7 +31,7 @@ function ToastIcon({ variant }) {
     );
   }
   return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4 text-zinc-600 dark:text-zinc-300" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className="h-4 w-4 text-zinc-600" fill="none" aria-hidden="true">
       <path d="M12 8h.01M11 12h1v4h1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       <path d="M12 22a10 10 0 1 0-10-10 10 10 0 0 0 10 10z" stroke="currentColor" strokeWidth="1.5" />
     </svg>
@@ -50,7 +50,6 @@ export function Toaster() {
           key={t.id}
           className={cn(
             "pointer-events-auto flex items-start gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-3 shadow-card",
-            "dark:border-white/10 dark:bg-zinc-950",
           )}
           role="status"
         >
@@ -58,13 +57,13 @@ export function Toaster() {
             <ToastIcon variant={t.variant} />
           </div>
           <div className="min-w-0 flex-1">
-            {t.title ? <div className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t.title}</div> : null}
-            {t.message ? <div className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-400">{t.message}</div> : null}
+            {t.title ? <div className="truncate text-sm font-semibold text-zinc-900">{t.title}</div> : null}
+            {t.message ? <div className="mt-0.5 text-sm text-zinc-600">{t.message}</div> : null}
           </div>
           <button
             type="button"
             onClick={() => dismiss(t.id)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/10"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100"
             aria-label="Dismiss"
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">

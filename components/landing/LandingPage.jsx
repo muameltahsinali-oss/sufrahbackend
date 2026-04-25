@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { gsap, registerLandingGsap } from "../../lib/landing/gsapClient";
 import { BeforeAfterSection } from "./BeforeAfterSection";
+import { LandingFooter } from "./LandingFooter";
 import { LanguageToggle } from "../ui/LanguageToggle";
 import { useI18n } from "../../lib/i18n/useI18n";
 
@@ -338,7 +339,7 @@ function PreviewPanel({ tab, liveOrders, liveStatus, menuPrice, lastUpdated, isA
 }
 
 export function LandingPage() {
-  const { locale, dir, isAr } = useI18n();
+  const { t, locale, dir, isAr } = useI18n();
   const year = new Date().getFullYear();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [liveOrders, setLiveOrders] = useState(24);
@@ -536,7 +537,12 @@ export function LandingPage() {
             <a href="#demo" className="transition hover:text-zinc-900">
               {isAr ? "التجربة" : "Demo"}
             </a>
-            <LanguageToggle />
+            <Link href="/pricing" className="transition hover:text-zinc-900">
+              {t("landing.nav.pricing")}
+            </Link>
+            <Link href="/contact-us" className="transition hover:text-zinc-900">
+              {t("landing.nav.contact")}
+            </Link>
             <Link
               href="/auth/register"
               className="rounded-full bg-zinc-900 px-4 py-2 font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-zinc-800"
@@ -544,6 +550,7 @@ export function LandingPage() {
             >
               {isAr ? "أنشئ قائمة مجانية" : "Create Free Menu"}
             </Link>
+            <LanguageToggle variant="icon" className="ms-1" />
           </nav>
         </div>
       </header>
@@ -977,19 +984,7 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-zinc-200">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-6 text-sm text-zinc-500 sm:px-6 lg:px-8">
-          <p>© {year} Sufrah</p>
-          <div className="flex items-center gap-4">
-            <Link href="/auth/login" className="hover:text-zinc-900">
-              {isAr ? "تسجيل الدخول" : "Log in"}
-            </Link>
-            <Link href="/auth/register" className="hover:text-zinc-900">
-              {isAr ? "ابدأ الآن" : "Get started"}
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <LandingFooter year={year} />
     </div>
   );
 }

@@ -42,6 +42,7 @@ export const TEMPLATE_OPTIONS = [
   { id: "luxury", label: "Luxury" },
   { id: "street-food", label: "Street Food / Fast Bites" },
   { id: "coffee", label: "Coffee / Cozy Café" },
+  { id: "coffee-premium", label: "Coffee Premium / Interactive" },
   { id: "space", label: "Futuristic / Space" },
 ];
 
@@ -71,7 +72,7 @@ export const PRESETS = [
       template: "luxury",
       settings: {
         primaryColor: "#D4AF37",
-        colorScheme: "dark",
+        colorScheme: "light",
         fontFamily: "serif",
         radius: "2xl",
         layout: "grid",
@@ -107,7 +108,7 @@ export const PRESETS = [
       settings: {
         primaryColor: "#E11D48",
         accentColor: "#FACC15",
-        colorScheme: "dark",
+        colorScheme: "light",
         fontFamily: "system",
         radius: "lg",
         layout: "grid",
@@ -146,6 +147,28 @@ export const PRESETS = [
     }),
   },
   {
+    id: "coffee-premium-interactive",
+    label: "Coffee Premium / Interactive",
+    apply: () => ({
+      template: "coffee-premium",
+      settings: {
+        primaryColor: "#C68A4C",
+        accentColor: "#E4B37A",
+        colorScheme: "light",
+        fontFamily: "serif",
+        radius: "xl",
+        layout: "grid",
+        spacing: "normal",
+        showImages: true,
+        motion: "on",
+        animationSpeed: "normal",
+        coffeePremiumHeroTitle: "Crafted Coffee House",
+        coffeePremiumHeroSubtitle: "Single-origin roasts, signature drinks, and pastries.",
+      },
+      sections: ["hero", "categories", "footer"],
+    }),
+  },
+  {
     id: "space-experience",
     label: "Futuristic / Space",
     apply: () => ({
@@ -153,7 +176,7 @@ export const PRESETS = [
       settings: {
         primaryColor: "#00E5FF",
         accentColor: "#7C3AED",
-        colorScheme: "dark",
+        colorScheme: "light",
         fontFamily: "inter",
         radius: "xl",
         layout: "grid",

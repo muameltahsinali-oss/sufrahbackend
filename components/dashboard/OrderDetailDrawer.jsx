@@ -73,18 +73,18 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
       <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]" aria-hidden onClick={onClose} />
       <div
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-2xl transition-transform duration-200 ease-out dark:border-white/10 dark:bg-zinc-950",
+          "fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-2xl transition-transform duration-200 ease-out",
         )}
         role="dialog"
         aria-modal="true"
         aria-labelledby="order-drawer-title"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 dark:border-white/10">
+        <div className="flex items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3">
           <div className="min-w-0">
-            <h2 id="order-drawer-title" className="truncate text-base font-semibold text-zinc-900 dark:text-zinc-100">
+            <h2 id="order-drawer-title" className="truncate text-base font-semibold text-zinc-900">
               {t("orders.drawer.title", { id })}
             </h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">{statusLabelLoc(st)}</p>
+            <p className="text-xs text-zinc-500">{statusLabelLoc(st)}</p>
           </div>
           <div className="flex shrink-0 gap-2">
             <Button type="button" variant="secondary" className="text-xs" onClick={printOrder}>
@@ -93,7 +93,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-white/10"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100"
               aria-label={t("orders.drawer.close")}
             >
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
@@ -106,8 +106,8 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <div ref={printRef} className="space-y-4">
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("orders.drawer.customer")}</h3>
-              <dl className="mt-2 space-y-1 text-sm text-zinc-700 dark:text-zinc-300">
+              <h3 className="text-sm font-semibold text-zinc-900">{t("orders.drawer.customer")}</h3>
+              <dl className="mt-2 space-y-1 text-sm text-zinc-700">
                 <div>
                   <dt className="text-xs text-zinc-500">{t("common.name")}</dt>
                   <dd>{order.customer_name || "—"}</dd>
@@ -148,10 +148,10 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
             </div>
 
             <div>
-              <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("common.items")}</h3>
-              <div className="mt-2 overflow-hidden rounded-xl border border-zinc-200 dark:border-white/10">
+              <h3 className="text-sm font-semibold text-zinc-900">{t("common.items")}</h3>
+              <div className="mt-2 overflow-hidden rounded-xl border border-zinc-200">
                 <table className="w-full text-sm">
-                  <thead className="bg-zinc-50 text-xs text-zinc-600 dark:bg-white/5 dark:text-zinc-400">
+                  <thead className="bg-zinc-50 text-xs text-zinc-600">
                     <tr>
                       <th className="px-3 py-2 text-start">{t("orders.drawer.thItem")}</th>
                       <th className="px-3 py-2 text-center">{t("orders.drawer.thQty")}</th>
@@ -167,8 +167,15 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
                       </tr>
                     ) : (
                       (order.items ?? []).map((it) => (
-                        <tr key={it.id ?? `${it.name}-${it.quantity}`} className="border-t border-zinc-100 dark:border-white/10">
-                          <td className="px-3 py-2 font-medium text-zinc-900 dark:text-zinc-100">{it.name}</td>
+                        <tr key={it.id ?? `${it.name}-${it.quantity}`} className="border-t border-zinc-100">
+                          <td className="px-3 py-2 font-medium text-zinc-900">
+                            <div>{it.name}</div>
+                            {(it.option_selections ?? []).length ? (
+                              <div className="mt-1 text-xs font-normal text-zinc-500">
+                                {(it.option_selections ?? []).map((opt) => `${opt.group_name}: ${opt.name}`).join(" · ")}
+                              </div>
+                            ) : null}
+                          </td>
                           <td className="px-3 py-2 text-center">{it.quantity}</td>
                           <td className="px-3 py-2 text-end font-medium">{formatPrice(it.line_total)}</td>
                         </tr>
@@ -177,7 +184,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
                   </tbody>
                 </table>
               </div>
-              <div className="mt-3 flex justify-between text-base font-semibold text-zinc-900 dark:text-zinc-100">
+              <div className="mt-3 flex justify-between text-base font-semibold text-zinc-900">
                 <span>{t("common.total")}</span>
                 <span>{formatPrice(order.total)}</span>
               </div>
@@ -185,7 +192,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
           </div>
         </div>
 
-        <div className="border-t border-zinc-200 p-4 dark:border-white/10">
+        <div className="border-t border-zinc-200 p-4">
           <div className="flex flex-wrap gap-2">
             {canTransition(st, "accepted") ? (
               <Button type="button" disabled={busy} onClick={() => onStatusChange(id, "accepted")}>
@@ -203,7 +210,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
               </Button>
             ) : null}
             {canTransition(st, "cancelled") ? (
-              <Button type="button" variant="ghost" className="text-red-700 dark:text-red-400" disabled={busy} onClick={() => onStatusChange(id, "cancelled")}>
+              <Button type="button" variant="ghost" className="text-red-700" disabled={busy} onClick={() => onStatusChange(id, "cancelled")}>
                 {t("orders.action.rejectCancel")}
               </Button>
             ) : null}

@@ -4,11 +4,21 @@
  */
 export function buildPreviewSettings(draft) {
   const d = draft && typeof draft === "object" ? draft : {};
+  const normalizedSections = Array.isArray(d.sections)
+    ? d.sections.map((section) => {
+        if (!section || typeof section !== "object") return section;
+        if (String(section.type || "").toLowerCase() !== "featureditems") return section;
+        const props = section.props && typeof section.props === "object" ? section.props : {};
+        const maxItems = Math.max(1, Math.min(24, Number(props.maxItems || 6)));
+        return { ...section, props: { ...props, maxItems } };
+      })
+    : undefined;
   return {
     schemaVersion: 1,
+    currency: d.currency,
     primaryColor: d.primaryColor,
     secondaryColor: d.secondaryColor,
-    colorScheme: d.colorScheme,
+    colorScheme: "light",
     motion: d.motion,
     templateTransition: d.templateTransition,
     sectionHighlight: d.sectionHighlight,
@@ -18,7 +28,7 @@ export function buildPreviewSettings(draft) {
     layout: d.layout,
     showImages: Boolean(d.showImages),
     spacing: d.spacing,
-    sections: Array.isArray(d.sections) ? d.sections : undefined,
+    sections: normalizedSections,
     // Appearance + template-specific (must round-trip through save/preview)
     cover: d.cover,
     logo: d.logo,
@@ -29,6 +39,8 @@ export function buildPreviewSettings(draft) {
     coffeeHeroTitle: d.coffeeHeroTitle,
     coffeeHeroSubtitle: d.coffeeHeroSubtitle,
     coffeeFooterQuote: d.coffeeFooterQuote,
+    coffeePremiumHeroTitle: d.coffeePremiumHeroTitle,
+    coffeePremiumHeroSubtitle: d.coffeePremiumHeroSubtitle,
     spaceHeroWelcome: d.spaceHeroWelcome,
     spaceHeroBrand: d.spaceHeroBrand,
     spaceHeroTitleLine1: d.spaceHeroTitleLine1,

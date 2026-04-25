@@ -16,6 +16,37 @@ function normalizeWaNumber(s) {
   return normalizePhone(s).replace(/[^\d]/g, "");
 }
 
+function normalizePreferenceValue(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((v) => String(v ?? "").trim())
+      .filter(Boolean)
+      .sort();
+  }
+  return String(value ?? "").trim();
+}
+
+function normalizePreferencesMap(preferences) {
+  if (!preferences || typeof preferences !== "object" || Array.isArray(preferences)) return {};
+  const entries = Object.entries(preferences)
+    .map(([key, value]) => [String(key), normalizePreferenceValue(value)])
+    .filter(([key, value]) => {
+      if (!key.trim()) return false;
+      if (Array.isArray(value)) return value.length > 0;
+      return String(value).length > 0;
+    })
+    .sort((a, b) => a[0].localeCompare(b[0]));
+  return Object.fromEntries(entries);
+}
+
+function createOrderIdempotencyKey(menuId) {
+  const safeMenuId = String(menuId ?? "unknown");
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `order-${safeMenuId}-${crypto.randomUUID()}`;
+  }
+  return `order-${safeMenuId}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function buildWhatsAppMessage({
   name,
   phone,
@@ -26,28 +57,42 @@ function buildWhatsAppMessage({
   fulfillmentType,
   requestedTime,
 }) {
-  const lines = items.map((l) => `- ${l.item.name} x ${l.quantity}`).join("\n");
-  const typeLine = fulfillmentType === "pickup" ? "Pickup" : "Delivery";
+  const lines = items
+    .map((l) => {
+      const opts = (l.optionSelections ?? []).map((o) => o.name).join(", ");
+      const prefs = (l.preferenceSelections ?? [])
+        .map((entry) => {
+          if (entry.text) return `${entry.groupName}: ${entry.text}`;
+          const values = Array.isArray(entry.values) ? entry.values.join(", ") : "";
+          return values ? `${entry.groupName}: ${values}` : "";
+        })
+        .filter(Boolean)
+        .join(" | ");
+      const extra = [opts, prefs].filter(Boolean).join(" | ");
+      return `- ${l.item.name}${extra ? ` (${extra})` : ""} x ${l.quantity}`;
+    })
+    .join("\n");
+  const typeLine = fulfillmentType === "pickup" ? "استلام" : "توصيل";
   const extra = [
-    customerNote?.trim() ? `Note: ${customerNote.trim()}` : null,
-    requestedTime?.trim() ? `Preferred time: ${requestedTime.trim()}` : null,
+    customerNote?.trim() ? `ملاحظة: ${customerNote.trim()}` : null,
+    requestedTime?.trim() ? `الوقت المفضل: ${requestedTime.trim()}` : null,
   ]
     .filter(Boolean)
     .join("\n");
 
-  return `New Order
-Name: ${name}
-Phone: ${phone}
-Type: ${typeLine}
-Address: ${address}
+  return `طلب جديد
+الاسم: ${name}
+الهاتف: ${phone}
+نوع الطلب: ${typeLine}
+العنوان: ${address}
 ${extra ? `${extra}\n` : ""}
-Items:
+الأصناف:
 ${lines}
 
-Total: ${totalFormatted}`;
+الإجمالي: ${totalFormatted}`;
 }
 
-export function useOrderRuntime({ menu, categories }) {
+export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const pushToast = useToastStore((s) => s.push);
   const { t } = useI18n();
   const uiLocale = useLocaleStore((s) => s.locale);
@@ -63,6 +108,7 @@ export function useOrderRuntime({ menu, categories }) {
   );
 
   const itemsFlat = useMemo(() => {
+    if (lightweight) return new Map();
     const map = new Map();
     for (const c of categories ?? []) {
       for (const it of c.items ?? []) {
@@ -71,14 +117,17 @@ export function useOrderRuntime({ menu, categories }) {
           id: String(it.id),
           categoryId: String(c.id),
           categoryName: c.name,
+          optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
         });
       }
     }
     return map;
-  }, [categories]);
+  }, [categories, lightweight]);
 
-  const [cart, setCart] = useState(() => new Map());
+  const [cartLinesState, setCartLinesState] = useState([]);
   const [checkoutOpen, setCheckoutOpenState] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [customizingItemId, setCustomizingItemId] = useState("");
 
   const setCheckoutOpen = useCallback((open) => {
     if (open) setError("");
@@ -98,82 +147,334 @@ export function useOrderRuntime({ menu, categories }) {
   const [waLink, setWaLink] = useState("");
   const [submittedAt] = useState(() => Date.now());
   const requestRef = useRef(null);
+  const idempotencyKeyRef = useRef("");
+
+  const customizingItem = useMemo(() => {
+    if (!customizingItemId) return null;
+    return itemsFlat.get(String(customizingItemId)) ?? null;
+  }, [customizingItemId, itemsFlat]);
 
   const cartLines = useMemo(() => {
-    const lines = [];
-    for (const [id, qty] of cart.entries()) {
-      const item = itemsFlat.get(id);
-      if (!item) continue;
-      lines.push({ item, quantity: qty, lineTotal: Number(item.price) * qty });
-    }
+    if (lightweight) return [];
+    const lines = cartLinesState
+      .map((line) => {
+        const item = itemsFlat.get(String(line.itemId));
+        if (!item) return null;
+        const selected = resolveSelectedOptions(item, line.optionIds ?? []);
+        const preferenceSelections = resolvePreferenceSelections(item, line.preferences ?? {});
+        const optionsPrice = selected.reduce((sum, opt) => sum + Number(opt.price_delta || 0), 0);
+        const basePrice = Number(item.price);
+        const unitPrice = basePrice + optionsPrice;
+        return {
+          id: line.id,
+          key: line.key,
+          item,
+          quantity: line.quantity,
+          optionIds: line.optionIds ?? [],
+          preferences: line.preferences ?? {},
+          optionSelections: selected,
+          preferenceSelections,
+          basePrice,
+          optionsPrice,
+          unitPrice,
+          lineTotal: unitPrice * line.quantity,
+        };
+      })
+      .filter(Boolean);
+
     lines.sort((a, b) => a.item.name.localeCompare(b.item.name));
     return lines;
-  }, [cart, itemsFlat]);
+  }, [cartLinesState, itemsFlat, lightweight]);
 
   const cartCount = useMemo(() => {
     let total = 0;
-    for (const qty of cart.values()) total += qty;
+    for (const line of cartLines) total += line.quantity;
     return total;
-  }, [cart]);
+  }, [cartLines]);
 
   const cartTotal = useMemo(() => cartLines.reduce((sum, l) => sum + l.lineTotal, 0), [cartLines]);
 
-  function addToCart(itemId) {
-    setError("");
-    setSuccess(false);
-    setCart((prev) => {
-      const next = new Map(prev);
-      next.set(itemId, (next.get(itemId) ?? 0) + 1);
-      return next;
+  function selectedKey(optionIds, preferences) {
+    const optionsKey = [...new Set((optionIds ?? []).map((id) => Number(id)).filter((id) => id > 0))]
+      .sort((a, b) => a - b)
+      .join(",");
+    const prefKey = JSON.stringify(normalizePreferencesMap(preferences));
+    return `${optionsKey}::${prefKey}`;
+  }
+
+  function buildLineKey(itemId, optionIds, preferences) {
+    return `${String(itemId)}::${selectedKey(optionIds, preferences)}`;
+  }
+
+  function resolveSelectedOptions(item, optionIds) {
+    const wanted = new Set((optionIds ?? []).map((id) => Number(id)));
+    const selected = [];
+    for (const group of item.optionGroups ?? []) {
+      for (const option of group.options ?? []) {
+        if (wanted.has(Number(option.id))) {
+          selected.push({
+            ...option,
+            group_id: Number(group.id),
+            group_name: group.name,
+          });
+        }
+      }
+    }
+    return selected;
+  }
+
+  function validateOptionSelection(item, optionIds) {
+    const normalized = [...new Set((optionIds ?? []).map((id) => Number(id)).filter((id) => id > 0))];
+    const selected = resolveSelectedOptions(item, normalized);
+    if (selected.length !== normalized.length) return { ok: false, reason: "invalid" };
+
+    for (const group of item.optionGroups ?? []) {
+      if ((group.kind ?? "option") !== "option") continue;
+      const picksInGroup = selected.filter((opt) => Number(opt.group_id) === Number(group.id)).length;
+      const min = Math.max(0, Number(group.min_select ?? 0), group.required ? 1 : 0);
+      const max = Math.max(1, Number(group.max_select ?? 1));
+      if (picksInGroup < min || picksInGroup > max) {
+        return { ok: false, reason: "required" };
+      }
+    }
+    return { ok: true };
+  }
+
+  function itemNeedsConfig(item) {
+    return (item.optionGroups ?? []).some((group) => {
+      if ((group.kind ?? "option") !== "option") return false;
+      const min = Math.max(0, Number(group.min_select ?? 0), group.required ? 1 : 0);
+      return min > 0;
     });
   }
 
-  function setQty(itemId, qty) {
-    setCart((prev) => {
-      const next = new Map(prev);
-      if (qty <= 0) next.delete(itemId);
-      else next.set(itemId, qty);
+  function itemHasCustomization(item) {
+    return (item.optionGroups ?? []).some((group) => {
+      const kind = group.kind ?? "option";
+      if (kind === "option") return (group.options ?? []).length > 0;
+      if (kind === "preference") {
+        const inputType = group.preference_input_type ?? "single";
+        if (inputType === "text") return true;
+        return (group.options ?? []).length > 0;
+      }
+      return false;
+    });
+  }
+
+  function preferenceKeyForGroup(group) {
+    const key = String(group.preference_key ?? "").trim();
+    if (key) return key;
+    return String(group.id);
+  }
+
+  function resolvePreferenceSelections(item, preferencesInput) {
+    const normalizedPrefs = normalizePreferencesMap(preferencesInput);
+    const selections = [];
+    for (const group of item.optionGroups ?? []) {
+      if ((group.kind ?? "option") !== "preference") continue;
+      const key = preferenceKeyForGroup(group);
+      const raw = normalizedPrefs[key];
+      const inputType = group.preference_input_type ?? "single";
+      if (inputType === "text") {
+        const text = String(raw ?? "").trim();
+        if (text) {
+          selections.push({ groupId: Number(group.id), groupName: group.name, key, inputType, text, values: [] });
+        }
+        continue;
+      }
+      const requested = Array.isArray(raw) ? raw : raw ? [raw] : [];
+      const values = [];
+      for (const value of requested) {
+        const option = (group.options ?? []).find((opt) => {
+          if (!opt.available) return false;
+          if (String(opt.id) === String(value)) return true;
+          if (String(opt.value ?? "").trim() && String(opt.value) === String(value)) return true;
+          return String(opt.name) === String(value);
+        });
+        if (option) values.push(String(option.value ?? option.name));
+      }
+      if (values.length > 0) {
+        selections.push({ groupId: Number(group.id), groupName: group.name, key, inputType, text: "", values });
+      }
+    }
+    return selections;
+  }
+
+  function validatePreferenceSelection(item, preferencesInput) {
+    const preferences = normalizePreferencesMap(preferencesInput);
+    const allowedKeys = new Set();
+    for (const group of item.optionGroups ?? []) {
+      if ((group.kind ?? "option") !== "preference") continue;
+      const key = preferenceKeyForGroup(group);
+      allowedKeys.add(key);
+      const inputType = group.preference_input_type ?? "single";
+      const required = Boolean(group.required) || Number(group.min_select ?? 0) > 0;
+      const raw = preferences[key];
+
+      if (inputType === "text") {
+        const text = String(raw ?? "").trim();
+        const maxLength = Math.max(1, Number(group.preference_max_length ?? 250));
+        if (required && !text) return { ok: false, reason: "required_pref" };
+        if (text && text.length > maxLength) return { ok: false, reason: "pref_length", groupName: group.name };
+        continue;
+      }
+
+      const requested = Array.isArray(raw) ? raw : raw ? [raw] : [];
+      const validValues = new Set(
+        (group.options ?? [])
+          .filter((opt) => opt.available)
+          .flatMap((opt) => [String(opt.id), String(opt.name), String(opt.value ?? "").trim()].filter(Boolean)),
+      );
+      const allValid = requested.every((value) => validValues.has(String(value)));
+      if (!allValid) return { ok: false, reason: "invalid_pref", groupName: group.name };
+
+      const count = requested.length;
+      const min = inputType === "single" ? (required ? 1 : 0) : Math.max(0, Number(group.min_select ?? 0), required ? 1 : 0);
+      const max = inputType === "single" ? 1 : Math.max(1, Number(group.max_select ?? 1));
+      if (count < min || count > max) return { ok: false, reason: "required_pref", groupName: group.name };
+    }
+
+    const unknown = Object.keys(preferences).filter((key) => !allowedKeys.has(key));
+    if (unknown.length > 0) return { ok: false, reason: "invalid_pref" };
+    return { ok: true };
+  }
+
+  function openCustomize(itemId) {
+    const item = itemsFlat.get(String(itemId));
+    if (!item || !itemHasCustomization(item)) return false;
+    setCustomizingItemId(String(item.id));
+    setCustomizeOpen(true);
+    return true;
+  }
+
+  function closeCustomize() {
+    setCustomizeOpen(false);
+    setCustomizingItemId("");
+  }
+
+  function addToCart(itemId, config = {}) {
+    setError("");
+    setSuccess(false);
+    const item = itemsFlat.get(String(itemId));
+    if (!item) return false;
+
+    const optionIds = Array.isArray(config.optionIds) ? config.optionIds : [];
+    const preferences = normalizePreferencesMap(config.preferences ?? {});
+    const hasConfigInput = Array.isArray(config.optionIds) || typeof config.preferences === "object";
+    if (itemHasCustomization(item) && !hasConfigInput) {
+      openCustomize(itemId);
+      return false;
+    }
+    const valid = validateOptionSelection(item, optionIds);
+    if (!valid.ok) {
+      if (itemNeedsConfig(item)) {
+        setError(t("checkout.hint.itemNeedsOptions"));
+        return false;
+      }
+      if (valid.reason === "invalid") {
+        setError(t("checkout.hint.invalidOptions"));
+        return false;
+      }
+    }
+    const prefValid = validatePreferenceSelection(item, preferences);
+    if (!prefValid.ok) {
+      if (prefValid.reason === "pref_length") {
+        setError(t("checkout.hint.invalidOptions"));
+        return false;
+      }
+      setError(t("checkout.hint.itemNeedsOptions"));
+      return false;
+    }
+
+    const key = buildLineKey(itemId, optionIds, preferences);
+    setCartLinesState((prev) => {
+      const idx = prev.findIndex((line) => line.key === key);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
+        return next;
+      }
+      return [
+        ...prev,
+        {
+          id: `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+          key,
+          itemId: String(itemId),
+          optionIds: [...new Set(optionIds.map((id) => Number(id)))],
+          preferences,
+          quantity: 1,
+        },
+      ];
+    });
+    return true;
+  }
+
+  function setQty(lineId, qty) {
+    setCartLinesState((prev) => {
+      const next = [...prev];
+      const idx = next.findIndex((line) => line.id === lineId);
+      if (idx < 0) return prev;
+      if (qty <= 0) next.splice(idx, 1);
+      else next[idx] = { ...next[idx], quantity: qty };
       return next;
     });
   }
 
   function clearCart() {
-    setCart(new Map());
+    setCartLinesState([]);
   }
 
   const addressOk = fulfillmentType === "pickup" || address.trim().length > 0;
+  const normalizedAddress = fulfillmentType === "pickup" ? (address.trim() || "استلام") : address.trim();
+  const normalizedName = customerName.trim();
+  const normalizedPhone = normalizePhone(phone);
+  const normalizedNote = customerNote.trim();
+  const normalizedTime = requestedTime.trim();
+
+  const fieldErrors = useMemo(() => {
+    const errs = {};
+    if (!normalizedName) errs.customerName = t("checkout.hint.name");
+    else if (normalizedName.length > 100) errs.customerName = "الاسم طويل جداً (الحد الأقصى 100 حرف).";
+
+    if (!normalizedPhone) errs.phone = t("checkout.hint.phone");
+    else if (normalizedPhone.length > 50 || !/^[0-9+\-\s]+$/.test(normalizedPhone)) errs.phone = "صيغة رقم الهاتف غير صحيحة.";
+
+    if (!addressOk) errs.address = t("checkout.hint.address");
+    else if (normalizedAddress.length > 255) errs.address = "العنوان طويل جداً (الحد الأقصى 255 حرف).";
+
+    if (normalizedNote.length > 2000) errs.customerNote = "الملاحظة طويلة جداً (الحد الأقصى 2000 حرف).";
+    if (normalizedTime.length > 255) errs.requestedTime = "الوقت المفضل طويل جداً (الحد الأقصى 255 حرف).";
+    return errs;
+  }, [normalizedName, normalizedPhone, addressOk, normalizedAddress, normalizedNote, normalizedTime, t]);
 
   const canPlace =
     orderingEnabled &&
     !!menu?.id &&
     cartLines.length > 0 &&
-    customerName.trim().length > 0 &&
-    normalizePhone(phone).length > 0 &&
-    addressOk &&
+    Object.keys(fieldErrors).length === 0 &&
     !placing;
 
   const checkoutHint = useMemo(() => {
     if (!orderingEnabled) return t("checkout.hint.noOrder");
     if (!menu?.id) return "";
     if (cartLines.length === 0) return t("checkout.hint.cart");
-    if (!customerName.trim()) return t("checkout.hint.name");
-    if (!normalizePhone(phone).length) return t("checkout.hint.phone");
-    if (!addressOk) {
-      return fulfillmentType === "delivery" ? t("checkout.hint.address") : "";
-    }
+    if (fieldErrors.customerName) return fieldErrors.customerName;
+    if (fieldErrors.phone) return fieldErrors.phone;
+    if (fieldErrors.address && fulfillmentType === "delivery") return fieldErrors.address;
+    if (fieldErrors.customerNote) return fieldErrors.customerNote;
+    if (fieldErrors.requestedTime) return fieldErrors.requestedTime;
     return "";
   }, [
     orderingEnabled,
     menu?.id,
     cartLines.length,
-    customerName,
-    phone,
-    addressOk,
+    fieldErrors,
     fulfillmentType,
     t,
   ]);
 
   async function placeOrder() {
+    if (lightweight) return;
     setError("");
     setSuccess(false);
     setWaLink("");
@@ -187,10 +488,15 @@ export function useOrderRuntime({ menu, categories }) {
       const time = requestedTime.trim();
       const payload = {
         menu_id: menu.id,
-        customer_name: customerName.trim(),
-        phone: normalizePhone(phone),
-        address: fulfillmentType === "pickup" ? (address.trim() || "Pickup") : address.trim(),
-        items: cartLines.map((l) => ({ item_id: Number(l.item.id), quantity: l.quantity })),
+        customer_name: normalizedName,
+        phone: normalizedPhone,
+        address: normalizedAddress,
+        items: cartLines.map((l) => ({
+          item_id: Number(l.item.id),
+          quantity: l.quantity,
+          option_ids: l.optionIds ?? [],
+          ...(l.preferences && Object.keys(l.preferences).length > 0 ? { preferences: l.preferences } : {}),
+        })),
         ...(note ? { customer_note: note } : {}),
         fulfillment_type: fulfillmentType,
         ...(time ? { requested_time: time } : {}),
@@ -198,7 +504,14 @@ export function useOrderRuntime({ menu, categories }) {
         submitted_at: submittedAt,
       };
 
-      await menuApi.placePublicOrder(payload, { signal: requestRef.current.signal });
+      if (!idempotencyKeyRef.current) {
+        idempotencyKeyRef.current = createOrderIdempotencyKey(menu?.id);
+      }
+
+      await menuApi.placePublicOrder(payload, {
+        signal: requestRef.current.signal,
+        idempotencyKey: idempotencyKeyRef.current,
+      });
 
       const totalFormatted = formatMoney(cartTotal);
 
@@ -231,9 +544,10 @@ export function useOrderRuntime({ menu, categories }) {
       setCustomerNote("");
       setFulfillmentType("delivery");
       setRequestedTime("");
+      idempotencyKeyRef.current = "";
     } catch (e) {
       if (e?.name !== "AbortError") {
-        setError(e?.message || "Failed to place order.");
+        setError(e?.message || "تعذّر إرسال الطلب.");
       }
     } finally {
       requestRef.current = null;
@@ -253,6 +567,15 @@ export function useOrderRuntime({ menu, categories }) {
     addToCart,
     setQty,
     clearCart,
+    itemNeedsConfig,
+    validateOptionSelection,
+    validatePreferenceSelection,
+    resolveSelectedOptions,
+    buildLineKey,
+    openCustomize,
+    closeCustomize,
+    customizeOpen,
+    customizingItem,
     customerName,
     setCustomerName,
     phone,
@@ -270,7 +593,9 @@ export function useOrderRuntime({ menu, categories }) {
     success,
     waLink,
     canPlace,
+    fieldErrors,
     checkoutHint,
     placeOrder,
+    lightweight,
   };
 }

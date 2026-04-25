@@ -7,10 +7,13 @@ import { useTemplateSelectionStore } from "../../../store/templateSelectionStore
 import { useUserPlanStore } from "../../../store/userPlanStore";
 import { canCreateMenu, isTemplateAllowed } from "../../../lib/permissions";
 import { menuApi } from "../../../features/menu/menu.api";
+import { seedDemoCatalogForMenu } from "../../../features/menu/createDemoMenu";
 import UpgradeModal from "../../../components/saas/UpgradeModal";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import ContextTip from "../../../components/dashboard/ContextTip";
+import { getAuthUser } from "../../../lib/authSession";
+import { useToastStore } from "../../../components/ui/toastStore";
 
 const DRAFT_KEY = "safrah_create_menu_wizard_v1";
 
@@ -103,17 +106,20 @@ function Slide({ stepKey, children }) {
   );
 }
 
-const TEMPLATE_IDS = ["minimal", "modern", "classic", "luxury", "street-food", "coffee", "space"];
+const TEMPLATE_IDS = ["minimal", "modern", "classic", "luxury", "street-food", "coffee", "coffee-premium", "space"];
 
 export default function CreateMenuWizardPage() {
   const router = useRouter();
   const { t } = useI18n();
+  const pushToast = useToastStore((s) => s.push);
   const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
   const selectedFromPicker = useTemplateSelectionStore((s) => s.selectedTemplateId);
   const planUser = useUserPlanStore((s) => s.user);
   const hydratePlan = useUserPlanStore((s) => s.hydrate);
   const uxMode = useDashboardUxStore((s) => s.mode);
   const markProgress = useDashboardUxStore((s) => s.markProgress);
+  const markOnboardingStepFor = useDashboardUxStore((s) => s.markOnboardingStepFor);
+  const onboardingByUser = useDashboardUxStore((s) => s.onboardingByUser);
 
   const steps = useMemo(
     () => [t("create.step.basics"), t("create.step.template"), t("create.step.mode"), t("create.step.customize")],
@@ -125,6 +131,7 @@ export default function CreateMenuWizardPage() {
   const [error, setError] = useState("");
   const [menuCount, setMenuCount] = useState(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [savedDraft, setSavedDraft] = useState(null);
 
   const [draft, setDraft] = useState({
     name: "",
@@ -154,15 +161,14 @@ export default function CreateMenuWizardPage() {
     })();
   }, []);
 
-  // Load persisted draft once
+  // Detect persisted draft once and let user choose resume/new.
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(DRAFT_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object") return;
-      setDraft((d) => ({ ...d, ...parsed.draft }));
-      if (Number.isFinite(parsed.step)) setStep(Math.max(0, Math.min(steps.length - 1, Number(parsed.step))));
+      setSavedDraft(parsed);
     } catch {
       // ignore
     }
@@ -173,7 +179,7 @@ export default function CreateMenuWizardPage() {
   useEffect(() => {
     if (appliedTemplatePickerRef.current) return;
     try {
-      if (window.localStorage.getItem(DRAFT_KEY)) return;
+      if (window.localStorage.getItem(DRAFT_KEY) || savedDraft) return;
     } catch {
       return;
     }
@@ -182,7 +188,7 @@ export default function CreateMenuWizardPage() {
     appliedTemplatePickerRef.current = true;
     setDraft((d) => ({ ...d, template: selectedFromPicker }));
     setStep(1);
-  }, [selectedFromPicker, planUser, steps.length]);
+  }, [selectedFromPicker, planUser, savedDraft, steps.length]);
 
   // Persist on change
   useEffect(() => {
@@ -227,6 +233,10 @@ export default function CreateMenuWizardPage() {
     try {
       if (draft.name.trim()) markProgress("restaurantInfo");
       if (draft.template) markProgress("templateChosen");
+      const authUserId = getAuthUser()?.id;
+      if (authUserId) {
+        markOnboardingStepFor(authUserId, "wizardStarted", true);
+      }
       const body = {
         name: draft.name.trim(),
         phone: draft.phone.trim() || null,
@@ -243,6 +253,26 @@ export default function CreateMenuWizardPage() {
       const res = await menuApi.createMenu(body);
       const created = res?.data;
       if (created) setActiveMenu(created);
+      if (authUserId) {
+        markOnboardingStepFor(authUserId, "wizardCompleted", true);
+      }
+      const onboardingEntry = authUserId ? onboardingByUser?.[String(authUserId)]?.entryChosen : null;
+      if (created?.id && onboardingEntry === "wizard") {
+        try {
+          await seedDemoCatalogForMenu(created.id);
+          pushToast({
+            title: t("create.demoSeeded.title"),
+            message: t("create.demoSeeded.msg"),
+            variant: "success",
+          });
+        } catch {
+          pushToast({
+            title: t("create.demoSeeded.failTitle"),
+            message: t("create.demoSeeded.failMsg"),
+            variant: "default",
+          });
+        }
+      }
 
       try {
         window.localStorage.removeItem(DRAFT_KEY);
@@ -265,8 +295,44 @@ export default function CreateMenuWizardPage() {
     <div className="space-y-6">
       <div className="flex justify-end">
       </div>
+      {savedDraft ? (
+        <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+          <div className="text-sm font-semibold text-zinc-900">{t("create.savedDraft.title")}</div>
+          <div className="mt-1 text-sm text-zinc-600">{t("create.savedDraft.desc")}</div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="subtle"
+              onClick={() => {
+                setDraft((d) => ({ ...d, ...(savedDraft?.draft || {}) }));
+                if (Number.isFinite(savedDraft?.step)) {
+                  setStep(Math.max(0, Math.min(steps.length - 1, Number(savedDraft.step))));
+                }
+                setSavedDraft(null);
+              }}
+            >
+              {t("create.savedDraft.resume")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                try {
+                  window.localStorage.removeItem(DRAFT_KEY);
+                } catch {
+                  // ignore
+                }
+                setSavedDraft(null);
+                setStep(0);
+              }}
+            >
+              {t("create.savedDraft.startNew")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {atMenuLimit ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           {t("create.limitBanner")}{" "}
           <button type="button" className="font-semibold underline" onClick={() => router.push("/dashboard/billing")}>
             {t("create.upgradeLink")}

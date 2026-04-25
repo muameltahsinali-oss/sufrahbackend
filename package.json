@@ -17,6 +17,7 @@
     "caniuse-lite": "^1.0.30001787",
     "client-only": "^0.0.1",
     "detect-libc": "^2.1.2",
+    "docx": "^9.6.1",
     "electron-to-chromium": "^1.5.334",
     "escalade": "^3.2.0",
     "fraction.js": "^5.3.4",

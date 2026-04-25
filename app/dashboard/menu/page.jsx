@@ -13,6 +13,7 @@ import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import ContextTip from "../../../components/dashboard/ContextTip";
 import { menuApi } from "../../../features/menu/menu.api";
 import { useToastStore } from "../../../components/ui/toastStore";
+import { getAuthUser } from "../../../lib/authSession";
 
 function ItemRow({ item, formatPrice, unavailableLabel }) {
   const initials = (item.name.trim()[0] ?? "I").toUpperCase();
@@ -85,11 +86,19 @@ export default function MenuPreviewPage() {
   const [publishing, setPublishing] = useState(false);
   const uxMode = useDashboardUxStore((s) => s.mode);
   const markProgress = useDashboardUxStore((s) => s.markProgress);
+  const markOnboardingStepFor = useDashboardUxStore((s) => s.markOnboardingStepFor);
   const pushToast = useToastStore((s) => s.push);
-  const [publishShare, setPublishShare] = useState({ menuId: null, url: "" });
+  const [slugEnsuring, setSlugEnsuring] = useState(false);
+  const ensureSlugAttemptedRef = useRef(false);
   const qrCanvasRef = useRef(null);
-  const publishUrl =
-    activeMenu?.id && publishShare.menuId === activeMenu.id ? publishShare.url : "";
+
+  useEffect(() => {
+    ensureSlugAttemptedRef.current = false;
+  }, [activeMenu?.id]);
+  const liveMenuUrl = useMemo(() => {
+    if (!activeMenu?.slug || typeof window === "undefined") return "";
+    return `${window.location.origin}/${encodeURIComponent(String(activeMenu.slug))}`;
+  }, [activeMenu?.slug]);
 
   const { itemsByCategoryId, uncategorized } = useMemo(() => {
     const map = new Map();
@@ -116,9 +125,9 @@ export default function MenuPreviewPage() {
     let cancelled = false;
     async function drawQr() {
       const canvas = qrCanvasRef.current;
-      if (!canvas || !publishUrl) return;
+      if (!canvas || !liveMenuUrl) return;
       try {
-        await QRCode.toCanvas(canvas, publishUrl, {
+        await QRCode.toCanvas(canvas, liveMenuUrl, {
           width: 156,
           margin: 1,
           errorCorrectionLevel: "M",
@@ -133,49 +142,45 @@ export default function MenuPreviewPage() {
     return () => {
       cancelled = true;
     };
-  }, [publishUrl, qrCanvasRef]);
+  }, [liveMenuUrl, qrCanvasRef]);
+
+  useEffect(() => {
+    const menuId = activeMenu?.id;
+    if (!menuId) return;
+    if (String(activeMenu?.slug || "").trim()) return;
+    if (ensureSlugAttemptedRef.current) return;
+    ensureSlugAttemptedRef.current = true;
+    setSlugEnsuring(true);
+    (async () => {
+      try {
+        const updated = await menuApi.updateMenu(menuId, { slug: null });
+        if (updated?.data) setActiveMenu(updated.data);
+      } catch {
+        // keep preview usable even if slug creation fails
+      } finally {
+        setSlugEnsuring(false);
+      }
+    })();
+  }, [activeMenu?.id, activeMenu?.slug, setActiveMenu]);
 
   async function onPublish() {
     if (!activeMenu?.id) return;
     setPublishing(true);
-    let nextMenu = activeMenu;
-    try {
-      if (!String(activeMenu?.slug || "").trim()) {
-        const updated = await menuApi.updateMenu(activeMenu.id, { slug: null });
-        if (updated?.data) {
-          nextMenu = updated.data;
-          setActiveMenu(updated.data);
-        }
-      }
-    } catch (e) {
-      setPublishing(false);
-      pushToast({
-        title: "Error",
-        message: e?.message || t("preview.noSlug"),
-        variant: "danger",
-      });
-      return;
-    }
-
     publishMenu();
     markProgress("published");
-    setPublishMsg(t("preview.publishedMsg"));
-    if (typeof window !== "undefined" && nextMenu?.slug) {
-      setPublishShare({
-        menuId: nextMenu.id ?? activeMenu.id ?? null,
-        url: `${window.location.origin}/${encodeURIComponent(String(nextMenu.slug))}`,
-      });
-    } else {
-      setPublishShare({ menuId: activeMenu.id ?? null, url: "" });
+    const authUserId = getAuthUser()?.id;
+    if (authUserId) {
+      markOnboardingStepFor(authUserId, "published", true);
     }
+    setPublishMsg(t("preview.publishedMsg"));
     window.setTimeout(() => setPublishMsg(""), 2500);
     setPublishing(false);
   }
 
   async function copyPublishLink() {
-    if (!publishUrl) return;
+    if (!liveMenuUrl) return;
     try {
-      await navigator.clipboard.writeText(publishUrl);
+      await navigator.clipboard.writeText(liveMenuUrl);
       pushToast({ title: t("qr.toast.copiedTitle"), message: t("preview.linkCopied"), variant: "success" });
     } catch {
       pushToast({ title: t("qr.toast.copyFailedTitle"), message: t("qr.toast.copyFail"), variant: "danger" });
@@ -217,6 +222,7 @@ export default function MenuPreviewPage() {
             onClick={onPublish}
             data-tour="menu-publish"
             disabled={publishing}
+            title="Publishing is optional for QR. A slug is generated automatically."
             className="inline-flex min-h-11 items-center justify-center rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20"
           >
             {publishing ? t("preview.publishing") : t("preview.publish")}
@@ -237,7 +243,7 @@ export default function MenuPreviewPage() {
       </div>
       {uxMode === "basic" ? <ContextTip>{t("ux.tip.preview.publish")}</ContextTip> : null}
 
-      {publishUrl ? (
+      {liveMenuUrl ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
           <div className="text-sm font-semibold text-emerald-900">{t("preview.shareTitle")}</div>
           <div className="mt-1 text-sm text-emerald-800">{t("preview.shareSub")}</div>
@@ -247,10 +253,10 @@ export default function MenuPreviewPage() {
             </div>
             <div className="space-y-2">
               <div className="break-all rounded-md border border-emerald-200 bg-white px-3 py-2 text-sm text-zinc-700">
-                {publishUrl}
+                {liveMenuUrl}
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => window.open(publishUrl, "_blank", "noopener,noreferrer")} className="inline-flex min-h-10 items-center justify-center rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800">
+                <button type="button" onClick={() => window.open(liveMenuUrl, "_blank", "noopener,noreferrer")} className="inline-flex min-h-10 items-center justify-center rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800">
                   {t("preview.openLive")}
                 </button>
                 <button type="button" onClick={copyPublishLink} className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">
@@ -265,6 +271,11 @@ export default function MenuPreviewPage() {
               </div>
             </div>
           </div>
+        </div>
+      ) : null}
+      {slugEnsuring ? (
+        <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
+          {t("common.loading")} - generating your menu link so QR can appear instantly.
         </div>
       ) : null}
 

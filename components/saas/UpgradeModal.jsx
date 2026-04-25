@@ -61,11 +61,11 @@ export default function UpgradeModal({
       onClose={onClose}
     >
       <div className="space-y-4">
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
-          <LockIcon className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-200" />
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <LockIcon className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
           <div>
             <div className="font-semibold">{brand}</div>
-            <ul className="mt-2 list-inside list-disc space-y-1 text-amber-900/90 dark:text-amber-100/90">
+            <ul className="mt-2 list-inside list-disc space-y-1 text-amber-900/90">
               {resolvedBenefits.map((b) => (
                 <li key={b}>{b}</li>
               ))}

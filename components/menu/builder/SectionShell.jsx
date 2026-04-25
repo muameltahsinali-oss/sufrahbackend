@@ -69,9 +69,9 @@ export default function SectionShell({ section, index, builder, children }) {
           className={cn(
             "pointer-events-none absolute -inset-2 rounded-[calc(var(--safrah-radius)+10px)] border transition",
             selected
-              ? "border-zinc-900/50 dark:border-white/35"
+              ? "border-zinc-900/50"
               : hover
-                ? "border-zinc-900/20 dark:border-white/20"
+                ? "border-zinc-900/20"
                 : "border-transparent",
             selected && !motionOff && highlight ? "safrah-section-highlight" : null,
           )}
@@ -81,7 +81,7 @@ export default function SectionShell({ section, index, builder, children }) {
       {/* Top overlay */}
       {enabled ? (
         <div className="absolute -top-3 left-2 z-20 flex items-center gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-2 py-1 text-[11px] font-semibold text-zinc-700 shadow-soft dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200">
+          <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-2 py-1 text-[11px] font-semibold text-zinc-700 shadow-soft">
             <span
               className="inline-block h-2 w-2 rounded-full"
               style={{ background: "var(--safrah-primary)" }}
@@ -96,7 +96,7 @@ export default function SectionShell({ section, index, builder, children }) {
             className={cn(
               "rounded-full border border-zinc-200 bg-white px-2 py-1 text-[11px] font-semibold text-zinc-700 shadow-soft transition",
               selected ? "opacity-100" : "opacity-0 group-hover:opacity-100",
-              "hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-white/10",
+              "hover:bg-zinc-50",
             )}
           >
             Edit
@@ -111,7 +111,7 @@ export default function SectionShell({ section, index, builder, children }) {
               "touch-manipulation cursor-grab rounded-full border border-zinc-200 bg-white px-2 py-1 text-[11px] font-semibold text-zinc-700 shadow-soft transition",
               selected ? "opacity-100" : "opacity-0 group-hover:opacity-100",
               "active:cursor-grabbing",
-              "hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-white/10",
+              "hover:bg-zinc-50",
             )}
             aria-label="Drag section"
             title="Drag to reorder"
@@ -139,14 +139,14 @@ export default function SectionShell({ section, index, builder, children }) {
       {/* Add between sections */}
       {enabled ? (
         <div className="relative mt-3">
-          <div className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 border-t border-dashed border-zinc-200 dark:border-white/10" />
+          <div className="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 border-t border-dashed border-zinc-200" />
           <div className="relative flex justify-center">
             <button
               type="button"
               onClick={() => builder?.onRequestAddAt?.(index + 1)}
               className={cn(
                 "safrah-add-section-btn inline-flex h-9 items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 shadow-soft",
-                "hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-white/10",
+                "hover:bg-zinc-50",
                 motionOff && "opacity-100",
               )}
             >

@@ -13,12 +13,13 @@ import { menuApi } from "../../../features/menu/menu.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../../lib/currencyFormat";
 import { normalizeMenuSettings } from "../../../lib/menuSettings";
+import { isAuthenticated } from "../../../lib/auth";
 
 function Stat({ label, value }) {
   return (
-    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft dark:border-white/10 dark:bg-zinc-950">
-      <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{label}</div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{value}</div>
+    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft">
+      <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{label}</div>
+      <div className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900">{value}</div>
     </div>
   );
 }
@@ -65,6 +66,7 @@ export default function AnalyticsPage() {
   }, [hydrated, activeMenu, router]);
 
   async function fetchAnalytics() {
+    if (!isAuthenticated()) return;
     if (!analyticsAllowed) return;
     if (!activeMenu?.id) return;
     setLoading(true);
@@ -110,15 +112,15 @@ export default function AnalyticsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{t("analytics.title")}</h1>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900">{t("analytics.title")}</h1>
+            <p className="mt-1 text-sm text-zinc-600">
               {t("analytics.upgradeSubtitle")}
             </p>
           </div>
         </div>
-        <Card className="border-amber-200/80 bg-amber-50/60 dark:border-amber-500/25 dark:bg-amber-500/10">
+        <Card className="border-amber-200/80 bg-amber-50/60">
           <CardHeader>
-            <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+            <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
               <svg
                 viewBox="0 0 24 24"
                 width={20}
@@ -137,7 +139,7 @@ export default function AnalyticsPage() {
               </svg>
               {t("analytics.upgradeCardTitle")}
             </div>
-            <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+            <div className="mt-1 text-sm text-zinc-600">
               {t("analytics.upgradeCardDesc")}
             </div>
           </CardHeader>
@@ -155,8 +157,8 @@ export default function AnalyticsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{t("analytics.title")}</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900">{t("analytics.title")}</h1>
+          <p className="mt-1 text-sm text-zinc-600">
             {t("analytics.subtitle", { name: menuNameLabel })}
           </p>
         </div>
@@ -168,7 +170,7 @@ export default function AnalyticsPage() {
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       ) : null}
@@ -187,16 +189,25 @@ export default function AnalyticsPage() {
             <Stat label={t("analytics.stat.orders")} value={String(data?.totals?.orders ?? 0)} />
             <Stat label={t("analytics.stat.revenue")} value={formatMoney(data?.totals?.revenue ?? 0)} />
             <Stat label={t("analytics.stat.topQty")} value={String((data?.top_items?.[0]?.qty ?? 0) || 0)} />
+            <Stat
+              label={t("analytics.stat.ratingRestaurant")}
+              value={Number(data?.ratings?.restaurant_avg ?? 0).toFixed(1)}
+            />
+            <Stat
+              label={t("analytics.stat.ratingService")}
+              value={Number(data?.ratings?.service_avg ?? 0).toFixed(1)}
+            />
+            <Stat label={t("analytics.stat.ratingCount")} value={String(data?.ratings?.total ?? 0)} />
           </div>
 
           <Card>
             <CardHeader>
-              <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("analytics.daily")}</div>
-              <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("analytics.dailySub")}</div>
+              <div className="text-sm font-semibold text-zinc-900">{t("analytics.daily")}</div>
+              <div className="mt-1 text-sm text-zinc-600">{t("analytics.dailySub")}</div>
             </CardHeader>
             <CardContent>
               {chart.daily.length === 0 ? (
-                <div className="text-sm text-zinc-600 dark:text-zinc-400">{t("analytics.noOrders")}</div>
+                <div className="text-sm text-zinc-600">{t("analytics.noOrders")}</div>
               ) : (
                 <div className="grid grid-cols-14 gap-2">
                   {chart.daily.map((d) => {
@@ -204,11 +215,11 @@ export default function AnalyticsPage() {
                     return (
                       <div key={d.day} className="flex flex-col items-center gap-2">
                         <div
-                          className={cn("w-full rounded-xl bg-zinc-900/80 dark:bg-white/20")}
+                          className={cn("w-full rounded-xl bg-zinc-900/80")}
                           style={{ height: `${Math.max(6, h)}px` }}
                           title={`${d.day}: ${d.orders_count}`}
                         />
-                        <div className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                        <div className="text-[10px] text-zinc-500">
                           {String(d.day).slice(5)}
                         </div>
                       </div>
@@ -221,26 +232,26 @@ export default function AnalyticsPage() {
 
           <Card>
             <CardHeader>
-              <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("analytics.topItems")}</div>
-              <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("analytics.topItemsSub")}</div>
+              <div className="text-sm font-semibold text-zinc-900">{t("analytics.topItems")}</div>
+              <div className="mt-1 text-sm text-zinc-600">{t("analytics.topItemsSub")}</div>
             </CardHeader>
             <CardContent>
               {(data?.top_items ?? []).length === 0 ? (
-                <div className="text-sm text-zinc-600 dark:text-zinc-400">{t("analytics.noItemData")}</div>
+                <div className="text-sm text-zinc-600">{t("analytics.noItemData")}</div>
               ) : (
                 <div className="space-y-2">
                   {(data?.top_items ?? []).map((it) => (
                     <div
                       key={it.item_id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm dark:border-white/10 dark:bg-zinc-950"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm"
                     >
                       <div className="min-w-0">
-                        <div className="truncate font-semibold text-zinc-900 dark:text-zinc-100">{it.name}</div>
-                        <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                        <div className="truncate font-semibold text-zinc-900">{it.name}</div>
+                        <div className="text-xs text-zinc-500">
                           {t("analytics.itemNum", { id: it.item_id })}
                         </div>
                       </div>
-                      <div className="shrink-0 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-white/10 dark:text-zinc-200">
+                      <div className="shrink-0 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700">
                         {it.qty}
                       </div>
                     </div>

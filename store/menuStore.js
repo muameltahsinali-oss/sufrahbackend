@@ -26,7 +26,8 @@ function normalizeItemInput(input) {
   const categoryId = String(input?.categoryId ?? "");
   const imageUrl = String(input?.imageUrl ?? "").trim();
   const available = Boolean(input?.available);
-  return { name, price: priceNum, categoryId, imageUrl, available };
+  const optionGroups = Array.isArray(input?.optionGroups) ? input.optionGroups : [];
+  return { name, price: priceNum, categoryId, imageUrl, available, optionGroups };
 }
 
 export const useMenuStore = create((set, get) => ({
@@ -66,6 +67,7 @@ export const useMenuStore = create((set, get) => ({
         price: Number(it.price),
         imageUrl: it.image ? String(it.image) : "",
         available: Boolean(it.available),
+        optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
       }));
 
       set({ categories, items, hydrated: true });
@@ -134,7 +136,7 @@ export const useMenuStore = create((set, get) => ({
   },
 
   addItem: async (input) => {
-    const { name, price, categoryId, imageUrl, available } = normalizeItemInput(input);
+    const { name, price, categoryId, imageUrl, available, optionGroups } = normalizeItemInput(input);
     if (!name) return null;
     if (!Number.isFinite(price) || price < 0) return null;
     if (!categoryId) return null;
@@ -149,6 +151,7 @@ export const useMenuStore = create((set, get) => ({
         price,
         image: imageUrl || null,
         available,
+        option_groups: optionGroups,
       });
       const it = res?.data;
       if (!it) return null;
@@ -159,6 +162,7 @@ export const useMenuStore = create((set, get) => ({
         price: Number(it.price),
         imageUrl: it.image ? String(it.image) : "",
         available: Boolean(it.available),
+        optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
       };
       set((s) => ({ items: [next, ...s.items] }));
       return next.id;
@@ -174,7 +178,7 @@ export const useMenuStore = create((set, get) => ({
     if (!current) return;
 
     const merged = { ...current, ...patch };
-    const { name, price, categoryId, imageUrl, available } = normalizeItemInput(merged);
+    const { name, price, categoryId, imageUrl, available, optionGroups } = normalizeItemInput(merged);
     if (!name) return;
     if (!Number.isFinite(price) || price < 0) return;
     if (!categoryId) return;
@@ -189,11 +193,12 @@ export const useMenuStore = create((set, get) => ({
         price,
         image: imageUrl || null,
         available,
+        option_groups: optionGroups,
       });
 
       set((s) => ({
         items: s.items.map((it) =>
-          it.id === id ? { ...it, name, price, categoryId, imageUrl, available } : it,
+          it.id === id ? { ...it, name, price, categoryId, imageUrl, available, optionGroups } : it,
         ),
       }));
     } catch (e) {

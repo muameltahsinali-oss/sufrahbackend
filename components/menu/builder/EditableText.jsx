@@ -68,7 +68,6 @@ export default function EditableText({
           className={cn(
             "w-full rounded-lg border border-zinc-200 bg-white px-2 py-1 text-sm outline-none",
             "focus:ring-2 focus:ring-zinc-900/10",
-            "dark:border-white/10 dark:bg-zinc-950 dark:focus:ring-white/10",
           )}
         />
       ) : (
@@ -81,12 +80,12 @@ export default function EditableText({
           className={cn(
             "inline-flex max-w-full items-center gap-2 text-left",
             "rounded-lg px-1 -mx-1 transition",
-            "hover:bg-zinc-100 dark:hover:bg-white/10",
+            "hover:bg-zinc-100",
           )}
           title="Click to edit"
         >
           <span className={cn("truncate", String(value ?? "").trim() ? "" : "opacity-60")}>{shown}</span>
-          <span className="pointer-events-none text-xs font-semibold text-zinc-400 opacity-0 transition group-hover:opacity-100 dark:text-zinc-500">
+          <span className="pointer-events-none text-xs font-semibold text-zinc-500 opacity-0 transition group-hover:opacity-100">
             Edit
           </span>
         </button>

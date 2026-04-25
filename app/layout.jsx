@@ -15,11 +15,15 @@ export const metadata = {
   description: "SaaS food platform dashboard",
 };
 
+export const viewport = {
+  colorScheme: "light",
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${tajawal.variable} min-h-dvh bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100`}
+        className={`${tajawal.variable} min-h-dvh bg-zinc-50 text-zinc-900 antialiased`}
       >
         <LocaleAttributes />
         <Toaster />

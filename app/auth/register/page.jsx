@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useId, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "../../../lib/api";
+import { ApiError } from "../../../lib/api/errors";
+import { isAuthenticated } from "../../../lib/auth";
 import { setAuthUser } from "../../../lib/authSession";
 import { LanguageToggle } from "../../../components/ui/LanguageToggle";
 import { useI18n } from "../../../lib/i18n/useI18n";
 
 export default function AuthRegisterPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { t, dir, isAr } = useI18n();
   const errId = useId();
+  const [fieldErrors, setFieldErrors] = useState({ name: "", email: "", password: "", confirm: "" });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -20,11 +24,17 @@ export default function AuthRegisterPage() {
   const [step, setStep] = useState(1);
   const [stepVisible, setStepVisible] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [successPhase, setSuccessPhase] = useState(false);
   const [error, setError] = useState("");
   const [shakeForm, setShakeForm] = useState(false);
+  const nextPathRaw = searchParams.get("next") || "/dashboard";
+  const nextPath = nextPathRaw.startsWith("/dashboard") ? nextPathRaw : "/dashboard";
 
-  const emailLooksValid = email.includes("@") && email.includes(".");
+  useEffect(() => {
+    if (!isAuthenticated()) return;
+    router.replace(nextPath);
+  }, [nextPath, router]);
+
+  const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const nameValid = name.trim().length > 1;
   const passwordValid = password.length >= 8;
   const confirmValid = confirm.length > 0 && confirm === password;
@@ -53,25 +63,39 @@ export default function AuthRegisterPage() {
     e.preventDefault();
     if (loading) return;
     setError("");
+    setFieldErrors({ name: "", email: "", password: "", confirm: "" });
 
     if (step === 1) {
-      if (!nameValid) return setError(isAr ? "اكتب اسم واضح." : "Please enter your name.");
+      if (!nameValid) {
+        setFieldErrors((prev) => ({ ...prev, name: isAr ? "اكتب اسم واضح." : "Please enter your name." }));
+        return;
+      }
       return goToStep(2);
     }
 
     if (step === 2) {
-      if (!emailLooksValid) return setError(isAr ? "تحقق من صيغة البريد." : "Please enter a valid email.");
+      if (!emailLooksValid) {
+        setFieldErrors((prev) => ({ ...prev, email: t("login.err.invalidEmail") }));
+        return;
+      }
       return goToStep(3);
     }
 
-    if (!password || !confirm) return setError(t("auth.register.required"));
-    if (!passwordValid) return setError(t("login.err.shortPassword"));
-    if (!confirmValid) return setError(t("auth.register.passwordMismatch"));
+    if (!password || !confirm) {
+      setError(t("auth.register.required"));
+      return;
+    }
+    if (!passwordValid) {
+      setFieldErrors((prev) => ({ ...prev, password: t("login.err.shortPassword") }));
+      return;
+    }
+    if (!confirmValid) {
+      setFieldErrors((prev) => ({ ...prev, confirm: t("auth.register.passwordMismatch") }));
+      return;
+    }
 
     setLoading(true);
-    setSuccessPhase(true);
     try {
-      await new Promise((resolve) => setTimeout(resolve, 700));
       const json = await api.post(
         "/auth/register",
         { name: name.trim(), email: email.trim().toLowerCase(), password, password_confirmation: confirm },
@@ -82,13 +106,23 @@ export default function AuthRegisterPage() {
       if (!token) throw new Error(t("auth.register.fail"));
       window.localStorage.setItem("safrah_api_token_v1", token);
       setAuthUser(user);
-      router.push("/dashboard");
+      router.push(nextPath);
       router.refresh();
     } catch (err) {
+      if (err instanceof ApiError) {
+        const errors = err?.payload?.errors;
+        if (errors && typeof errors === "object") {
+          setFieldErrors({
+            name: Array.isArray(errors.name) ? String(errors.name[0] || "") : "",
+            email: Array.isArray(errors.email) ? String(errors.email[0] || "") : "",
+            password: Array.isArray(errors.password) ? String(errors.password[0] || "") : "",
+            confirm: Array.isArray(errors.password_confirmation) ? String(errors.password_confirmation[0] || "") : "",
+          });
+        }
+      }
       setError(err?.message || t("auth.register.fail"));
       setShakeForm(true);
       window.setTimeout(() => setShakeForm(false), 300);
-      setSuccessPhase(false);
     } finally {
       setLoading(false);
     }
@@ -99,7 +133,7 @@ export default function AuthRegisterPage() {
       <div className="grid w-full items-center gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <section className={`rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 ${shakeForm ? "form-shake" : ""}`}>
           <div className="mb-4 flex items-center justify-between">
-            <p className="text-sm font-medium text-zinc-500">{isAr ? `الخطوة ${step} من 3` : `Step ${step} of 3`}</p>
+          <p className="text-sm font-medium text-zinc-600">{isAr ? `الخطوة ${step} من 3` : `Step ${step} of 3`}</p>
             <LanguageToggle />
           </div>
           <div className="h-1.5 w-full rounded-full bg-zinc-200">
@@ -131,9 +165,10 @@ export default function AuthRegisterPage() {
                       if (e.key === "Enter" && canContinue && !loading) onSubmit(e);
                     }}
                     placeholder={t("auth.placeholder.name")}
-                    className="h-13 w-full rounded-2xl border border-zinc-300 bg-white px-4 text-base text-zinc-900 outline-none transition focus:border-zinc-500 focus:shadow-[0_0_0_3px_rgba(16,185,129,0.12)]"
+                    className="h-13 w-full rounded-2xl border border-zinc-300 bg-white px-4 text-base text-zinc-900 outline-none transition focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10"
                   />
                 ) : null}
+                {step === 1 && fieldErrors.name ? <p className="text-xs text-red-600">{fieldErrors.name}</p> : null}
 
                 {step === 2 ? (
                   <input
@@ -145,9 +180,10 @@ export default function AuthRegisterPage() {
                       if (e.key === "Enter" && canContinue && !loading) onSubmit(e);
                     }}
                     placeholder={t("auth.placeholder.email")}
-                    className="h-13 w-full rounded-2xl border border-zinc-300 bg-white px-4 text-base text-zinc-900 outline-none transition focus:border-zinc-500 focus:shadow-[0_0_0_3px_rgba(16,185,129,0.12)]"
+                    className="h-13 w-full rounded-2xl border border-zinc-300 bg-white px-4 text-base text-zinc-900 outline-none transition focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10"
                   />
                 ) : null}
+                {step === 2 && fieldErrors.email ? <p className="text-xs text-red-600">{fieldErrors.email}</p> : null}
 
                 {step === 3 ? (
                   <>
@@ -158,12 +194,12 @@ export default function AuthRegisterPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder={t("login.password")}
-                        className="h-13 w-full rounded-2xl border border-zinc-300 bg-white px-4 pr-24 text-base text-zinc-900 outline-none transition focus:border-zinc-500 focus:shadow-[0_0_0_3px_rgba(16,185,129,0.12)]"
+                        className="h-13 w-full rounded-2xl border border-zinc-300 bg-white px-4 pr-24 text-base text-zinc-900 outline-none transition focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((v) => !v)}
-                        className="absolute inset-y-0 right-2 my-auto h-8 rounded-md border border-zinc-200 px-2 text-xs text-zinc-600 hover:bg-zinc-100"
+                        className="absolute inset-y-0 right-2 my-auto h-8 rounded-md border border-zinc-200 px-2 text-xs text-zinc-600 transition hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20"
                       >
                         {showPassword ? (isAr ? "إخفاء" : "Hide") : (isAr ? "إظهار" : "Show")}
                       </button>
@@ -173,22 +209,24 @@ export default function AuthRegisterPage() {
                       value={confirm}
                       onChange={(e) => setConfirm(e.target.value)}
                       placeholder={t("auth.register.confirmPassword")}
-                      className="h-13 w-full rounded-2xl border border-zinc-300 bg-white px-4 text-base text-zinc-900 outline-none transition focus:border-zinc-500 focus:shadow-[0_0_0_3px_rgba(16,185,129,0.12)]"
+                      className="h-13 w-full rounded-2xl border border-zinc-300 bg-white px-4 text-base text-zinc-900 outline-none transition focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10"
                     />
                   </>
                 ) : null}
+                {step === 3 && fieldErrors.password ? <p className="text-xs text-red-600">{fieldErrors.password}</p> : null}
+                {step === 3 && fieldErrors.confirm ? <p className="text-xs text-red-600">{fieldErrors.confirm}</p> : null}
               </div>
             </div>
 
             <button
               type="submit"
               disabled={!canContinue || loading}
-              className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-xl bg-emerald-600 text-sm font-semibold text-white transition hover:scale-[1.01] hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-xl bg-zinc-900 text-sm font-semibold text-white transition hover:scale-[1.01] hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20"
             >
               {loading ? (
                 <span className="inline-flex items-center gap-2">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                  {successPhase ? (isAr ? "جاري تجهيز حسابك..." : "Preparing your account...") : t("login.loadingRegister")}
+                  {t("login.loadingRegister")}
                 </span>
               ) : step < 3 ? (isAr ? "متابعة" : "Continue") : t("login.submitRegister")}
             </button>
@@ -203,7 +241,7 @@ export default function AuthRegisterPage() {
         </section>
 
         <aside className="hidden rounded-2xl border border-zinc-200 bg-white p-6 lg:block">
-          <p className="text-sm font-semibold text-zinc-500">{isAr ? "رحلة الانضمام" : "Onboarding flow"}</p>
+          <p className="text-sm font-semibold text-zinc-600">{isAr ? "رحلة الانضمام" : "Onboarding flow"}</p>
           <div className="mt-4 space-y-2">
             {(isAr ? ["حسابك", "بريدك", "تأمين الحساب"] : ["Your name", "Your email", "Secure account"]).map((label, idx) => {
               const done = step > idx + 1;
@@ -231,7 +269,7 @@ export default function AuthRegisterPage() {
           </div>
 
           <div className="mt-6 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-            <p className="text-[11px] text-zinc-500">{isAr ? "معاينة مباشرة" : "Live preview"}</p>
+            <p className="text-[11px] text-zinc-600">{isAr ? "معاينة مباشرة" : "Live preview"}</p>
             <p className="mt-1 text-sm font-medium text-zinc-800">
               {isAr ? "مرحباً" : "Welcome"}, {name.trim() || (isAr ? "صاحب المطعم" : "Restaurant owner")}
             </p>

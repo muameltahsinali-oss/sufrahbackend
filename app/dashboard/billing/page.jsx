@@ -68,23 +68,23 @@ export default function BillingPage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{t("billing.title")}</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("billing.subtitle")}</p>
+          <h1 className="text-xl font-semibold tracking-tight text-zinc-900">{t("billing.title")}</h1>
+          <p className="mt-1 text-sm text-zinc-600">{t("billing.subtitle")}</p>
         </div>
       </div>
 
-      <Card className="border-emerald-200/70 bg-emerald-50/50 dark:border-emerald-500/20 dark:bg-emerald-500/5">
+      <Card className="border-emerald-200/70 bg-emerald-50/50">
         <CardContent className="pt-6">
-          <div className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{t("billing.current")}</div>
+          <div className="text-sm font-semibold text-emerald-900">{t("billing.current")}</div>
           <div className="mt-1 flex flex-wrap items-baseline gap-2">
-            <span className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
+            <span className="text-2xl font-semibold text-zinc-900">
               {hydrated ? planLabel(current) : "—"}
             </span>
-            <span className="text-sm text-zinc-600 dark:text-zinc-400">
+            <span className="text-sm text-zinc-600">
               · {String(user?.subscription_status || "active")}
             </span>
           </div>
-          <p className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">
+          <p className="mt-2 text-sm text-zinc-700">
             {t("billing.limits", {
               menus: limits.maxMenus,
               items: limits.maxItems.toLocaleString(),
@@ -102,27 +102,27 @@ export default function BillingPage() {
               key={p.id}
               className={cn(
                 "relative overflow-hidden transition-shadow",
-                p.highlight ? "border-zinc-900 shadow-card dark:border-white" : "",
+                p.highlight ? "border-zinc-900 shadow-card" : "",
                 active ? "ring-2 ring-emerald-500/50" : "",
               )}
             >
               {p.badge ? (
-                <div className="absolute end-4 top-4 rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white dark:bg-white dark:text-zinc-950">
+                <div className="absolute end-4 top-4 rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
                   {p.badge}
                 </div>
               ) : null}
               <CardHeader>
-                <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{p.name}</div>
+                <div className="text-sm font-semibold text-zinc-900">{p.name}</div>
                 <div className="mt-2 flex items-baseline gap-1">
-                  <span className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{p.price}</span>
-                  <span className="text-sm text-zinc-500 dark:text-zinc-400">{p.period}</span>
+                  <span className="text-3xl font-semibold tracking-tight text-zinc-900">{p.price}</span>
+                  <span className="text-sm text-zinc-500">{p.period}</span>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <ul className="space-y-2 text-sm text-zinc-700 dark:text-zinc-300">
+                <ul className="space-y-2 text-sm text-zinc-700">
                   {p.bullets.map((b) => (
                     <li key={b} className="flex gap-2">
-                      <span className="text-emerald-600 dark:text-emerald-400" aria-hidden>
+                      <span className="text-emerald-600" aria-hidden>
                         ✓
                       </span>
                       <span>{b}</span>
@@ -141,7 +141,7 @@ export default function BillingPage() {
                 >
                   {active ? t("billing.currentBtn") : t("billing.choose", { name: p.name })}
                 </Button>
-                <p className="text-center text-[11px] text-zinc-500 dark:text-zinc-400">{t("billing.demo")}</p>
+                <p className="text-center text-[11px] text-zinc-500">{t("billing.demo")}</p>
               </CardContent>
             </Card>
           );
@@ -150,11 +150,11 @@ export default function BillingPage() {
 
       <Card>
         <CardHeader>
-          <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("billing.paymentTitle")}</div>
-          <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t("billing.paymentDesc")}</div>
+          <div className="text-sm font-semibold text-zinc-900">{t("billing.paymentTitle")}</div>
+          <div className="mt-1 text-sm text-zinc-600">{t("billing.paymentDesc")}</div>
         </CardHeader>
         <CardContent>
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-8 text-center text-sm text-zinc-600 dark:border-white/15 dark:bg-white/5 dark:text-zinc-400">
+          <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-8 text-center text-sm text-zinc-600">
             {t("billing.paymentEmpty")}
           </div>
         </CardContent>

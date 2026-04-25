@@ -31,6 +31,20 @@ function isPopularItem(it, settings, idxInCat) {
   return idxInCat === 0;
 }
 
+function hasItemCustomization(item) {
+  const groups = Array.isArray(item?.option_groups) ? item.option_groups : [];
+  return groups.some((group) => {
+    const kind = String(group?.kind || "option");
+    if (kind === "option") return (group?.options ?? []).length > 0;
+    if (kind === "preference") {
+      const inputType = String(group?.preference_input_type || "single");
+      if (inputType === "text") return true;
+      return (group?.options ?? []).length > 0;
+    }
+    return false;
+  });
+}
+
 export default function StreetFoodTemplate({ menu, categories, settings, runtime, builder }) {
   const sections = Array.isArray(settings?.sections) ? settings.sections : [];
   const cover = String(settings?.cover || "");
@@ -38,8 +52,8 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
   const showImages = settings?.showImages !== false;
   const layout = String(settings?.layout || "grid");
 
-  const heroTitle = String(settings?.streetHeroTitle || "Hot & Fresh 🔥");
-  const heroSubtitle = String(settings?.streetHeroSubtitle || "Order fast. Picked fresh.");
+  const heroTitle = String(settings?.streetHeroTitle || "حار وطازج 🔥");
+  const heroSubtitle = String(settings?.streetHeroSubtitle || "اطلب بسرعة.. والطعم يوصل طازج.");
 
   const heroRef = useRef(null);
   const menuAnchorRef = useRef(null);
@@ -87,7 +101,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
 
           <div className="relative z-[1] flex min-h-[52vh] flex-col justify-end px-4 pb-10 pt-16 sm:min-h-[56vh] sm:px-6 sm:pb-12">
             <div className="mx-auto w-full max-w-3xl text-center">
-              <p className="text-xs font-black uppercase tracking-[0.25em] text-white/70">Sufrah · Street Food</p>
+              <p className="text-xs font-black uppercase tracking-[0.25em] text-white/70">سفرة · ستريت فود</p>
               <EditableText
                 enabled={builderEnabled}
                 value={heroTitle}
@@ -109,14 +123,14 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
                   className="inline-flex min-h-[52px] w-full max-w-xs items-center justify-center rounded-2xl bg-white px-8 text-base font-black uppercase tracking-wide text-zinc-950 shadow-lg transition hover:scale-[1.02] active:scale-[0.98] sm:w-auto"
                   style={{ boxShadow: `0 0 0 4px color-mix(in srgb, var(--safrah-primary) 35%, transparent)` }}
                 >
-                  Order now
+                  اطلب الآن
                 </button>
                 {menu?.phone ? (
                   <a
                     href={`tel:${normalizePhone(menu.phone)}`}
                     className="inline-flex min-h-[48px] items-center justify-center rounded-2xl border-2 border-white/30 bg-white/10 px-6 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-white/20"
                   >
-                    Call {menu.phone}
+                    اتصال {menu.phone}
                   </a>
                 ) : null}
               </div>
@@ -139,7 +153,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
     return (
       <div className="sticky top-0 z-[35] border-b border-white/10 bg-zinc-950/95 shadow-lg shadow-black/20 backdrop-blur-md">
         <div className="mx-auto max-w-5xl px-2 py-3 sm:px-4">
-          <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-white/50">Menu</p>
+          <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-widest text-white/50">القائمة</p>
           <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
@@ -152,7 +166,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
               )}
               style={activeCatId === "all" ? { background: "var(--safrah-primary)" } : undefined}
             >
-              All
+              الكل
             </button>
             {categories.map((c) => {
               const id = String(c.id);
@@ -195,7 +209,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
             >
               <div className="mb-4 flex items-end justify-between gap-2 border-b border-white/10 pb-2">
                 <h2 className="text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">{cat.name}</h2>
-                <span className="text-xs font-bold text-white/40">{(cat.items ?? []).length} items</span>
+                <span className="text-xs font-bold text-white/40">{(cat.items ?? []).length} صنف</span>
               </div>
 
               <div className={layout === "list" ? "space-y-3" : "grid gap-4 sm:grid-cols-2"}>
@@ -203,6 +217,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
                   const id = String(it.id);
                   const unavailable = !it.available;
                   const popular = isPopularItem(it, settings, idx) && !unavailable;
+                  const customizable = hasItemCustomization(it);
                   const isGrid = layout !== "list";
 
                   const addBtn = orderingEnabled ? (
@@ -216,7 +231,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
                       )}
                       style={{ background: "var(--safrah-primary)" }}
                     >
-                      Add
+                      {customizable ? "تخصيص" : "إضافة"}
                     </button>
                   ) : null;
 
@@ -253,7 +268,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
                               className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/65 px-2.5 py-1 text-[11px] font-black uppercase tracking-wide backdrop-blur-sm"
                               style={{ color: "var(--safrah-accent, #fde047)" }}
                             >
-                              🔥 Popular
+                              🔥 الأكثر طلباً
                             </span>
                           ) : null}
                         </div>
@@ -269,7 +284,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
                                   className="rounded-full border border-white/20 bg-black/40 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide"
                                   style={{ color: "var(--safrah-accent, #fde047)" }}
                                 >
-                                  🔥 Popular
+                                  🔥 الأكثر طلباً
                                 </span>
                               ) : null}
                             </div>
@@ -289,9 +304,14 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
                           {priceEl}
                         </div>
                         {unavailable ? (
-                          <p className="mt-2 text-xs font-bold uppercase text-red-400">Sold out</p>
+                          <p className="mt-2 text-xs font-bold uppercase text-red-400">نفد</p>
                         ) : (
-                          <div className="mt-4 flex items-center gap-2">{addBtn}</div>
+                          <div className="mt-4 flex items-center gap-2">
+                            {customizable ? (
+                              <span className="text-[11px] font-bold uppercase tracking-wide text-white/50">تخصيص</span>
+                            ) : null}
+                            {addBtn}
+                          </div>
                         )}
                       </div>
                     </div>
@@ -309,7 +329,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
     return (
       <footer className="border-t border-white/10 bg-black/40 px-4 py-8 text-center">
         <p className="text-xs font-semibold text-white/50">
-          Powered by <span className="text-white/80">Sufrah</span> · Street Food template
+          مشغّل بواسطة <span className="text-white/80">سفرة</span> · قالب ستريت فود
         </p>
         {menu?.whatsapp ? (
           <a
@@ -318,7 +338,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
             rel="noreferrer"
             className="mt-3 inline-flex text-sm font-bold text-white/90 underline decoration-white/30 underline-offset-4 hover:text-white"
           >
-            WhatsApp us
+            تواصل عبر واتساب
           </a>
         ) : null}
       </footer>
@@ -368,8 +388,8 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
       ) : null}
       {runtime?.success ? (
         <div className="mx-4 mt-4 rounded-2xl border border-emerald-500/40 bg-emerald-950/80 px-4 py-3 text-sm text-emerald-100">
-          <div className="font-black uppercase tracking-wide">Order placed</div>
-          <div className="mt-1 opacity-90">We’ll be in touch shortly.</div>
+          <div className="font-black uppercase tracking-wide">تم استلام الطلب</div>
+          <div className="mt-1 opacity-90">سنتواصل معك قريباً.</div>
           {runtime.waLink ? (
             <a
               href={runtime.waLink}
@@ -377,7 +397,7 @@ export default function StreetFoodTemplate({ menu, categories, settings, runtime
               rel="noreferrer"
               className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-500 px-4 text-sm font-bold text-emerald-950"
             >
-              Open WhatsApp
+              فتح واتساب
             </a>
           ) : null}
         </div>

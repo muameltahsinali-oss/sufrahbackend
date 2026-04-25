@@ -13,7 +13,6 @@ function Textarea({ className = "", ...props }) {
       className={cn(
         "min-h-[72px] w-full resize-y sm:min-h-[96px] rounded-[var(--safrah-radius)] border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm outline-none placeholder:text-zinc-400 transition",
         "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
-        "dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:ring-white/10",
         className,
       )}
       {...props}
@@ -34,12 +33,12 @@ export default function CheckoutModal({ runtime }) {
       }}
     >
       {runtime.error ? (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-200">
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {runtime.error}
         </div>
       ) : null}
       {!runtime.canPlace && runtime.checkoutHint ? (
-        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
+        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           {runtime.checkoutHint}
         </div>
       ) : null}
@@ -51,14 +50,20 @@ export default function CheckoutModal({ runtime }) {
             value={runtime.customerName}
             onChange={(e) => runtime.setCustomerName(e.target.value)}
           />
+          {runtime.fieldErrors?.customerName ? (
+            <div className="-mt-2 text-xs text-red-600">{runtime.fieldErrors.customerName}</div>
+          ) : null}
           <FloatingInput
             id="cust-phone"
             label={t("checkout.phone")}
             value={runtime.phone}
             onChange={(e) => runtime.setPhone(e.target.value)}
           />
+          {runtime.fieldErrors?.phone ? (
+            <div className="-mt-2 text-xs text-red-600">{runtime.fieldErrors.phone}</div>
+          ) : null}
           <div role="radiogroup" aria-labelledby="checkout-order-type-label">
-            <div id="checkout-order-type-label" className="mb-1 block text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+            <div id="checkout-order-type-label" className="mb-1 block text-xs font-semibold text-zinc-500">
               {t("checkout.orderType")}
             </div>
             <div className="flex flex-wrap gap-2">
@@ -76,8 +81,8 @@ export default function CheckoutModal({ runtime }) {
                   className={cn(
                     "min-h-11 rounded-[calc(var(--safrah-radius)-8px)] border px-3 py-2 text-sm font-medium transition",
                     runtime.fulfillmentType === o.id
-                      ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900"
-                      : "border-zinc-200 text-zinc-700 hover:bg-zinc-50 dark:border-white/10 dark:text-zinc-300 dark:hover:bg-white/5",
+                      ? "border-zinc-900 bg-zinc-900 text-white"
+                      : "border-zinc-200 text-zinc-700 hover:bg-zinc-50",
                   )}
                 >
                   {o.label}
@@ -86,7 +91,7 @@ export default function CheckoutModal({ runtime }) {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+            <label className="mb-1 block text-xs font-semibold text-zinc-500">
               {runtime.fulfillmentType === "pickup" ? t("checkout.addressNote") : t("checkout.address")}
             </label>
             <Textarea
@@ -94,6 +99,9 @@ export default function CheckoutModal({ runtime }) {
               onChange={(e) => runtime.setAddress(e.target.value)}
               placeholder={runtime.fulfillmentType === "pickup" ? t("checkout.phPickup") : t("checkout.phDelivery")}
             />
+            {runtime.fieldErrors?.address ? (
+              <div className="mt-1 text-xs text-red-600">{runtime.fieldErrors.address}</div>
+            ) : null}
           </div>
           <FloatingInput
             id="cust-time"
@@ -101,47 +109,68 @@ export default function CheckoutModal({ runtime }) {
             value={runtime.requestedTime}
             onChange={(e) => runtime.setRequestedTime(e.target.value)}
           />
+          {runtime.fieldErrors?.requestedTime ? (
+            <div className="-mt-2 text-xs text-red-600">{runtime.fieldErrors.requestedTime}</div>
+          ) : null}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-500 dark:text-zinc-400">{t("checkout.note")}</label>
+            <label className="mb-1 block text-xs font-semibold text-zinc-500">{t("checkout.note")}</label>
             <Textarea
               value={runtime.customerNote}
               onChange={(e) => runtime.setCustomerNote(e.target.value)}
               placeholder={t("checkout.notePlaceholder")}
             />
+            {runtime.fieldErrors?.customerNote ? (
+              <div className="mt-1 text-xs text-red-600">{runtime.fieldErrors.customerNote}</div>
+            ) : null}
           </div>
         </div>
 
         <div className="space-y-3">
           <Card>
             <div className="p-4">
-              <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("checkout.cart")}</div>
+              <div className="text-sm font-semibold text-zinc-900">{t("checkout.cart")}</div>
               <div className="mt-3 space-y-3">
                 {runtime.cartLines.length === 0 ? (
-                  <div className="text-sm text-zinc-600 dark:text-zinc-400">{t("checkout.cartEmpty")}</div>
+                  <div className="text-sm text-zinc-600">{t("checkout.cartEmpty")}</div>
                 ) : (
                   <div className="max-h-[320px] space-y-3 overflow-auto pr-1">
                     {runtime.cartLines.map((l) => (
-                      <div key={l.item.id} className="flex items-start justify-between gap-3">
+                      <div key={l.id} className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">{l.item.name}</div>
-                          <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                            {runtime.formatMoney(l.item.price)} · {l.item.categoryName}
+                          <div className="truncate text-sm font-semibold text-zinc-900">{l.item.name}</div>
+                          {(l.optionSelections ?? []).length ? (
+                            <div className="mt-0.5 text-[11px] text-zinc-500">
+                              {(l.optionSelections ?? []).map((opt) => opt.name).join(" · ")}
+                            </div>
+                          ) : null}
+                          {(l.preferenceSelections ?? []).length ? (
+                            <div className="mt-0.5 text-[11px] text-zinc-500">
+                              {(l.preferenceSelections ?? [])
+                                .map((entry) => {
+                                  if (entry.text) return `${entry.groupName}: ${entry.text}`;
+                                  return `${entry.groupName}: ${(entry.values ?? []).join(" / ")}`;
+                                })
+                                .join(" · ")}
+                            </div>
+                          ) : null}
+                          <div className="text-xs text-zinc-500">
+                            {runtime.formatMoney(l.unitPrice)} · {l.item.categoryName}
                           </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <button
                             type="button"
-                            className="h-9 w-9 rounded-[calc(var(--safrah-radius)-8px)] border border-zinc-200 text-sm transition hover:bg-zinc-50 dark:border-white/10 dark:hover:bg-white/10"
-                            onClick={() => runtime.setQty(l.item.id, l.quantity - 1)}
+                            className="h-9 w-9 rounded-[calc(var(--safrah-radius)-8px)] border border-zinc-200 text-sm transition hover:bg-zinc-50"
+                            onClick={() => runtime.setQty(l.id, l.quantity - 1)}
                             disabled={runtime.placing}
                           >
                             −
                           </button>
-                          <div className="w-8 text-center text-sm font-semibold text-zinc-900 dark:text-zinc-100">{l.quantity}</div>
+                          <div className="w-8 text-center text-sm font-semibold text-zinc-900">{l.quantity}</div>
                           <button
                             type="button"
-                            className="h-9 w-9 rounded-[calc(var(--safrah-radius)-8px)] border border-zinc-200 text-sm transition hover:bg-zinc-50 dark:border-white/10 dark:hover:bg-white/10"
-                            onClick={() => runtime.setQty(l.item.id, l.quantity + 1)}
+                            className="h-9 w-9 rounded-[calc(var(--safrah-radius)-8px)] border border-zinc-200 text-sm transition hover:bg-zinc-50"
+                            onClick={() => runtime.setQty(l.id, l.quantity + 1)}
                             disabled={runtime.placing}
                           >
                             +
@@ -152,9 +181,9 @@ export default function CheckoutModal({ runtime }) {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between border-t border-zinc-200/70 pt-3 text-sm dark:border-white/10">
-                  <div className="font-semibold text-zinc-900 dark:text-zinc-100">{t("checkout.total")}</div>
-                  <div className="font-semibold text-zinc-900 dark:text-zinc-100">{runtime.formatMoney(runtime.cartTotal)}</div>
+                <div className="flex items-center justify-between border-t border-zinc-200/70 pt-3 text-sm">
+                  <div className="font-semibold text-zinc-900">{t("checkout.total")}</div>
+                  <div className="font-semibold text-zinc-900">{runtime.formatMoney(runtime.cartTotal)}</div>
                 </div>
               </div>
             </div>
@@ -163,7 +192,7 @@ export default function CheckoutModal({ runtime }) {
           <div
             className={cn(
               "flex flex-wrap gap-2",
-              "sticky bottom-0 z-[1] -mx-1 mt-2 border-t border-zinc-200/80 bg-white/95 px-1 pb-1 pt-3 backdrop-blur-sm dark:border-white/10 dark:bg-zinc-950/95 sm:static sm:z-0 sm:m-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none",
+              "sticky bottom-0 z-[1] -mx-1 mt-2 border-t border-zinc-200/80 bg-white/95 px-1 pb-1 pt-3 backdrop-blur-sm sm:static sm:z-0 sm:m-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none",
             )}
           >
             <Button

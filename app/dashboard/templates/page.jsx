@@ -65,13 +65,13 @@ export default function TemplatesPage() {
       </div>
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 text-center sm:mb-10 sm:text-left">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500 dark:text-zinc-400">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
             {t("tmpl.page.kicker")}
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
             {t("tmpl.page.title")}
           </h1>
-          <p className="mx-auto mt-2 max-w-2xl text-base text-zinc-600 dark:text-zinc-400 sm:mx-0">
+          <p className="mx-auto mt-2 max-w-2xl text-base text-zinc-600 sm:mx-0">
             {t("tmpl.page.subtitle")}
           </p>
         </header>
@@ -87,8 +87,8 @@ export default function TemplatesPage() {
                 className={cn(
                   "shrink-0 rounded-xl px-4 py-2 text-sm font-medium transition",
                   active
-                    ? "bg-zinc-900 text-white shadow-sm dark:bg-white dark:text-zinc-950"
-                    : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200/80 dark:bg-white/10 dark:text-zinc-200 dark:hover:bg-white/15",
+                    ? "bg-zinc-900 text-white shadow-sm"
+                    : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200/80",
                 )}
               >
                 {t(`tmpl.filter.${tab.id}`)}
@@ -112,17 +112,17 @@ export default function TemplatesPage() {
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-zinc-200 py-16 text-center text-sm text-zinc-600 dark:border-white/15 dark:text-zinc-400">
+          <div className="rounded-2xl border border-dashed border-zinc-200 py-16 text-center text-sm text-zinc-600">
             {t("tmpl.empty")}
           </div>
         ) : null}
       </div>
 
-      <div className="mt-10 flex flex-col gap-4 border-t border-zinc-200/80 pt-8 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 text-sm text-zinc-600 dark:text-zinc-400">
+      <div className="mt-10 flex flex-col gap-4 border-t border-zinc-200/80 pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 text-sm text-zinc-600">
           {selectedMeta ? (
             <span>
-              <span className="font-medium text-zinc-900 dark:text-zinc-100">{selectedDisplayName}</span>{" "}
+              <span className="font-medium text-zinc-900">{selectedDisplayName}</span>{" "}
               {t("tmpl.selectedHint")}
             </span>
           ) : (
@@ -167,7 +167,7 @@ export default function TemplatesPage() {
       >
         {previewTemplate ? (
           <div className="space-y-4">
-            <div className="relative overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-100 dark:border-white/10 dark:bg-zinc-900">
+            <div className="relative overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-100">
               {/* eslint-disable-next-line @next/next/no-img-element -- external Unsplash URLs */}
               <img
                 src={previewTemplate.previewSrc}
@@ -181,7 +181,7 @@ export default function TemplatesPage() {
               {previewTemplate.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="inline-flex rounded-lg bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-white/10 dark:text-zinc-300"
+                  className="inline-flex rounded-lg bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700"
                 >
                   {tag}
                 </span>

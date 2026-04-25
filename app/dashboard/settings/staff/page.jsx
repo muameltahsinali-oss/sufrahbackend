@@ -7,8 +7,10 @@ import { FloatingInput } from "../../../../components/ui/FloatingInput";
 import { Modal } from "../../../../components/ui/Modal";
 import { menuApi } from "../../../../features/menu/menu.api";
 import { getAuthUser } from "../../../../lib/authSession";
+import { useI18n } from "../../../../lib/i18n/useI18n";
 
 export default function StaffManagementPage() {
+  const { t } = useI18n();
   const authUser = getAuthUser();
   const isCashier = authUser?.role === "cashier";
 
@@ -16,6 +18,8 @@ export default function StaffManagementPage() {
   const [cashiers, setCashiers] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [updatingCashierId, setUpdatingCashierId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [draft, setDraft] = useState({ name: "", email: "", password: "", menuIds: [] });
 
@@ -29,11 +33,11 @@ export default function StaffManagementPage() {
       setMenus(menusRes?.data ?? []);
       setCashiers(cashiersRes?.data ?? []);
     } catch (e) {
-      setError(e?.message || "Failed to load staff data.");
+      setError(e?.message || t("staff.err.loadData"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (isCashier) return;
@@ -42,7 +46,9 @@ export default function StaffManagementPage() {
 
   async function createCashier(e) {
     e.preventDefault();
+    if (creating) return;
     setError("");
+    setCreating(true);
     try {
       await menuApi.createCashier({
         name: draft.name.trim(),
@@ -54,17 +60,22 @@ export default function StaffManagementPage() {
       setDraft({ name: "", email: "", password: "", menuIds: [] });
       await loadData();
     } catch (e2) {
-      setError(e2?.message || "Failed to create cashier.");
+      setError(e2?.message || t("staff.err.createCashier"));
+    } finally {
+      setCreating(false);
     }
   }
 
   async function updateCashierMenus(cashierId, menuIds) {
     setError("");
+    setUpdatingCashierId(cashierId);
     try {
       await menuApi.updateCashierMenus(cashierId, { menu_ids: menuIds });
       await loadData();
     } catch (e) {
-      setError(e?.message || "Failed to update cashier menus.");
+      setError(e?.message || t("staff.err.updateMenus"));
+    } finally {
+      setUpdatingCashierId(null);
     }
   }
 
@@ -74,7 +85,7 @@ export default function StaffManagementPage() {
       await menuApi.deleteCashier(cashierId);
       await loadData();
     } catch (e) {
-      setError(e?.message || "Failed to delete cashier.");
+      setError(e?.message || t("staff.err.deleteCashier"));
     }
   }
 
@@ -82,10 +93,10 @@ export default function StaffManagementPage() {
     return (
       <Card>
         <CardHeader>
-          <h1 className="text-lg font-semibold">Staff Management</h1>
+          <h1 className="text-lg font-semibold">{t("staff.title")}</h1>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">Only owners can manage staff.</p>
+          <p className="text-sm text-zinc-600">{t("staff.ownerOnly")}</p>
         </CardContent>
       </Card>
     );
@@ -94,18 +105,18 @@ export default function StaffManagementPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Staff Management</h1>
-        <Button onClick={() => setCreateOpen(true)}>Create Cashier</Button>
+        <h1 className="text-xl font-semibold">{t("staff.title")}</h1>
+        <Button onClick={() => setCreateOpen(true)}>{t("staff.createCashier")}</Button>
       </div>
 
       {error ? <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div> : null}
 
-      {loading ? <p className="text-sm text-zinc-600 dark:text-zinc-300">Loading...</p> : null}
+      {loading ? <p className="text-sm text-zinc-600">{t("common.loading")}</p> : null}
 
       {!loading && cashiers.length === 0 ? (
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-zinc-600 dark:text-zinc-300">No cashiers yet.</p>
+            <p className="text-sm text-zinc-600">{t("staff.noCashiers")}</p>
           </CardContent>
         </Card>
       ) : null}
@@ -119,14 +130,14 @@ export default function StaffManagementPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="font-semibold">{cashier.name}</div>
-                    <div className="text-sm text-zinc-600 dark:text-zinc-300">{cashier.email}</div>
+                    <div className="text-sm text-zinc-600">{cashier.email}</div>
                   </div>
-                  <span className="rounded-full border px-3 py-1 text-xs">Cashier</span>
+                  <span className="rounded-full border px-3 py-1 text-xs">{t("dash.role.cashier")}</span>
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
-                  <div className="text-sm font-medium">Assigned menus</div>
+                  <div className="text-sm font-medium">{t("staff.assignedMenus")}</div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {menuOptions.map((menu) => {
                       const checked = assignedIds.includes(menu.id);
@@ -135,11 +146,11 @@ export default function StaffManagementPage() {
                           <input
                             type="checkbox"
                             checked={checked}
+                            disabled={updatingCashierId === cashier.id}
                             onChange={(e) => {
                               const nextIds = e.target.checked
                                 ? [...assignedIds, menu.id]
                                 : assignedIds.filter((id) => id !== menu.id);
-                              if (nextIds.length === 0) return;
                               updateCashierMenus(cashier.id, nextIds);
                             }}
                           />
@@ -149,8 +160,8 @@ export default function StaffManagementPage() {
                     })}
                   </div>
                   <div>
-                    <Button variant="danger" onClick={() => deleteCashier(cashier.id)}>
-                      Delete Cashier
+                    <Button variant="danger" onClick={() => deleteCashier(cashier.id)} disabled={updatingCashierId === cashier.id}>
+                      {t("staff.deleteCashier")}
                     </Button>
                   </div>
                 </div>
@@ -159,14 +170,19 @@ export default function StaffManagementPage() {
           );
         })}
 
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create Cashier" description="Create a cashier and assign accessible menus.">
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title={t("staff.createCashier")}
+        description={t("staff.createCashierDesc")}
+      >
         <form onSubmit={createCashier} className="space-y-3">
-          <FloatingInput id="cashier-name" label="Name" value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
-          <FloatingInput id="cashier-email" label="Email" value={draft.email} onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))} />
-          <FloatingInput id="cashier-password" type="password" label="Password" value={draft.password} onChange={(e) => setDraft((d) => ({ ...d, password: e.target.value }))} />
+          <FloatingInput id="cashier-name" label={t("common.name")} value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
+          <FloatingInput id="cashier-email" label={t("login.email")} value={draft.email} onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))} />
+          <FloatingInput id="cashier-password" type="password" label={t("login.password")} value={draft.password} onChange={(e) => setDraft((d) => ({ ...d, password: e.target.value }))} />
 
           <div className="space-y-2">
-            <div className="text-sm font-medium">Menus</div>
+            <div className="text-sm font-medium">{t("dash.nav.menus")}</div>
             <div className="grid gap-2 sm:grid-cols-2">
               {menuOptions.map((menu) => {
                 const checked = draft.menuIds.includes(menu.id);
@@ -192,11 +208,11 @@ export default function StaffManagementPage() {
           </div>
 
           <div className="flex gap-2">
-            <Button type="submit" disabled={!draft.name.trim() || !draft.email.trim() || !draft.password || draft.menuIds.length === 0}>
-              Create
+            <Button type="submit" loading={creating} disabled={creating || !draft.name.trim() || !draft.email.trim() || !draft.password || draft.menuIds.length === 0}>
+              {t("common.create")}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
           </div>
         </form>

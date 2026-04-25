@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../../components/ui/cn";
 import SectionShell from "../../components/menu/builder/SectionShell";
 import EditableText from "../../components/menu/builder/EditableText";
@@ -31,6 +31,20 @@ function flatItems(categories) {
     for (const it of c.items ?? []) out.push({ ...it, id: String(it.id), categoryName: c.name });
   }
   return out;
+}
+
+function hasItemCustomization(item) {
+  const groups = Array.isArray(item?.option_groups) ? item.option_groups : [];
+  return groups.some((group) => {
+    const kind = String(group?.kind || "option");
+    if (kind === "option") return (group?.options ?? []).length > 0;
+    if (kind === "preference") {
+      const inputType = String(group?.preference_input_type || "single");
+      if (inputType === "text") return true;
+      return (group?.options ?? []).length > 0;
+    }
+    return false;
+  });
 }
 
 /** Subtle fade-in when section enters the viewport */
@@ -69,12 +83,11 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
   const logo = String(settings?.logo || "");
   const showImages = settings?.showImages !== false;
   const layout = String(settings?.layout || "list");
-  const colorScheme = String(settings?.colorScheme || "light").toLowerCase();
-  const isDark = colorScheme === "dark";
+  const isDark = false;
 
-  const heroTitle = String(settings?.coffeeHeroTitle || "Start your day right");
-  const heroSubtitle = String(settings?.coffeeHeroSubtitle || "A quiet corner for coffee, conversation, and calm.");
-  const footerQuote = String(settings?.coffeeFooterQuote || "Good coffee is a small daily kindness.");
+  const heroTitle = String(settings?.coffeeHeroTitle || "ابدأ يومك بالمزاج الصح");
+  const heroSubtitle = String(settings?.coffeeHeroSubtitle || "زاوية هادئة للقهوة والكلام الحلو.");
+  const footerQuote = String(settings?.coffeeFooterQuote || "القهوة الجيدة لطف يومي صغير.");
 
   const heroRef = useRef(null);
   const menuAnchorRef = useRef(null);
@@ -152,8 +165,8 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
                   </div>
                 ) : null}
 
-                <p className="text-[11px] font-medium uppercase tracking-[0.35em] text-stone-500 dark:text-stone-400">
-                  {menu?.name || "Café"}
+                <p className="text-[11px] font-medium uppercase tracking-[0.35em] text-stone-500">
+                  {menu?.name || "المقهى"}
                 </p>
                 <EditableText
                   enabled={builderEnabled}
@@ -183,7 +196,7 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
                         : "border border-stone-300/80 bg-white/40 text-stone-800 hover:bg-white/70",
                     )}
                   >
-                    Explore the menu
+                    استكشف القائمة
                     <span className="text-xs opacity-70" aria-hidden="true">
                       ↓
                     </span>
@@ -199,7 +212,7 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
 
   function renderFeaturedItems(props, sectionId) {
     const sk = sectionId || "featuredItems";
-    const title = String(props?.title || "Chef’s picks");
+    const title = String(props?.title || "اختيارات الشيف");
     const maxItems = Math.max(1, Math.min(8, Number(props?.maxItems || 3)));
     const wanted = Array.isArray(props?.itemIds) ? props.itemIds.map(String) : [];
     const all = flat;
@@ -218,12 +231,13 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
               className={cn("font-serif text-2xl font-normal tracking-tight sm:text-3xl", isDark ? "text-stone-50" : "text-stone-900")}
               onCommit={(v) => builder?.updateSectionProps?.(sk, { title: String(v || "") })}
             />
-            <p className={cn("mt-2 text-sm", isDark ? "text-stone-500" : "text-stone-500")}>Today’s special</p>
+            <p className={cn("mt-2 text-sm", isDark ? "text-stone-500" : "text-stone-500")}>اختيارات اليوم</p>
           </div>
 
           <div className="grid gap-5 sm:grid-cols-3">
             {final.map((it) => {
               const unavailable = !it.available;
+              const customizable = hasItemCustomization(it);
               const img = itemImage(it);
               const desc = itemDescription(it);
               return (
@@ -236,7 +250,7 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
                   )}
                 >
                   {showImages ? (
-                    <div className="relative aspect-[5/4] w-full overflow-hidden bg-stone-200/40 dark:bg-stone-800/50">
+                    <div className="relative aspect-[5/4] w-full overflow-hidden bg-stone-200/40">
                       {img ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
@@ -268,7 +282,7 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
                               : "border border-stone-300/90 text-stone-800 hover:bg-stone-50",
                           )}
                         >
-                          Add
+                          {customizable ? "تخصيص" : "إضافة"}
                         </button>
                       ) : null}
                     </div>
@@ -338,6 +352,7 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
                   {(cat.items ?? []).map((it) => {
                     const id = String(it.id);
                     const unavailable = !it.available;
+                    const customizable = hasItemCustomization(it);
                     const img = itemImage(it);
                     const desc = itemDescription(it);
                     const isGrid = layout === "grid";
@@ -355,7 +370,7 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
                         {showImages && img ? (
                           <div
                             className={cn(
-                              "shrink-0 overflow-hidden rounded-xl bg-stone-200/50 dark:bg-stone-800/50",
+                              "shrink-0 overflow-hidden rounded-xl bg-stone-200/50",
                               isGrid ? "aspect-[4/3] w-full" : "h-16 w-16 sm:h-20 sm:w-20",
                             )}
                           >
@@ -370,7 +385,7 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
                         ) : showImages && !img ? (
                           <div
                             className={cn(
-                              "grid shrink-0 place-items-center rounded-xl border border-dashed border-stone-300/60 bg-stone-100/40 font-serif text-sm text-stone-400 dark:border-stone-600 dark:bg-stone-900/40",
+                              "grid shrink-0 place-items-center rounded-xl border border-dashed border-stone-300/60 bg-stone-100/40 font-serif text-sm text-stone-400",
                               isGrid ? "aspect-[4/3] w-full" : "h-16 w-16 sm:h-20 sm:w-20",
                             )}
                           >
@@ -388,6 +403,11 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
                           {desc ? (
                             <p className={cn("mt-2 text-sm leading-relaxed", isDark ? "text-stone-400" : "text-stone-600")}>{desc}</p>
                           ) : null}
+                          {customizable ? (
+                            <p className={cn("mt-2 text-[11px] font-medium uppercase tracking-wide", isDark ? "text-stone-500" : "text-stone-500")}>
+                              خصص الصنف قبل الإضافة
+                            </p>
+                          ) : null}
                           {orderingEnabled ? (
                             <div className="mt-4">
                               <button
@@ -401,7 +421,7 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
                                     : "border border-stone-300/90 text-stone-800 hover:bg-white disabled:opacity-40",
                                 )}
                               >
-                                {unavailable ? "Unavailable" : "Add"}
+                                {unavailable ? "غير متوفر" : customizable ? "تخصيص" : "إضافة"}
                               </button>
                             </div>
                           ) : null}
@@ -429,8 +449,8 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
             onCommit={(v) => builder?.updateSettings?.({ coffeeFooterQuote: String(v || "") })}
           />
           <p className={cn("mt-8 text-xs font-medium tracking-wide", isDark ? "text-stone-500" : "text-stone-500")}>
-            <span className="opacity-80">Powered by </span>
-            <span className={cn("font-semibold", isDark ? "text-stone-300" : "text-stone-700")}>Sufrah</span>
+            <span className="opacity-80">مشغّل بواسطة </span>
+            <span className={cn("font-semibold", isDark ? "text-stone-300" : "text-stone-700")}>سفرة</span>
           </p>
         </div>
       </footer>
@@ -507,21 +527,21 @@ export default function CoffeeTemplate({ menu, categories, settings, runtime, bu
       ) : (
         <>
           {renderHero()}
-          {renderFeaturedItems({ title: "Chef’s picks", maxItems: 3, itemIds: [] })}
+          {renderFeaturedItems({ title: "اختيارات الشيف", maxItems: 3, itemIds: [] })}
           {renderCategories()}
           {renderFooter()}
         </>
       )}
 
       {runtime?.error ? (
-        <div className="mx-4 mt-4 rounded-2xl border border-red-200/40 bg-red-50/90 px-4 py-3 text-sm text-red-900 dark:border-red-900/40 dark:bg-red-950/50 dark:text-red-200">
+        <div className="mx-4 mt-4 rounded-2xl border border-red-200/40 bg-red-50/90 px-4 py-3 text-sm text-red-900">
           {runtime.error}
         </div>
       ) : null}
       {runtime?.success ? (
-        <div className="mx-4 mt-4 rounded-2xl border border-emerald-200/50 bg-emerald-50/90 px-4 py-3 text-sm text-emerald-950 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-100">
-          <div className="font-medium">Thank you — your order is in.</div>
-          <div className="mt-1 opacity-90">We’ll be in touch shortly.</div>
+        <div className="mx-4 mt-4 rounded-2xl border border-emerald-200/50 bg-emerald-50/90 px-4 py-3 text-sm text-emerald-950">
+          <div className="font-medium">شكراً لك — تم استلام طلبك.</div>
+          <div className="mt-1 opacity-90">سنتواصل معك قريباً.</div>
         </div>
       ) : null}
     </div>

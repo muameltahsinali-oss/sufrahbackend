@@ -11,6 +11,7 @@ function idSeg(id) {
 
 export const menuApi = {
   getMe: () => api.get("/auth/me"),
+  parseMenuWithAi: (payload) => api.post("/ai/menu/parse", payload),
 
   // —— Menus (authenticated) ——
   listMenus: () => api.get("/menus"),
@@ -61,12 +62,31 @@ export const menuApi = {
   updateOrderStatus: (menuId, orderId, body) =>
     api.put(`/menus/${idSeg(menuId)}/orders/${idSeg(orderId)}/status`, body),
 
-  /** Guest checkout — no auth header. */
-  placePublicOrder: (payload, options = {}) => api.post("/orders", payload, { ...options, skipAuth: true }),
+  /** Guest checkout — no auth header. Supports optional idempotency key header. */
+  placePublicOrder: (payload, options = {}) => {
+    const { idempotencyKey, headers: existingHeaders = {}, ...restOptions } = options ?? {};
+    const headers =
+      typeof idempotencyKey === "string" && idempotencyKey.trim()
+        ? { ...existingHeaders, "Idempotency-Key": idempotencyKey.trim() }
+        : existingHeaders;
+    return api.post("/orders", payload, { ...restOptions, skipAuth: true, headers });
+  },
 
   // —— Analytics ——
   getAnalytics: (menuId, days = 14) =>
     api.get(`/menus/${idSeg(menuId)}/analytics?days=${encodeURIComponent(String(days))}`),
+
+  // —— Ratings (public + dashboard) ——
+  submitPublicRating: (payload, options = {}) => api.post("/ratings", payload, { ...options, skipAuth: true }),
+  getMenuRatings: (menuId, options = {}) => {
+    const qp = new URLSearchParams();
+    if (options?.per_page) qp.set("per_page", String(options.per_page));
+    if (options?.restaurant_rating) qp.set("restaurant_rating", String(options.restaurant_rating));
+    if (options?.service_rating) qp.set("service_rating", String(options.service_rating));
+    const query = qp.toString();
+    return api.get(`/menus/${idSeg(menuId)}/ratings${query ? `?${query}` : ""}`);
+  },
+  getMenuRatingsSummary: (menuId) => api.get(`/menus/${idSeg(menuId)}/ratings/summary`),
 
   // —— Staff management (owner only) ——
   getCashiers: () => api.get("/staff/cashiers"),

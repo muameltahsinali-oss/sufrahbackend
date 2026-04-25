@@ -16,6 +16,20 @@ function initials(name) {
   return (s[0] || "M").toUpperCase();
 }
 
+function hasItemCustomization(item) {
+  const groups = Array.isArray(item?.option_groups) ? item.option_groups : [];
+  return groups.some((group) => {
+    const kind = String(group?.kind || "option");
+    if (kind === "option") return (group?.options ?? []).length > 0;
+    if (kind === "preference") {
+      const inputType = String(group?.preference_input_type || "single");
+      if (inputType === "text") return true;
+      return (group?.options ?? []).length > 0;
+    }
+    return false;
+  });
+}
+
 export default function LuxuryTemplate({ menu, categories, settings, runtime, builder }) {
   const sections = Array.isArray(settings?.sections) ? settings.sections : [];
   const builderEnabled = Boolean(builder?.enabled);
@@ -51,7 +65,7 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
           <div className="flex flex-col items-center text-center">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-semibold text-white/80">
               <span className="inline-block h-2 w-2 rounded-full" style={{ background: "var(--safrah-primary)" }} />
-              Luxury Menu
+              قائمة فاخرة
             </div>
 
             <div className="mt-5 flex items-center gap-4">
@@ -67,7 +81,7 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
               </div>
               <div>
                 <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl" style={{ letterSpacing: "-0.02em" }}>
-                  {menu?.name || "Menu"}
+                  {menu?.name || "القائمة"}
                 </h1>
                 <div className="mt-2 text-sm text-white/70">
                   {menu?.phone ? <span className="mx-2">{menu.phone}</span> : null}
@@ -77,7 +91,7 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
             </div>
 
             <div className="mt-6 max-w-2xl text-sm text-white/70">
-              Curated selections, crafted with care. Choose a category below to explore.
+              أصناف مختارة بعناية لتجربة راقية. اختر التصنيف المناسب للاستكشاف.
             </div>
           </div>
         </div>
@@ -87,7 +101,7 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
 
   function renderBanner(props, sectionId) {
     const sk = sectionId || "banner";
-    const title = String(props?.title || "Special offer");
+    const title = String(props?.title || "عرض خاص");
     const subtitle = String(props?.subtitle || "");
     const ctaLabel = String(props?.ctaLabel || "").trim();
     const ctaHref = String(props?.ctaHref || "").trim();
@@ -134,7 +148,7 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
 
   function renderFeaturedItems(props, sectionId) {
     const sk = sectionId || "featuredItems";
-    const title = String(props?.title || "Featured");
+    const title = String(props?.title || "الأصناف المميزة");
     const maxItems = Math.max(1, Math.min(24, Number(props?.maxItems || 6)));
     const wanted = Array.isArray(props?.itemIds) ? props.itemIds.map(String) : [];
 
@@ -157,12 +171,13 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
               as="span"
             />
           </h2>
-          <div className="text-xs text-white/60">{final.length} item(s)</div>
+          <div className="text-xs text-white/60">{final.length} صنف</div>
         </div>
 
         <div className={layout === "list" ? "grid gap-4" : "grid gap-4 md:grid-cols-2"}>
           {final.map((it) => {
             const unavailable = !it.available;
+            const customizable = hasItemCustomization(it);
             const isGrid = layout !== "list";
             const addBtn =
               it.available && runtime?.orderingEnabled ? (
@@ -172,7 +187,7 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
                   className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-95"
                   style={{ background: "var(--safrah-primary)" }}
                 >
-                  Add
+                  {customizable ? "تخصيص" : "إضافة"}
                 </button>
               ) : null;
 
@@ -204,7 +219,10 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-semibold text-white">{it.name}</div>
                       <div className="mt-1 text-sm font-semibold text-white/90">{formatPrice(it.price)}</div>
-                      <div className="mt-1 text-xs text-white/60">{it.categoryName}</div>
+                      <div className="mt-1 text-xs text-white/60">
+                        {it.categoryName}
+                        {customizable ? " · قابل للتخصيص" : ""}
+                      </div>
                     </div>
                     <div className="mt-3 flex shrink-0 justify-end">{addBtn}</div>
                   </div>
@@ -226,7 +244,10 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
                       <div className="min-w-0">
                         <div className="truncate text-sm font-semibold text-white">{it.name}</div>
                         <div className="mt-1 text-sm font-semibold text-white/90">{formatPrice(it.price)}</div>
-                        <div className="mt-1 text-xs text-white/60">{it.categoryName}</div>
+                        <div className="mt-1 text-xs text-white/60">
+                          {it.categoryName}
+                          {customizable ? " · قابل للتخصيص" : ""}
+                        </div>
                       </div>
                     </div>
                     {addBtn}
@@ -250,7 +271,7 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
                 <span className="mr-2 inline-block h-2 w-2 rounded-full align-middle" style={{ background: "var(--safrah-primary)" }} />
                 {cat.name}
               </h2>
-              <div className="text-xs text-white/60">{(cat.items ?? []).length} item(s)</div>
+              <div className="text-xs text-white/60">{(cat.items ?? []).length} صنف</div>
             </div>
 
             <div
@@ -262,10 +283,11 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
             >
               {(cat.items ?? []).map((it) => {
                 const unavailable = !it.available;
+                const customizable = hasItemCustomization(it);
                 const isGrid = layout !== "list";
                 const rightSlot = !it.available ? (
                   <span className="shrink-0 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-xs font-semibold text-white/80">
-                    Unavailable
+                    غير متوفر
                   </span>
                 ) : runtime?.orderingEnabled ? (
                   <button
@@ -274,7 +296,7 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
                     className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-95"
                     style={{ background: "var(--safrah-primary)" }}
                   >
-                    Add
+                    {customizable ? "تخصيص" : "إضافة"}
                   </button>
                 ) : (
                   <span
@@ -315,6 +337,9 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-sm font-semibold text-white">{it.name}</div>
                           <div className="mt-1 text-sm font-semibold text-white/90">{formatPrice(it.price)}</div>
+                          {customizable ? (
+                            <div className="mt-1 text-[11px] text-white/45">خصص الصنف قبل الإضافة</div>
+                          ) : null}
                         </div>
                         <div className="mt-3 flex shrink-0 justify-end">{rightSlot}</div>
                       </div>
@@ -336,6 +361,9 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
                           <div className="min-w-0">
                             <div className="truncate text-sm font-semibold text-white">{it.name}</div>
                             <div className="mt-1 text-sm font-semibold text-white/90">{formatPrice(it.price)}</div>
+                            {customizable ? (
+                              <div className="mt-1 text-[11px] text-white/45">خصص الصنف قبل الإضافة</div>
+                            ) : null}
                           </div>
                         </div>
                         {rightSlot}
@@ -354,7 +382,7 @@ export default function LuxuryTemplate({ menu, categories, settings, runtime, bu
   function renderFooter() {
     return (
       <div className="mt-10 text-center text-xs text-zinc-500">
-        Powered by <span className="font-semibold text-zinc-300">Sufrah</span>
+        مشغّل بواسطة <span className="font-semibold text-zinc-300">سفرة</span>
       </div>
     );
   }

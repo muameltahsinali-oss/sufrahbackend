@@ -16,6 +16,27 @@ const DEMO_ITEMS = [
   { category: "Specials", name: "Mini Sliders", price: 7.2, image: "https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?auto=format&fit=crop&w=800&q=80" },
 ];
 
+export async function seedDemoCatalogForMenu(menuId) {
+  if (!menuId) return;
+  const categoriesByName = new Map();
+  for (const categoryName of CATEGORY_NAMES) {
+    const categoryJson = await menuApi.createCategory(menuId, { name: categoryName });
+    if (categoryJson?.data?.id) categoriesByName.set(categoryName, categoryJson.data.id);
+  }
+
+  for (const item of DEMO_ITEMS) {
+    const categoryId = categoriesByName.get(item.category);
+    if (!categoryId) continue;
+    await menuApi.createItem(menuId, {
+      category_id: categoryId,
+      name: item.name,
+      price: item.price,
+      image: item.image,
+      available: true,
+    });
+  }
+}
+
 function detectRestaurantType(user) {
   const raw = `${user?.name || ""} ${user?.email || ""} ${user?.restaurantType || ""}`.toLowerCase();
   if (!raw.trim()) return "";
@@ -47,39 +68,35 @@ export async function createDemoMenu(user) {
     accentColor: palette.accent,
   };
 
-  const created = await menuApi.createMenu({
-    name: "Your Menu",
-    template,
-    settings,
-  });
-
-  const menu = created?.data;
-  if (!menu?.id) throw new Error("Failed to create demo menu.");
-
-  const categoriesByName = new Map();
-
-  for (const categoryName of CATEGORY_NAMES) {
-    const categoryJson = await menuApi.createCategory(menu.id, { name: categoryName });
-    if (categoryJson?.data?.id) categoriesByName.set(categoryName, categoryJson.data.id);
-  }
-
-  for (const item of DEMO_ITEMS) {
-    const categoryId = categoriesByName.get(item.category);
-    if (!categoryId) continue;
-    await menuApi.createItem(menu.id, {
-      category_id: categoryId,
-      name: item.name,
-      price: item.price,
-      image: item.image,
-      available: true,
+  let menuId = null;
+  try {
+    const created = await menuApi.createMenu({
+      name: "Your Menu",
+      template,
+      settings,
     });
-  }
 
-  return {
-    ...menu,
-    settings: {
-      ...(menu.settings && typeof menu.settings === "object" ? menu.settings : {}),
-      ...settings,
-    },
-  };
+    const menu = created?.data;
+    if (!menu?.id) throw new Error("Failed to create demo menu.");
+    menuId = menu.id;
+
+    await seedDemoCatalogForMenu(menu.id);
+
+    return {
+      ...menu,
+      settings: {
+        ...(menu.settings && typeof menu.settings === "object" ? menu.settings : {}),
+        ...settings,
+      },
+    };
+  } catch (error) {
+    if (menuId) {
+      try {
+        await menuApi.deleteMenu(menuId);
+      } catch {
+        // ignore rollback failure
+      }
+    }
+    throw error;
+  }
 }

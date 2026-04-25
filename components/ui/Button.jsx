@@ -1,14 +1,17 @@
+"use client";
+
 import { cn } from "./cn";
+import { useI18n } from "../../lib/i18n/useI18n";
 
 const VARIANTS = {
   primary:
-    "bg-zinc-900 text-white shadow-sm hover:bg-zinc-800 focus-visible:ring-zinc-900/30 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-100",
+    "bg-zinc-900 text-white shadow-sm hover:bg-zinc-800 focus-visible:ring-zinc-900/30",
   secondary:
-    "bg-zinc-100 text-zinc-900 hover:bg-zinc-200 focus-visible:ring-zinc-900/15 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800",
+    "bg-zinc-100 text-zinc-900 hover:bg-zinc-200 focus-visible:ring-zinc-900/15",
   ghost:
-    "bg-transparent text-zinc-700 hover:bg-zinc-100 focus-visible:ring-zinc-900/10 dark:text-zinc-200 dark:hover:bg-white/10",
+    "bg-transparent text-zinc-700 hover:bg-zinc-100 focus-visible:ring-zinc-900/10",
   danger:
-    "bg-red-600 text-white hover:bg-red-500 focus-visible:ring-red-500/30 dark:bg-red-500 dark:hover:bg-red-400",
+    "bg-red-600 text-white hover:bg-red-500 focus-visible:ring-red-500/30",
 };
 
 const SIZES = {
@@ -25,6 +28,7 @@ export function Button({
   children,
   ...props
 }) {
+  const { t } = useI18n();
   return (
     <button
       className={cn(
@@ -41,7 +45,7 @@ export function Button({
       {loading ? (
         <span className="inline-flex items-center gap-2">
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent opacity-80" />
-          <span className="sr-only">Loading</span>
+          <span className="sr-only">{t("common.loading")}</span>
         </span>
       ) : null}
       <span className={cn(loading ? "opacity-90" : null)}>{children}</span>
