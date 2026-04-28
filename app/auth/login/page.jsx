@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { api } from "../../../lib/api";
 import { ApiError } from "../../../lib/api/errors";
 import { isAuthenticated } from "../../../lib/auth";
@@ -12,7 +12,6 @@ import { useI18n } from "../../../lib/i18n/useI18n";
 
 export default function AuthLoginPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { t, dir, isAr } = useI18n();
   const errId = useId();
   const emailHelpId = useId();
@@ -24,9 +23,14 @@ export default function AuthLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({ email: "", password: "" });
-  const nextPathRaw = searchParams.get("next") || "/dashboard";
-  const nextPath = nextPathRaw.startsWith("/dashboard") ? nextPathRaw : "/dashboard";
+  const [nextPath, setNextPath] = useState("/dashboard");
   const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const nextPathRaw = new URLSearchParams(window.location.search).get("next") || "/dashboard";
+    setNextPath(nextPathRaw.startsWith("/dashboard") ? nextPathRaw : "/dashboard");
+  }, []);
 
   useEffect(() => {
     if (!isAuthenticated()) return;

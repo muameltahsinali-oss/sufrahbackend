@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { api } from "../../../lib/api";
 import { ApiError } from "../../../lib/api/errors";
 import { isAuthenticated } from "../../../lib/auth";
@@ -12,7 +12,6 @@ import { useI18n } from "../../../lib/i18n/useI18n";
 
 export default function AuthRegisterPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { t, dir, isAr } = useI18n();
   const errId = useId();
   const [fieldErrors, setFieldErrors] = useState({ name: "", email: "", password: "", confirm: "" });
@@ -26,8 +25,13 @@ export default function AuthRegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [shakeForm, setShakeForm] = useState(false);
-  const nextPathRaw = searchParams.get("next") || "/dashboard";
-  const nextPath = nextPathRaw.startsWith("/dashboard") ? nextPathRaw : "/dashboard";
+  const [nextPath, setNextPath] = useState("/dashboard");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const nextPathRaw = new URLSearchParams(window.location.search).get("next") || "/dashboard";
+    setNextPath(nextPathRaw.startsWith("/dashboard") ? nextPathRaw : "/dashboard");
+  }, []);
 
   useEffect(() => {
     if (!isAuthenticated()) return;
