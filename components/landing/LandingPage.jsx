@@ -135,7 +135,7 @@ function HeroProductVisual({ liveOrders, liveStatus, menuPrice, isAr, demoStep }
     <div className="group relative">
       <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_8px_24px_rgba(0,0,0,0.06)] transition duration-300 group-hover:scale-[1.01]">
         <div className="mb-3 flex items-center justify-between">
-          <p className="text-xs font-medium text-zinc-500">{isAr ? "لوحة سفرة" : "Sufrah Dashboard"}</p>
+          <p className="text-xs font-medium text-zinc-500">{isAr ? "لوحة طاولة" : "Tawlah Dashboard"}</p>
           <span className="rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700">
             {isAr ? "مباشر" : "Live"}
           </span>
@@ -238,7 +238,7 @@ function StepVisual({ stepId, liveStatus, menuPrice, lastUpdated, liveOrders, is
             ))}
           </div>
           <div className="text-[10px] text-zinc-600">
-            <p className="font-medium text-zinc-700">sufrah.app/almasa</p>
+            <p className="font-medium text-zinc-700">tawlah.app/almasa</p>
             <p>{isAr ? `تم المسح ${liveOrders + 16} مرة اليوم` : `Scanned ${liveOrders + 16} times today`}</p>
           </div>
         </div>
@@ -525,7 +525,7 @@ export function LandingPage() {
       <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-zinc-50/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
           <Link href="/" className="text-lg font-semibold tracking-tight text-zinc-900">
-            Sufrah
+            Tawlah
           </Link>
           <nav className="flex items-center gap-5 text-sm text-zinc-600">
             <a href="#problem" className="transition hover:text-zinc-900">
@@ -711,7 +711,7 @@ export function LandingPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{isAr ? "الحل" : "The solution"}</p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
-                {isAr ? "Sufrah تجعل القائمة والطلب والتحديث أسرع بكثير." : "Sufrah makes menus, updates, and ordering dramatically simpler."}
+                {isAr ? "Tawlah تجعل القائمة والطلب والتحديث أسرع بكثير." : "Tawlah makes menus, updates, and ordering dramatically simpler."}
               </h2>
               <p className="mt-4 max-w-xl text-base leading-8 text-zinc-600">
                 {isAr

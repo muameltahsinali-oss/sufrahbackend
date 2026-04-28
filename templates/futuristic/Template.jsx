@@ -26,7 +26,7 @@ export default function FuturisticTemplate({ menu, categories, settings, runtime
   const showImages = Boolean(settings?.showImages);
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
   const heroBadge = String(extras.heroBadge || "Welcome aboard");
-  const heroTitle = String(extras.heroTitle || menu?.name || "Sufrah · Future");
+  const heroTitle = String(extras.heroTitle || menu?.name || "Tawlah · Future");
   const heroSubtitle = String(extras.heroSubtitle || "اكتشف القائمة في فضاء جديد");
 
   const ids = (categories || []).map((c) => String(c.id));
@@ -70,7 +70,7 @@ export default function FuturisticTemplate({ menu, categories, settings, runtime
             />
             <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
               <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-zinc-900">{initials(menu?.name)}</span>
-              {menu?.name || "Sufrah"}
+              {menu?.name || "Tawlah"}
             </div>
           </div>
         </div>

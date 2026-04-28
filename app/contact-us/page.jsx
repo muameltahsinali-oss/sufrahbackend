@@ -10,19 +10,19 @@ const channels = [
     id: "sales",
     en: { title: "Sales", body: "Need a plan recommendation for your branch size and order volume?" },
     ar: { title: "المبيعات", body: "تحتاج توصية خطة حسب حجم الفرع وحجم الطلبات؟" },
-    value: "sales@sufrah.app",
+    value: "sales@tawlah.app",
   },
   {
     id: "support",
     en: { title: "Support", body: "Need help with setup, menu publishing, or dashboard flow?" },
     ar: { title: "الدعم", body: "تحتاج مساعدة بالإعداد أو النشر أو لوحة التحكم؟" },
-    value: "support@sufrah.app",
+    value: "support@tawlah.app",
   },
   {
     id: "partnerships",
-    en: { title: "Partnerships", body: "Want to partner with Sufrah across venues and franchise groups?" },
-    ar: { title: "الشراكات", body: "تريد شراكة مع Sufrah عبر عدة فروع أو مجموعات؟" },
-    value: "partners@sufrah.app",
+    en: { title: "Partnerships", body: "Want to partner with Tawlah across venues and franchise groups?" },
+    ar: { title: "الشراكات", body: "تريد شراكة مع Tawlah عبر عدة فروع أو مجموعات؟" },
+    value: "partners@tawlah.app",
   },
 ];
 

@@ -11,7 +11,7 @@ const tajawal = Tajawal({
 });
 
 export const metadata = {
-  title: "Sufrah",
+  title: "Tawlah",
   description: "SaaS food platform dashboard",
 };
 

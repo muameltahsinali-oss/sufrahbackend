@@ -1,5 +1,5 @@
 /**
- * Sufrah Template Props Contract — every Template.jsx in templates/<id>/Template.jsx
+ * Tawlah Template Props Contract — every Template.jsx in templates/<id>/Template.jsx
  * MUST accept exactly these props. The MenuRenderer guarantees they are
  * normalized and stable.
  *

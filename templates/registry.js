@@ -1,5 +1,5 @@
 /**
- * Sufrah Template Registry — single source of truth for every template.
+ * Tawlah Template Registry — single source of truth for every template.
  *
  * Adding a new template is a 2-step process:
  *  1. Create `templates/<id>/Template.jsx` honoring the Props Contract
@@ -364,7 +364,7 @@ export const TEMPLATE_REGISTRY = [
       showImages: true,
       extras: {
         heroBadge: "Welcome aboard",
-        heroTitle: "Sufrah · Future",
+        heroTitle: "Tawlah · Future",
         heroSubtitle: "اكتشف القائمة في فضاء جديد",
       },
     },

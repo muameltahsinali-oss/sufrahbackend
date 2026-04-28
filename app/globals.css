@@ -3,14 +3,41 @@
 /* Softer “ink” backgrounds (less harsh than pure black) + Arabic typography */
 :root {
   color-scheme: light;
+  --tawlah-brand: #be0018;
   /* Public menu theme tokens (overridden per menu via inline --safrah-* on MenuRenderer) */
-  --safrah-primary: #6366f1;
+  --safrah-primary: #be0018;
   --safrah-secondary: #12131a;
   --safrah-accent: #a5b4fc;
   --safrah-ink: #161822;
   --safrah-ink-deep: #12141c;
   --safrah-ink-muted: rgba(22, 24, 34, 0.92);
 }
+
+/* Tawlah rebrand: map previous emerald utility shades to brand red */
+.text-emerald-500,
+.text-emerald-600,
+.text-emerald-700,
+.text-emerald-800,
+.text-emerald-900 {
+  color: var(--tawlah-brand) !important;
+}
+
+.bg-emerald-50 { background-color: color-mix(in srgb, var(--tawlah-brand) 8%, white) !important; }
+.bg-emerald-100 { background-color: color-mix(in srgb, var(--tawlah-brand) 14%, white) !important; }
+.bg-emerald-200 { background-color: color-mix(in srgb, var(--tawlah-brand) 22%, white) !important; }
+.bg-emerald-400 { background-color: color-mix(in srgb, var(--tawlah-brand) 55%, white) !important; }
+.bg-emerald-500,
+.bg-emerald-600 { background-color: var(--tawlah-brand) !important; }
+
+.border-emerald-100 { border-color: color-mix(in srgb, var(--tawlah-brand) 20%, white) !important; }
+.border-emerald-200 { border-color: color-mix(in srgb, var(--tawlah-brand) 28%, white) !important; }
+.border-emerald-300 { border-color: color-mix(in srgb, var(--tawlah-brand) 38%, white) !important; }
+.border-emerald-400 { border-color: color-mix(in srgb, var(--tawlah-brand) 48%, white) !important; }
+.border-emerald-500 { border-color: var(--tawlah-brand) !important; }
+
+.ring-emerald-500\/30 { --tw-ring-color: rgb(190 0 24 / 0.3) !important; }
+.ring-emerald-500\/50 { --tw-ring-color: rgb(190 0 24 / 0.5) !important; }
+.ring-emerald-400\/40 { --tw-ring-color: rgb(190 0 24 / 0.4) !important; }
 
 html[lang="ar"] body {
   font-family: var(--font-tajawal), "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;

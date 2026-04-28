@@ -423,7 +423,7 @@ export default function ItemsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.setAttribute("download", "sufrah-import-template.csv");
+    a.setAttribute("download", "tawlah-import-template.csv");
     document.body.appendChild(a);
     a.click();
     a.remove();

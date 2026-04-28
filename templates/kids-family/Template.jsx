@@ -63,7 +63,7 @@ export default function KidsFamilyTemplate({ menu, categories, settings, runtime
             <span className="grid h-6 w-6 place-items-center rounded-full bg-white text-zinc-900">
               {initials(menu?.name)}
             </span>
-            {menu?.name || "Sufrah"}
+            {menu?.name || "Tawlah"}
           </div>
         </div>
       </div>
