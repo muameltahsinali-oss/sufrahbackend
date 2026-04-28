@@ -69,7 +69,7 @@ export default function CheckoutModal({ runtime }) {
             <div className="flex flex-wrap gap-2">
               {[
                 { id: "delivery", label: t("checkout.delivery") },
-                { id: "pickup", label: t("checkout.pickup") },
+                { id: "dine_in", label: t("checkout.dineIn") },
               ].map((o) => (
                 <button
                   key={o.id}
@@ -92,12 +92,12 @@ export default function CheckoutModal({ runtime }) {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-zinc-500">
-              {runtime.fulfillmentType === "pickup" ? t("checkout.addressNote") : t("checkout.address")}
+              {runtime.fulfillmentType === "dine_in" ? t("checkout.tableNumber") : t("checkout.address")}
             </label>
             <Textarea
               value={runtime.address}
               onChange={(e) => runtime.setAddress(e.target.value)}
-              placeholder={runtime.fulfillmentType === "pickup" ? t("checkout.phPickup") : t("checkout.phDelivery")}
+              placeholder={runtime.fulfillmentType === "dine_in" ? t("checkout.phTableNumber") : t("checkout.phDelivery")}
             />
             {runtime.fieldErrors?.address ? (
               <div className="mt-1 text-xs text-red-600">{runtime.fieldErrors.address}</div>

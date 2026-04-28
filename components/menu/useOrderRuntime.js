@@ -72,7 +72,7 @@ function buildWhatsAppMessage({
       return `- ${l.item.name}${extra ? ` (${extra})` : ""} x ${l.quantity}`;
     })
     .join("\n");
-  const typeLine = fulfillmentType === "pickup" ? "استلام" : "توصيل";
+  const typeLine = fulfillmentType === "dine_in" ? "داخل المطعم" : "توصيل";
   const extra = [
     customerNote?.trim() ? `ملاحظة: ${customerNote.trim()}` : null,
     requestedTime?.trim() ? `الوقت المفضل: ${requestedTime.trim()}` : null,
@@ -424,8 +424,9 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     setCartLinesState([]);
   }
 
-  const addressOk = fulfillmentType === "pickup" || address.trim().length > 0;
-  const normalizedAddress = fulfillmentType === "pickup" ? (address.trim() || "استلام") : address.trim();
+  const isDineIn = fulfillmentType === "dine_in";
+  const addressOk = address.trim().length > 0;
+  const normalizedAddress = isDineIn ? address.trim() : address.trim();
   const normalizedName = customerName.trim();
   const normalizedPhone = normalizePhone(phone);
   const normalizedNote = customerNote.trim();
@@ -439,13 +440,13 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     if (!normalizedPhone) errs.phone = t("checkout.hint.phone");
     else if (normalizedPhone.length > 50 || !/^[0-9+\-\s]+$/.test(normalizedPhone)) errs.phone = "صيغة رقم الهاتف غير صحيحة.";
 
-    if (!addressOk) errs.address = t("checkout.hint.address");
+    if (!addressOk) errs.address = isDineIn ? t("checkout.hint.tableNumber") : t("checkout.hint.address");
     else if (normalizedAddress.length > 255) errs.address = "العنوان طويل جداً (الحد الأقصى 255 حرف).";
 
     if (normalizedNote.length > 2000) errs.customerNote = "الملاحظة طويلة جداً (الحد الأقصى 2000 حرف).";
     if (normalizedTime.length > 255) errs.requestedTime = "الوقت المفضل طويل جداً (الحد الأقصى 255 حرف).";
     return errs;
-  }, [normalizedName, normalizedPhone, addressOk, normalizedAddress, normalizedNote, normalizedTime, t]);
+  }, [normalizedName, normalizedPhone, addressOk, normalizedAddress, normalizedNote, normalizedTime, isDineIn, t]);
 
   const canPlace =
     orderingEnabled &&
@@ -460,7 +461,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     if (cartLines.length === 0) return t("checkout.hint.cart");
     if (fieldErrors.customerName) return fieldErrors.customerName;
     if (fieldErrors.phone) return fieldErrors.phone;
-    if (fieldErrors.address && fulfillmentType === "delivery") return fieldErrors.address;
+    if (fieldErrors.address) return fieldErrors.address;
     if (fieldErrors.customerNote) return fieldErrors.customerNote;
     if (fieldErrors.requestedTime) return fieldErrors.requestedTime;
     return "";

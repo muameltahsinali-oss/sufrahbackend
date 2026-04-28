@@ -131,7 +131,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
                 {order.fulfillment_type ? (
                   <div>
                     <dt className="text-xs text-zinc-500">{t("common.fulfillment")}</dt>
-                    <dd>{order.fulfillment_type === "pickup" ? t("common.pickup") : t("common.delivery")}</dd>
+                    <dd>{order.fulfillment_type === "dine_in" ? t("common.pickup") : t("common.delivery")}</dd>
                   </div>
                 ) : null}
                 {order.requested_time ? (
