@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 import { Reveal } from "./Reveal";
-import { TemplatePreviewCoffee, TemplatePreviewSpace, TemplatePreviewStreetFood } from "./TemplatePreviewFrames";
+import { TemplatePreviewCafeModern, TemplatePreviewFastFood, TemplatePreviewFuturistic } from "./TemplatePreviewFrames";
 
 const PREVIEWS = {
-  "street-food": TemplatePreviewStreetFood,
-  coffee: TemplatePreviewCoffee,
-  space: TemplatePreviewSpace,
+  "fast-food": TemplatePreviewFastFood,
+  "cafe-modern": TemplatePreviewCafeModern,
+  futuristic: TemplatePreviewFuturistic,
 };
 
 const CARD_SHELL = [
@@ -45,7 +45,7 @@ const CARD_SHELL = [
 export function TemplatesSection() {
   const { t, dir } = useI18n();
 
-  const ids = ["street-food", "coffee", "space"];
+  const ids = ["fast-food", "cafe-modern", "futuristic"];
 
   return (
     <section id="templates" className="relative scroll-mt-24 px-4 py-20 sm:px-6 lg:px-8" dir={dir}>
@@ -63,9 +63,9 @@ export function TemplatesSection() {
             const shell = CARD_SHELL[i];
             const Preview = PREVIEWS[id];
             const title =
-              id === "street-food"
+              id === "fast-food"
                 ? t("landing.templates.street")
-                : id === "coffee"
+                : id === "cafe-modern"
                   ? t("landing.templates.coffee")
                   : t("landing.templates.space");
 

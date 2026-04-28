@@ -83,7 +83,7 @@ test("authenticated owner can access the create menu wizard", async ({ page }) =
             name: body.name,
             slug: "launch-menu",
             mode: body.mode || "online",
-            template: body.template || "minimal",
+            template: body.template || "universal",
             settings: body.settings || {},
           },
         }),

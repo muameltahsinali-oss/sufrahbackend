@@ -40,19 +40,23 @@ export async function seedDemoCatalogForMenu(menuId) {
 function detectRestaurantType(user) {
   const raw = `${user?.name || ""} ${user?.email || ""} ${user?.restaurantType || ""}`.toLowerCase();
   if (!raw.trim()) return "";
-  if (raw.includes("coffee") || raw.includes("cafe")) return "coffee";
-  if (raw.includes("burger") || raw.includes("fast") || raw.includes("street")) return "street-food";
+  if (raw.includes("coffee") || raw.includes("cafe")) return "cafe-modern";
+  if (raw.includes("burger") || raw.includes("fast") || raw.includes("street")) return "fast-food";
+  if (raw.includes("pizza") || raw.includes("italian")) return "pizza-italian";
+  if (raw.includes("bakery") || raw.includes("pastry")) return "bakery";
   return "";
 }
 
 function chooseTemplate(user) {
-  return detectRestaurantType(user) || "modern";
+  return detectRestaurantType(user) || "universal";
 }
 
 function buildPrimaryColor(template) {
-  if (template === "street-food") return "#f97316";
-  if (template === "coffee") return "#8b5e3c";
-  return "#2563eb";
+  if (template === "fast-food") return "#E11D48";
+  if (template === "cafe-modern") return "#6F4E37";
+  if (template === "pizza-italian") return "#B91C1C";
+  if (template === "bakery") return "#D97706";
+  return "#111827";
 }
 
 export async function createDemoMenu(user) {

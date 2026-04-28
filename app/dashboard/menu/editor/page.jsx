@@ -10,7 +10,6 @@ import {
   LAYOUT_OPTIONS,
   PRESETS,
   RADIUS_OPTIONS,
-  SECTION_CATALOG,
   SPACING_OPTIONS,
   TEMPLATE_OPTIONS,
 } from "../../../../features/editor/constants";
@@ -23,14 +22,15 @@ import { FloatingInput } from "../../../../components/ui/FloatingInput";
 import { Skeleton } from "../../../../components/ui/Skeleton";
 import { useToastStore } from "../../../../components/ui/toastStore";
 import { cn } from "../../../../components/ui/cn";
-import { Modal } from "../../../../components/ui/Modal";
 import { closestCenter, DndContext, DragOverlay, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
 import { useUserPlanStore } from "../../../../store/userPlanStore";
 import { canAccessFeature, isTemplateAllowed } from "../../../../lib/permissions";
 import UpgradeModal from "../../../../components/saas/UpgradeModal";
-import { canRemoveSection, createSectionEntry, sectionLabel } from "../../../../features/editor/sectionUtils";
+import { canRemoveSection, sectionLabel } from "../../../../features/editor/sectionUtils";
+import SectionsPanel from "../../../../features/editor/SectionsPanel";
+import AddSectionDrawer from "../../../../features/editor/AddSectionDrawer";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 
 function ColorPicker({ value, onChange, ariaLabel, label }) {
@@ -134,6 +134,16 @@ export default function MenuEditorPage() {
   const canUndo = useEditorStore((s) => s.history.length > 0);
   const canRedo = useEditorStore((s) => s.future.length > 0);
 
+  const addSectionStore = useEditorStore((s) => s.addSection);
+  const addSectionAtStore = useEditorStore((s) => s.addSectionAt);
+  const removeSectionStore = useEditorStore((s) => s.removeSection);
+  const duplicateSectionStore = useEditorStore((s) => s.duplicateSection);
+  const moveSectionStore = useEditorStore((s) => s.moveSection);
+  const reorderSectionsStore = useEditorStore((s) => s.reorderSections);
+  const toggleSectionStore = useEditorStore((s) => s.toggleSection);
+  const updateSectionPropsStore = useEditorStore((s) => s.updateSectionProps);
+  const renameSectionStore = useEditorStore((s) => s.renameSection);
+
   const [selectedSectionId, setSelectedSectionId] = useState("");
   const [device, setDevice] = useState("desktop"); // desktop | mobile
   /** Preview zoom — inspect dense layouts without resizing the browser */
@@ -143,7 +153,7 @@ export default function MenuEditorPage() {
   const [upgradeAdvancedOpen, setUpgradeAdvancedOpen] = useState(false);
   const [upgradeTemplateOpen, setUpgradeTemplateOpen] = useState(false);
   const [dragActiveId, setDragActiveId] = useState(null);
-  const [advancedTab, setAdvancedTab] = useState("design"); // design | sections | motion | inspector
+  const [advancedTab, setAdvancedTab] = useState("design"); // design | sections | motion
   const loadReqRef = useRef(0);
   const hasAdvancedAccess = canAccessFeature(planUser, "advanced_editor").allowed;
   const mode = "advanced";
@@ -169,37 +179,18 @@ export default function MenuEditorPage() {
     [patchDraft],
   );
 
-  const reorderSectionsByIds = useCallback((nextIds) => {
-    patchDraft((s) => {
-      const current = Array.isArray(s.sections) ? [...s.sections] : [];
-      const byId = new Map(current.map((sec) => [String(sec.id), sec]));
-      const ordered = nextIds.map((id) => byId.get(String(id))).filter(Boolean);
-      const used = new Set(ordered.map((x) => String(x.id)));
-      for (const sec of current) {
-        if (!used.has(String(sec.id))) ordered.push(sec);
-      }
-      return { ...s, sections: ordered };
-    });
-  }, [patchDraft]);
+  const reorderSectionsByIds = useCallback(
+    (nextIds) => {
+      reorderSectionsStore(nextIds);
+    },
+    [reorderSectionsStore],
+  );
 
   const updateSectionProps = useCallback(
-    (typeOrId, patch) => {
-      patchDraft((s) => {
-        const current = Array.isArray(s.sections) ? s.sections : [];
-        const key = String(typeOrId || "");
-        if (!key) return s;
-        const matchById = current.some((sec) => String(sec.id) === key);
-        if (!matchById) return s;
-        const next = current.map((sec) => {
-          const matches = String(sec.id) === key;
-          if (!matches) return sec;
-          const props = sec.props && typeof sec.props === "object" ? sec.props : {};
-          return { ...sec, props: { ...props, ...patch } };
-        });
-        return { ...s, sections: next };
-      });
+    (sectionId, patch) => {
+      updateSectionPropsStore(sectionId, patch);
     },
-    [patchDraft],
+    [updateSectionPropsStore],
   );
 
   const requestAddAt = useCallback((index) => {
@@ -302,74 +293,37 @@ export default function MenuEditorPage() {
 
   const isDirty = useEditorStore(selectIsDirty);
 
-  const inspector = useMemo(() => {
-    const list = Array.isArray(draft.sections) ? draft.sections : [];
-    const selected = list.find((s) => String(s.id) === String(selectedSectionId)) || null;
-    return { selected };
-  }, [draft.sections, selectedSectionId]);
-
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
-
-  function addSection(type) {
-    patchDraft((s) => {
-      const current = Array.isArray(s.sections) ? [...s.sections] : [];
-      const t = String(type || "").trim().toLowerCase();
-      if (!t) return s;
-      const base = createSectionEntry(t);
-      return { ...s, sections: [base, ...current] };
-    });
-  }
-
-  function toggleSection(sectionId, enabled) {
-    patchDraft((s) => {
-      const current = Array.isArray(s.sections) ? s.sections : [];
-      const next = current.map((sec) => (String(sec.id) === String(sectionId) ? { ...sec, enabled } : sec));
-      return { ...s, sections: next };
-    });
-  }
-
-  function moveSection(sectionId, dir) {
-    patchDraft((s) => {
-      const current = Array.isArray(s.sections) ? [...s.sections] : [];
-      const idx = current.findIndex((x) => String(x.id) === String(sectionId));
-      if (idx < 0) return s;
-      const nextIdx = dir === "up" ? idx - 1 : idx + 1;
-      if (nextIdx < 0 || nextIdx >= current.length) return s;
-      const tmp = current[idx];
-      current[idx] = current[nextIdx];
-      current[nextIdx] = tmp;
-      return { ...s, sections: current };
-    });
-  }
 
   function removeSection(sectionId) {
     const list = Array.isArray(draft.sections) ? draft.sections : [];
     const sec = list.find((x) => String(x.id) === String(sectionId));
-    if (!sec || !canRemoveSection(sec, list)) return;
-    patchDraft((s) => {
-      const current = Array.isArray(s.sections) ? s.sections : [];
-      const next = current.filter((x) => String(x.id) !== String(sectionId));
-      return { ...s, sections: next };
-    });
+    if (!sec) return;
+    const ok = removeSectionStore(sectionId);
+    if (!ok) return;
     setSelectedSectionId((prev) => (String(prev) === String(sectionId) ? "" : prev));
     pushToast({ title: t("editor.toast.sectionRemoved"), message: sectionLabel(sec.type), variant: "default" });
   }
 
+  function duplicateSection(sectionId) {
+    const newId = duplicateSectionStore(sectionId);
+    if (newId) setSelectedSectionId(String(newId));
+  }
+
   function addSectionAt(type, index) {
-    patchDraft((s) => {
-      const current = Array.isArray(s.sections) ? [...s.sections] : [];
-      const t = String(type || "").trim().toLowerCase();
-      if (!t) return s;
-      const base = createSectionEntry(t);
-      const at = Math.max(0, Math.min(current.length, Number(index) || 0));
-      current.splice(at, 0, base);
-      return { ...s, sections: current };
-    });
+    addSectionAtStore(type, index);
+  }
+
+  function canRemoveById(sectionId) {
+    const list = Array.isArray(draft.sections) ? draft.sections : [];
+    const sec = list.find((x) => String(x.id) === String(sectionId));
+    if (!sec) return false;
+    return canRemoveSection(sec, list);
   }
 
   function applyPreset(p) {
     const cfg = p.apply();
-    const tpl = cfg.template || "modern";
+    const tpl = cfg.template || "universal";
     if (!isTemplateAllowed(planUser, tpl)) {
       setUpgradeTemplateOpen(true);
       return;
@@ -403,7 +357,7 @@ export default function MenuEditorPage() {
       }
     }
     const finalSettings = { ...next, sections: rebuilt };
-    useEditorStore.getState().replaceDraftAndTemplate(finalSettings, cfg.template || "modern");
+    useEditorStore.getState().replaceDraftAndTemplate(finalSettings, cfg.template || "universal");
     pushToast({ title: t("editor.toast.preset"), message: t(`editor.preset.${p.id}`), variant: "success" });
   }
 
@@ -413,7 +367,7 @@ export default function MenuEditorPage() {
     setError("");
     try {
       const body = {
-        template: String(template || "modern"),
+        template: String(template || "universal"),
         settings: previewSettings,
       };
       await menuApi.updateMenu(menuId, body);
@@ -490,10 +444,14 @@ export default function MenuEditorPage() {
       onRequestAddAt: requestAddAt,
       updateSectionProps,
       updateSettings: updateSettingsPatch,
+      duplicateSection: (sectionId) => duplicateSection(sectionId),
+      removeSection: (sectionId) => removeSection(sectionId),
+      canRemove: (sectionId) => canRemoveById(sectionId),
       motion: draft.motion,
       sectionHighlight: draft.sectionHighlight,
       animationSpeed: draft.animationSpeed,
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       selectedSectionId,
       selectSection,
@@ -503,6 +461,7 @@ export default function MenuEditorPage() {
       draft.motion,
       draft.sectionHighlight,
       draft.animationSpeed,
+      draft.sections,
     ],
   );
 
@@ -780,7 +739,6 @@ export default function MenuEditorPage() {
                     { id: "design", key: "editor.tab.design" },
                     { id: "sections", key: "editor.tab.sections" },
                     { id: "motion", key: "editor.tab.motion" },
-                    { id: "inspector", key: "editor.tab.inspector" },
                   ]
                 ).map((tab) => (
                   <button
@@ -853,148 +811,6 @@ export default function MenuEditorPage() {
                       {t("editor.sectionHighlight")}
                     </label>
                   </div>
-                </CardContent>
-              </Card>
-              ) : null}
-
-              {advancedTab === "inspector" ? (
-              <Card>
-                <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900">{t("editor.inspector.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600">{t("editor.inspector.sub")}</div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {!inspector.selected ? (
-                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-600">
-                      {t("editor.inspector.pick")}
-                    </div>
-                  ) : String(inspector.selected.type).toLowerCase() === "banner" ? (
-                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4">
-                      <div className="text-sm font-semibold text-zinc-900">{t("editor.banner")}</div>
-                      <div className="mt-3 space-y-3">
-                        <FloatingInput
-                          id="inspector-banner-title"
-                          label={t("editor.label.title")}
-                          value={String(inspector.selected.props?.title || "")}
-                          onChange={(e) => updateSectionProps(inspector.selected.id, { title: e.target.value })}
-                        />
-                        <FloatingInput
-                          id="inspector-banner-subtitle"
-                          label={t("editor.label.subtitle")}
-                          value={String(inspector.selected.props?.subtitle || "")}
-                          onChange={(e) => updateSectionProps(inspector.selected.id, { subtitle: e.target.value })}
-                        />
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          <FloatingInput
-                            id="inspector-banner-ctaLabel"
-                            label={t("editor.label.cta")}
-                            value={String(inspector.selected.props?.ctaLabel || "")}
-                            onChange={(e) => updateSectionProps(inspector.selected.id, { ctaLabel: e.target.value })}
-                          />
-                          <FloatingInput
-                            id="inspector-banner-ctaHref"
-                            label={t("editor.label.ctaLink")}
-                            value={String(inspector.selected.props?.ctaHref || "")}
-                            onChange={(e) => updateSectionProps(inspector.selected.id, { ctaHref: e.target.value })}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ) : String(inspector.selected.type).toLowerCase() === "featureditems" ? (
-                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4">
-                      <div className="text-sm font-semibold text-zinc-900">{t("editor.featuredTitle")}</div>
-                      <div className="mt-3 space-y-3">
-                        <FloatingInput
-                          id="inspector-featured-title"
-                          label={t("editor.label.title")}
-                          value={String(inspector.selected.props?.title || "")}
-                          onChange={(e) => updateSectionProps(inspector.selected.id, { title: e.target.value })}
-                        />
-                        <FloatingInput
-                          id="inspector-featured-max"
-                          label={t("editor.label.maxItems")}
-                          value={String(inspector.selected.props?.maxItems ?? 6)}
-                          onChange={(e) =>
-                            updateSectionProps(inspector.selected.id, {
-                              maxItems: Math.max(1, Math.min(24, Number(e.target.value || 1))),
-                            })}
-                        />
-
-                        <div className="text-xs font-semibold text-zinc-500">{t("editor.pickItems")}</div>
-                        <div className="max-h-56 space-y-2 overflow-auto rounded-xl border border-zinc-200/70 bg-white p-3">
-                          {(() => {
-                            if (!allMenuItems.length) return (
-                              <div className="text-sm text-zinc-600">{t("editor.noMenuItems")}</div>
-                            );
-                            const selected = Array.isArray(inspector.selected.props?.itemIds) ? inspector.selected.props.itemIds.map(String) : [];
-                            return allMenuItems.map((it) => (
-                              <label key={it.id} className="flex items-center gap-3 text-sm text-zinc-800">
-                                <input
-                                  type="checkbox"
-                                  checked={selected.includes(it.id)}
-                                  onChange={(e) => {
-                                    const next = e.target.checked ? Array.from(new Set([...selected, it.id])) : selected.filter((x) => x !== it.id);
-                                    updateSectionProps(inspector.selected.id, { itemIds: next });
-                                  }}
-                                />
-                                <span className="min-w-0 flex-1 truncate">
-                                  {it.name} <span className="text-xs text-zinc-500">· {it.category}</span>
-                                </span>
-                              </label>
-                            ));
-                          })()}
-                        </div>
-                      </div>
-                    </div>
-                  ) : String(inspector.selected.type).toLowerCase() === "categories" && template === "street-food" ? (
-                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4">
-                      <div className="text-sm font-semibold text-zinc-900">Popular items</div>
-                      <div className="mt-3 max-h-56 space-y-2 overflow-auto rounded-xl border border-zinc-200/70 bg-white p-3">
-                        {allMenuItems.map((it) => {
-                          const selected = Array.isArray(draft.popularItemIds) ? draft.popularItemIds.map(String) : [];
-                          return (
-                            <label key={it.id} className="flex items-center gap-3 text-sm text-zinc-800">
-                              <input
-                                type="checkbox"
-                                checked={selected.includes(it.id)}
-                                onChange={(e) => {
-                                  const next = e.target.checked
-                                    ? Array.from(new Set([...selected, it.id]))
-                                    : selected.filter((x) => x !== it.id);
-                                  patchDraft((s) => ({ ...s, popularItemIds: next }));
-                                }}
-                              />
-                              <span className="min-w-0 flex-1 truncate">
-                                {it.name} <span className="text-xs text-zinc-500">· {it.category}</span>
-                              </span>
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ) : String(inspector.selected.type).toLowerCase() === "hero" && template === "coffee-premium" ? (
-                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4">
-                      <div className="text-sm font-semibold text-zinc-900">Hero content</div>
-                      <div className="mt-3 space-y-3">
-                        <FloatingInput
-                          id="inspector-coffee-premium-hero-title"
-                          label={t("editor.label.title")}
-                          value={String(draft.coffeePremiumHeroTitle || "")}
-                          onChange={(e) => patchDraft((s) => ({ ...s, coffeePremiumHeroTitle: e.target.value }))}
-                        />
-                        <FloatingInput
-                          id="inspector-coffee-premium-hero-subtitle"
-                          label={t("editor.label.subtitle")}
-                          value={String(draft.coffeePremiumHeroSubtitle || "")}
-                          onChange={(e) => patchDraft((s) => ({ ...s, coffeePremiumHeroSubtitle: e.target.value }))}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-600">
-                      {t("editor.noProps")}
-                    </div>
-                  )}
                 </CardContent>
               </Card>
               ) : null}
@@ -1161,89 +977,29 @@ export default function MenuEditorPage() {
               ) : null}
 
               {advancedTab === "sections" ? (
-          <Card>
-            <CardHeader>
-              <div className="text-sm font-semibold text-zinc-900">{t("editor.sections.title")}</div>
-              <div className="mt-1 text-sm text-zinc-600">
-                {t("editor.sections.sub")}
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <div className="flex flex-wrap gap-2 pb-2">
-                <Button type="button" variant="secondary" onClick={() => addSection("banner")}>
-                  {t("editor.addBanner")}
-                </Button>
-                <Button type="button" variant="secondary" onClick={() => addSection("featuredItems")}>
-                  {t("editor.addFeatured")}
-                </Button>
-              </div>
-
-              {(Array.isArray(draft.sections) ? draft.sections : []).map((row, idx) => {
-                const cat = SECTION_CATALOG.find((c) => c.type === row.type);
-                const label = cat?.label || sectionLabel(row.type);
-                const enabled = row.enabled !== false;
-                const removable = canRemoveSection(row, draft.sections || []);
-                const rowSelected = String(selectedSectionId) === String(row.id);
-                return (
-                  <div
-                    key={`${String(row.id)}-${idx}`}
-                    className={cn(
-                      "flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 transition-colors",
-                      rowSelected
-                        ? "border-zinc-900/60 bg-zinc-50"
-                        : "border-zinc-200/70 bg-white hover:border-zinc-300",
-                    )}
-                    onClick={() => selectSection(row.id)}
-                  >
-                    <label
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm font-semibold text-zinc-900"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={enabled}
-                        onChange={(e) => toggleSection(row.id, e.target.checked)}
-                      />
-                      <span className="min-w-0 truncate">
-                        {label}
-                        <span className="ml-1 font-mono text-[11px] font-normal text-zinc-500">
-                          · {String(row.id).length > 14 ? `…${String(row.id).slice(-10)}` : String(row.id)}
-                        </span>
-                      </span>
-                    </label>
-                    <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => moveSection(row.id, "up")}
-                        className="h-9 w-9 rounded-xl border border-zinc-200 text-sm transition hover:bg-zinc-50"
-                        aria-label={t("editor.moveUp", { label })}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveSection(row.id, "down")}
-                        className="h-9 w-9 rounded-xl border border-zinc-200 text-sm transition hover:bg-zinc-50"
-                        aria-label={t("editor.moveDown", { label })}
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!removable}
-                        title={removable ? t("editor.removeTitle") : t("editor.removeLocked")}
-                        onClick={() => removeSection(row.id)}
-                        className="h-9 w-9 rounded-xl border border-red-200 text-sm text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
-                        aria-label={t("editor.removeAria", { label })}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
+                <Card>
+                  <CardContent className="pt-5">
+                    <SectionsPanel
+                      draft={draft}
+                      onPatch={patchDraft}
+                      builderApi={{
+                        addSection: addSectionStore,
+                        addSectionAt: addSectionAtStore,
+                        removeSection,
+                        duplicateSection,
+                        moveSection: moveSectionStore,
+                        reorderSections: reorderSectionsStore,
+                        toggleSection: toggleSectionStore,
+                        updateSectionProps: updateSectionPropsStore,
+                        renameSection: renameSectionStore,
+                      }}
+                      template={template}
+                      items={allMenuItems}
+                      onAddRequest={() => requestAddAt(0)}
+                      t={t}
+                    />
+                  </CardContent>
+                </Card>
               ) : null}
             </>
           )}
@@ -1352,42 +1108,13 @@ export default function MenuEditorPage() {
         </div>
       </div>
 
-      {/* Add section modal */}
-      <Modal
+      <AddSectionDrawer
         open={mode === "advanced" && addOpen}
-        title={t("editor.addSection.title")}
-        description={t("editor.addSection.desc")}
         onClose={() => setAddOpen(false)}
-      >
-        <div className="grid gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left text-sm font-semibold text-zinc-900 transition hover:bg-zinc-50"
-            onClick={() => {
-              addSectionAt("banner", addIndex);
-              setAddOpen(false);
-            }}
-          >
-            {t("editor.banner")}
-            <div className="mt-1 text-xs font-medium text-zinc-500">{t("editor.addSection.bannerSub")}</div>
-          </button>
-          <button
-            type="button"
-            className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-left text-sm font-semibold text-zinc-900 transition hover:bg-zinc-50"
-            onClick={() => {
-              addSectionAt("featuredItems", addIndex);
-              setAddOpen(false);
-            }}
-          >
-            {t("editor.featuredTitle")}
-            <div className="mt-1 text-xs font-medium text-zinc-500">{t("editor.addSection.featuredSub")}</div>
-          </button>
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-4 py-3 text-left text-sm font-semibold text-zinc-700">
-            {t("editor.addSection.soon")}
-            <div className="mt-1 text-xs font-medium text-zinc-500">{t("editor.addSection.soonSub")}</div>
-          </div>
-        </div>
-      </Modal>
+        sections={Array.isArray(draft.sections) ? draft.sections : []}
+        onAdd={(type) => addSectionAt(type, addIndex)}
+        t={t}
+      />
 
       <UpgradeModal
         open={upgradeAdvancedOpen}

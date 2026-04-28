@@ -2,13 +2,25 @@ import { create } from "zustand";
 import { normalizeMenuSettings } from "../../lib/menuSettings";
 import { buildPreviewSettings, buildSaveSignature } from "./buildPreviewSettings";
 import { setPathValue } from "./setPathValue";
+import {
+  createSectionEntry,
+  duplicateSectionEntry,
+  canRemoveSection,
+} from "./sectionUtils";
+import { canAddSection, getSectionTypeEntry } from "./sectionCatalog";
 
 const HISTORY_CAP = 32;
+
+function indexOfSectionId(list, id) {
+  const target = String(id || "");
+  if (!target || !Array.isArray(list)) return -1;
+  return list.findIndex((s) => String(s?.id || "") === target);
+}
 
 function snapshot(settings, template) {
   return {
     draftSettings: JSON.parse(JSON.stringify(settings)),
-    draftTemplate: String(template || "modern"),
+    draftTemplate: String(template || "universal"),
   };
 }
 
@@ -18,7 +30,7 @@ function snapshot(settings, template) {
  */
 export const useEditorStore = create((set, get) => ({
   draftSettings: normalizeMenuSettings({}),
-  draftTemplate: "modern",
+  draftTemplate: "universal",
 
   /** Last persisted snapshot (null until hydrate) */
   savedSettings: null,
@@ -32,7 +44,7 @@ export const useEditorStore = create((set, get) => ({
   /** Full replace from API / initial load */
   hydrate: ({ settings, template }) => {
     const d = normalizeMenuSettings(settings || {});
-    const t = String(template || "modern");
+    const t = String(template || "universal");
     const sig = buildSaveSignature(t, d);
     set({
       draftSettings: d,
@@ -49,7 +61,7 @@ export const useEditorStore = create((set, get) => ({
   markSaved: () => {
     const { draftSettings, draftTemplate } = get();
     const d = JSON.parse(JSON.stringify(draftSettings));
-    const t = String(draftTemplate || "modern");
+    const t = String(draftTemplate || "universal");
     const sig = buildSaveSignature(t, draftSettings);
     set({
       savedSettings: d,
@@ -67,7 +79,7 @@ export const useEditorStore = create((set, get) => ({
       history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
       future: [],
       draftSettings: normalizeMenuSettings(JSON.parse(JSON.stringify(savedSettings))),
-      draftTemplate: String(savedTemplate || "modern"),
+      draftTemplate: String(savedTemplate || "universal"),
       lastHistoryPush: Date.now(),
     });
   },
@@ -95,7 +107,7 @@ export const useEditorStore = create((set, get) => ({
   /** Template switches always record a discrete undo step */
   setDraftTemplate: (next) => {
     const { draftSettings, draftTemplate, history } = get();
-    const t = String(next || "modern");
+    const t = String(next || "universal");
     set({
       history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
       future: [],
@@ -145,7 +157,7 @@ export const useEditorStore = create((set, get) => ({
   /** For presets / bulk replace without double-normalize issues */
   replaceDraftAndTemplate: (settings, template) => {
     const d = normalizeMenuSettings(settings || {});
-    const t = String(template || "modern");
+    const t = String(template || "universal");
     const { draftSettings, draftTemplate, history } = get();
     set({
       history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
@@ -154,6 +166,184 @@ export const useEditorStore = create((set, get) => ({
       draftTemplate: t,
       lastHistoryPush: Date.now(),
     });
+  },
+
+  /* ------------------------------------------------------------------
+   * Section actions — each records a discrete history step (no debounce)
+   * so undo/redo of structural edits is crisp.
+   * ------------------------------------------------------------------ */
+
+  /** Insert a new section at the top. Returns the new section id, or null. */
+  addSection: (type) => {
+    return get().addSectionAt(type, 0);
+  },
+
+  /** Insert a new section at `index`. Returns the new section id, or null. */
+  addSectionAt: (type, index) => {
+    const t = String(type || "").trim();
+    if (!t) return null;
+    const { draftSettings, draftTemplate, history } = get();
+    const list = Array.isArray(draftSettings.sections) ? draftSettings.sections : [];
+    const gate = canAddSection(t, list);
+    if (!gate.ok) return null;
+    const entry = createSectionEntry(t);
+    const at = Math.max(0, Math.min(list.length, Number(index) || 0));
+    const nextList = [...list];
+    nextList.splice(at, 0, entry);
+    const nextDraft = normalizeMenuSettings({ ...draftSettings, sections: nextList });
+    set({
+      history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
+      future: [],
+      draftSettings: nextDraft,
+      lastHistoryPush: Date.now(),
+    });
+    return entry.id;
+  },
+
+  /** Remove a section by id, honoring lock rules. Returns true on success. */
+  removeSection: (id) => {
+    const { draftSettings, draftTemplate, history } = get();
+    const list = Array.isArray(draftSettings.sections) ? draftSettings.sections : [];
+    const idx = indexOfSectionId(list, id);
+    if (idx < 0) return false;
+    if (!canRemoveSection(list[idx], list)) return false;
+    const nextList = list.filter((_, i) => i !== idx);
+    const nextDraft = normalizeMenuSettings({ ...draftSettings, sections: nextList });
+    set({
+      history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
+      future: [],
+      draftSettings: nextDraft,
+      lastHistoryPush: Date.now(),
+    });
+    return true;
+  },
+
+  /**
+   * Duplicate a section by id. Honors uniqueness rules (locked types are
+   * never duplicated). Returns the new section id or null.
+   */
+  duplicateSection: (id) => {
+    const { draftSettings, draftTemplate, history } = get();
+    const list = Array.isArray(draftSettings.sections) ? draftSettings.sections : [];
+    const idx = indexOfSectionId(list, id);
+    if (idx < 0) return null;
+    const source = list[idx];
+    const entry = getSectionTypeEntry(source?.type);
+    if (entry && !entry.allowMultiple) return null;
+    const next = duplicateSectionEntry(source);
+    if (!next) return null;
+    const nextList = [...list];
+    nextList.splice(idx + 1, 0, next);
+    const nextDraft = normalizeMenuSettings({ ...draftSettings, sections: nextList });
+    set({
+      history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
+      future: [],
+      draftSettings: nextDraft,
+      lastHistoryPush: Date.now(),
+    });
+    return next.id;
+  },
+
+  /** Move a section up or down by one slot. */
+  moveSection: (id, direction) => {
+    const dir = direction === "up" ? -1 : direction === "down" ? 1 : 0;
+    if (dir === 0) return false;
+    const { draftSettings, draftTemplate, history } = get();
+    const list = Array.isArray(draftSettings.sections) ? draftSettings.sections : [];
+    const idx = indexOfSectionId(list, id);
+    if (idx < 0) return false;
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return false;
+    const nextList = [...list];
+    const [picked] = nextList.splice(idx, 1);
+    nextList.splice(target, 0, picked);
+    const nextDraft = normalizeMenuSettings({ ...draftSettings, sections: nextList });
+    set({
+      history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
+      future: [],
+      draftSettings: nextDraft,
+      lastHistoryPush: Date.now(),
+    });
+    return true;
+  },
+
+  /** Reorder sections from a full id list (drag-drop drop target). */
+  reorderSections: (idList) => {
+    if (!Array.isArray(idList) || idList.length === 0) return false;
+    const { draftSettings, draftTemplate, history } = get();
+    const list = Array.isArray(draftSettings.sections) ? draftSettings.sections : [];
+    const byId = new Map(list.map((s) => [String(s?.id || ""), s]));
+    const ordered = [];
+    for (const rawId of idList) {
+      const sec = byId.get(String(rawId));
+      if (sec) {
+        ordered.push(sec);
+        byId.delete(String(rawId));
+      }
+    }
+    for (const remaining of byId.values()) ordered.push(remaining);
+    const nextDraft = normalizeMenuSettings({ ...draftSettings, sections: ordered });
+    set({
+      history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
+      future: [],
+      draftSettings: nextDraft,
+      lastHistoryPush: Date.now(),
+    });
+    return true;
+  },
+
+  /** Toggle visibility. If `on` is undefined, flips the current value. */
+  toggleSection: (id, on) => {
+    const { draftSettings, draftTemplate, history } = get();
+    const list = Array.isArray(draftSettings.sections) ? draftSettings.sections : [];
+    const idx = indexOfSectionId(list, id);
+    if (idx < 0) return false;
+    const current = list[idx];
+    const enabled = typeof on === "boolean" ? on : current.enabled === false;
+    const nextList = [...list];
+    nextList[idx] = { ...current, enabled };
+    const nextDraft = normalizeMenuSettings({ ...draftSettings, sections: nextList });
+    set({
+      history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
+      future: [],
+      draftSettings: nextDraft,
+      lastHistoryPush: Date.now(),
+    });
+    return true;
+  },
+
+  /** Shallow-merge a patch into a section's `props`. */
+  updateSectionProps: (id, patch) => {
+    if (!patch || typeof patch !== "object") return false;
+    get().patchDraft((s) => {
+      const list = Array.isArray(s.sections) ? s.sections : [];
+      const idx = indexOfSectionId(list, id);
+      if (idx < 0) return s;
+      const current = list[idx];
+      const nextProps = { ...(current.props || {}), ...patch };
+      const nextList = [...list];
+      nextList[idx] = { ...current, props: nextProps };
+      return { ...s, sections: nextList };
+    });
+    return true;
+  },
+
+  /** Set a custom display label on a section row (UI only — templates ignore it). */
+  renameSection: (id, label) => {
+    const trimmed = String(label ?? "").trim();
+    get().patchDraft((s) => {
+      const list = Array.isArray(s.sections) ? s.sections : [];
+      const idx = indexOfSectionId(list, id);
+      if (idx < 0) return s;
+      const current = list[idx];
+      const next = { ...current };
+      if (trimmed) next.label = trimmed;
+      else delete next.label;
+      const nextList = [...list];
+      nextList[idx] = next;
+      return { ...s, sections: nextList };
+    });
+    return true;
   },
 }));
 
@@ -164,7 +354,7 @@ export function selectIsDirty(state) {
 
 export function selectPreviewPayload(state) {
   return {
-    template: String(state.draftTemplate || "modern"),
+    template: String(state.draftTemplate || "universal"),
     settings: buildPreviewSettings(state.draftSettings),
   };
 }

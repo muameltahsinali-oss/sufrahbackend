@@ -1,9 +1,14 @@
 /**
  * Payload sent to the API on save and passed to MenuRenderer as live preview.
  * Keeps keys aligned with `normalizeMenuSettings` / public menu contract.
+ *
+ * Template-specific values live under the opaque `extras` bag, which is
+ * passed through verbatim. This means we don't need a hardcoded list of
+ * per-template keys — adding a new template adds nothing here.
  */
 export function buildPreviewSettings(draft) {
   const d = draft && typeof draft === "object" ? draft : {};
+
   const normalizedSections = Array.isArray(d.sections)
     ? d.sections.map((section) => {
         if (!section || typeof section !== "object") return section;
@@ -13,11 +18,15 @@ export function buildPreviewSettings(draft) {
         return { ...section, props: { ...props, maxItems } };
       })
     : undefined;
+
+  const extras = d.extras && typeof d.extras === "object" ? { ...d.extras } : {};
+
   return {
     schemaVersion: 1,
     currency: d.currency,
     primaryColor: d.primaryColor,
     secondaryColor: d.secondaryColor,
+    accentColor: d.accentColor,
     colorScheme: "light",
     motion: d.motion,
     templateTransition: d.templateTransition,
@@ -29,28 +38,15 @@ export function buildPreviewSettings(draft) {
     showImages: Boolean(d.showImages),
     spacing: d.spacing,
     sections: normalizedSections,
-    // Appearance + template-specific (must round-trip through save/preview)
     cover: d.cover,
     logo: d.logo,
-    accentColor: d.accentColor,
-    streetHeroTitle: d.streetHeroTitle,
-    streetHeroSubtitle: d.streetHeroSubtitle,
-    popularItemIds: d.popularItemIds,
-    coffeeHeroTitle: d.coffeeHeroTitle,
-    coffeeHeroSubtitle: d.coffeeHeroSubtitle,
-    coffeeFooterQuote: d.coffeeFooterQuote,
-    coffeePremiumHeroTitle: d.coffeePremiumHeroTitle,
-    coffeePremiumHeroSubtitle: d.coffeePremiumHeroSubtitle,
-    spaceHeroWelcome: d.spaceHeroWelcome,
-    spaceHeroBrand: d.spaceHeroBrand,
-    spaceHeroTitleLine1: d.spaceHeroTitleLine1,
-    spaceHeroTitleLine2: d.spaceHeroTitleLine2,
-    spaceHeroLead: d.spaceHeroLead,
-    spaceHeroHint: d.spaceHeroHint,
-    spaceHeroCtaLabel: d.spaceHeroCtaLabel,
+    extras,
   };
 }
 
 export function buildSaveSignature(template, draftSettings) {
-  return JSON.stringify({ template: String(template || "modern"), settings: buildPreviewSettings(draftSettings) });
+  return JSON.stringify({
+    template: String(template || "universal"),
+    settings: buildPreviewSettings(draftSettings),
+  });
 }

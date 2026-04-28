@@ -1,14 +1,8 @@
 "use client";
 
-import { memo, useEffect, useRef } from "react";
-import MinimalTemplate from "../../templates/minimal/Template";
-import ModernTemplate from "../../templates/modern/Template";
-import LuxuryTemplate from "../../templates/luxury/Template";
-import StreetFoodTemplate from "../../templates/street-food/Template";
-import CoffeeTemplate from "../../templates/coffee/Template";
-import CoffeePremiumTemplate from "../../templates/coffee-premium/Template";
-import SpaceTemplate from "../../templates/space/Template";
-import { normalizeMenuSettings, themeStyleFromSettings } from "../../lib/menuSettings";
+import { memo, useEffect, useMemo, useRef } from "react";
+import { getTemplateEntry, resolveTemplateId } from "../../templates/registry";
+import { mergeWithTemplateDefaults, normalizeMenuSettings, themeStyleFromSettings } from "../../lib/menuSettings";
 import { useOrderRuntime } from "./useOrderRuntime";
 import CheckoutModal from "./CheckoutModal";
 import FloatingCartButton from "./FloatingCartButton";
@@ -20,11 +14,22 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
   const menu = data?.menu || null;
   const categories = data?.categories || [];
 
-  const templateName = String(previewTemplate || menu?.template || "modern").trim().toLowerCase();
-  const override = previewSettings && typeof previewSettings === "object" ? previewSettings : {};
-  const base = menu?.settings && typeof menu.settings === "object" ? menu.settings : {};
-  const mergedSettings = normalizeMenuSettings(draftSettingsOnly ? override : { ...base, ...override });
-  const theme = themeStyleFromSettings(mergedSettings);
+  const requestedTemplate = String(previewTemplate || menu?.template || "").trim();
+  const resolvedId = resolveTemplateId(requestedTemplate);
+  const entry = getTemplateEntry(resolvedId);
+  const TemplateComponent = entry.component;
+
+  const merged = useMemo(() => {
+    const override =
+      previewSettings && typeof previewSettings === "object" ? previewSettings : {};
+    const base =
+      menu?.settings && typeof menu.settings === "object" ? menu.settings : {};
+    const raw = draftSettingsOnly ? override : { ...base, ...override };
+    const withTemplateDefaults = mergeWithTemplateDefaults(resolvedId, raw);
+    return normalizeMenuSettings(withTemplateDefaults);
+  }, [draftSettingsOnly, previewSettings, menu, resolvedId]);
+
+  const theme = themeStyleFromSettings(merged);
   const runtime = useOrderRuntime({ menu, categories, lightweight: Boolean(previewMode) });
   const setLocale = useLocaleStore((s) => s.setLocale);
   const previousLocaleRef = useRef(null);
@@ -34,7 +39,7 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
   const speed = String(theme?.settings?.animationSpeed || "normal").toLowerCase();
   const dur = speed === "fast" ? 160 : speed === "slow" ? 320 : 220;
   const colorScheme = String(theme?.settings?.colorScheme || "");
-  const transitionKey = `${templateName}:${colorScheme}`;
+  const transitionKey = `${resolvedId}:${colorScheme}`;
 
   useEffect(() => {
     if (builder || hideChrome) return undefined;
@@ -47,25 +52,10 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
 
   if (!menu) return null;
 
-  const streetFood = templateName === "street-food" || templateName === "streetfood";
-  const spaceTemplate = templateName === "space" || templateName === "futuristic" || templateName === "space-experience";
+  const tone = entry?.meta?.tone || "light";
+  const isAlwaysVisible = resolvedId === "fast-food";
+
   const templateProps = { menu, categories, settings: theme.settings, runtime, builder };
-  const renderedTemplate =
-    templateName === "minimal" ? (
-      <MinimalTemplate {...templateProps} />
-    ) : templateName === "luxury" ? (
-      <LuxuryTemplate {...templateProps} />
-    ) : templateName === "street-food" || templateName === "streetfood" ? (
-      <StreetFoodTemplate {...templateProps} />
-    ) : templateName === "coffee" || templateName === "cozy-cafe" || templateName === "cozycafe" ? (
-      <CoffeeTemplate {...templateProps} />
-    ) : templateName === "coffee-premium" || templateName === "coffeepremium" ? (
-      <CoffeePremiumTemplate {...templateProps} />
-    ) : templateName === "space" || templateName === "futuristic" || templateName === "space-experience" ? (
-      <SpaceTemplate {...templateProps} />
-    ) : (
-      <ModernTemplate {...templateProps} />
-    );
 
   return (
     <div
@@ -75,19 +65,16 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
         "--safrah-tpl-dur": `${dur}ms`,
       }}
     >
-      <div
-        className="safrah-anim"
-        data-motion={motionOff ? "off" : "on"}
-      >
+      <div className="safrah-anim" data-motion={motionOff ? "off" : "on"}>
         <div
           key={transitionKey}
           className={!motionOff && tplTransition === "fade" ? "safrah-template-enter" : ""}
         >
-          {renderedTemplate}
+          <TemplateComponent {...templateProps} />
         </div>
       </div>
       {!hideChrome ? <CheckoutModal runtime={runtime} /> : null}
-      {!hideChrome ? <TemplateRatingCard menuId={menu?.id} variant={templateName} /> : null}
+      {!hideChrome ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
       {!hideChrome ? (
         <ItemCustomizeSheet
           open={runtime.customizeOpen}
@@ -96,7 +83,13 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
           onClose={runtime.closeCustomize}
         />
       ) : null}
-      {!hideChrome ? <FloatingCartButton runtime={runtime} alwaysVisible={streetFood} variant={spaceTemplate ? "space" : "default"} /> : null}
+      {!hideChrome ? (
+        <FloatingCartButton
+          runtime={runtime}
+          alwaysVisible={isAlwaysVisible}
+          variant={tone === "neon" ? "space" : "default"}
+        />
+      ) : null}
     </div>
   );
 }
@@ -112,4 +105,3 @@ const MenuRenderer = memo(MenuRendererInner, (prev, next) => {
 });
 
 export default MenuRenderer;
-

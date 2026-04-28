@@ -22,6 +22,8 @@ import { useI18n } from "../../../../lib/i18n/useI18n";
 import { useDashboardUxStore } from "../../../../store/dashboardUxStore";
 import ContextTip from "../../../../components/dashboard/ContextTip";
 import OptionGroupsBuilder from "../../../../components/dashboard/OptionGroupsBuilder";
+import VoiceMenuInputPanel from "../../../../components/dashboard/VoiceMenuInputPanel";
+import { normalizeAiCatalog, parseAiWithFallback } from "../../../../lib/ai/menuParseUtils";
 
 function Toggle({ checked, onChange, label }) {
   return (
@@ -156,6 +158,7 @@ export default function ItemsPage() {
   const hydrated = useMenuContext((s) => s.hydrated);
   const activeMenu = useMenuContext((s) => s.activeMenu);
   const hydrate = useMenuContext((s) => s.hydrate);
+  const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
 
   const currency = useMemo(
     () =>
@@ -223,6 +226,9 @@ export default function ItemsPage() {
   const [categoryEditingName, setCategoryEditingName] = useState("");
   const [categoryDeleteOpen, setCategoryDeleteOpen] = useState(false);
   const [pendingCategoryDelete, setPendingCategoryDelete] = useState(null);
+  const [voiceToggleBusy, setVoiceToggleBusy] = useState(false);
+  const [voiceImportBusy, setVoiceImportBusy] = useState(false);
+  const [voiceModalOpen, setVoiceModalOpen] = useState(false);
 
   useEffect(() => {
     ensureLoaded();
@@ -432,6 +438,11 @@ export default function ItemsPage() {
     Number(price) >= 0;
 
   const maxItems = PLAN_LIMITS[effectivePlan(planUser)].maxItems;
+  const resolvedSettings = useMemo(
+    () => normalizeMenuSettings(activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {}),
+    [activeMenu?.settings],
+  );
+  const voiceMenuInputEnabled = resolvedSettings.voiceMenuInputEnabled;
 
   const grouped = useMemo(() => {
     const groups = new Map();
@@ -481,6 +492,116 @@ export default function ItemsPage() {
     setPendingCategoryDelete(null);
   }
 
+  async function toggleVoiceMenuInput(nextEnabled) {
+    if (!activeMenu?.id || voiceToggleBusy) return;
+    setVoiceToggleBusy(true);
+    try {
+      const currentSettings =
+        activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {};
+      const updatedSettings = {
+        ...currentSettings,
+        voiceMenuInputEnabled: Boolean(nextEnabled),
+      };
+      const json = await menuApi.updateMenu(activeMenu.id, { settings: updatedSettings });
+      const updatedMenu = json?.data && typeof json.data === "object"
+        ? { ...activeMenu, ...json.data, settings: json.data.settings ?? updatedSettings }
+        : { ...activeMenu, settings: updatedSettings };
+      setActiveMenu(updatedMenu);
+      pushToast({
+        title: t("items.voice.toggleSavedTitle"),
+        message: nextEnabled ? t("items.voice.toggleOnMsg") : t("items.voice.toggleOffMsg"),
+        variant: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: t("items.voice.toggleFailTitle"),
+        message: err?.message || t("dash.home.tryAgain"),
+        variant: "danger",
+      });
+    } finally {
+      setVoiceToggleBusy(false);
+    }
+  }
+
+  async function submitVoiceIntent(transcript) {
+    if (!activeMenu?.id || voiceImportBusy) return;
+    setVoiceImportBusy(true);
+    try {
+      const parsedJson = await parseAiWithFallback(
+        (nextTranscript) =>
+          menuApi.parseMenuWithAi({
+            transcript: nextTranscript,
+            locale: locale === "ar" ? "ar" : "en",
+          }),
+        { transcript, locale: locale === "ar" ? "ar" : "en" },
+      );
+      const normalized = normalizeAiCatalog(parsedJson?.data, {
+        transcript,
+        currency,
+      });
+      const aiCategories = normalized.categories;
+      if (!aiCategories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
+
+      const existingCategoryByName = new Map(
+        categories.map((cat) => [String(cat?.name || "").trim().toLowerCase(), Number(cat.id)]),
+      );
+      let createdCategories = 0;
+      let createdItems = 0;
+
+      for (const category of aiCategories) {
+        const categoryName = String(category?.name || "").trim();
+        if (!categoryName) continue;
+        const key = categoryName.toLowerCase();
+        let categoryId = existingCategoryByName.get(key) ?? null;
+        if (!categoryId) {
+          const createdCategoryJson = await menuApi.createCategory(activeMenu.id, { name: categoryName });
+          const createdCategory = createdCategoryJson?.data;
+          if (!createdCategory?.id) continue;
+          categoryId = Number(createdCategory.id);
+          existingCategoryByName.set(key, categoryId);
+          createdCategories += 1;
+        }
+
+        const aiItems = Array.isArray(category?.items) ? category.items : [];
+        for (const item of aiItems) {
+          const itemName = String(item?.name || "").trim();
+          const itemPrice = Number(item?.price);
+          if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
+          await menuApi.createItem(activeMenu.id, {
+            category_id: categoryId,
+            name: itemName,
+            price: itemPrice,
+            available: true,
+          });
+          createdItems += 1;
+        }
+      }
+
+      await fetchMenu();
+      setVoiceModalOpen(false);
+      pushToast({
+        title: t("items.voice.importSuccessTitle"),
+        message:
+          normalized.estimatedCount > 0
+            ? t("items.voice.importEstimatedMsg", {
+                categories: createdCategories,
+                items: createdItems,
+                estimated: normalized.estimatedCount,
+              })
+            : t("items.voice.importSuccessMsg", { categories: createdCategories, items: createdItems }),
+        variant: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: t("items.voice.importFailTitle"),
+        message: err?.message || t("ai.onboarding.errorMsg"),
+        variant: "danger",
+      });
+    } finally {
+      setVoiceImportBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-6 [color-scheme:light]">
       <div className="flex justify-end">
@@ -515,6 +636,29 @@ export default function ItemsPage() {
           <Button type="button" onClick={openAdd} disabled={loading || (hydrated && !activeMenu) || categories.length === 0} data-tour="add-item">
             {t("items.addBtn")}
           </Button>
+        </div>
+      </div>
+      <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-zinc-900">{t("items.voice.title")}</div>
+            <div className="mt-1 text-xs text-zinc-600">{t("items.voice.desc")}</div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Toggle
+              checked={voiceMenuInputEnabled}
+              onChange={toggleVoiceMenuInput}
+              label={t("items.voice.toggleAria")}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!voiceMenuInputEnabled || voiceToggleBusy || loading || (hydrated && !activeMenu)}
+              onClick={() => setVoiceModalOpen(true)}
+            >
+              {t("items.voice.open")}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -695,6 +839,41 @@ export default function ItemsPage() {
           </Button>
         </div>
       </div>
+
+      <Modal
+        open={voiceModalOpen}
+        title={t("items.voice.modalTitle")}
+        description={t("items.voice.modalDesc")}
+        onClose={() => {
+          if (voiceImportBusy) return;
+          setVoiceModalOpen(false);
+        }}
+      >
+        <VoiceMenuInputPanel
+          busy={voiceImportBusy}
+          locale={locale}
+          onSubmitTranscript={submitVoiceIntent}
+          copy={{
+            hero: t("items.voice.hero"),
+            stateProcessing: t("ai.onboarding.state.processing"),
+            stateListening: t("ai.onboarding.state.listening"),
+            stateIdle: t("ai.onboarding.state.idle"),
+            modeVoice: t("ai.onboarding.mode.voice"),
+            modeText: t("ai.onboarding.mode.text"),
+            voiceNotSupported: t("ai.onboarding.voice.notSupported"),
+            voiceStart: t("ai.onboarding.voice.start"),
+            voiceStop: t("ai.onboarding.voice.stop"),
+            voiceHint: t("items.voice.hint"),
+            voiceErrPermission: t("ai.onboarding.voice.errPermission"),
+            voiceErrNoSpeech: t("ai.onboarding.voice.errNoSpeech"),
+            voiceErrGeneric: t("ai.onboarding.voice.errGeneric"),
+            intentLabel: t("items.voice.intentLabel"),
+            intentPlaceholder: t("items.voice.intentPlaceholder"),
+            submit: t("items.voice.submit"),
+            clear: t("common.clear"),
+          }}
+        />
+      </Modal>
 
       <Modal
         open={modalOpen}

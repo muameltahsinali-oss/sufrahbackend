@@ -14,6 +14,7 @@ import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import ContextTip from "../../../components/dashboard/ContextTip";
 import { getAuthUser } from "../../../lib/authSession";
 import { useToastStore } from "../../../components/ui/toastStore";
+import { listTemplateIds } from "../../../templates/registry";
 
 const DRAFT_KEY = "safrah_create_menu_wizard_v1";
 
@@ -106,7 +107,7 @@ function Slide({ stepKey, children }) {
   );
 }
 
-const TEMPLATE_IDS = ["minimal", "modern", "classic", "luxury", "street-food", "coffee", "coffee-premium", "space"];
+const TEMPLATE_IDS = listTemplateIds();
 
 export default function CreateMenuWizardPage() {
   const router = useRouter();
@@ -137,7 +138,7 @@ export default function CreateMenuWizardPage() {
     name: "",
     phone: "",
     whatsapp: "",
-    template: "minimal",
+    template: "universal",
     mode: "online",
     primaryColor: "#111827",
     logoMock: "",
@@ -356,7 +357,7 @@ export default function CreateMenuWizardPage() {
                 name: "",
                 phone: "",
                 whatsapp: "",
-                template: "minimal",
+                template: "universal",
                 mode: "online",
                 primaryColor: "#111827",
                 logoMock: "",

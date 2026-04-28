@@ -4,37 +4,29 @@ import { useMemo, useState } from "react";
 import { cn } from "../ui/cn";
 import { menuApi } from "../../features/menu/menu.api";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { getTemplateEntry } from "../../templates/registry";
 
 const STAR_VALUES = [1, 2, 3, 4, 5];
 
+/**
+ * Resolve a card skin from the template's tone in registry meta. Tones map
+ * to three skins: light, dark, neon — keeping legacy alias support.
+ */
 function skinByVariant(variant) {
-  const v = String(variant || "modern");
-  if (v === "street-food" || v === "streetfood") {
-    return {
-      shell: "border border-white/15 bg-zinc-900 text-white shadow-[0_20px_60px_-35px_rgba(0,0,0,0.9)]",
-      hint: "text-white/70",
-      input: "border-white/15 bg-white/5 text-white placeholder:text-white/45",
-    };
-  }
-  if (v === "luxury") {
-    return {
-      shell: "border border-white/10 bg-zinc-950 text-white",
-      hint: "text-white/65",
-      input: "border-white/10 bg-white/5 text-white placeholder:text-white/45",
-    };
-  }
-  if (v === "coffee" || v === "coffee-premium") {
-    return {
-      shell: "border border-[#B8936C]/30 bg-[#2B1F18] text-[#F7EADB]",
-      hint: "text-[#E2C8AC]",
-      input: "border-[#A98258]/35 bg-[#201610] text-[#F7EADB] placeholder:text-[#E2C8AC]/70",
-    };
-  }
-  if (v === "space" || v === "futuristic" || v === "space-experience") {
+  const entry = getTemplateEntry(variant);
+  const tone = String(entry?.meta?.tone || "light");
+  if (tone === "neon") {
     return {
       shell: "border border-cyan-400/20 bg-[#030712]/70 text-white backdrop-blur-xl",
       hint: "text-cyan-100/75",
       input: "border-cyan-400/25 bg-white/[0.04] text-white placeholder:text-cyan-100/45",
+    };
+  }
+  if (tone === "dark") {
+    return {
+      shell: "border border-white/10 bg-zinc-950 text-white",
+      hint: "text-white/65",
+      input: "border-white/10 bg-white/5 text-white placeholder:text-white/45",
     };
   }
   return {

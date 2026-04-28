@@ -1,0 +1,451 @@
+/**
+ * Sufrah Template Registry — single source of truth for every template.
+ *
+ * Adding a new template is a 2-step process:
+ *  1. Create `templates/<id>/Template.jsx` honoring the Props Contract
+ *     (see `templates/_shared/propsContract.js`).
+ *  2. Append an entry below.
+ *
+ * The rest of the system (resolver, editor options, presets, plan limits,
+ * catalog, preview settings whitelist, i18n keys) reads from this list.
+ */
+
+import UniversalTemplate from "./universal/Template";
+import CafeModernTemplate from "./cafe-modern/Template";
+import FastFoodTemplate from "./fast-food/Template";
+import PizzaItalianTemplate from "./pizza-italian/Template";
+import BakeryTemplate from "./bakery/Template";
+import KidsFamilyTemplate from "./kids-family/Template";
+import SteakhouseGrillTemplate from "./steakhouse-grill/Template";
+import FineDiningTemplate from "./fine-dining/Template";
+import LuxuryEliteTemplate from "./luxury-elite/Template";
+import FuturisticTemplate from "./futuristic/Template";
+
+/** @type {import('./_shared/propsContract').TemplateRegistryEntry[]} */
+export const TEMPLATE_REGISTRY = [
+  {
+    id: "universal",
+    component: UniversalTemplate,
+    plan: "free",
+    meta: {
+      nameKey: "tmpl.catalog.universal.name",
+      descKey: "tmpl.catalog.universal.desc",
+      tags: ["Clean", "Versatile", "Default"],
+      categories: ["all"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Minimal plated dish on a bright surface",
+      recommended: true,
+      targeting: "Any restaurant — safe default",
+      paletteHint: ["#111827", "#9CA3AF"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#111827",
+      fontFamily: "system",
+      radius: "xl",
+      layout: "grid",
+      spacing: "normal",
+      showImages: true,
+    },
+    editableFields: [
+      { kind: "image", path: "cover", label: "Cover image" },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+    aliases: ["minimal", "modern", "classic", "default"],
+  },
+  {
+    id: "cafe-modern",
+    component: CafeModernTemplate,
+    plan: "free",
+    meta: {
+      nameKey: "tmpl.catalog.cafe-modern.name",
+      descKey: "tmpl.catalog.cafe-modern.desc",
+      tags: ["Cozy", "Warm", "Drinks"],
+      categories: ["all", "cafe"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Coffee cup and café atmosphere",
+      targeting: "Cafés, coffee shops, brunch spots",
+      paletteHint: ["#6F4E37", "#A47551"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#6F4E37",
+      accentColor: "#A47551",
+      fontFamily: "serif",
+      radius: "xl",
+      layout: "list",
+      spacing: "spacious",
+      showImages: true,
+      extras: {
+        heroQuote: "Slow mornings, warm cups.",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroQuote", label: "Hero quote", section: "hero" },
+      { kind: "image", path: "cover", label: "Cover image" },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+    aliases: ["coffee", "cozy-cafe", "cozycafe", "cafe", "coffee-premium", "coffeepremium"],
+  },
+  {
+    id: "fast-food",
+    component: FastFoodTemplate,
+    plan: "free",
+    meta: {
+      nameKey: "tmpl.catalog.fast-food.name",
+      descKey: "tmpl.catalog.fast-food.desc",
+      tags: ["Bold", "Energetic", "Combos"],
+      categories: ["all", "fast-food"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Juicy burger close-up",
+      targeting: "Burgers, fried chicken, fast-casual",
+      paletteHint: ["#E11D48", "#FACC15"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#E11D48",
+      accentColor: "#FACC15",
+      fontFamily: "system",
+      radius: "lg",
+      layout: "grid",
+      spacing: "compact",
+      showImages: true,
+      extras: {
+        heroBadge: "Hot now",
+        heroTitle: "Fast Bites",
+        heroSubtitle: "Order fast. Picked fresh.",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "image", path: "cover", label: "Cover image" },
+    ],
+    aliases: ["street-food", "streetfood", "fast"],
+  },
+  {
+    id: "pizza-italian",
+    component: PizzaItalianTemplate,
+    plan: "pro",
+    meta: {
+      nameKey: "tmpl.catalog.pizza-italian.name",
+      descKey: "tmpl.catalog.pizza-italian.desc",
+      tags: ["Rustic", "Italian", "Classic"],
+      categories: ["all"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Wood-fired Italian pizza",
+      targeting: "Pizza, pasta, Italian restaurants",
+      paletteHint: ["#B91C1C", "#65A30D"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#B91C1C",
+      accentColor: "#65A30D",
+      fontFamily: "serif",
+      radius: "lg",
+      layout: "grid",
+      spacing: "normal",
+      showImages: true,
+      extras: {
+        heroSubtitle: "بيتزا تقليدية بنكهة إيطالية أصيلة",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "image", path: "cover", label: "Cover image" },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+  },
+  {
+    id: "bakery",
+    component: BakeryTemplate,
+    plan: "pro",
+    meta: {
+      nameKey: "tmpl.catalog.bakery.name",
+      descKey: "tmpl.catalog.bakery.desc",
+      tags: ["Pastel", "Sweet", "Photo-first"],
+      categories: ["all"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Fresh croissants in a bakery window",
+      targeting: "Bakeries, pâtisseries, cake shops",
+      paletteHint: ["#D97706", "#FBBF24"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#D97706",
+      accentColor: "#FBBF24",
+      fontFamily: "serif",
+      radius: "2xl",
+      layout: "grid",
+      spacing: "normal",
+      showImages: true,
+      extras: {
+        heroSubtitle: "خبز طازج كل صباح · حلويات بنكهات بيتية",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "image", path: "cover", label: "Cover image" },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+  },
+  {
+    id: "kids-family",
+    component: KidsFamilyTemplate,
+    plan: "pro",
+    meta: {
+      nameKey: "tmpl.catalog.kids-family.name",
+      descKey: "tmpl.catalog.kids-family.desc",
+      tags: ["Playful", "Pastel", "Family"],
+      categories: ["all", "creative"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1576107232684-1279f390859f?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Colorful kids meal",
+      targeting: "Family restaurants, kids menus, playful brands",
+      paletteHint: ["#F97316", "#FBBF24"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#F97316",
+      accentColor: "#FBBF24",
+      fontFamily: "system",
+      radius: "2xl",
+      layout: "grid",
+      spacing: "normal",
+      showImages: true,
+      extras: {
+        heroBadge: "Family fun",
+        heroSubtitle: "وجبات كبار وصغار · ألعاب · حلويات لذيذة",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "image", path: "cover", label: "Cover image" },
+    ],
+  },
+  {
+    id: "steakhouse-grill",
+    component: SteakhouseGrillTemplate,
+    plan: "pro",
+    meta: {
+      nameKey: "tmpl.catalog.steakhouse-grill.name",
+      descKey: "tmpl.catalog.steakhouse-grill.desc",
+      tags: ["Dark", "Moody", "Grill"],
+      categories: ["all", "premium"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1558030006-450675393462?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Grilled steak on dark background",
+      targeting: "Steakhouses, grills, BBQ",
+      paletteHint: ["#92400E", "#D4AF37"],
+      tone: "dark",
+    },
+    defaultSettings: {
+      primaryColor: "#D4AF37",
+      accentColor: "#92400E",
+      fontFamily: "serif",
+      radius: "lg",
+      layout: "list",
+      spacing: "spacious",
+      showImages: true,
+      extras: {
+        heroSubtitle: "أصول الشواء · لحوم منتقاة بعناية",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "image", path: "cover", label: "Cover image" },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+  },
+  {
+    id: "fine-dining",
+    component: FineDiningTemplate,
+    plan: "pro",
+    meta: {
+      nameKey: "tmpl.catalog.fine-dining.name",
+      descKey: "tmpl.catalog.fine-dining.desc",
+      tags: ["Editorial", "Refined", "Minimal"],
+      categories: ["all", "premium"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1559339352-11d035aa65de?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Fine dining dish with dark mood lighting",
+      targeting: "Fine dining, tasting menus",
+      paletteHint: ["#1F2937", "#D4AF37"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#1F2937",
+      accentColor: "#A78B53",
+      fontFamily: "serif",
+      radius: "md",
+      layout: "list",
+      spacing: "spacious",
+      showImages: false,
+      extras: {
+        heroBadge: "Chef's selection",
+        heroSubtitle: "تجربة طعام راقية · أصناف موسمية",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "image", path: "cover", label: "Cover image" },
+    ],
+  },
+  {
+    id: "luxury-elite",
+    component: LuxuryEliteTemplate,
+    plan: "premium",
+    meta: {
+      nameKey: "tmpl.catalog.luxury-elite.name",
+      descKey: "tmpl.catalog.luxury-elite.desc",
+      tags: ["Premium", "Gold", "Elegant"],
+      categories: ["all", "premium"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Elegant dining table setting",
+      recommended: true,
+      targeting: "Hotels, premium restaurants, fine dining",
+      paletteHint: ["#D4AF37", "#0a0a0a"],
+      tone: "dark",
+    },
+    defaultSettings: {
+      primaryColor: "#D4AF37",
+      accentColor: "#A78B53",
+      fontFamily: "serif",
+      radius: "2xl",
+      layout: "grid",
+      spacing: "spacious",
+      showImages: true,
+      extras: {
+        heroBadge: "Maison",
+        heroSubtitle: "Curated by our chef · Redefining elegance",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "image", path: "cover", label: "Cover image" },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+    aliases: ["luxury"],
+  },
+  {
+    id: "futuristic",
+    component: FuturisticTemplate,
+    plan: "premium",
+    meta: {
+      nameKey: "tmpl.catalog.futuristic.name",
+      descKey: "tmpl.catalog.futuristic.desc",
+      tags: ["Futuristic", "Neon", "Creative"],
+      categories: ["all", "creative"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Abstract neon lights and dark background",
+      recommended: true,
+      targeting: "Creative concepts, neon brands, modern bars",
+      paletteHint: ["#00E5FF", "#7C3AED"],
+      tone: "neon",
+    },
+    defaultSettings: {
+      primaryColor: "#00E5FF",
+      accentColor: "#7C3AED",
+      fontFamily: "inter",
+      radius: "xl",
+      layout: "grid",
+      spacing: "normal",
+      showImages: true,
+      extras: {
+        heroBadge: "Welcome aboard",
+        heroTitle: "Sufrah · Future",
+        heroSubtitle: "اكتشف القائمة في فضاء جديد",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "image", path: "cover", label: "Cover image" },
+    ],
+    aliases: ["space", "futuristic-space", "space-experience", "neon"],
+  },
+];
+
+/**
+ * The fallback template id used when a template id is unknown.
+ * Must always exist in TEMPLATE_REGISTRY.
+ */
+export const DEFAULT_TEMPLATE_ID = "universal";
+
+/**
+ * Build a flat alias→id map from the registry for resolver lookups.
+ * @returns {Record<string, string>}
+ */
+function buildAliasMap() {
+  const map = {};
+  for (const entry of TEMPLATE_REGISTRY) {
+    const id = String(entry.id).toLowerCase();
+    map[id] = id;
+    if (Array.isArray(entry.aliases)) {
+      for (const a of entry.aliases) {
+        const ka = String(a || "").toLowerCase().trim();
+        if (ka && !map[ka]) map[ka] = id;
+      }
+    }
+  }
+  return map;
+}
+
+const ALIAS_MAP = buildAliasMap();
+
+/**
+ * Resolve a template id (possibly an alias or unknown value) to the canonical
+ * registry id. Returns DEFAULT_TEMPLATE_ID when there is no match.
+ * @param {string|null|undefined} input
+ * @returns {string}
+ */
+export function resolveTemplateId(input) {
+  const key = String(input || "").trim().toLowerCase();
+  if (!key) return DEFAULT_TEMPLATE_ID;
+  return ALIAS_MAP[key] || DEFAULT_TEMPLATE_ID;
+}
+
+/**
+ * Get the registry entry for a given id (alias-aware).
+ * Always returns an entry; falls back to the default template when missing.
+ * @param {string|null|undefined} id
+ * @returns {import('./_shared/propsContract').TemplateRegistryEntry}
+ */
+export function getTemplateEntry(id) {
+  const canonical = resolveTemplateId(id);
+  const found = TEMPLATE_REGISTRY.find((t) => t.id === canonical);
+  if (found) return found;
+  return TEMPLATE_REGISTRY.find((t) => t.id === DEFAULT_TEMPLATE_ID) ?? TEMPLATE_REGISTRY[0];
+}
+
+/**
+ * List of canonical ids in registry order.
+ * @returns {string[]}
+ */
+export function listTemplateIds() {
+  return TEMPLATE_REGISTRY.map((t) => t.id);
+}
+
+/**
+ * List of registry entries available to a given plan tier (cumulative).
+ * Plan order: free < pro < premium.
+ * @param {'free'|'pro'|'premium'} plan
+ * @returns {import('./_shared/propsContract').TemplateRegistryEntry[]}
+ */
+export function templatesAllowedForPlan(plan) {
+  const tier = plan === "premium" ? 3 : plan === "pro" ? 2 : 1;
+  const rank = (p) => (p === "premium" ? 3 : p === "pro" ? 2 : 1);
+  return TEMPLATE_REGISTRY.filter((t) => rank(t.plan) <= tier);
+}

@@ -20,6 +20,7 @@ import { useDashboardUxStore } from "../../store/dashboardUxStore";
 import OnboardingTour from "../../components/dashboard/OnboardingTour";
 import AiMenuOnboardingModal from "../../components/dashboard/AiMenuOnboardingModal";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
+import { normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseUtils";
 
 function Icon({ name, className = "" }) {
   const common = { className: cn("h-4 w-4", className), fill: "none", "aria-hidden": true, viewBox: "0 0 24 24" };
@@ -425,18 +426,25 @@ export default function DashboardLayout({ children }) {
     setAiOnboardingBusy(true);
     let createdMenuId = null;
     try {
-      const parsedJson = await menuApi.parseMenuWithAi({
+      const parsedJson = await parseAiWithFallback(
+        (nextTranscript) =>
+          menuApi.parseMenuWithAi({
+            transcript: nextTranscript,
+            locale: isAr ? "ar" : "en",
+          }),
+        { transcript, locale: isAr ? "ar" : "en" },
+      );
+      const normalized = normalizeAiCatalog(parsedJson?.data, {
         transcript,
-        locale: isAr ? "ar" : "en",
+        currency: "IQD",
       });
-      const parsedData = parsedJson?.data;
-      const categories = Array.isArray(parsedData?.categories) ? parsedData.categories : [];
+      const categories = normalized.categories;
       if (!categories.length) {
         throw new Error(t("ai.onboarding.err.emptyCatalog"));
       }
 
       const createMenuJson = await menuApi.createMenu({
-        name: String(parsedData?.menu_name_suggestion || t("ai.onboarding.defaultMenuName")).trim(),
+        name: String(normalized.menuNameSuggestion || t("ai.onboarding.defaultMenuName")).trim(),
         settings: {
           aiGenerated: true,
           aiSource: "gemini",
@@ -474,7 +482,13 @@ export default function DashboardLayout({ children }) {
       setActiveMenu(createdMenu);
       pushToast({
         title: t("ai.onboarding.successTitle"),
-        message: createdMenu.name || t("common.menu"),
+        message:
+          normalized.estimatedCount > 0
+            ? t("ai.onboarding.successEstimatedMsg", {
+                name: createdMenu.name || t("common.menu"),
+                count: normalized.estimatedCount,
+              })
+            : createdMenu.name || t("common.menu"),
         variant: "success",
       });
       router.push("/dashboard/menu");
@@ -549,7 +563,8 @@ export default function DashboardLayout({ children }) {
       {
         title: t("dash.nav.overview"),
         items: [
-          { href: "/dashboard", icon: "home", label: t("dash.nav.menus") },
+          { href: "/dashboard", icon: "home", label: t("dash.nav.controlPanel") },
+          { href: "/dashboard/menus", icon: "menu", label: t("dash.nav.menus") },
           {
             href: "/dashboard/analytics",
             icon: "orders",
@@ -670,7 +685,7 @@ export default function DashboardLayout({ children }) {
                       const disabled = Boolean(it.requiresMenu && !hasActiveMenu);
                       const locked =
                         it.feature === "analytics" && !canAccessFeature(planUser, "analytics").allowed;
-                      const isMenusDropdown = !isCashier && it.href === "/dashboard";
+                      const isMenusDropdown = !isCashier && it.href === "/dashboard/menus";
                       if (isMenusDropdown) {
                         return (
                           <MenuNavDropdown
@@ -770,7 +785,7 @@ export default function DashboardLayout({ children }) {
                         const disabled = Boolean(it.requiresMenu && !hasActiveMenu);
                         const locked =
                           it.feature === "analytics" && !canAccessFeature(planUser, "analytics").allowed;
-                      const isMenusDropdown = !isCashier && it.href === "/dashboard";
+                      const isMenusDropdown = !isCashier && it.href === "/dashboard/menus";
                       if (isMenusDropdown) {
                         return (
                           <MenuNavDropdown

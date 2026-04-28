@@ -1,6 +1,9 @@
 /**
- * Template editor — presets, catalogs, and option lists (shared with tests / future editor package).
+ * Template editor — option lists. Templates and presets are derived from
+ * the central registry so adding a new template is a single-file change.
  */
+
+import { TEMPLATE_REGISTRY } from "../../templates/registry";
 
 export const FONT_OPTIONS = [
   { id: "system", label: "System" },
@@ -36,159 +39,42 @@ export const SECTION_CATALOG = [
   { id: "footer", type: "footer", label: "Footer" },
 ];
 
-export const TEMPLATE_OPTIONS = [
-  { id: "minimal", label: "Minimal" },
-  { id: "modern", label: "Modern" },
-  { id: "luxury", label: "Luxury" },
-  { id: "street-food", label: "Street Food / Fast Bites" },
-  { id: "coffee", label: "Coffee / Cozy Café" },
-  { id: "coffee-premium", label: "Coffee Premium / Interactive" },
-  { id: "space", label: "Futuristic / Space" },
-];
+/** Derived from TEMPLATE_REGISTRY — keeps editor in sync automatically. */
+export const TEMPLATE_OPTIONS = TEMPLATE_REGISTRY.map((entry) => ({
+  id: entry.id,
+  label: entry.id,
+  plan: entry.plan,
+  nameKey: entry.meta?.nameKey,
+}));
 
-export const PRESETS = [
-  {
-    id: "cafe",
-    label: "Cafe",
+/**
+ * Build a preset definition for a registry entry. Each preset reuses the
+ * template's `defaultSettings` and the canonical section order.
+ */
+function buildPresetFor(entry) {
+  return {
+    id: entry.id,
+    label: entry.id,
     apply: () => ({
-      template: "modern",
+      template: entry.id,
       settings: {
-        primaryColor: "#8B5CF6",
-        colorScheme: "light",
-        fontFamily: "inter",
-        radius: "xl",
-        layout: "grid",
-        spacing: "normal",
-        showImages: true,
+        ...entry.defaultSettings,
+        showImages:
+          typeof entry.defaultSettings?.showImages === "boolean"
+            ? entry.defaultSettings.showImages
+            : true,
       },
       sections: ["hero", "banner", "featuredItems", "categories", "footer"],
-      banner: { title: "Freshly brewed", subtitle: "Today’s specials", ctaLabel: "Order now", ctaHref: "#" },
-    }),
-  },
-  {
-    id: "luxury",
-    label: "Luxury",
-    apply: () => ({
-      template: "luxury",
-      settings: {
-        primaryColor: "#D4AF37",
-        colorScheme: "light",
-        fontFamily: "serif",
-        radius: "2xl",
-        layout: "grid",
-        spacing: "spacious",
-        showImages: true,
+      banner: {
+        title: "Special offer",
+        subtitle: "Limited time only",
+        ctaLabel: "Order now",
+        ctaHref: "#",
       },
-      sections: ["hero", "featuredItems", "categories", "footer"],
+      featured: { title: "Featured", maxItems: 6, itemIds: [] },
     }),
-  },
-  {
-    id: "fast",
-    label: "Fast Food",
-    apply: () => ({
-      template: "modern",
-      settings: {
-        primaryColor: "#EF4444",
-        colorScheme: "light",
-        fontFamily: "system",
-        radius: "lg",
-        layout: "grid",
-        spacing: "compact",
-        showImages: true,
-      },
-      sections: ["hero", "banner", "categories", "footer"],
-      banner: { title: "Combo deals", subtitle: "Save more when you bundle", ctaLabel: "View deals", ctaHref: "#" },
-    }),
-  },
-  {
-    id: "street-bites",
-    label: "Street Food / Fast Bites",
-    apply: () => ({
-      template: "street-food",
-      settings: {
-        primaryColor: "#E11D48",
-        accentColor: "#FACC15",
-        colorScheme: "light",
-        fontFamily: "system",
-        radius: "lg",
-        layout: "grid",
-        spacing: "compact",
-        showImages: true,
-        animationSpeed: "fast",
-        motion: "on",
-        streetHeroTitle: "Hot & Fresh 🔥",
-        streetHeroSubtitle: "Order fast. Picked fresh.",
-      },
-      sections: ["hero", "categories", "footer"],
-    }),
-  },
-  {
-    id: "cozy-cafe",
-    label: "Coffee / Cozy Café",
-    apply: () => ({
-      template: "coffee",
-      settings: {
-        primaryColor: "#6F4E37",
-        accentColor: "#5C7F5C",
-        colorScheme: "light",
-        fontFamily: "serif",
-        radius: "xl",
-        layout: "list",
-        spacing: "spacious",
-        showImages: true,
-        motion: "on",
-        animationSpeed: "slow",
-        coffeeHeroTitle: "Start your day right",
-        coffeeHeroSubtitle: "Slow mornings, warm cups, and a little hush before the day begins.",
-        coffeeFooterQuote: "“Take a breath. Sip slowly.”",
-      },
-      sections: ["hero", "featuredItems", "categories", "footer"],
-      featured: { title: "Chef’s picks", maxItems: 3, itemIds: [] },
-    }),
-  },
-  {
-    id: "coffee-premium-interactive",
-    label: "Coffee Premium / Interactive",
-    apply: () => ({
-      template: "coffee-premium",
-      settings: {
-        primaryColor: "#C68A4C",
-        accentColor: "#E4B37A",
-        colorScheme: "light",
-        fontFamily: "serif",
-        radius: "xl",
-        layout: "grid",
-        spacing: "normal",
-        showImages: true,
-        motion: "on",
-        animationSpeed: "normal",
-        coffeePremiumHeroTitle: "Crafted Coffee House",
-        coffeePremiumHeroSubtitle: "Single-origin roasts, signature drinks, and pastries.",
-      },
-      sections: ["hero", "categories", "footer"],
-    }),
-  },
-  {
-    id: "space-experience",
-    label: "Futuristic / Space",
-    apply: () => ({
-      template: "space",
-      settings: {
-        primaryColor: "#00E5FF",
-        accentColor: "#7C3AED",
-        colorScheme: "light",
-        fontFamily: "inter",
-        radius: "xl",
-        layout: "grid",
-        spacing: "normal",
-        showImages: true,
-        motion: "on",
-        animationSpeed: "normal",
-        templateTransition: "fade",
-      },
-      sections: ["hero", "banner", "featuredItems", "categories", "footer"],
-      banner: { title: "Cosmic special", subtitle: "Limited transmission", ctaLabel: "Lock in", ctaHref: "#" },
-      featured: { title: "Stellar picks", maxItems: 6, itemIds: [] },
-    }),
-  },
-];
+  };
+}
+
+/** Derived from registry — one preset per template. */
+export const PRESETS = TEMPLATE_REGISTRY.map((entry) => buildPresetFor(entry));

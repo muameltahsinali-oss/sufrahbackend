@@ -2,9 +2,9 @@
 
 import { cn } from "../ui/cn";
 
-/** Distinct mini “screens” — each template has its own layout, palette, and vibe (not generic gradients). */
+/** Distinct mini "screens" — each template has its own layout, palette, and vibe (not generic gradients). */
 
-export function TemplatePreviewStreetFood({ className }) {
+export function TemplatePreviewFastFood({ className }) {
   return (
     <div
       className={cn(
@@ -16,15 +16,15 @@ export function TemplatePreviewStreetFood({ className }) {
       <div className="pointer-events-none absolute bottom-0 left-0 h-20 w-32 bg-gradient-to-tr from-amber-600/15 to-transparent" />
       <div className="relative flex items-start justify-between gap-2">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-400/95">Street</p>
-          <p className="mt-0.5 text-[12px] font-bold leading-tight text-white">Bites & Bowls</p>
+          <p className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-400/95">Fast Food</p>
+          <p className="mt-0.5 text-[12px] font-bold leading-tight text-white">Bites & Combos</p>
         </div>
         <span className="shrink-0 rounded-md bg-orange-500 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-zinc-950">
-          Open
+          Hot
         </span>
       </div>
       <div className="mt-2 flex flex-wrap gap-1">
-        {["Spicy", "Vegan", "Combo"].map((tag) => (
+        {["Spicy", "Combo", "Vegan"].map((tag) => (
           <span
             key={tag}
             className="rounded-full border border-white/10 bg-black/25 px-2 py-0.5 text-[8px] font-medium text-amber-100/85"
@@ -61,7 +61,7 @@ export function TemplatePreviewStreetFood({ className }) {
   );
 }
 
-export function TemplatePreviewCoffee({ className }) {
+export function TemplatePreviewCafeModern({ className }) {
   return (
     <div
       className={cn(
@@ -103,7 +103,7 @@ export function TemplatePreviewCoffee({ className }) {
   );
 }
 
-export function TemplatePreviewSpace({ className }) {
+export function TemplatePreviewFuturistic({ className }) {
   return (
     <div
       className={cn(
@@ -158,3 +158,8 @@ export function TemplatePreviewSpace({ className }) {
     </div>
   );
 }
+
+/** Backwards-compat exports for any old imports referencing legacy names. */
+export const TemplatePreviewStreetFood = TemplatePreviewFastFood;
+export const TemplatePreviewCoffee = TemplatePreviewCafeModern;
+export const TemplatePreviewSpace = TemplatePreviewFuturistic;

@@ -13,8 +13,9 @@ import MenuRenderer from "../../../../components/menu/MenuRenderer";
 import { isTemplateAllowed } from "../../../../lib/permissions";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
 import { useI18n } from "../../../../lib/i18n/useI18n";
+import { listTemplateIds } from "../../../../templates/registry";
 
-const TEMPLATE_IDS = ["minimal", "modern", "luxury", "classic", "street-food", "coffee", "coffee-premium", "space"];
+const TEMPLATE_IDS = listTemplateIds();
 
 const MODE_IDS = /** @type {const} */ (["online", "internal", "both"]);
 
@@ -111,7 +112,7 @@ export default function MenuSettingsPage() {
   const [slug, setSlug] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [template, setTemplate] = useState("minimal");
+  const [template, setTemplate] = useState("universal");
   const [mode, setMode] = useState("online");
   const [currency, setCurrency] = useState(/** @type {'IQD' | 'USD'} */ ("IQD"));
   const [baseSettings, setBaseSettings] = useState(() => normalizeMenuSettings({}));
@@ -136,7 +137,7 @@ export default function MenuSettingsPage() {
     setSlug(String(m.slug ?? ""));
     setPhone(String(m.phone ?? ""));
     setWhatsapp(String(m.whatsapp ?? ""));
-    setTemplate(String(m.template || "minimal"));
+    setTemplate(String(m.template || "universal"));
     setMode(String(m.mode || "online"));
     const normalized = normalizeMenuSettings(m.settings && typeof m.settings === "object" ? m.settings : {});
     const cur = normalized.currency;

@@ -1,0 +1,184 @@
+"use client";
+
+import { cn } from "../../../components/ui/cn";
+import { initials } from "../utils/initials";
+import { hasItemCustomization } from "../utils/hasItemCustomization";
+import { formatPrice } from "../utils/formatPrice";
+import { useLocaleStore } from "../../../store/localeStore";
+
+/**
+ * Versatile item card. Variants:
+ *  - card    : photo on top, info below (grid)
+ *  - list    : photo left small, info middle, action right
+ *  - minimal : no image, typography-focused (fine-dining)
+ *  - poster  : large square photo, overlay text (bakery / kids)
+ */
+export default function ItemCard({
+  item,
+  settings,
+  runtime,
+  variant = "card",
+  tone = "light",
+  showImages = true,
+  addLabel = "إضافة",
+  customizeLabel = "تخصيص",
+  unavailableLabel = "غير متوفر",
+  categoryName,
+}) {
+  const locale = useLocaleStore.getState?.()?.locale === "ar" ? "ar" : "en";
+  const isDark = tone === "dark" || tone === "neon";
+  const customizable = hasItemCustomization(item);
+  const orderingEnabled = Boolean(runtime?.orderingEnabled);
+  const unavailable = !item?.available;
+
+  const surface = isDark
+    ? "bg-zinc-950 border border-white/10"
+    : "bg-white border border-zinc-200/70";
+  const text = isDark ? "text-white" : "text-zinc-900";
+  const muted = isDark ? "text-white/65" : "text-zinc-600";
+
+  const action = unavailable ? (
+    <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold", isDark ? "border-white/15 bg-white/5 text-white/80" : "border-zinc-200 bg-zinc-50 text-zinc-700")}>
+      {unavailableLabel}
+    </span>
+  ) : orderingEnabled ? (
+    <button
+      type="button"
+      onClick={() => runtime?.addToCart(String(item.id))}
+      disabled={unavailable}
+      className={cn(
+        "shrink-0 rounded-full px-4 py-2 text-xs font-semibold text-white transition disabled:opacity-50",
+        "hover:scale-[1.02] active:scale-[0.98]",
+      )}
+      style={{ background: "var(--safrah-primary)" }}
+    >
+      {customizable ? customizeLabel : addLabel}
+    </button>
+  ) : null;
+
+  if (variant === "list") {
+    return (
+      <div
+        className={cn(
+          "flex items-center justify-between gap-4 rounded-[var(--safrah-radius)] p-4 shadow-soft transition hover:-translate-y-[1px] hover:shadow-card",
+          surface,
+          unavailable ? "opacity-70" : null,
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          {showImages ? (
+            <div className={cn("h-14 w-14 shrink-0 overflow-hidden rounded-[calc(var(--safrah-radius)-6px)] border", isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-zinc-50")}>
+              {item.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={String(item.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
+              ) : (
+                <div className={cn("grid h-full w-full place-items-center text-sm font-semibold", muted)}>
+                  {initials(item.name)}
+                </div>
+              )}
+            </div>
+          ) : null}
+          <div className="min-w-0">
+            <div className={cn("truncate text-sm font-semibold", text)}>{item.name}</div>
+            <div className={cn("mt-1 text-sm font-semibold", text)}>{formatPrice(item.price, settings, locale)}</div>
+            {categoryName ? <div className={cn("mt-0.5 text-[11px]", muted)}>{categoryName}</div> : null}
+          </div>
+        </div>
+        {action}
+      </div>
+    );
+  }
+
+  if (variant === "minimal") {
+    return (
+      <div className={cn("flex items-baseline justify-between gap-4 border-b py-4", isDark ? "border-white/10" : "border-zinc-200/70", unavailable ? "opacity-70" : null)}>
+        <div className="min-w-0 flex-1">
+          <div className={cn("truncate text-base font-semibold tracking-tight", text)}>{item.name}</div>
+          {categoryName ? <div className={cn("mt-1 text-[11px] uppercase tracking-wider", muted)}>{categoryName}</div> : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <div className={cn("text-base font-semibold", text)}>{formatPrice(item.price, settings, locale)}</div>
+          {action}
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "poster") {
+    return (
+      <div
+        className={cn(
+          "group relative overflow-hidden rounded-[var(--safrah-radius)] shadow-soft transition hover:-translate-y-[2px] hover:shadow-card",
+          surface,
+          unavailable ? "opacity-70" : null,
+        )}
+      >
+        {showImages ? (
+          <div className="relative aspect-square w-full overflow-hidden bg-zinc-100">
+            {item.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={String(item.image)} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" loading="lazy" />
+            ) : (
+              <div
+                className="grid h-full w-full place-items-center text-2xl font-bold text-white"
+                style={{ background: "linear-gradient(135deg, var(--safrah-primary), var(--safrah-accent, var(--safrah-primary)))" }}
+              >
+                {initials(item.name)}
+              </div>
+            )}
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent p-4 text-white">
+              <div className="truncate text-sm font-semibold">{item.name}</div>
+              <div className="mt-0.5 text-sm font-semibold">{formatPrice(item.price, settings, locale)}</div>
+            </div>
+          </div>
+        ) : (
+          <div className="p-4">
+            <div className={cn("text-sm font-semibold", text)}>{item.name}</div>
+            <div className={cn("mt-1 text-sm font-semibold", text)}>{formatPrice(item.price, settings, locale)}</div>
+          </div>
+        )}
+        {action ? (
+          <div className="flex items-center justify-between gap-2 px-4 py-3">
+            <div className={cn("text-[11px]", muted)}>{categoryName || ""}</div>
+            {action}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "group flex flex-col overflow-hidden rounded-[var(--safrah-radius)] shadow-soft transition hover:-translate-y-[1px] hover:shadow-card",
+        surface,
+        unavailable ? "opacity-70" : null,
+      )}
+    >
+      {showImages ? (
+        <div className={cn("aspect-[4/3] w-full shrink-0 overflow-hidden border-b", isDark ? "border-white/10 bg-white/5" : "border-zinc-200/70 bg-zinc-50")}>
+          {item.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={String(item.image)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
+          ) : (
+            <div className={cn("grid h-full w-full place-items-center text-lg font-semibold", muted)}>
+              {initials(item.name)}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      <div className="flex flex-1 flex-col p-4">
+        <div className="min-w-0 flex-1">
+          <div className={cn("truncate text-sm font-semibold", text)}>{item.name}</div>
+          <div className={cn("mt-1 text-sm font-semibold", text)}>{formatPrice(item.price, settings, locale)}</div>
+          {categoryName ? <div className={cn("mt-1 text-[11px]", muted)}>{categoryName}</div> : null}
+          {customizable && !unavailable ? (
+            <div className={cn("mt-1 text-[11px]", muted)}>خصص الصنف قبل الإضافة</div>
+          ) : null}
+        </div>
+        <div className="mt-3 flex shrink-0 justify-end">{action}</div>
+      </div>
+    </div>
+  );
+}
