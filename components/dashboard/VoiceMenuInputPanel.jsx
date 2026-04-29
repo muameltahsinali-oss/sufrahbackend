@@ -95,7 +95,7 @@ export default function VoiceMenuInputPanel({
   }
 
   const orbStateClass = busy
-    ? "shadow-[0_0_60px_rgba(34,197,94,0.35)] ring-emerald-400/40"
+    ? "shadow-[0_0_60px_rgba(190,0,24,0.35)] ring-emerald-400/40"
     : listening
       ? "shadow-[0_0_70px_rgba(99,102,241,0.45)] ring-indigo-400/50"
       : "shadow-[0_0_40px_rgba(161,161,170,0.25)] ring-zinc-300/60";
@@ -104,7 +104,7 @@ export default function VoiceMenuInputPanel({
     <div className="space-y-4">
       <div className="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-50/70 px-4 py-4">
         <div className="pointer-events-none absolute -right-14 -top-14 h-36 w-36 rounded-full bg-indigo-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -left-10 -bottom-16 h-32 w-32 rounded-full bg-emerald-400/10 blur-3xl" />
+        <div className="pointer-events-none absolute -left-10 -bottom-16 h-32 w-32 rounded-full bg-[rgba(190,0,24,0.1)] blur-3xl" />
         <div className="relative flex flex-col items-center gap-3 text-center">
           <div className={cn("grid h-16 w-16 place-items-center rounded-full ring-4 transition-all duration-300", orbStateClass)}>
             <MicIcon className={cn("h-8 w-8", listening ? "animate-pulse text-indigo-500" : "text-zinc-700")} />

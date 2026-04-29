@@ -886,7 +886,7 @@ export default function DashboardLayout({ children }) {
                         onClick={() => setUxMode("basic")}
                         className={cn(
                           "px-3 py-2 text-xs font-semibold",
-                          uxMode === "basic" ? "bg-zinc-100 text-zinc-900" : "text-zinc-700",
+                          uxMode === "basic" ? "bg-[#be0018]/10 text-[#be0018]" : "text-zinc-700",
                         )}
                       >
                         {t("editor.mode.basic")}
@@ -899,7 +899,7 @@ export default function DashboardLayout({ children }) {
                         }}
                         className={cn(
                           "px-3 py-2 text-xs font-semibold",
-                          uxMode === "advanced" ? "bg-zinc-100 text-zinc-900" : "text-zinc-700",
+                          uxMode === "advanced" ? "bg-[#be0018]/10 text-[#be0018]" : "text-zinc-700",
                         )}
                       >
                         {t("editor.mode.advanced")}

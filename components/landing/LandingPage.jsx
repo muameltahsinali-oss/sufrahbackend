@@ -258,6 +258,21 @@ function StepVisual({ stepId, liveStatus, menuPrice, lastUpdated, liveOrders, is
   );
 }
 
+function SolutionResponseItem({ problemLabel, solutionLabel, isAr }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(0,0,0,0.06)]">
+      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-700">
+        ✓
+      </span>
+      <div>
+        <p className="text-[11px] font-medium text-zinc-500">{isAr ? "بدلاً من" : "Instead of"}</p>
+        <p className="mt-1 text-sm text-zinc-600">{problemLabel}</p>
+        <p className="mt-2 text-sm font-semibold text-zinc-900">{solutionLabel}</p>
+      </div>
+    </div>
+  );
+}
+
 function PreviewPanel({ tab, liveOrders, liveStatus, menuPrice, lastUpdated, isAr }) {
   if (tab === "menu") {
     return (
@@ -474,6 +489,24 @@ export function LandingPage() {
         );
       });
 
+      const solutionPanels = gsap.utils.toArray("[data-solution-panel]");
+      solutionPanels.forEach((panel) => {
+        gsap.fromTo(
+          panel,
+          { opacity: 0, x: -18 },
+          {
+            opacity: 1,
+            x: 0,
+            duration: 0.55,
+            scrollTrigger: {
+              trigger: panel,
+              start: "top 82%",
+              toggleActions: "play none none none",
+            },
+          }
+        );
+      });
+
       if (window.matchMedia("(hover: hover)").matches) {
         const hoverButtons = gsap.utils.toArray("[data-hover='button']");
         hoverButtons.forEach((btn) => {
@@ -534,7 +567,7 @@ export function LandingPage() {
             <a href="#features" className="transition hover:text-zinc-900">
               {isAr ? "المميزات" : "Features"}
             </a>
-            <a href="#demo" className="transition hover:text-zinc-900">
+            <a href="#demo" className="hidden transition hover:text-zinc-900">
               {isAr ? "التجربة" : "Demo"}
             </a>
             <Link href="/pricing" className="transition hover:text-zinc-900">
@@ -556,35 +589,6 @@ export function LandingPage() {
       </header>
 
       <main className="relative">
-        <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8">
-          <div className="rounded-2xl border border-zinc-200 bg-white/80 px-4 py-3 shadow-[0_10px_40px_rgba(0,0,0,0.04)] backdrop-blur">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
-              {demoFlowSteps.map((item, idx) => (
-                <div key={item.id} className={`flex items-center gap-2 ${idx % 2 === 0 ? "translate-y-0" : "translate-y-[1px]"}`}>
-                  <button
-                    type="button"
-                    onClick={() => setDemoStep(item.id)}
-                    className={`rounded-full px-2 py-1 transition ${demoStep === item.id ? "bg-zinc-200" : "bg-zinc-100"}`}
-                  >
-                    {isAr ? item.ar : item.en}
-                  </button>
-                  {idx < demoFlowSteps.length - 1 ? <span className="text-zinc-300">→</span> : null}
-                </div>
-              ))}
-            </div>
-            <div className="mt-2 flex items-center justify-between">
-              <p className="text-[11px] text-zinc-500">{isAr ? `مباشر: ${liveEvent}` : `Live: ${liveEvent}`}</p>
-              <button
-                type="button"
-                onClick={() => setDemoStep(0)}
-                className="rounded border border-zinc-200 px-2 py-1 text-[11px] text-zinc-600 hover:bg-zinc-100"
-              >
-                {isAr ? "إعادة العرض" : "Replay demo"}
-              </button>
-            </div>
-          </div>
-        </section>
-
         <section className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-16 lg:px-8">
           <div ref={heroCopyRef}>
             <div
@@ -626,14 +630,42 @@ export function LandingPage() {
               ))}
             </div>
           </div>
-          <div
-            ref={heroImageRef}
-            className="relative overflow-hidden rounded-[2rem] border border-zinc-200 bg-gradient-to-br from-white via-white to-zinc-100/70 p-4 shadow-[0_30px_80px_rgba(0,0,0,0.08)]"
-            data-hover="card"
-          >
-            <div className="absolute -left-10 -top-10 h-40 w-40 rounded-full bg-emerald-200/50 blur-3xl" aria-hidden />
-            <div className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-violet-200/50 blur-3xl" aria-hidden />
-            <HeroProductVisual liveOrders={liveOrders} liveStatus={liveStatus} menuPrice={menuPrice} isAr={isAr} demoStep={demoStep} />
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-zinc-200 bg-white/80 px-4 py-3 shadow-[0_10px_40px_rgba(0,0,0,0.04)] backdrop-blur">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600">
+                {demoFlowSteps.map((item, idx) => (
+                  <div key={item.id} className={`flex items-center gap-2 ${idx % 2 === 0 ? "translate-y-0" : "translate-y-[1px]"}`}>
+                    <button
+                      type="button"
+                      onClick={() => setDemoStep(item.id)}
+                      className={`rounded-full px-2 py-1 transition ${demoStep === item.id ? "bg-zinc-200" : "bg-zinc-100"}`}
+                    >
+                      {isAr ? item.ar : item.en}
+                    </button>
+                    {idx < demoFlowSteps.length - 1 ? <span className="text-zinc-300">→</span> : null}
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2 flex items-center justify-between">
+                <p className="text-[11px] text-zinc-500">{isAr ? `مباشر: ${liveEvent}` : `Live: ${liveEvent}`}</p>
+                <button
+                  type="button"
+                  onClick={() => setDemoStep(0)}
+                  className="rounded border border-zinc-200 px-2 py-1 text-[11px] text-zinc-600 hover:bg-zinc-100"
+                >
+                  {isAr ? "إعادة العرض" : "Replay demo"}
+                </button>
+              </div>
+            </div>
+            <div
+              ref={heroImageRef}
+              className="relative overflow-hidden rounded-[2rem] border border-zinc-200 bg-gradient-to-br from-white via-white to-zinc-100/70 p-4 shadow-[0_30px_80px_rgba(0,0,0,0.08)]"
+              data-hover="card"
+            >
+              <div className="absolute -left-10 -top-10 h-40 w-40 rounded-full bg-emerald-200/50 blur-3xl" aria-hidden />
+              <div className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-violet-200/50 blur-3xl" aria-hidden />
+              <HeroProductVisual liveOrders={liveOrders} liveStatus={liveStatus} menuPrice={menuPrice} isAr={isAr} demoStep={demoStep} />
+            </div>
           </div>
         </section>
 
@@ -650,7 +682,7 @@ export function LandingPage() {
                 </span>
               ))}
             </div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3" data-stagger="impact-stats">
+            <div className="mt-6 hidden grid gap-3 sm:grid-cols-3" data-stagger="impact-stats">
               {impactStats.map((stat, idx) => (
                 <article
                   key={stat.label.en}
@@ -663,85 +695,80 @@ export function LandingPage() {
                 </article>
               ))}
             </div>
-            <p className="mt-3 text-[11px] text-zinc-500">{isAr ? "الأرقام تختلف حسب الموقع وجودة القائمة ونمط التشغيل." : "Benchmarks vary by location, menu quality, and service model."}</p>
+            <p className="mt-3 hidden text-[11px] text-zinc-500">{isAr ? "الأرقام تختلف حسب الموقع وجودة القائمة ونمط التشغيل." : "Benchmarks vary by location, menu quality, and service model."}</p>
           </div>
         </section>
 
-        <section id="problem" className="border-t border-zinc-200 bg-white">
+        <section id="problem" className="border-t border-zinc-200 bg-zinc-50/70">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
-            <div className="max-w-3xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{isAr ? "المشكلة" : "The problem"}</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
-                {isAr ? "مطاعم كثيرة تخسر وقتاً ومبيعات بسبب طريقة عرض وطلب قديمة." : "Too many restaurants lose time and orders because their menu experience still feels old."}
-              </h2>
-            </div>
-            <div className="mt-10 grid gap-4 lg:grid-cols-3" data-stagger="problem-cards">
-              {solutionRows.map((row) => (
-                <article
-                  key={`problem-${row.problem.en}`}
-                  className="rounded-[1.5rem] border border-zinc-200 bg-zinc-50 p-6 transition hover:-translate-y-1 hover:bg-white hover:shadow-[0_20px_50px_rgba(0,0,0,0.05)]"
-                  data-stagger-item
-                  data-hover="card"
-                >
-                  <div className="mb-4 inline-flex rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-600">
-                    {isAr ? "ألم يومي" : "Daily pain"}
-                  </div>
-                  <h3 className="text-lg font-semibold text-zinc-900">{L(row.problem)}</h3>
-                  <p className="mt-3 text-sm leading-7 text-zinc-600">
-                    {row.problem.en === "WhatsApp orders get messy fast"
-                      ? isAr
-                        ? "الطلبات تضيع بين الرسائل والملاحظات والصور. والموظف يعيد نفس الشرح مراراً."
-                        : "Orders disappear between chat threads, notes, and screenshots. Staff repeat the same answers all day."
-                      : row.problem.en === "Printed menus go out of date"
-                        ? isAr
-                          ? "الأسعار القديمة تبقى أمام الزبون، والأصناف النافدة تخلق إحراجاً وتأخيراً."
-                          : "Old prices stay visible, sold-out dishes create awkward moments, and service slows down."
-                        : isAr
-                          ? "الزبون يتوه في قائمة ضعيفة على الجوال، فيتأخر القرار ويقل احتمال الطلب."
-                          : "Guests struggle through a weak mobile menu, take longer to decide, and order less confidently."}
-                  </p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
+            <div className="relative grid gap-8 lg:grid-cols-2 lg:gap-10">
+              <div className="hidden lg:block absolute inset-y-2 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-zinc-200 to-transparent" aria-hidden />
 
-        <section className="border-t border-zinc-200 bg-zinc-50/70">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-start lg:px-8" data-reveal>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{isAr ? "الحل" : "The solution"}</p>
-              <h2 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
-                {isAr ? "Tawlah تجعل القائمة والطلب والتحديث أسرع بكثير." : "Tawlah makes menus, updates, and ordering dramatically simpler."}
-              </h2>
-              <p className="mt-4 max-w-xl text-base leading-8 text-zinc-600">
-                {isAr
-                  ? "بدلاً من ملف جامد أو فوضى محادثات، تحصل على تجربة مرتبة تبدو احترافية للزبون وسهلة لفريقك."
-                  : "Instead of a static PDF or a pile of chats, you get a polished ordering experience for guests and a simpler workflow for your team."}
-              </p>
-              <div className="mt-6 space-y-3">
-                {solutionRows.map((row) => (
-                  <div key={`solution-${row.problem.en}`} className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
-                    <p className="text-sm font-medium text-zinc-500">{L(row.problem)}</p>
-                    <p className="mt-1 text-sm font-semibold text-zinc-900">{L(row.solution)}</p>
-                  </div>
-                ))}
+              <div className="space-y-6 lg:pe-8">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{isAr ? "المشكلة" : "The problem"}</p>
+                <h2 className="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+                  {isAr ? "مطاعم كثيرة تخسر وقتاً ومبيعات بسبب طريقة عرض وطلب قديمة." : "Too many restaurants lose time and orders because their menu experience still feels old."}
+                </h2>
+                <div className="grid gap-4" data-stagger="problem-cards">
+                  {solutionRows.map((row) => (
+                    <article
+                      key={`problem-${row.problem.en}`}
+                      className="rounded-[1.5rem] border border-zinc-200 bg-white p-6 transition hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(0,0,0,0.05)]"
+                      data-stagger-item
+                      data-hover="card"
+                    >
+                      <div className="mb-4 inline-flex rounded-full bg-red-50 px-3 py-1 text-xs font-medium text-red-600">
+                        {isAr ? "ألم يومي" : "Daily pain"}
+                      </div>
+                      <h3 className="text-lg font-semibold text-zinc-900">{L(row.problem)}</h3>
+                      <p className="mt-3 text-sm leading-7 text-zinc-600">
+                        {row.problem.en === "WhatsApp orders get messy fast"
+                          ? isAr
+                            ? "الطلبات تضيع بين الرسائل والملاحظات والصور. والموظف يعيد نفس الشرح مراراً."
+                            : "Orders disappear between chat threads, notes, and screenshots. Staff repeat the same answers all day."
+                          : row.problem.en === "Printed menus go out of date"
+                            ? isAr
+                              ? "الأسعار القديمة تبقى أمام الزبون، والأصناف النافدة تخلق إحراجاً وتأخيراً."
+                              : "Old prices stay visible, sold-out dishes create awkward moments, and service slows down."
+                            : isAr
+                              ? "الزبون يتوه في قائمة ضعيفة على الجوال، فيتأخر القرار ويقل احتمال الطلب."
+                              : "Guests struggle through a weak mobile menu, take longer to decide, and order less confidently."}
+                      </p>
+                    </article>
+                  ))}
+                </div>
               </div>
-            </div>
-            <div className="rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-[0_30px_80px_rgba(0,0,0,0.05)]" data-hover="card">
-              <h3 className="text-lg font-semibold text-zinc-900">
-                {isAr ? "شنو يتغير فعلاً؟" : "What actually changes?"}
-              </h3>
-              <p className="mt-3 text-sm leading-7 text-zinc-600">
-                {isAr
-                  ? "القائمة تتحول من نقطة احتكاك إلى نقطة بيع. الزبون يقرر أسرع، والفريق يتحرك بثقة أكبر."
-                  : "Your menu stops being friction and starts becoming a sales tool. Guests decide faster and your team works with more confidence."}
-              </p>
-              <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                {heroHighlights.map((item) => (
-                  <div key={item.en} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-sm font-medium text-zinc-700">
-                    {L(item)}
-                  </div>
-                ))}
+
+              <div className="space-y-6 rounded-[2rem] border border-zinc-200 bg-white p-6 shadow-[0_24px_70px_rgba(0,0,0,0.05)] lg:ps-8" data-solution-panel>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">{isAr ? "الحل" : "The solution"}</p>
+                <h2 className="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+                  <span className="text-emerald-700">Tawlah</span>{" "}
+                  {isAr ? "تجعل القائمة والطلب والتحديث أسرع بكثير." : "makes menus, updates, and ordering dramatically simpler."}
+                </h2>
+                <p className="text-base leading-8 text-zinc-600">
+                  {isAr
+                    ? "بدلاً من وقت يضيع في شرح متكرر وقائمة لا تقنع، Tawlah تنقل مطعمك من فوضى التشغيل إلى تجربة طلب واضحة تدفع الزبون للقرار أسرع وتمنح فريقك تحكم فعلي."
+                    : "Replace repetitive explanations and confusing menu flows with a clear, conversion-focused ordering journey that gives your team real operational control."}
+                </p>
+                <div className="space-y-3">
+                  {solutionRows.map((row) => (
+                    <SolutionResponseItem
+                      key={`solution-${row.problem.en}`}
+                      problemLabel={L(row.problem)}
+                      solutionLabel={L(row.solution)}
+                      isAr={isAr}
+                    />
+                  ))}
+                </div>
+                <div className="pt-1">
+                  <Link
+                    href="/auth/register"
+                    className="inline-flex rounded-full bg-zinc-900 px-6 py-3 text-sm font-medium text-white shadow-[0_18px_40px_rgba(24,24,27,0.2)] transition hover:-translate-y-0.5 hover:bg-zinc-800"
+                    data-hover="button"
+                  >
+                    {isAr ? "ابدأ الآن" : "Start now"}
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -778,7 +805,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="demo" className="border-t border-zinc-200 bg-white">
+        <section id="demo" className="hidden border-t border-zinc-200 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:-translate-y-1" data-reveal>
             <div className="grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr]">
               <div>
@@ -874,7 +901,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="preview" className="border-t border-zinc-200 bg-zinc-50/60">
+        <section id="preview" className="hidden border-t border-zinc-200 bg-zinc-50/60">
           <div className="mx-auto max-w-6xl px-4 py-18 sm:px-6 lg:px-8 lg:-translate-y-1" data-reveal>
             <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">{isAr ? "داخل المنتج" : "Inside the product"}</h2>
             <p className="mt-2 text-sm text-zinc-500">
@@ -923,7 +950,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="border-t border-zinc-200 bg-white">
+        <section className="hidden border-t border-zinc-200 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-18 sm:px-6 lg:px-8" data-reveal>
             <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">{isAr ? "دليل ثقة" : "Social proof"}</h2>
             <div className="mt-8 grid gap-4 md:grid-cols-3">

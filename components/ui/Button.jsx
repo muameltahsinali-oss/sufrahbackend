@@ -5,7 +5,7 @@ import { useI18n } from "../../lib/i18n/useI18n";
 
 const VARIANTS = {
   primary:
-    "bg-zinc-900 text-white shadow-sm hover:bg-zinc-800 focus-visible:ring-zinc-900/30",
+    "bg-[#be0018] text-white shadow-sm hover:bg-[#a30014] focus-visible:ring-[#be0018]/35",
   secondary:
     "bg-zinc-100 text-zinc-900 hover:bg-zinc-200 focus-visible:ring-zinc-900/15",
   ghost:
