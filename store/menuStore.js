@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { menuApi } from "../features/menu/menu.api";
+import { resolveAssetUrl } from "../lib/api/assetUrl";
 
 const PUBLISHED_MENU_KEY = "safrah_published_menu_v1";
 const ACTIVE_MENU_KEY = "safrah_active_menu_v1";
@@ -65,7 +66,7 @@ export const useMenuStore = create((set, get) => ({
         categoryId: String(it.category_id),
         name: String(it.name),
         price: Number(it.price),
-        imageUrl: it.image ? String(it.image) : "",
+        imageUrl: resolveAssetUrl(it.image),
         available: Boolean(it.available),
         optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
       }));
@@ -160,7 +161,7 @@ export const useMenuStore = create((set, get) => ({
         categoryId: String(it.category_id),
         name: String(it.name),
         price: Number(it.price),
-        imageUrl: it.image ? String(it.image) : "",
+        imageUrl: resolveAssetUrl(it.image),
         available: Boolean(it.available),
         optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
       };

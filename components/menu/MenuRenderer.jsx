@@ -9,10 +9,36 @@ import FloatingCartButton from "./FloatingCartButton";
 import ItemCustomizeSheet from "./ItemCustomizeSheet";
 import { useLocaleStore } from "../../store/localeStore";
 import TemplateRatingCard from "./TemplateRatingCard";
+import { resolveAssetUrl } from "../../lib/api/assetUrl";
 
 function MenuRendererInner({ data, previewTemplate, previewSettings, builder, draftSettingsOnly, hideChrome, previewMode }) {
-  const menu = data?.menu || null;
-  const categories = data?.categories || [];
+  const normalizedData = useMemo(() => {
+    const menuRaw = data?.menu || null;
+    const categoriesRaw = Array.isArray(data?.categories) ? data.categories : [];
+    if (!menuRaw) return { menu: null, categories: categoriesRaw };
+    const baseSettings =
+      menuRaw?.settings && typeof menuRaw.settings === "object" ? menuRaw.settings : {};
+    const menu = {
+      ...menuRaw,
+      settings: {
+        ...baseSettings,
+        logo: resolveAssetUrl(baseSettings.logo),
+        cover: resolveAssetUrl(baseSettings.cover),
+      },
+    };
+    const categories = categoriesRaw.map((category) => ({
+      ...category,
+      items: Array.isArray(category?.items)
+        ? category.items.map((item) => ({
+            ...item,
+            image: resolveAssetUrl(item?.image),
+          }))
+        : [],
+    }));
+    return { menu, categories };
+  }, [data]);
+  const menu = normalizedData.menu;
+  const categories = normalizedData.categories;
 
   const requestedTemplate = String(previewTemplate || menu?.template || "").trim();
   const resolvedId = resolveTemplateId(requestedTemplate);

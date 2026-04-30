@@ -11,6 +11,7 @@ import { useToastStore } from "../../../../components/ui/toastStore";
 import { menuApi } from "../../../../features/menu/menu.api";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import { resolveThemeColors } from "../../../../lib/menuSettings";
+import { resolveAssetUrl } from "../../../../lib/api/assetUrl";
 
 function ColorPicker({ id, value, onChange, ariaLabel, label }) {
   return (
@@ -58,7 +59,7 @@ async function uploadImage({ menuId, kind, file }) {
   form.set("kind", kind);
   form.set("file", file);
   const json = await menuApi.uploadMenuAsset(menuId, form);
-  return json?.data?.url || "";
+  return resolveAssetUrl(json?.data?.url);
 }
 
 export default function AppearancePage() {
@@ -138,14 +139,14 @@ export default function AppearancePage() {
       setPrimaryColor(String(settings.primaryColor || "#FF7A00"));
       setSecondaryColor(String(settings.secondaryColor || "").trim());
       setAccentColor(String(settings.accentColor || "").trim());
-      setLogo(String(settings.logo || ""));
-      setCover(String(settings.cover || ""));
+      setLogo(resolveAssetUrl(settings.logo));
+      setCover(resolveAssetUrl(settings.cover));
       setInitialSnapshot({
         primaryColor: String(settings.primaryColor || "#FF7A00"),
         secondaryColor: String(settings.secondaryColor || "").trim(),
         accentColor: String(settings.accentColor || "").trim(),
-        logo: String(settings.logo || ""),
-        cover: String(settings.cover || ""),
+        logo: resolveAssetUrl(settings.logo),
+        cover: resolveAssetUrl(settings.cover),
       });
     } catch (e) {
       setError(e?.message || t("app.err.load"));
