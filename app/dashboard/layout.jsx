@@ -149,7 +149,7 @@ function NavItem({ href, icon, label, active, disabled, locked, onClick }) {
   );
 }
 
-function MenuNavDropdown({ icon, label, active, options, onPick, emptyLabel, isAr, activeMenuId }) {
+function MenuNavDropdown({ icon, label, active, options, onPick, emptyLabel, isAr, activeMenuId, createLabel, onCreateNew }) {
   return (
     <div className="group relative">
       <button
@@ -177,27 +177,49 @@ function MenuNavDropdown({ icon, label, active, options, onPick, emptyLabel, isA
         )}
       >
         {options.length ? (
-          options.map((o) => {
-            const selected = String(activeMenuId || "") === String(o.id);
-            return (
+          <>
+            {options.map((o) => {
+              const selected = String(activeMenuId || "") === String(o.id);
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => onPick(o)}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-sm transition",
+                    selected
+                      ? "bg-mist text-ink"
+                      : "text-graphite hover:bg-mist",
+                  )}
+                >
+                  <span className="truncate">{o.name}</span>
+                  <span className={cn("text-[11px]", selected ? "text-ash" : "text-ash")}>#{o.id}</span>
+                </button>
+              );
+            })}
+            {createLabel && onCreateNew ? (
               <button
-                key={o.id}
                 type="button"
-                onClick={() => onPick(o)}
-                className={cn(
-                  "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-sm transition",
-                  selected
-                    ? "bg-mist text-ink"
-                    : "text-graphite hover:bg-mist",
-                )}
+                onClick={onCreateNew}
+                className="mt-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-silver px-2.5 py-2 text-start text-sm font-semibold text-ink transition hover:bg-mist"
               >
-                <span className="truncate">{o.name}</span>
-                <span className={cn("text-[11px]", selected ? "text-ash" : "text-ash")}>#{o.id}</span>
+                {createLabel}
               </button>
-            );
-          })
+            ) : null}
+          </>
         ) : (
-          <div className="px-2.5 py-2 text-xs text-ash">{emptyLabel}</div>
+          <>
+            <div className="px-2.5 py-2 text-xs text-ash">{emptyLabel}</div>
+            {createLabel && onCreateNew ? (
+              <button
+                type="button"
+                onClick={onCreateNew}
+                className="mt-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-silver px-2.5 py-2 text-start text-sm font-semibold text-ink transition hover:bg-mist"
+              >
+                {createLabel}
+              </button>
+            ) : null}
+          </>
         )}
       </div>
     </div>
@@ -701,6 +723,8 @@ export default function DashboardLayout({ children }) {
                             emptyLabel={t("gate.noMenus.title")}
                             isAr={isAr}
                             activeMenuId={activeMenu?.id}
+                            createLabel={t("dash.createMenu.clearCta")}
+                            onCreateNew={() => router.push("/dashboard/create")}
                           />
                         );
                       }
@@ -798,6 +822,8 @@ export default function DashboardLayout({ children }) {
                             emptyLabel={t("gate.noMenus.title")}
                             isAr={isAr}
                             activeMenuId={activeMenu?.id}
+                            createLabel={t("dash.createMenu.clearCta")}
+                            onCreateNew={() => router.push("/dashboard/create")}
                           />
                         );
                       }
@@ -938,6 +964,14 @@ export default function DashboardLayout({ children }) {
                       router.push(targetPath || "/dashboard/menu");
                     }}
                   />
+                  {!isCashier ? (
+                    <Link
+                      href="/dashboard/create"
+                      className="inline-flex h-11 min-h-[44px] items-center rounded-xl border border-black/5 bg-white px-3 text-sm font-semibold text-ink transition hover:bg-mist"
+                    >
+                      {t("dash.createMenu.clearCta")}
+                    </Link>
+                  ) : null}
                   <LanguageToggle variant="icon" />
                 </div>
               ) : (

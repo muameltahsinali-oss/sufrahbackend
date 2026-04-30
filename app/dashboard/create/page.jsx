@@ -133,6 +133,7 @@ export default function CreateMenuWizardPage() {
   const [menuCount, setMenuCount] = useState(null);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [savedDraft, setSavedDraft] = useState(null);
+  const [firstMenuStage, setFirstMenuStage] = useState("idle");
 
   const [draft, setDraft] = useState({
     name: "",
@@ -231,6 +232,7 @@ export default function CreateMenuWizardPage() {
       return;
     }
     setLoading(true);
+    setFirstMenuStage("creatingMenu");
     try {
       if (draft.name.trim()) markProgress("restaurantInfo");
       if (draft.template) markProgress("templateChosen");
@@ -259,6 +261,7 @@ export default function CreateMenuWizardPage() {
       }
       const onboardingEntry = authUserId ? onboardingByUser?.[String(authUserId)]?.entryChosen : null;
       if (created?.id && onboardingEntry === "wizard") {
+        setFirstMenuStage("seedingDemo");
         try {
           await seedDemoCatalogForMenu(created.id);
           pushToast({
@@ -274,6 +277,7 @@ export default function CreateMenuWizardPage() {
           });
         }
       }
+      setFirstMenuStage("finalizing");
 
       try {
         window.localStorage.removeItem(DRAFT_KEY);
@@ -286,11 +290,15 @@ export default function CreateMenuWizardPage() {
     } catch (e) {
       setError(e?.message || t("create.err.create"));
     } finally {
+      setFirstMenuStage("idle");
       setLoading(false);
     }
   }
 
   const atMenuLimit = menuCount != null && !canCreateMenu(planUser, menuCount).allowed;
+  const authUserIdKey = String(getAuthUser()?.id || "");
+  const onboardingEntry = authUserIdKey ? onboardingByUser?.[authUserIdKey]?.entryChosen : null;
+  const isWizardOnboarding = onboardingEntry === "wizard";
 
   return (
     <div className="space-y-6">
@@ -572,10 +580,53 @@ export default function CreateMenuWizardPage() {
                   </div>
                 </div>
               </div>
+              {isWizardOnboarding ? (
+                <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-indigo-700">
+                    {t("create.firstMenu.demoPrompt.badge")}
+                  </div>
+                  <div className="mt-1 text-sm font-semibold text-indigo-900">
+                    {t("create.firstMenu.demoPrompt.title")}
+                  </div>
+                  <div className="mt-1 text-sm text-indigo-800">
+                    {t("create.firstMenu.demoPrompt.desc")}
+                  </div>
+                </div>
+              ) : null}
             </div>
           </Slide>
         ) : null}
       </div>
+
+      {loading && isWizardOnboarding ? (
+        <div className="rounded-xl border border-brand/30 bg-brand/10 p-4">
+          <div className="text-sm font-semibold text-ink">{t("create.firstMenu.progress.title")}</div>
+          <div className="mt-1 text-sm text-ash">{t("create.firstMenu.progress.desc")}</div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            {[
+              { key: "creatingMenu", label: t("create.firstMenu.progress.step1") },
+              { key: "seedingDemo", label: t("create.firstMenu.progress.step2") },
+              { key: "finalizing", label: t("create.firstMenu.progress.step3") },
+            ].map((s, idx) => {
+              const order = ["creatingMenu", "seedingDemo", "finalizing"];
+              const stageIdx = order.indexOf(firstMenuStage);
+              const done = stageIdx > idx;
+              const active = stageIdx === idx;
+              return (
+                <div
+                  key={s.key}
+                  className={[
+                    "rounded-lg border px-3 py-2 text-sm",
+                    done ? "border-emerald-300 bg-emerald-50 text-emerald-800" : active ? "border-brand/40 bg-white text-ink" : "border-black/10 bg-white/70 text-ash",
+                  ].join(" ")}
+                >
+                  {s.label}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
         <Button type="button" variant="ghost" onClick={() => router.push("/dashboard")} disabled={loading}>
@@ -597,7 +648,7 @@ export default function CreateMenuWizardPage() {
               onClick={submit}
               disabled={loading || !draft.name.trim() || atMenuLimit}
             >
-              {loading ? t("create.creating") : t("create.submit")}
+              {loading ? (isWizardOnboarding ? t("create.firstMenu.creating") : t("create.creating")) : t("create.submit")}
             </Button>
           )}
         </div>
