@@ -302,7 +302,7 @@ export const TEMPLATE_REGISTRY = [
   {
     id: "luxury-elite",
     component: LuxuryEliteTemplate,
-    plan: "premium",
+    plan: "pro",
     meta: {
       nameKey: "tmpl.catalog.luxury-elite.name",
       descKey: "tmpl.catalog.luxury-elite.desc",
@@ -312,7 +312,7 @@ export const TEMPLATE_REGISTRY = [
         "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&q=80&auto=format&fit=crop",
       previewAlt: "Elegant dining table setting",
       recommended: true,
-      targeting: "Hotels, premium restaurants, fine dining",
+      targeting: "Hotels, upscale restaurants, fine dining",
       paletteHint: ["#D4AF37", "#0a0a0a"],
       tone: "dark",
     },
@@ -340,7 +340,7 @@ export const TEMPLATE_REGISTRY = [
   {
     id: "futuristic",
     component: FuturisticTemplate,
-    plan: "premium",
+    plan: "pro",
     meta: {
       nameKey: "tmpl.catalog.futuristic.name",
       descKey: "tmpl.catalog.futuristic.desc",
@@ -440,12 +440,12 @@ export function listTemplateIds() {
 
 /**
  * List of registry entries available to a given plan tier (cumulative).
- * Plan order: free < pro < premium.
- * @param {'free'|'pro'|'premium'} plan
+ * Plan order: free < pro.
+ * @param {'free'|'pro'} plan
  * @returns {import('./_shared/propsContract').TemplateRegistryEntry[]}
  */
 export function templatesAllowedForPlan(plan) {
-  const tier = plan === "premium" ? 3 : plan === "pro" ? 2 : 1;
-  const rank = (p) => (p === "premium" ? 3 : p === "pro" ? 2 : 1);
+  const tier = plan === "pro" ? 2 : 1;
+  const rank = (p) => (p === "pro" ? 2 : 1);
   return TEMPLATE_REGISTRY.filter((t) => rank(t.plan) <= tier);
 }

@@ -6,7 +6,7 @@
  *  1. Every registry entry has the required shape.
  *  2. Aliases resolve back to canonical ids.
  *  3. Unknown template names fall back to DEFAULT_TEMPLATE_ID.
- *  4. Plan tiers are cumulative (premium ⊇ pro ⊇ free).
+ *  4. Plan tiers are cumulative (pro ⊇ free).
  *  5. Every claimed `templates/<id>/Template.jsx` file exists on disk.
  */
 
@@ -106,21 +106,18 @@ pass("every registered template has a Template.jsx file");
 if (!ids.includes("universal")) fail("universal template must exist (DEFAULT_TEMPLATE_ID)");
 
 // 4. Plans
-const planRanks = { free: 1, pro: 2, premium: 3 };
+const planRanks = { free: 1, pro: 2 };
 let freeCount = 0;
 let proCount = 0;
-let premCount = 0;
 for (const id of ids) {
   const p = plans[id];
   if (!planRanks[p]) fail(`unknown plan for ${id}: ${p}`);
   if (p === "free") freeCount += 1;
   if (p === "pro") proCount += 1;
-  if (p === "premium") premCount += 1;
 }
 if (freeCount !== 3) fail(`expected 3 free templates, got ${freeCount}`);
 else pass(`free tier has ${freeCount} templates`);
 pass(`pro tier adds ${proCount} templates`);
-pass(`premium tier adds ${premCount} templates`);
 
 // 5. Aliases — each alias must resolve to a unique canonical id (no overlap)
 const aliasOwners = {};

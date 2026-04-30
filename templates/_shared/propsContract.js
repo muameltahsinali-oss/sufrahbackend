@@ -84,7 +84,7 @@
  * @typedef {Object} TemplateRegistryEntry
  * @property {string}                    id
  * @property {React.ComponentType<TemplateProps>} component
- * @property {'free'|'pro'|'premium'}    plan
+ * @property {'free'|'pro'}    plan
  * @property {{
  *   nameKey: string,
  *   descKey: string,

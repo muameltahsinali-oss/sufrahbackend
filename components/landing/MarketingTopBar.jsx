@@ -3,30 +3,29 @@
 import Link from "next/link";
 import { LanguageToggle } from "../ui/LanguageToggle";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { cn } from "../ui/cn";
+import { landingCtaPrimarySm } from "./ctaStyles";
 
 export function MarketingTopBar() {
-  const { t } = useI18n();
+  const { t, isAr } = useI18n();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-zinc-50/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-black/5 bg-paper/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-        <Link href="/" className="text-lg font-semibold tracking-tight text-zinc-900">
-          Tawlah
+        <Link href="/" className="font-display text-lg font-semibold tracking-tight text-ink">
+          {isAr ? "طاولة" : "Tawlah"}
         </Link>
-        <nav className="flex items-center gap-5 text-sm text-zinc-600">
-          <Link href="/" className="transition hover:text-zinc-900">
+        <nav className="flex items-center gap-5 text-sm text-ash">
+          <Link href="/" className="transition hover:text-brand">
             {t("landing.nav.home")}
           </Link>
-          <Link href="/pricing" className="transition hover:text-zinc-900">
+          <Link href="/pricing" className="transition hover:text-brand">
             {t("landing.nav.pricing")}
           </Link>
-          <Link href="/contact-us" className="transition hover:text-zinc-900">
+          <Link href="/contact-us" className="transition hover:text-brand">
             {t("landing.nav.contact")}
           </Link>
-          <Link
-            href="/auth/register"
-            className="rounded-full bg-zinc-900 px-4 py-2 font-medium text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-zinc-800"
-          >
+          <Link href="/auth/register" className={cn(landingCtaPrimarySm)}>
             {t("landing.cta.createFreeMenu")}
           </Link>
           <LanguageToggle variant="icon" className="ms-1" />

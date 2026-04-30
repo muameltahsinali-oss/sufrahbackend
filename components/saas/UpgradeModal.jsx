@@ -35,7 +35,7 @@ function LockIcon({ className }) {
  * @param {string} [props.title]
  * @param {string} [props.description]
  * @param {string[]} [props.benefits]
- * @param {'pro'|'premium'} [props.ctaPlan]
+ * @param {'pro'} [props.ctaPlan]
  */
 export default function UpgradeModal({
   open,
@@ -51,7 +51,7 @@ export default function UpgradeModal({
   const resolvedDesc = description ?? t("upgrade.defaultDesc");
   const resolvedBenefits =
     benefits ?? [t("upgrade.defaultB0"), t("upgrade.defaultB1"), t("upgrade.defaultB2")];
-  const brand = ctaPlan === "premium" ? t("upgrade.brand.premium") : t("upgrade.brand.pro");
+  const brand = t("upgrade.brand.pro");
 
   return (
     <Modal

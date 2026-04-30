@@ -41,20 +41,12 @@ export default function BillingPage() {
         period: t("billing.perMonth"),
         highlight: true,
         badge: t("billing.badge.popular"),
-        bullets: [t("billing.plan.pro.b0"), t("billing.plan.pro.b1"), t("billing.plan.pro.b2"), t("billing.plan.pro.b3")],
-      },
-      {
-        id: "premium",
-        name: "Premium",
-        price: "$49",
-        period: t("billing.perMonth"),
-        highlight: false,
-        badge: null,
         bullets: [
-          t("billing.plan.premium.b0"),
-          t("billing.plan.premium.b1"),
-          t("billing.plan.premium.b2"),
-          t("billing.plan.premium.b3"),
+          t("billing.plan.pro.b0"),
+          t("billing.plan.pro.b1"),
+          t("billing.plan.pro.b2"),
+          t("billing.plan.pro.b3"),
+          t("billing.plan.pro.b4"),
         ],
       },
     ],
@@ -94,7 +86,7 @@ export default function BillingPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2">
         {PLANS_UI.map((p) => {
           const active = current === p.id;
           return (

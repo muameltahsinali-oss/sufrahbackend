@@ -1,16 +1,45 @@
 @import "tailwindcss";
+@config "../tailwind.config.js";
 
 /* Softer “ink” backgrounds (less harsh than pure black) + Arabic typography */
 :root {
   color-scheme: light;
-  --tawlah-brand: #be0018;
+  /* Typography stacks (set on <html> via next/font variables) */
+  --font-headline: var(--font-headline-latin);
+  --font-body: var(--font-body-latin);
+
+  /* Core palette */
+  --brand-red: #dc2521;
+  --ink: #111315;
+  --paper: #f7f7f4;
+  --sand: #e8dec9;
+  --clay: #c97b5c;
+  --sage: #7c9068;
+  --amber-brand: #e8a845;
+  --graphite: #23252b;
+  --slate-brand: #6d7281;
+  --silver-brand: #c7cdd3;
+  --mist: #ebf0f3;
+
+  /* Legacy alias used across older styles */
+  --tawlah-brand: var(--brand-red);
   /* Public menu theme tokens (overridden per menu via inline --safrah-* on MenuRenderer) */
-  --safrah-primary: #be0018;
-  --safrah-secondary: #12131a;
-  --safrah-accent: #a5b4fc;
-  --safrah-ink: #161822;
-  --safrah-ink-deep: #12141c;
-  --safrah-ink-muted: rgba(22, 24, 34, 0.92);
+  --safrah-primary: var(--brand-red);
+  --safrah-secondary: var(--ink);
+  --safrah-accent: color-mix(in srgb, var(--sand) 55%, white);
+  --safrah-ink: var(--ink);
+  --safrah-ink-deep: color-mix(in srgb, var(--ink) 92%, black);
+  --safrah-ink-muted: color-mix(in srgb, var(--ink) 88%, transparent);
+}
+
+html[lang="ar"] {
+  --font-headline: var(--font-headline-ar);
+  --font-body: var(--font-body-ar);
+}
+
+html[lang="en"] {
+  --font-headline: var(--font-headline-latin);
+  --font-body: var(--font-body-latin);
 }
 
 /* Tawlah rebrand: map previous emerald utility shades to brand red */
@@ -35,12 +64,12 @@
 .border-emerald-400 { border-color: color-mix(in srgb, var(--tawlah-brand) 48%, white) !important; }
 .border-emerald-500 { border-color: var(--tawlah-brand) !important; }
 
-.ring-emerald-500\/30 { --tw-ring-color: rgb(190 0 24 / 0.3) !important; }
-.ring-emerald-500\/50 { --tw-ring-color: rgb(190 0 24 / 0.5) !important; }
-.ring-emerald-400\/40 { --tw-ring-color: rgb(190 0 24 / 0.4) !important; }
+.ring-emerald-500\/30 { --tw-ring-color: rgb(220 37 33 / 0.3) !important; }
+.ring-emerald-500\/50 { --tw-ring-color: rgb(220 37 33 / 0.5) !important; }
+.ring-emerald-400\/40 { --tw-ring-color: rgb(220 37 33 / 0.4) !important; }
 
 html[lang="ar"] body {
-  font-family: var(--font-tajawal), "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
+  font-family: var(--font-body), "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
   font-feature-settings: "kern" 1;
   line-height: 1.65;
 }
@@ -48,8 +77,21 @@ html[lang="ar"] body {
 html[lang="ar"] h1,
 html[lang="ar"] h2,
 html[lang="ar"] h3 {
+  font-family: var(--font-headline), var(--font-body), sans-serif;
   line-height: 1.35;
   letter-spacing: 0;
+}
+
+html[lang="en"] body {
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+}
+
+html[lang="en"] h1,
+html[lang="en"] h2,
+html[lang="en"] h3,
+html[lang="en"] h4 {
+  font-family: var(--font-headline), var(--font-body), sans-serif;
+  letter-spacing: -0.02em;
 }
 
 /* Small global defaults for a clean UI */
@@ -67,6 +109,17 @@ html {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Landing — problem/solution: brand panel inherits ink from body; lock foreground to white */
+.solution-panel {
+  color: #fff;
+}
+.solution-panel :is(h1, h2, h3, h4, p, span, li) {
+  color: inherit;
+}
+.solution-panel a {
+  color: inherit;
 }
 
 /* Landing page — cinematic hero */

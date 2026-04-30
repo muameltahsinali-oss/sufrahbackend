@@ -5,11 +5,11 @@ import { useI18n } from "../../lib/i18n/useI18n";
 
 const VARIANTS = {
   primary:
-    "bg-[#be0018] text-white shadow-sm hover:bg-[#a30014] focus-visible:ring-[#be0018]/35",
+    "bg-brand text-white shadow-sm hover:brightness-[0.92] focus-visible:ring-brand/35",
   secondary:
-    "bg-zinc-100 text-zinc-900 hover:bg-zinc-200 focus-visible:ring-zinc-900/15",
+    "bg-mist text-ink hover:bg-silver/40 focus-visible:ring-ink/15",
   ghost:
-    "bg-transparent text-zinc-700 hover:bg-zinc-100 focus-visible:ring-zinc-900/10",
+    "bg-transparent text-graphite hover:bg-mist focus-visible:ring-ink/10",
   danger:
     "bg-red-600 text-white hover:bg-red-500 focus-visible:ring-red-500/30",
 };

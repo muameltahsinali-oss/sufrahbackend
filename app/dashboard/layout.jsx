@@ -15,6 +15,7 @@ import { useUserPlanStore } from "../../store/userPlanStore";
 import { canAccessFeature } from "../../lib/permissions";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { LanguageToggle } from "../../components/ui/LanguageToggle";
+import { BrandLogo } from "../../components/ui/BrandLogo";
 import { Modal } from "../../components/ui/Modal";
 import { useDashboardUxStore } from "../../store/dashboardUxStore";
 import OnboardingTour from "../../components/dashboard/OnboardingTour";
@@ -121,17 +122,17 @@ function NavItem({ href, icon, label, active, disabled, locked, onClick }) {
     disabled
       ? "cursor-not-allowed opacity-50"
       : active
-        ? "bg-zinc-100 text-zinc-900 shadow-sm"
-        : "text-zinc-700 hover:bg-zinc-100",
+        ? "bg-mist text-ink shadow-sm"
+        : "text-graphite hover:bg-mist",
   );
 
   if (disabled) {
     return (
       <div className={cls} aria-disabled="true">
-        <Icon name={icon} className={active ? "text-zinc-900" : ""} />
+        <Icon name={icon} className={active ? "text-ink" : ""} />
         <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
           {label}
-          {locked ? <LockIcon className={active ? "text-zinc-900" : ""} /> : null}
+          {locked ? <LockIcon className={active ? "text-ink" : ""} /> : null}
         </span>
       </div>
     );
@@ -139,10 +140,10 @@ function NavItem({ href, icon, label, active, disabled, locked, onClick }) {
 
   return (
     <Link href={href} onClick={onClick} className={cls}>
-      <Icon name={icon} className={active ? "text-zinc-900" : ""} />
+      <Icon name={icon} className={active ? "text-ink" : ""} />
       <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
         {label}
-        {locked ? <LockIcon className={active ? "text-zinc-900" : ""} /> : null}
+        {locked ? <LockIcon className={active ? "text-ink" : ""} /> : null}
       </span>
     </Link>
   );
@@ -156,11 +157,11 @@ function MenuNavDropdown({ icon, label, active, options, onPick, emptyLabel, isA
         className={cn(
           "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
           active
-            ? "bg-zinc-100 text-zinc-900 shadow-sm"
-            : "text-zinc-700 hover:bg-zinc-100",
+            ? "bg-mist text-ink shadow-sm"
+            : "text-graphite hover:bg-mist",
         )}
       >
-        <Icon name={icon} className={active ? "text-zinc-900" : ""} />
+        <Icon name={icon} className={active ? "text-ink" : ""} />
         <span className="min-w-0 flex-1 truncate text-start">{label}</span>
         <svg viewBox="0 0 24 24" className="h-4 w-4 opacity-70" fill="none" aria-hidden="true">
           <path d={isAr ? "M14 7l-5 5 5 5" : "M10 7l5 5-5 5"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -169,7 +170,7 @@ function MenuNavDropdown({ icon, label, active, options, onPick, emptyLabel, isA
 
       <div
         className={cn(
-          "pointer-events-none absolute start-0 top-full z-30 mt-1 w-full min-w-[15rem] rounded-xl border border-zinc-200 bg-white p-1 opacity-0 shadow-xl transition duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:top-0 md:mt-0 md:w-64",
+          "pointer-events-none absolute start-0 top-full z-30 mt-1 w-full min-w-[15rem] rounded-xl border border-black/5 bg-white p-1 opacity-0 shadow-xl transition duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:top-0 md:mt-0 md:w-64",
           isAr
             ? "md:right-full md:mr-2 md:translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0"
             : "md:left-full md:ml-2 md:-translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0",
@@ -186,17 +187,17 @@ function MenuNavDropdown({ icon, label, active, options, onPick, emptyLabel, isA
                 className={cn(
                   "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-sm transition",
                   selected
-                    ? "bg-zinc-100 text-zinc-900"
-                    : "text-zinc-700 hover:bg-zinc-100",
+                    ? "bg-mist text-ink"
+                    : "text-graphite hover:bg-mist",
                 )}
               >
                 <span className="truncate">{o.name}</span>
-                <span className={cn("text-[11px]", selected ? "text-zinc-600" : "text-zinc-500")}>#{o.id}</span>
+                <span className={cn("text-[11px]", selected ? "text-ash" : "text-ash")}>#{o.id}</span>
               </button>
             );
           })
         ) : (
-          <div className="px-2.5 py-2 text-xs text-zinc-500">{emptyLabel}</div>
+          <div className="px-2.5 py-2 text-xs text-ash">{emptyLabel}</div>
         )}
       </div>
     </div>
@@ -210,8 +211,8 @@ function MenuSelect({ value, options, onChange, ariaLabel, placeholder }) {
         value={value}
         onChange={onChange}
         className={cn(
-          "h-11 min-h-[44px] w-full min-w-[180px] appearance-none rounded-xl border border-zinc-200 bg-white px-3 pe-9 text-sm text-zinc-900 shadow-sm outline-none transition sm:w-[220px]",
-          "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
+          "h-11 min-h-[44px] w-full min-w-[180px] appearance-none rounded-xl border border-black/5 bg-white px-3 pe-9 text-sm text-ink shadow-sm outline-none transition sm:w-[220px]",
+          "focus:border-silver focus:ring-2 focus:ring-ink/10",
         )}
         aria-label={ariaLabel}
       >
@@ -224,7 +225,7 @@ function MenuSelect({ value, options, onChange, ariaLabel, placeholder }) {
       </select>
       <svg
         viewBox="0 0 24 24"
-        className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
+        className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ash"
         fill="none"
         aria-hidden="true"
       >
@@ -615,7 +616,7 @@ export default function DashboardLayout({ children }) {
 
   if (!authResolved) {
     return (
-      <div className="min-h-dvh bg-zinc-50 px-4 py-6">
+      <div className="min-h-dvh bg-paper px-4 py-6">
         <div className="mx-auto max-w-7xl">
           <Skeleton className="h-16 w-full" />
         </div>
@@ -626,7 +627,7 @@ export default function DashboardLayout({ children }) {
   if (!authed) return null;
 
   return (
-    <div className="min-h-dvh bg-zinc-50 text-zinc-900">
+    <div className="min-h-dvh bg-paper text-ink">
       {!isEditorFullscreen ? (
         <>
           {/* Mobile nav toggle (CSS-only) */}
@@ -642,17 +643,19 @@ export default function DashboardLayout({ children }) {
           {/* Mobile sidebar */}
           <aside
             className={cn(
-              "fixed inset-y-0 z-50 w-80 border-zinc-200 bg-white/95 shadow-card backdrop-blur transition-transform duration-200 md:hidden",
+              "fixed inset-y-0 z-50 w-80 border-black/5 bg-white/95 shadow-card backdrop-blur transition-transform duration-200 md:hidden",
               isAr
                 ? "end-0 border-s translate-x-full peer-checked:translate-x-0"
                 : "start-0 border-e -translate-x-full peer-checked:translate-x-0",
             )}
           >
         <div className="flex h-14 items-center justify-between px-4">
-          <div className="text-sm font-semibold tracking-tight text-zinc-900">{t("dash.brand")}</div>
+          <div className="inline-flex items-center">
+            <BrandLogo isAr={isAr} className="max-h-8" />
+          </div>
           <label
             htmlFor="dashboard-nav"
-            className="inline-flex h-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-zinc-600 hover:bg-zinc-100"
+            className="inline-flex h-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-ash hover:bg-mist"
             aria-label={t("dash.sidebar.close")}
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
@@ -666,9 +669,9 @@ export default function DashboardLayout({ children }) {
           </label>
         </div>
         <div className="px-4 pb-4 pt-2">
-          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 shadow-soft">
-            <div className="text-xs font-semibold text-zinc-500">{t("dash.activeMenu")}</div>
-            <div className="mt-1 truncate text-sm font-semibold text-zinc-900">{activeMenuName}</div>
+          <div className="rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-soft">
+            <div className="text-xs font-semibold text-ash">{t("dash.activeMenu")}</div>
+            <div className="mt-1 truncate text-sm font-semibold text-ink">{activeMenuName}</div>
           </div>
         </div>
         <nav className="px-3 pb-4">
@@ -676,7 +679,7 @@ export default function DashboardLayout({ children }) {
             <div className="space-y-4">
               {nav.map((section) => (
                 <div key={section.title}>
-                  <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                  <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-ash">
                     {section.title}
                   </div>
                   <div className="space-y-1">
@@ -726,7 +729,7 @@ export default function DashboardLayout({ children }) {
                   onClick={() => {
                     router.push("/auth/logout");
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-graphite transition hover:bg-mist"
                 >
                   <Icon name="logout" />
                   {t("dash.logout")}
@@ -746,27 +749,24 @@ export default function DashboardLayout({ children }) {
       <div className={cn(isEditorFullscreen ? "" : "md:flex")}>
         {/* Desktop sidebar */}
         {!isEditorFullscreen ? (
-        <aside className="hidden w-72 shrink-0 border-e border-zinc-200 bg-white md:block">
+        <aside className="hidden w-72 shrink-0 border-e border-black/5 bg-white md:block">
           <div className="flex h-16 items-center px-6">
             <div className="flex items-center gap-3">
-              <div className="grid h-9 w-9 place-items-center rounded-2xl bg-zinc-100 text-zinc-900 shadow-sm">
-                S
-              </div>
               <div className="min-w-0">
-                <div className="truncate text-sm font-semibold tracking-tight text-zinc-900">
-                  {t("dash.brand")}
+                <div className="truncate">
+                  <BrandLogo isAr={isAr} className="max-h-8" />
                 </div>
-                <div className="truncate text-xs text-zinc-500">{t("dash.dashboard")}</div>
+                <div className="truncate text-xs text-ash">{t("dash.dashboard")}</div>
               </div>
             </div>
           </div>
 
           <div className="px-6 pb-4">
-            <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 shadow-soft">
-              <div className="text-xs font-semibold text-zinc-500">{t("dash.activeMenu")}</div>
-              <div className="mt-1 truncate text-sm font-semibold text-zinc-900">{activeMenuName}</div>
+            <div className="rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-soft">
+              <div className="text-xs font-semibold text-ash">{t("dash.activeMenu")}</div>
+              <div className="mt-1 truncate text-sm font-semibold text-ink">{activeMenuName}</div>
               {!hasActiveMenu ? (
-                <div className="mt-2 text-xs text-zinc-600">{t("dash.activeMenu.hint")}</div>
+                <div className="mt-2 text-xs text-ash">{t("dash.activeMenu.hint")}</div>
               ) : null}
             </div>
           </div>
@@ -776,7 +776,7 @@ export default function DashboardLayout({ children }) {
               <div className="space-y-4">
                 {nav.map((section) => (
                   <div key={section.title}>
-                    <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                    <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-ash">
                       {section.title}
                     </div>
                     <div className="space-y-1">
@@ -826,7 +826,7 @@ export default function DashboardLayout({ children }) {
                     onClick={() => {
                       router.push("/auth/logout");
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-graphite transition hover:bg-mist"
                   >
                     <Icon name="logout" />
                     {t("dash.logout")}
@@ -845,12 +845,12 @@ export default function DashboardLayout({ children }) {
         {/* Main column */}
         <div className="min-w-0 flex-1">
           {/* Topbar */}
-          <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur">
+          <header className="sticky top-0 z-30 border-b border-black/5 bg-white/90 backdrop-blur">
             <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
               {!isEditorFullscreen ? (
                 <label
                   htmlFor="dashboard-nav"
-                  className="inline-flex h-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-zinc-700 hover:bg-zinc-100 md:hidden"
+                  className="inline-flex h-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-graphite hover:bg-mist md:hidden"
                   aria-label={t("dash.sidebar.open")}
                 >
                   <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
@@ -865,10 +865,10 @@ export default function DashboardLayout({ children }) {
               ) : null}
 
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold tracking-tight text-zinc-900">
+                <div className="truncate text-sm font-semibold tracking-tight text-ink">
                   {pathname?.startsWith("/dashboard") ? t("dash.dashboard") : t("dash.brand")}
                 </div>
-                <div className="truncate text-xs text-zinc-500">
+                <div className="truncate text-xs text-ash">
                   {hasActiveMenu ? t("dash.topSubtitle.active", { name: activeMenuName }) : t("dash.topSubtitle.pick")}
                 </div>
               </div>
@@ -876,17 +876,17 @@ export default function DashboardLayout({ children }) {
               {/* Switch Menu */}
               {authed && menusLoaded ? (
                 <div className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
-                  <span className="inline-flex items-center rounded-full border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-700">
+                  <span className="inline-flex items-center rounded-full border border-black/5 px-3 py-1 text-xs font-semibold text-graphite">
                     {roleLabel}
                   </span>
                   {!isCashier ? (
-                    <div className="inline-flex overflow-hidden rounded-xl border border-zinc-200">
+                    <div className="inline-flex overflow-hidden rounded-xl border border-black/5">
                       <button
                         type="button"
                         onClick={() => setUxMode("basic")}
                         className={cn(
                           "px-3 py-2 text-xs font-semibold",
-                          uxMode === "basic" ? "bg-[#be0018]/10 text-[#be0018]" : "text-zinc-700",
+                          uxMode === "basic" ? "bg-brand/10 text-brand" : "text-graphite",
                         )}
                       >
                         {t("editor.mode.basic")}
@@ -899,7 +899,7 @@ export default function DashboardLayout({ children }) {
                         }}
                         className={cn(
                           "px-3 py-2 text-xs font-semibold",
-                          uxMode === "advanced" ? "bg-[#be0018]/10 text-[#be0018]" : "text-zinc-700",
+                          uxMode === "advanced" ? "bg-brand/10 text-brand" : "text-graphite",
                         )}
                       >
                         {t("editor.mode.advanced")}
@@ -910,7 +910,7 @@ export default function DashboardLayout({ children }) {
                     <Link
                       href="/dashboard/menu"
                       aria-label={t("dash.nav.preview")}
-                      className="inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-100"
+                      className="inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-black/5 bg-white text-graphite transition hover:bg-mist"
                     >
                       <Icon name="eye" />
                     </Link>
@@ -947,21 +947,21 @@ export default function DashboardLayout({ children }) {
           </header>
 
           {hasActiveMenu ? (
-            <div className="border-b border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-center text-sm font-medium text-emerald-950">
+            <div className="border-b border-brand/20 bg-brand/10 px-4 py-2.5 text-center text-sm font-medium text-ink">
               {t("dash.editingBanner", { name: activeMenuName })}
             </div>
           ) : null}
 
           {/* Page content */}
           <main className={cn("mx-auto px-4 py-6 sm:px-6 lg:px-8", isEditorFullscreen ? "max-w-none" : "max-w-7xl")}>
-            <div className="rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-soft sm:p-6">
+            <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-soft sm:p-6">
               {showActiveMenuGate ? (
                 <Card className="border-none shadow-none">
                   <CardHeader className="px-0 pt-0">
-                    <div className="text-base font-semibold tracking-tight text-zinc-900">
+                    <div className="text-base font-semibold tracking-tight text-ink">
                       {t("gate.title")}
                     </div>
-                    <div className="mt-1 text-sm text-zinc-600">
+                    <div className="mt-1 text-sm text-ash">
                       {t("gate.desc")}
                     </div>
                   </CardHeader>
@@ -981,9 +981,9 @@ export default function DashboardLayout({ children }) {
                     ) : null}
 
                     {menusLoaded && menuOptions.length === 0 ? (
-                      <div className="mt-4 rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-soft">
-                        <div className="text-sm font-semibold text-zinc-900">{t("gate.noMenus.title")}</div>
-                        <div className="mt-1 text-sm text-zinc-600">
+                      <div className="mt-4 rounded-2xl border border-black/10 bg-white p-5 shadow-soft">
+                        <div className="text-sm font-semibold text-ink">{t("gate.noMenus.title")}</div>
+                        <div className="mt-1 text-sm text-ash">
                           {t("gate.noMenus.desc")}
                         </div>
                         <div className="mt-4">
@@ -1007,21 +1007,21 @@ export default function DashboardLayout({ children }) {
                               setActiveMenu(o.raw);
                               pushToast({ title: t("toast.menuSelected"), message: o.name, variant: "success" });
                             }}
-                            className="group rounded-2xl border border-zinc-200/70 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-card"
+                            className="group rounded-2xl border border-black/10 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:border-silver hover:shadow-card"
                           >
-                            <div className="truncate text-sm font-semibold text-zinc-900">
+                            <div className="truncate text-sm font-semibold text-ink">
                               {o.name}
                             </div>
-                            <div className="mt-1 text-xs text-zinc-600">{t("gate.selectHint")}</div>
+                            <div className="mt-1 text-xs text-ash">{t("gate.selectHint")}</div>
                           </button>
                         ))}
                         <button
                           type="button"
                           onClick={() => router.push("/dashboard/create")}
-                          className="rounded-2xl border border-dashed border-zinc-300 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:shadow-card"
+                          className="rounded-2xl border border-dashed border-silver bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:shadow-card"
                         >
-                          <div className="text-sm font-semibold text-zinc-900">{t("gate.createNew")}</div>
-                          <div className="mt-1 text-xs text-zinc-600">{t("gate.createNew.hint")}</div>
+                          <div className="text-sm font-semibold text-ink">{t("gate.createNew")}</div>
+                          <div className="mt-1 text-xs text-ash">{t("gate.createNew.hint")}</div>
                         </button>
                       </div>
                     ) : null}
@@ -1042,10 +1042,10 @@ export default function DashboardLayout({ children }) {
               ) : cashierBlocked ? (
                 <Card className="border-none shadow-none">
                   <CardHeader className="px-0 pt-0">
-                    <div className="text-base font-semibold tracking-tight text-zinc-900">
+                    <div className="text-base font-semibold tracking-tight text-ink">
                       {t("dash.accessRestricted.title")}
                     </div>
-                    <div className="mt-1 text-sm text-zinc-600">
+                    <div className="mt-1 text-sm text-ash">
                       {t("dash.accessRestricted.desc")}
                     </div>
                   </CardHeader>
@@ -1056,10 +1056,10 @@ export default function DashboardLayout({ children }) {
               ) : uxMode === "basic" && isAdvancedRoute ? (
                 <Card className="border-none shadow-none">
                   <CardHeader className="px-0 pt-0">
-                    <div className="text-base font-semibold tracking-tight text-zinc-900">
+                    <div className="text-base font-semibold tracking-tight text-ink">
                       {t("ux.advancedGate.title")}
                     </div>
-                    <div className="mt-1 text-sm text-zinc-600">
+                    <div className="mt-1 text-sm text-ash">
                       {t("ux.advancedGate.desc")}
                     </div>
                   </CardHeader>
@@ -1135,7 +1135,7 @@ export default function DashboardLayout({ children }) {
               {t("onboarding.entry.wizard.cta")}
             </Button>
           </div>
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
+          <div className="rounded-xl border border-black/5 bg-paper px-3 py-2 text-xs text-ash">
             {t("onboarding.entry.hint")}
           </div>
         </div>
