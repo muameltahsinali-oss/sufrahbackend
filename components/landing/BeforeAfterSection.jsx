@@ -1,10 +1,58 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { Reveal } from "./Reveal";
 
 export function BeforeAfterSection() {
   const { t, dir, isAr } = useI18n();
+  const templateSlides = [
+    {
+      id: "modern",
+      en: "Modern",
+      ar: "عصري",
+      accent: "bg-brand",
+      soft: "bg-brand/10",
+      images: [
+        "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=120&h=120",
+        "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=120&h=120",
+        "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=120&h=120",
+      ],
+    },
+    {
+      id: "coffee",
+      en: "Cafe",
+      ar: "مقهى",
+      accent: "bg-amber-500",
+      soft: "bg-amber-100",
+      images: [
+        "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=120&h=120",
+        "https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=120&h=120",
+        "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=120&h=120",
+      ],
+    },
+    {
+      id: "luxury",
+      en: "Luxury",
+      ar: "فاخر",
+      accent: "bg-violet-600",
+      soft: "bg-violet-100",
+      images: [
+        "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=120&h=120",
+        "https://images.unsplash.com/photo-1604908554027-4f6a7f6b3fb2?auto=format&fit=crop&w=120&h=120",
+        "https://images.unsplash.com/photo-1481931715705-36f8e3118594?auto=format&fit=crop&w=120&h=120",
+      ],
+    },
+  ];
+  const [activeTemplate, setActiveTemplate] = useState(0);
+
+  useEffect(() => {
+    const ticker = window.setInterval(() => {
+      setActiveTemplate((current) => (current + 1) % templateSlides.length);
+    }, 2300);
+
+    return () => window.clearInterval(ticker);
+  }, [templateSlides.length]);
 
   return (
     <section className="relative border-t border-black/10 bg-paper px-4 py-16 sm:px-6 lg:px-8" dir={dir}>
@@ -74,40 +122,56 @@ export function BeforeAfterSection() {
               </div>
               <p className="relative text-sm leading-relaxed text-ash">{t("landing.before.digitald")}</p>
               <div className="relative mt-8 flex flex-1 items-center justify-center rounded-xl border border-black/10 bg-mist/50 p-5">
-                {/* Rich Digital App Mockup */}
+                {/* Animated Tawlah template preview */}
                 <div className="group relative h-full w-full max-w-[260px] overflow-hidden rounded-xl border border-black/10 bg-white shadow-[0_10px_30px_rgba(0,0,0,0.08)]">
-                  <div className="absolute top-0 h-24 w-full bg-mist/80" />
+                  <div className={`absolute top-0 h-24 w-full transition-colors duration-500 ${templateSlides[activeTemplate].soft}`} />
                   <div className="relative z-10 p-4">
-                    {/* Header */}
-                    <div className="flex items-center gap-3 border-b border-black/10 pb-3">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="https://images.unsplash.com/photo-1541167760496-1628856ab772?auto=format&fit=crop&w=64&h=64" alt="Hero" className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-black/10" />
-                      <div className="flex-1">
-                        <div className="h-2 w-20 rounded-full bg-silver" />
-                        <div className="mt-2 h-2 w-12 rounded-full bg-brand" />
+                    <div className="flex items-center justify-between border-b border-black/10 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className={`h-2.5 w-2.5 rounded-full ${templateSlides[activeTemplate].accent}`} />
+                        <p className="text-[11px] font-semibold text-ink">
+                          {isAr ? "قالب طاولة" : "Tawlah template"}
+                        </p>
                       </div>
-                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-mist text-[10px]">
-                        🤍
-                      </div>
+                      <span className="rounded-full border border-black/10 bg-white px-2 py-0.5 text-[10px] text-ash">
+                        {isAr ? templateSlides[activeTemplate].ar : templateSlides[activeTemplate].en}
+                      </span>
                     </div>
-                    {/* Items */}
+
                     <div className="mt-4 space-y-3">
-                      {[1, 2].map((k) => (
-                        <div key={k} className="flex cursor-pointer items-center gap-3 rounded-lg border border-black/10 bg-white p-2.5 transition duration-300 hover:bg-mist/60">
+                      {[1, 2, 3].map((k) => (
+                        <div
+                          key={k}
+                          className={`flex items-center gap-3 rounded-lg border border-black/10 bg-white p-2.5 transition-all duration-500 ${
+                            k === ((activeTemplate % 3) + 1) ? "translate-x-0 opacity-100 shadow-sm" : "translate-x-1 opacity-80"
+                          }`}
+                        >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img 
-                            src={k === 1 ? "https://images.unsplash.com/photo-1511920170033-f8396924c648?auto=format&fit=crop&w=64&h=64" : "https://images.unsplash.com/photo-1495147466023-ac5c588e2e94?auto=format&fit=crop&w=64&h=64"} 
-                            alt={`Item ${k}`} 
-                            className="h-12 w-12 rounded-lg object-cover ring-1 ring-black/10" 
+                          <img
+                            src={templateSlides[activeTemplate].images[k - 1]}
+                            alt={isAr ? "صورة طبق" : "Dish photo"}
+                            className="h-11 w-11 rounded-lg object-cover ring-1 ring-black/10"
+                            loading="lazy"
                           />
                           <div className="flex-1 space-y-2">
                             <div className="h-2 w-24 rounded-full bg-silver" />
                             <div className="h-2 w-16 rounded-full bg-mist" />
                           </div>
-                          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand text-[14px] font-bold text-white">
+                          <div className={`flex h-6 w-6 items-center justify-center rounded-lg text-[12px] font-bold text-white ${templateSlides[activeTemplate].accent}`}>
                             +
                           </div>
                         </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-1.5">
+                      {templateSlides.map((slide, idx) => (
+                        <span
+                          key={slide.id}
+                          className={`h-1.5 rounded-full transition-all duration-300 ${
+                            idx === activeTemplate ? "w-5 bg-ink" : "w-2 bg-silver"
+                          }`}
+                        />
                       ))}
                     </div>
                   </div>

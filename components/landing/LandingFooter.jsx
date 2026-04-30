@@ -39,9 +39,8 @@ export function LandingFooter({ className, year }) {
           </div>
         </div>
 
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           <div className="space-y-4">
-            <BrandLogo isAr={isAr} onDark className="max-h-8" />
             <p className="max-w-xs text-sm leading-relaxed text-white/60">{t("landing.footer.tagline")}</p>
           </div>
 
@@ -54,7 +53,7 @@ export function LandingFooter({ className, year }) {
                 </Link>
               </li>
               <li>
-                <Link href="/auth/register?next=%2Fdashboard%2Ftemplates" className={linkClass}>
+                <Link href="/templates" className={linkClass}>
                   {t("landing.footer.link.templates")}
                 </Link>
               </li>
@@ -72,36 +71,15 @@ export function LandingFooter({ className, year }) {
           </div>
 
           <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-white/55">{t("landing.footer.col.explore")}</div>
+            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-white/55">{t("landing.footer.col.account")}</div>
             <ul className="mt-4 space-y-3">
               <li>
-                <Link href="/#showcase" className={linkClass}>
-                  {t("landing.nav.showcase")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/#how" className={linkClass}>
-                  {t("landing.nav.how")}
-                </Link>
+                <span className="text-sm text-white/55">{t("landing.footer.legalNote")}</span>
               </li>
               <li>
                 <Link href="/auth/login" className={linkClass}>
                   {t("landing.nav.login")}
                 </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-white/55">{t("landing.footer.col.account")}</div>
-            <ul className="mt-4 space-y-3">
-              <li>
-                <Link href="/auth/login?next=%2Fdashboard" className={linkClass}>
-                  {t("dash.dashboard")}
-                </Link>
-              </li>
-              <li>
-                <span className="text-sm text-white/55">{t("landing.footer.legalNote")}</span>
               </li>
             </ul>
           </div>

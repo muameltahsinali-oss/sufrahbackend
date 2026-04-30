@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { gsap, registerLandingGsap } from "../../lib/landing/gsapClient";
+import { isAuthenticated } from "../../lib/auth";
 import { BeforeAfterSection } from "./BeforeAfterSection";
 import { LandingFooter } from "./LandingFooter";
 import { LanguageToggle } from "../ui/LanguageToggle";
@@ -135,12 +136,6 @@ const statusCycle = [
   { en: "Preparing", ar: "قيد التحضير" },
   { en: "Ready", ar: "جاهز" },
   { en: "Out for table", ar: "في طريقه للطاولة" },
-];
-const trustedBrands = ["Nusr-et", "Hilton", "Cafe Sanuki", "TEN 11 Coffee", "Imperio", "DCO Hotels"];
-const impactStats = [
-  { label: { en: "Weekly time saved", ar: "وقت موفّر أسبوعياً" }, value: { en: "Up to 6 hours", ar: "حتى 6 ساعات" } },
-  { label: { en: "Potential sales uplift", ar: "تحسن مبيعات محتمل" }, value: { en: "15-30%", ar: "15-30%" } },
-  { label: { en: "Setup speed", ar: "سرعة الإعداد" }, value: { en: "Same day", ar: "نفس اليوم" } },
 ];
 const demoFlowSteps = [
   { id: 0, en: "Create menu", ar: "إنشاء القائمة" },
@@ -398,6 +393,8 @@ function PreviewPanel({ tab, liveOrders, liveStatus, menuPrice, lastUpdated, isA
 export function LandingPage() {
   const { t, locale, dir, isAr } = useI18n();
   const year = new Date().getFullYear();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [liveOrders, setLiveOrders] = useState(24);
   const [statusIndex, setStatusIndex] = useState(0);
@@ -415,6 +412,13 @@ export function LandingPage() {
   const L = (v) => (typeof v === "string" ? v : v?.[locale] ?? v?.en ?? "");
   const activePreview = previewTabs.find((tab) => tab.id === activeTab) ?? previewTabs[0];
   const liveStatus = L(statusCycle[statusIndex % statusCycle.length]);
+
+  useEffect(() => {
+    const syncAuth = () => setLoggedIn(isAuthenticated());
+    syncAuth();
+    window.addEventListener("storage", syncAuth);
+    return () => window.removeEventListener("storage", syncAuth);
+  }, []);
 
   useEffect(() => {
     const stepStatusMap = [0, 0, 1, 0, 1];
@@ -598,36 +602,82 @@ export function LandingPage() {
   return (
     <div ref={rootRef} className="min-h-dvh bg-paper text-ink antialiased" dir={dir}>
       <header className="sticky top-0 z-40 border-b border-black/5 bg-paper/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <Link href="/" className="inline-flex items-center">
             <BrandLogo isAr={isAr} priority />
           </Link>
-          <nav className="flex items-center gap-5 text-sm text-ash">
+          <nav className="hidden items-center gap-5 text-sm text-ash lg:flex">
             <a href="#how-it-works" className="transition hover:text-brand">
               {isAr ? "كيف تعمل" : "How It Works"}
             </a>
             <a href="#features" className="transition hover:text-brand">
               {isAr ? "المميزات" : "Features"}
             </a>
-            <a href="#demo" className="transition hover:text-brand">
-              {isAr ? "التجربة" : "Demo"}
-            </a>
             <a href="#pricing" className="transition hover:text-brand">
               {isAr ? "الأسعار" : "Pricing"}
             </a>
+            <Link href="/templates" className="transition hover:text-brand">
+              {isAr ? "القوالب" : "Templates"}
+            </Link>
             <Link href="/contact-us" className="transition hover:text-brand">
               {t("landing.nav.contact")}
             </Link>
             <Link
-              href="/auth/register"
+              href={loggedIn ? "/dashboard" : "/auth/register"}
               className={cn(landingCtaPrimarySm)}
               data-hover="button"
             >
-              {isAr ? "أنشئ قائمة مجانية" : "Create Free Menu"}
+              {loggedIn
+                ? isAr ? "لوحة التحكم" : "Dashboard"
+                : isAr ? "أنشئ قائمة مجانية" : "Create Free Menu"}
             </Link>
             <LanguageToggle variant="icon" className="ms-1" />
           </nav>
+
+          <div className="flex items-center gap-2 lg:hidden">
+            <LanguageToggle variant="icon" />
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((value) => !value)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-black/10 bg-white text-ink"
+              aria-expanded={mobileNavOpen}
+              aria-label={isAr ? "فتح القائمة" : "Toggle menu"}
+            >
+              <span className="text-lg leading-none">{mobileNavOpen ? "×" : "☰"}</span>
+            </button>
+          </div>
         </div>
+
+        {mobileNavOpen ? (
+          <div className="border-t border-black/5 bg-white px-4 py-4 sm:px-6 lg:hidden">
+            <nav className="flex flex-col gap-3 text-sm text-graphite">
+              <a href="#how-it-works" className="rounded-md px-2 py-1.5 hover:bg-mist/60" onClick={() => setMobileNavOpen(false)}>
+                {isAr ? "كيف تعمل" : "How It Works"}
+              </a>
+              <a href="#features" className="rounded-md px-2 py-1.5 hover:bg-mist/60" onClick={() => setMobileNavOpen(false)}>
+                {isAr ? "المميزات" : "Features"}
+              </a>
+              <a href="#pricing" className="rounded-md px-2 py-1.5 hover:bg-mist/60" onClick={() => setMobileNavOpen(false)}>
+                {isAr ? "الأسعار" : "Pricing"}
+              </a>
+              <Link href="/templates" className="rounded-md px-2 py-1.5 hover:bg-mist/60" onClick={() => setMobileNavOpen(false)}>
+                {isAr ? "القوالب" : "Templates"}
+              </Link>
+              <Link href="/contact-us" className="rounded-md px-2 py-1.5 hover:bg-mist/60" onClick={() => setMobileNavOpen(false)}>
+                {t("landing.nav.contact")}
+              </Link>
+              <Link
+                href={loggedIn ? "/dashboard" : "/auth/register"}
+                className={cn("mt-2 w-full justify-center", landingCtaPrimarySm)}
+                onClick={() => setMobileNavOpen(false)}
+              >
+                {loggedIn
+                  ? isAr ? "لوحة التحكم" : "Dashboard"
+                  : isAr ? "أنشئ قائمة مجانية" : "Create Free Menu"}
+              </Link>
+            </nav>
+          </div>
+        ) : null}
       </header>
 
       <main className="relative">
@@ -652,7 +702,7 @@ export function LandingPage() {
               <Link href="/auth/register" className={cn(landingCtaPrimary)} data-hover="button">
                 {isAr ? "ابدأ الآن مجاناً" : "Start free now"}
               </Link>
-              <a href="#demo" className={cn(landingCtaSecondary)} data-hover="button">
+              <a href="#how-it-works" className={cn(landingCtaSecondary)} data-hover="button">
                 {isAr ? "شوف مثال حقيقي" : "See a real demo"}
               </a>
             </div>
@@ -700,36 +750,6 @@ export function LandingPage() {
               <div className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-sage/20 blur-3xl" aria-hidden />
               <HeroProductVisual liveOrders={liveOrders} liveStatus={liveStatus} menuPrice={menuPrice} isAr={isAr} demoStep={demoStep} />
             </div>
-          </div>
-        </section>
-
-        <section className="border-y border-black/5 bg-white" id="social-proof">
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8" data-reveal>
-            <p className="text-xs font-medium tracking-[0.18em] text-brand uppercase">{isAr ? "يثق بها ملاك مطاعم وفرق تشغيل" : "Trusted by restaurant owners and operators"}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {trustedBrands.map((brand, idx) => (
-                <span
-                  key={brand}
-                  className={`rounded-md border border-black/5 px-3 py-1.5 text-xs text-ash ${idx % 2 === 0 ? "bg-mist/40" : "bg-white"}`}
-                >
-                  {brand}
-                </span>
-              ))}
-            </div>
-            <div className="mt-6 hidden grid gap-3 sm:grid-cols-3" data-stagger="impact-stats">
-              {impactStats.map((stat, idx) => (
-                <article
-                  key={stat.label.en}
-                  className={`rounded-lg border border-black/5 p-4 ${idx === 1 ? "bg-mist" : "bg-white"}`}
-                  data-stagger-item
-                  data-hover="card"
-                >
-                  <p className="text-xs text-ash">{L(stat.label)}</p>
-                  <p className="mt-1 text-lg font-semibold text-ink">{L(stat.value)}</p>
-                </article>
-              ))}
-            </div>
-            <p className="mt-3 hidden text-[11px] text-ash">{isAr ? "الأرقام تختلف حسب الموقع وجودة القائمة ونمط التشغيل." : "Benchmarks vary by location, menu quality, and service model."}</p>
           </div>
         </section>
 
@@ -893,54 +913,6 @@ export function LandingPage() {
                   <p className={`mt-3 text-sm leading-7 ${index === 1 ? "text-white/90" : "text-ash"}`}>{L(card.body)}</p>
                 </article>
               ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="demo" className="border-t border-black/5 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:-translate-y-1" data-reveal>
-            <div className="grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">{isAr ? "التجربة" : "Demo"}</p>
-                <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-                  {isAr ? "هذا مثال حقيقي شلون راح يطلع منيوك" : "This is how your menu will look in real use"}
-                </h2>
-                <p className="mt-4 text-base leading-8 text-ash">
-                  {isAr
-                    ? "شوف بنفسك البساطة والشكل النظيف. هذا بالضبط اللي راح ياخذه مطعمك."
-                    : "See the clean look and simple flow your restaurant gets."}
-                </p>
-                <div className="mt-8 flex flex-wrap gap-3">
-                  <Link href="/auth/register" className={cn(landingCtaPrimary)} data-hover="button">
-                    {isAr ? "ابدأ الآن مجاناً" : "Start free now"}
-                  </Link>
-                  <a href="#hero" className={cn(landingCtaSecondary)} data-hover="button">
-                    {isAr ? "شاهد المثال" : "View demo"}
-                  </a>
-                </div>
-              </div>
-              <div className="rounded-2xl border border-black/5 bg-gradient-to-br from-mist/60 to-white p-5 shadow-soft" data-hover="card">
-                <div className="rounded-2xl border border-black/5 bg-white p-4">
-                  <div className="mb-4 flex items-center justify-between">
-                    <p className="text-sm font-semibold text-ink">{isAr ? "الذي ستجربه" : "What you’ll experience"}</p>
-                    <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-medium text-brand">
-                      {isAr ? "حي" : "Live"}
-                    </span>
-                  </div>
-                  <div className="space-y-3">
-                    {[
-                      isAr ? "معاينة منيو سريع وواضح على الجوال" : "A fast, clean mobile menu preview",
-                      isAr ? "انتقال من التصفح إلى الطلب بدون تشتيت" : "A smoother path from browsing to ordering",
-                      isAr ? "لوحة تحكم توضّح ما يحدث لحظة بلحظة" : "A dashboard view that shows what happens in real time",
-                    ].map((line) => (
-                      <div key={line} className="flex items-start gap-3 rounded-2xl border border-black/5 bg-mist/40 px-4 py-3 text-sm text-graphite">
-                        <span className="mt-0.5 h-2 w-2 rounded-full bg-brand" />
-                        <span>{line}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </section>
@@ -1154,7 +1126,7 @@ export function LandingPage() {
               <Link href="/auth/register" className={cn(landingCtaPrimaryLg)} data-hover="button">
                 {isAr ? "ابدأ الآن" : "Start now"}
               </Link>
-              <a href="#demo" className={cn(landingCtaSecondaryMuted)} data-hover="button">
+              <a href="#how-it-works" className={cn(landingCtaSecondaryMuted)} data-hover="button">
                 {isAr ? "شاهد المثال" : "View demo"}
               </a>
             </div>
