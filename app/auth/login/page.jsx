@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "../../../lib/api";
 import { ApiError } from "../../../lib/api/errors";
+import { resetUnauthorizedHandled } from "../../../lib/api/handleUnauthorized";
 import { isAuthenticated } from "../../../lib/auth";
 import { setAuthUser } from "../../../lib/authSession";
 import { LanguageToggle } from "../../../components/ui/LanguageToggle";
@@ -57,6 +58,7 @@ export default function AuthLoginPage() {
       const user = json?.data?.user || null;
       if (!token) throw new Error(t("auth.login.fail"));
       window.localStorage.setItem("safrah_api_token_v1", token);
+      resetUnauthorizedHandled();
       setAuthUser(user);
       router.push(nextPath);
       router.refresh();

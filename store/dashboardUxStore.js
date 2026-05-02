@@ -35,6 +35,35 @@ function migrateLegacyOnboarding(stored, userId) {
   return next;
 }
 
+/** Single accordion open group in sidebar (task-based nav) */
+export const NAV_GROUP_IDS = ["home", "myMenu", "orders", "sharing", "settings"];
+
+const DEFAULT_EXPANDED_NAV_GROUP = "myMenu";
+
+function sanitizeExpandedNavGroupId(value) {
+  const v = String(value || "").trim();
+  return NAV_GROUP_IDS.includes(v) ? v : DEFAULT_EXPANDED_NAV_GROUP;
+}
+
+/** Migrate legacy independent section toggles to one expanded group */
+function migrateNavSectionOpenToExpandedGroup(stored) {
+  const legacy = stored?.navSectionOpen;
+  if (!legacy || typeof legacy !== "object") return null;
+  if (legacy.menu !== false) return "myMenu";
+  if (legacy.overview !== false) return "home";
+  if (legacy.orders !== false) return "orders";
+  if (legacy.settings !== false) return "settings";
+  return DEFAULT_EXPANDED_NAV_GROUP;
+}
+
+function sanitizeSetupByUserEntry(value) {
+  const input = value && typeof value === "object" ? value : {};
+  return {
+    designCustomizeDone: Boolean(input.designCustomizeDone),
+    shareFlowDone: Boolean(input.shareFlowDone),
+  };
+}
+
 function buildPersistPayload(state) {
   return {
     mode: state.mode,
@@ -42,6 +71,9 @@ function buildPersistPayload(state) {
     aiOnboardingDoneByUser: state.aiOnboardingDoneByUser,
     onboardingByUser: state.onboardingByUser,
     progress: state.progress,
+    itemsVoicePanelExpanded: state.itemsVoicePanelExpanded,
+    expandedNavGroupId: state.expandedNavGroupId,
+    setupByUser: state.setupByUser,
   };
 }
 
@@ -83,6 +115,12 @@ export const useDashboardUxStore = create((set, get) => ({
     firstItemAdded: false,
     published: false,
   },
+  /** Voice tools panel on items page: description row visible */
+  itemsVoicePanelExpanded: false,
+  /** Which sidebar accordion group is expanded (exactly one at a time) */
+  expandedNavGroupId: DEFAULT_EXPANDED_NAV_GROUP,
+  /** Per-user guided setup (design visit/save, share actions) */
+  setupByUser: {},
 
   hydrate: () => {
     const stored = readStored();
@@ -111,8 +149,46 @@ export const useDashboardUxStore = create((set, get) => ({
         firstItemAdded: Boolean(stored?.progress?.firstItemAdded),
         published: Boolean(stored?.progress?.published),
       },
+      itemsVoicePanelExpanded: Boolean(stored?.itemsVoicePanelExpanded),
+      expandedNavGroupId: (() => {
+        if (stored?.expandedNavGroupId) return sanitizeExpandedNavGroupId(stored.expandedNavGroupId);
+        const migrated = migrateNavSectionOpenToExpandedGroup(stored);
+        return migrated ? sanitizeExpandedNavGroupId(migrated) : DEFAULT_EXPANDED_NAV_GROUP;
+      })(),
+      setupByUser:
+        stored?.setupByUser && typeof stored.setupByUser === "object"
+          ? Object.fromEntries(
+              Object.entries(stored.setupByUser)
+                .filter(([k]) => Boolean(k))
+                .map(([k, v]) => [String(k), sanitizeSetupByUserEntry(v)]),
+            )
+          : {},
     };
     set({ ...safe, hydrated: true });
+  },
+
+  markSetupDesignCustomizeFor: (userId) => {
+    const key = String(userId || "").trim();
+    if (!key) return;
+    const current = get().setupByUser || {};
+    const prev = sanitizeSetupByUserEntry(current[key]);
+    if (prev.designCustomizeDone) return;
+    const nextSetup = { ...current, [key]: { ...prev, designCustomizeDone: true } };
+    const next = { ...get(), setupByUser: nextSetup };
+    set({ setupByUser: nextSetup });
+    persist(buildPersistPayload(next));
+  },
+
+  markSetupShareCompleteFor: (userId) => {
+    const key = String(userId || "").trim();
+    if (!key) return;
+    const current = get().setupByUser || {};
+    const prev = sanitizeSetupByUserEntry(current[key]);
+    if (prev.shareFlowDone) return;
+    const nextSetup = { ...current, [key]: { ...prev, shareFlowDone: true } };
+    const next = { ...get(), setupByUser: nextSetup };
+    set({ setupByUser: nextSetup });
+    persist(buildPersistPayload(next));
   },
 
   setMode: (mode) => {
@@ -196,6 +272,31 @@ export const useDashboardUxStore = create((set, get) => ({
     const nextProgress = { ...current, [key]: true };
     const next = { ...get(), progress: nextProgress };
     set({ progress: nextProgress });
+    persist(buildPersistPayload(next));
+  },
+
+  toggleItemsVoicePanelExpanded: () => {
+    const nextExpanded = !get().itemsVoicePanelExpanded;
+    const next = { ...get(), itemsVoicePanelExpanded: nextExpanded };
+    set({ itemsVoicePanelExpanded: nextExpanded });
+    persist(buildPersistPayload(next));
+  },
+
+  setExpandedNavGroupId: (groupId) => {
+    const id = sanitizeExpandedNavGroupId(groupId);
+    const next = { ...get(), expandedNavGroupId: id };
+    set({ expandedNavGroupId: id });
+    persist(buildPersistPayload(next));
+  },
+
+  /** Accordion: open this group; clicking the already-open header falls back to myMenu */
+  toggleNavAccordion: (groupId) => {
+    const id = String(groupId || "").trim();
+    if (!NAV_GROUP_IDS.includes(id)) return;
+    const current = get().expandedNavGroupId;
+    const nextId = current === id ? DEFAULT_EXPANDED_NAV_GROUP : id;
+    const next = { ...get(), expandedNavGroupId: nextId };
+    set({ expandedNavGroupId: nextId });
     persist(buildPersistPayload(next));
   },
 }));

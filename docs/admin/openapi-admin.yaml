@@ -1,0 +1,144 @@
+openapi: 3.0.3
+info:
+  title: Tawlah Platform Admin API
+  version: 0.1.0
+  description: |
+    مسارات إدارية تحت نفس أصل الـ API (`/api`). المصادقة Bearer.
+    يجب أن يعيد `GET /auth/me` للمستخدم `role: platform_admin` عند الحاجة.
+servers:
+  - url: https://example.com/api
+paths:
+  /admin/me:
+    get:
+      summary: تأكيد صلاحية المسؤول
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: "#/components/schemas/AdminUser"
+  /admin/users:
+    get:
+      summary: قائمة المستخدمين
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer }
+        - in: query
+          name: search
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated users
+  /admin/users/{id}:
+    patch:
+      summary: تحديث حالة المستخدم
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                suspended_at: { type: string, format: date-time, nullable: true }
+                suspension_reason: { type: string, nullable: true }
+      responses:
+        "200":
+          description: Updated
+  /admin/stats/overview:
+    get:
+      summary: إحصائيات مجمعة
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: from
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Stats payload
+  /admin/health:
+    get:
+      summary: صحة النظام
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: DB, queue, redis checks
+  /admin/platform/status:
+    get:
+      summary: صيانة و feature flags
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Settings snapshot
+    patch:
+      summary: تحديث إعدادات المنصة (صيانة، إلخ)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                maintenance_mode: { type: boolean }
+                maintenance_message: { type: string, nullable: true }
+      responses:
+        "200":
+          description: Updated
+  /admin/announcements:
+    get:
+      summary: قائمة الإعلانات
+      security: [{ bearerAuth: [] }]
+    post:
+      summary: إنشاء إعلان
+      security: [{ bearerAuth: [] }]
+  /admin/announcements/{id}:
+    put:
+      security: [{ bearerAuth: [] }]
+    delete:
+      security: [{ bearerAuth: [] }]
+  /admin/audit-logs:
+    get:
+      summary: سجل التدقيق
+      security: [{ bearerAuth: [] }]
+  /admin/reports/scheduled:
+    get:
+      summary: التقارير المجدولة
+      security: [{ bearerAuth: [] }]
+  /admin/reports/export:
+    post:
+      summary: طلب تصدير تقرير
+      security: [{ bearerAuth: [] }]
+  /admin/errors:
+    get:
+      summary: ملخص أخطاء (DB أو Sentry proxy)
+      security: [{ bearerAuth: [] }]
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    AdminUser:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [owner, cashier, platform_admin] }

@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../store/menuContext";
+import { useMenuStore } from "../../store/menuStore";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -11,6 +13,9 @@ import { useI18n } from "../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { normalizeMenuSettings } from "../../lib/menuSettings";
 import { isAuthenticated } from "../../lib/auth";
+import { useSetupProgress } from "../../lib/dashboard/useSetupProgress";
+import GuidedSetupPanel from "../../components/dashboard/GuidedSetupPanel";
+import { cn } from "../../components/ui/cn";
 
 function StatCard({ label, value, hint }) {
   return (
@@ -27,6 +32,29 @@ function StatCard({ label, value, hint }) {
 function statusKey(status) {
   const normalized = String(status || "").toLowerCase();
   return `order.status.${normalized}`;
+}
+
+function OverviewStartCard({ href, title, desc }) {
+  return (
+    <Link
+      href={href}
+      className="flex min-h-[5.5rem] flex-col justify-center rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm transition hover:border-zinc-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/15"
+    >
+      <span className="text-base font-semibold text-zinc-900">{title}</span>
+      <span className="mt-1 text-sm leading-snug text-zinc-600">{desc}</span>
+    </Link>
+  );
+}
+
+function OverviewStartLink({ href, children }) {
+  return (
+    <Link
+      href={href}
+      className="inline-flex min-h-11 items-center rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/15"
+    >
+      {children}
+    </Link>
+  );
 }
 
 export default function DashboardHomePage() {
@@ -46,9 +74,17 @@ export default function DashboardHomePage() {
   const [ratingsSummary, setRatingsSummary] = useState(null);
   const [orders, setOrders] = useState([]);
 
+  const menuItems = useMenuStore((s) => s.items);
+  const fetchMenu = useMenuStore((s) => s.fetchMenu);
+
   useEffect(() => {
     hydrate();
   }, [hydrate]);
+
+  useEffect(() => {
+    if (!hydrated || !activeMenu?.id) return;
+    void fetchMenu();
+  }, [hydrated, activeMenu?.id, fetchMenu]);
 
   const currency = useMemo(
     () =>
@@ -129,7 +165,8 @@ export default function DashboardHomePage() {
   const topItems = useMemo(() => (Array.isArray(analytics?.top_items) ? analytics.top_items.slice(0, 5) : []), [analytics?.top_items]);
   const pendingCount = useMemo(() => orders.filter((o) => String(o?.status || "").toLowerCase() === "pending").length, [orders]);
 
-  const roleValue = account?.role === "cashier" ? t("dash.role.cashier") : t("dash.role.owner");
+  const isCashier = account?.role === "cashier";
+  const roleValue = isCashier ? t("dash.role.cashier") : t("dash.role.owner");
   const accountName = account?.name || account?.email || "—";
   const activeMenuLabel = activeMenu?.name || t("dash.overview.noActiveMenu");
   const lastUpdatedLabel = lastUpdated ? lastUpdated.toLocaleTimeString(locale === "ar" ? "ar-IQ" : "en-US") : "—";
@@ -138,6 +175,13 @@ export default function DashboardHomePage() {
   const totalRevenue = Number(analytics?.totals?.revenue ?? 0);
   const ratingAvg = Number(ratingsSummary?.avg_restaurant ?? ratingsSummary?.restaurant_avg ?? 0);
   const ratingCount = Number(ratingsSummary?.total ?? analytics?.ratings?.total ?? 0);
+
+  const setupProgress = useSetupProgress({
+    menusCount: menus.length,
+    activeMenuId: activeMenu?.id ?? null,
+    itemsCount: menuItems.length,
+  });
+  const showGuidedSetup = !isCashier && !loading && !setupProgress.allComplete;
 
   return (
     <div className="space-y-6">
@@ -163,6 +207,77 @@ export default function DashboardHomePage() {
           {error}
         </div>
       ) : null}
+
+      {showGuidedSetup ? (
+        <GuidedSetupPanel
+          menusCount={menus.length}
+          activeMenuId={activeMenu?.id ?? null}
+          itemsCount={menuItems.length}
+        />
+      ) : null}
+
+      <section
+        className={cn(
+          "rounded-2xl border border-zinc-200/90 bg-gradient-to-b from-zinc-50 to-white p-4 shadow-sm sm:p-5",
+          showGuidedSetup && "hidden",
+        )}
+        aria-labelledby="dash-start-here"
+      >
+        <h2 id="dash-start-here" className="text-lg font-semibold tracking-tight text-zinc-900">
+          {t("dash.overview.startHere.title")}
+        </h2>
+        <p className="mt-1 text-sm text-zinc-600">
+          {activeMenu?.id ? t("dash.overview.startHere.subtitle") : t("dash.overview.startHere.subtitleNoMenu")}
+        </p>
+
+        {!activeMenu?.id ? (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <OverviewStartCard
+              href="/dashboard/menus"
+              title={t("dash.overview.start.pickMenu.title")}
+              desc={t("dash.overview.start.pickMenu.desc")}
+            />
+            <OverviewStartCard
+              href="/dashboard/create"
+              title={t("dash.overview.start.createMenu.title")}
+              desc={t("dash.overview.start.createMenu.desc")}
+            />
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <OverviewStartCard
+                href="/dashboard/menu/catalog"
+                title={t("dash.overview.start.menuContent.title")}
+                desc={t("dash.overview.start.menuContent.desc")}
+              />
+              <OverviewStartCard
+                href="/dashboard/orders"
+                title={t("dash.overview.start.orders.title")}
+                desc={t("dash.overview.start.orders.desc")}
+              />
+              <OverviewStartCard
+                href="/dashboard/menu"
+                title={t("dash.overview.start.preview.title")}
+                desc={t("dash.overview.start.preview.desc")}
+              />
+            </div>
+            {!isCashier ? (
+              <>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <OverviewStartLink href="/dashboard/menu/settings">{t("dash.overview.start.settings.title")}</OverviewStartLink>
+                  <OverviewStartLink href="/dashboard/menu/appearance">{t("dash.nav.appearance")}</OverviewStartLink>
+                  <OverviewStartLink href="/dashboard/create">{t("dash.overview.start.newMenu.title")}</OverviewStartLink>
+                  <OverviewStartLink href="/dashboard/menus">{t("dash.nav.menus")}</OverviewStartLink>
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-zinc-500">{t("dash.overview.moreToolsHint")}</p>
+              </>
+            ) : (
+              <p className="mt-3 text-xs leading-relaxed text-zinc-500">{t("dash.overview.moreToolsCashier")}</p>
+            )}
+          </>
+        )}
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-1">
@@ -265,24 +380,6 @@ export default function DashboardHomePage() {
         </div>
       )}
 
-      <Card>
-        <CardHeader>
-          <div className="text-sm font-semibold text-zinc-900">{t("dash.overview.quickActions")}</div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" onClick={() => router.push("/dashboard/orders")}>
-              {t("dash.nav.liveOrders")}
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => router.push("/dashboard/menu")}>
-              {t("dash.nav.preview")}
-            </Button>
-            <Button type="button" onClick={() => router.push("/dashboard/create")}>
-              {t("dash.nav.createMenu")}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

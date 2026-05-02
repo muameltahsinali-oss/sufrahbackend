@@ -260,9 +260,6 @@ export const useMenuStore = create((set, get) => ({
       // ignore write errors
     }
 
-    // helpful during mock phase
-    console.log("Published menu snapshot", snapshot);
-
     set({ lastPublishedAt: snapshot.publishedAt });
     return snapshot;
   },

@@ -5,6 +5,7 @@ import { initials } from "../utils/initials";
 import { hasItemCustomization } from "../utils/hasItemCustomization";
 import { formatPrice } from "../utils/formatPrice";
 import { useLocaleStore } from "../../../store/localeStore";
+import { useHydrationSafeLocale } from "../../../lib/hooks/useHydrationSafeLocale";
 
 /**
  * Versatile item card. Variants:
@@ -25,7 +26,8 @@ export default function ItemCard({
   unavailableLabel = "غير متوفر",
   categoryName,
 }) {
-  const locale = useLocaleStore.getState?.()?.locale === "ar" ? "ar" : "en";
+  const storeLocale = useLocaleStore((s) => s.locale);
+  const locale = useHydrationSafeLocale(storeLocale);
   const isDark = tone === "dark" || tone === "neon";
   const customizable = hasItemCustomization(item);
   const orderingEnabled = Boolean(runtime?.orderingEnabled);

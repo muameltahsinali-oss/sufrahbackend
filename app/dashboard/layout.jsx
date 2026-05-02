@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { isAuthenticated } from "../../lib/auth";
 import { useMenuContext } from "../../store/menuContext";
+import { useMenuStore } from "../../store/menuStore";
+import DashboardTaskNav, { buildDashboardTaskNavSchema } from "../../components/dashboard/sidebar/DashboardTaskNav";
+import { resolveNavGroupFromRoute } from "../../components/dashboard/sidebar/navUtils";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { Skeleton } from "../../components/ui/Skeleton";
@@ -12,7 +15,6 @@ import { cn } from "../../components/ui/cn";
 import { useToastStore } from "../../components/ui/toastStore";
 import { menuApi } from "../../features/menu/menu.api";
 import { useUserPlanStore } from "../../store/userPlanStore";
-import { canAccessFeature } from "../../lib/permissions";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { LanguageToggle } from "../../components/ui/LanguageToggle";
 import { BrandLogo } from "../../components/ui/BrandLogo";
@@ -20,6 +22,7 @@ import { Modal } from "../../components/ui/Modal";
 import { useDashboardUxStore } from "../../store/dashboardUxStore";
 import OnboardingTour from "../../components/dashboard/OnboardingTour";
 import AiMenuOnboardingModal from "../../components/dashboard/AiMenuOnboardingModal";
+import DashboardQuickActions from "../../components/dashboard/DashboardQuickActions";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
 import { normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseUtils";
 
@@ -87,14 +90,6 @@ function Icon({ name, className = "" }) {
   );
 }
 
-/** Preview lives at `/dashboard/menu` only; deeper routes should not highlight it. */
-function isNavItemActive(pathname, href) {
-  if (!pathname || !href) return false;
-  if (pathname === href) return true;
-  if (href === "/dashboard/menu") return false;
-  return pathname.startsWith(`${href}/`);
-}
-
 function LockIcon({ className }) {
   return (
     <svg
@@ -149,83 +144,6 @@ function NavItem({ href, icon, label, active, disabled, locked, onClick }) {
   );
 }
 
-function MenuNavDropdown({ icon, label, active, options, onPick, emptyLabel, isAr, activeMenuId, createLabel, onCreateNew }) {
-  return (
-    <div className="group relative">
-      <button
-        type="button"
-        className={cn(
-          "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
-          active
-            ? "bg-mist text-ink shadow-sm"
-            : "text-graphite hover:bg-mist",
-        )}
-      >
-        <Icon name={icon} className={active ? "text-ink" : ""} />
-        <span className="min-w-0 flex-1 truncate text-start">{label}</span>
-        <svg viewBox="0 0 24 24" className="h-4 w-4 opacity-70" fill="none" aria-hidden="true">
-          <path d={isAr ? "M14 7l-5 5 5 5" : "M10 7l5 5-5 5"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </button>
-
-      <div
-        className={cn(
-          "pointer-events-none absolute start-0 top-full z-30 mt-1 w-full min-w-[15rem] rounded-xl border border-black/5 bg-white p-1 opacity-0 shadow-xl transition duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:top-0 md:mt-0 md:w-64",
-          isAr
-            ? "md:right-full md:mr-2 md:translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0"
-            : "md:left-full md:ml-2 md:-translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0",
-        )}
-      >
-        {options.length ? (
-          <>
-            {options.map((o) => {
-              const selected = String(activeMenuId || "") === String(o.id);
-              return (
-                <button
-                  key={o.id}
-                  type="button"
-                  onClick={() => onPick(o)}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-sm transition",
-                    selected
-                      ? "bg-mist text-ink"
-                      : "text-graphite hover:bg-mist",
-                  )}
-                >
-                  <span className="truncate">{o.name}</span>
-                  <span className={cn("text-[11px]", selected ? "text-ash" : "text-ash")}>#{o.id}</span>
-                </button>
-              );
-            })}
-            {createLabel && onCreateNew ? (
-              <button
-                type="button"
-                onClick={onCreateNew}
-                className="mt-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-silver px-2.5 py-2 text-start text-sm font-semibold text-ink transition hover:bg-mist"
-              >
-                {createLabel}
-              </button>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <div className="px-2.5 py-2 text-xs text-ash">{emptyLabel}</div>
-            {createLabel && onCreateNew ? (
-              <button
-                type="button"
-                onClick={onCreateNew}
-                className="mt-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-silver px-2.5 py-2 text-start text-sm font-semibold text-ink transition hover:bg-mist"
-              >
-                {createLabel}
-              </button>
-            ) : null}
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function MenuSelect({ value, options, onChange, ariaLabel, placeholder }) {
   return (
     <div className="relative min-w-0 max-w-full sm:max-w-[min(220px,100%)]">
@@ -257,9 +175,10 @@ function MenuSelect({ value, options, onChange, ariaLabel, placeholder }) {
   );
 }
 
-export default function DashboardLayout({ children }) {
+function DashboardLayoutInner({ children }) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const pushToast = useToastStore((s) => s.push);
   const { t, isAr } = useI18n();
 
@@ -274,6 +193,9 @@ export default function DashboardLayout({ children }) {
   const uxMode = useDashboardUxStore((s) => s.mode);
   const setUxMode = useDashboardUxStore((s) => s.setMode);
   const hydrateUx = useDashboardUxStore((s) => s.hydrate);
+  const expandedNavGroupId = useDashboardUxStore((s) => s.expandedNavGroupId);
+  const setExpandedNavGroupId = useDashboardUxStore((s) => s.setExpandedNavGroupId);
+  const toggleNavAccordion = useDashboardUxStore((s) => s.toggleNavAccordion);
   const aiOnboardingDoneByUser = useDashboardUxStore((s) => s.aiOnboardingDoneByUser);
   const completeAiOnboardingFor = useDashboardUxStore((s) => s.completeAiOnboardingFor);
   const onboardingByUser = useDashboardUxStore((s) => s.onboardingByUser);
@@ -310,6 +232,8 @@ export default function DashboardLayout({ children }) {
   }, [hydrateUx]);
 
   const hasActiveMenu = Boolean(hydrated && activeMenu?.id);
+  const menuItemCount = useMenuStore((s) => (Array.isArray(s.items) ? s.items.length : 0));
+  const fetchMenu = useMenuStore((s) => s.fetchMenu);
 
   useEffect(() => {
     if (!mounted) return;
@@ -366,6 +290,25 @@ export default function DashboardLayout({ children }) {
 
   const activeMenuName = activeMenu?.name || t("dash.switchMenu.placeholder");
   const isCashier = authUser?.role === "cashier";
+
+  useEffect(() => {
+    if (!hasActiveMenu) return;
+    void fetchMenu();
+  }, [hasActiveMenu, fetchMenu, activeMenu?.id]);
+
+  useEffect(() => {
+    const next = resolveNavGroupFromRoute(pathname, searchParams, { isCashier });
+    setExpandedNavGroupId(next);
+  }, [pathname, searchParams, isCashier, setExpandedNavGroupId]);
+
+  const taskNavSections = useMemo(
+    () => buildDashboardTaskNavSchema({ t, isCashier, uxMode }),
+    [t, isCashier, uxMode],
+  );
+
+  const emphasizeMyMenu = Boolean(hasActiveMenu && menuItemCount === 0 && !isCashier);
+  const dimOtherGroups = emphasizeMyMenu;
+
   const currentUserId = authUser?.id ? String(authUser.id) : "";
   const aiOnboardingDone = currentUserId ? Boolean(aiOnboardingDoneByUser?.[currentUserId]) : false;
   const onboardingStateRaw = currentUserId ? onboardingByUser?.[currentUserId] : null;
@@ -558,81 +501,16 @@ export default function DashboardLayout({ children }) {
     didAutoSelectRef.current = true;
   }, [menusLoaded, authed, hydrated, activeMenu?.id, menus?.length, menuOptions, setActiveMenu]);
 
-  const nav = useMemo(
-    () => {
-      const basicMenuItems = isCashier
-        ? [
-            { href: "/dashboard/menu/catalog", icon: "menu", label: `${t("dash.nav.categories")} + ${t("dash.nav.items")}`, requiresMenu: true },
-          ]
-        : [
-            { href: "/dashboard/menu/catalog", icon: "menu", label: `${t("dash.nav.categories")} + ${t("dash.nav.items")}`, requiresMenu: true },
-            { href: "/dashboard/menu/appearance", icon: "palette", label: t("dash.nav.appearance"), requiresMenu: true },
-            { href: "/dashboard/menu", icon: "menu", label: t("dash.nav.preview"), requiresMenu: true },
-          ];
-      const advancedOnlyItems = isCashier ? [] : [
-        { href: "/dashboard/menu/editor", icon: "palette", label: t("dash.nav.editor"), requiresMenu: true },
-        { href: "/dashboard/menu/qr", icon: "menu", label: t("dash.nav.qr"), requiresMenu: true },
-      ];
-      return isCashier ? [
-        {
-          title: t("dash.nav.menu"),
-          items: basicMenuItems,
-        },
-        {
-          title: t("dash.nav.orders"),
-          items: [{ href: "/dashboard/orders", icon: "orders", label: t("dash.nav.liveOrders"), requiresMenu: true }],
-        },
-      ] : [
-      {
-        title: t("dash.nav.overview"),
-        items: [
-          { href: "/dashboard", icon: "home", label: t("dash.nav.controlPanel") },
-          { href: "/dashboard/menus", icon: "menu", label: t("dash.nav.menus") },
-          {
-            href: "/dashboard/analytics",
-            icon: "orders",
-            label: t("dash.nav.analytics"),
-            requiresMenu: true,
-            feature: "analytics",
-          },
-          {
-            href: "/dashboard/ratings",
-            icon: "orders",
-            label: t("dash.nav.ratings"),
-            requiresMenu: true,
-          },
-        ],
-      },
-      {
-        title: t("dash.nav.menu"),
-        items: uxMode === "advanced" ? [...basicMenuItems, ...advancedOnlyItems] : basicMenuItems,
-      },
-      {
-        title: t("dash.nav.orders"),
-        items: [{ href: "/dashboard/orders", icon: "orders", label: t("dash.nav.liveOrders"), requiresMenu: true }],
-      },
-      {
-        title: t("dash.nav.settings"),
-        items: [
-          { href: "/dashboard/menu/settings", icon: "settings", label: t("dash.nav.menuSettings"), requiresMenu: true },
-          { href: "/dashboard/settings/staff", icon: "settings", label: t("dash.nav.staff") },
-          { href: "/dashboard/billing", icon: "card", label: t("dash.nav.billing") },
-          { href: "/dashboard/templates", icon: "palette", label: t("dash.nav.templates") },
-          { href: "/dashboard/create", icon: "settings", label: t("dash.nav.createMenu") },
-        ],
-      },
-    ];
-    },
-    [t, uxMode, isCashier],
-  );
-
   const isAdvancedRoute =
     pathname?.startsWith("/dashboard/menu/editor") ||
     pathname?.startsWith("/dashboard/menu/qr");
   const isEditorFullscreen = pathname?.startsWith("/dashboard/menu/editor");
-  const cashierBlocked =
-    isCashier &&
-    !(pathname?.startsWith("/dashboard/orders") || pathname?.startsWith("/dashboard/menu/catalog"));
+  const cashierAllowedPath =
+    pathname?.startsWith("/dashboard/orders") ||
+    pathname?.startsWith("/dashboard/menu/catalog") ||
+    pathname === "/dashboard/menu" ||
+    pathname?.startsWith("/dashboard/menu/items");
+  const cashierBlocked = isCashier && !cashierAllowedPath;
 
   const showActiveMenuGate = Boolean(needsActiveMenu && hydrated && !activeMenu?.id);
 
@@ -699,53 +577,24 @@ export default function DashboardLayout({ children }) {
         <nav className="px-3 pb-4">
           {authed ? (
             <div className="space-y-4">
-              {nav.map((section) => (
-                <div key={section.title}>
-                  <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-ash">
-                    {section.title}
-                  </div>
-                  <div className="space-y-1">
-                    {section.items.map((it) => {
-                      const isActive = isNavItemActive(pathname, it.href);
-                      const disabled = Boolean(it.requiresMenu && !hasActiveMenu);
-                      const locked =
-                        it.feature === "analytics" && !canAccessFeature(planUser, "analytics").allowed;
-                      const isMenusDropdown = !isCashier && it.href === "/dashboard/menus";
-                      if (isMenusDropdown) {
-                        return (
-                          <MenuNavDropdown
-                            key={it.href}
-                            icon={it.icon}
-                            label={it.label}
-                            active={isActive}
-                            options={menuOptions}
-                            onPick={pickActiveMenu}
-                            emptyLabel={t("gate.noMenus.title")}
-                            isAr={isAr}
-                            activeMenuId={activeMenu?.id}
-                            createLabel={t("dash.createMenu.clearCta")}
-                            onCreateNew={() => router.push("/dashboard/create")}
-                          />
-                        );
-                      }
-                      return (
-                        <NavItem
-                          key={it.href}
-                          href={it.href}
-                          icon={it.icon}
-                          label={it.label}
-                          active={isActive}
-                          disabled={disabled}
-                          locked={locked}
-                          onClick={(e) => {
-                            if (disabled) e.preventDefault();
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
+              <DashboardTaskNav
+                sections={taskNavSections}
+                pathname={pathname}
+                searchParams={searchParams}
+                hasActiveMenu={hasActiveMenu}
+                planUser={planUser}
+                menuOptions={menuOptions}
+                activeMenu={activeMenu}
+                pickActiveMenu={pickActiveMenu}
+                router={router}
+                t={t}
+                isAr={isAr}
+                isCashier={isCashier}
+                expandedNavGroupId={expandedNavGroupId}
+                toggleNavAccordion={toggleNavAccordion}
+                emphasizeMyMenu={emphasizeMyMenu}
+                dimOtherGroups={dimOtherGroups}
+              />
 
               <div className="pt-1">
                 <button
@@ -798,53 +647,24 @@ export default function DashboardLayout({ children }) {
           <nav className="px-4 pb-6">
             {authed ? (
               <div className="space-y-4">
-                {nav.map((section) => (
-                  <div key={section.title}>
-                    <div className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-ash">
-                      {section.title}
-                    </div>
-                    <div className="space-y-1">
-                      {section.items.map((it) => {
-                        const isActive = isNavItemActive(pathname, it.href);
-                        const disabled = Boolean(it.requiresMenu && !hasActiveMenu);
-                        const locked =
-                          it.feature === "analytics" && !canAccessFeature(planUser, "analytics").allowed;
-                      const isMenusDropdown = !isCashier && it.href === "/dashboard/menus";
-                      if (isMenusDropdown) {
-                        return (
-                          <MenuNavDropdown
-                            key={it.href}
-                            icon={it.icon}
-                            label={it.label}
-                            active={isActive}
-                            options={menuOptions}
-                            onPick={pickActiveMenu}
-                            emptyLabel={t("gate.noMenus.title")}
-                            isAr={isAr}
-                            activeMenuId={activeMenu?.id}
-                            createLabel={t("dash.createMenu.clearCta")}
-                            onCreateNew={() => router.push("/dashboard/create")}
-                          />
-                        );
-                      }
-                        return (
-                          <NavItem
-                            key={it.href}
-                            href={it.href}
-                            icon={it.icon}
-                            label={it.label}
-                            active={isActive}
-                            disabled={disabled}
-                            locked={locked}
-                            onClick={(e) => {
-                              if (disabled) e.preventDefault();
-                            }}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+                <DashboardTaskNav
+                  sections={taskNavSections}
+                  pathname={pathname}
+                  searchParams={searchParams}
+                  hasActiveMenu={hasActiveMenu}
+                  planUser={planUser}
+                  menuOptions={menuOptions}
+                  activeMenu={activeMenu}
+                  pickActiveMenu={pickActiveMenu}
+                  router={router}
+                  t={t}
+                  isAr={isAr}
+                  isCashier={isCashier}
+                  expandedNavGroupId={expandedNavGroupId}
+                  toggleNavAccordion={toggleNavAccordion}
+                  emphasizeMyMenu={emphasizeMyMenu}
+                  dimOtherGroups={dimOtherGroups}
+                />
 
                 <div className="pt-1">
                   <button
@@ -894,9 +714,9 @@ export default function DashboardLayout({ children }) {
                 <div className="truncate text-sm font-semibold tracking-tight text-ink">
                   {pathname?.startsWith("/dashboard") ? t("dash.dashboard") : t("dash.brand")}
                 </div>
-                <div className="truncate text-xs text-ash">
-                  {hasActiveMenu ? t("dash.topSubtitle.active", { name: activeMenuName }) : t("dash.topSubtitle.pick")}
-                </div>
+                {!hasActiveMenu ? (
+                  <div className="truncate text-xs text-ash">{t("dash.topSubtitle.pick")}</div>
+                ) : null}
               </div>
 
               {/* Switch Menu */}
@@ -981,7 +801,7 @@ export default function DashboardLayout({ children }) {
           </header>
 
           {hasActiveMenu ? (
-            <div className="border-b border-brand/20 bg-brand/10 px-4 py-2.5 text-center text-sm font-medium text-ink">
+            <div className="border-b border-brand/20 bg-brand/10 px-4 py-2.5 text-center text-sm font-medium text-ink md:hidden">
               {t("dash.editingBanner", { name: activeMenuName })}
             </div>
           ) : null}
@@ -1105,7 +925,10 @@ export default function DashboardLayout({ children }) {
                   </CardContent>
                 </Card>
               ) : (
-                children
+                <>
+                  <DashboardQuickActions pathname={pathname} hasActiveMenu={hasActiveMenu} isCashier={isCashier} />
+                  {children}
+                </>
               )}
             </div>
           </main>
@@ -1185,3 +1008,21 @@ export default function DashboardLayout({ children }) {
   );
 }
 
+function DashboardLayoutFallback() {
+  return (
+    <div className="min-h-dvh bg-paper px-4 py-6">
+      <div className="mx-auto max-w-7xl space-y-4">
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    </div>
+  );
+}
+
+export default function DashboardLayout({ children }) {
+  return (
+    <Suspense fallback={<DashboardLayoutFallback />}>
+      <DashboardLayoutInner>{children}</DashboardLayoutInner>
+    </Suspense>
+  );
+}
