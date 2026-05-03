@@ -114,7 +114,6 @@ export default function MenuSettingsPage() {
   const [whatsapp, setWhatsapp] = useState("");
   const [template, setTemplate] = useState("universal");
   const [mode, setMode] = useState("online");
-  const [currency, setCurrency] = useState(/** @type {'IQD' | 'USD'} */ ("IQD"));
   const [baseSettings, setBaseSettings] = useState(() => normalizeMenuSettings({}));
   const [previewData, setPreviewData] = useState(null);
   const loadRequestRef = useRef(0);
@@ -140,9 +139,7 @@ export default function MenuSettingsPage() {
     setTemplate(String(m.template || "universal"));
     setMode(String(m.mode || "online"));
     const normalized = normalizeMenuSettings(m.settings && typeof m.settings === "object" ? m.settings : {});
-    const cur = normalized.currency;
     setBaseSettings(normalized);
-    setCurrency(cur === "USD" ? "USD" : "IQD");
   }, []);
 
   const loadMenu = useCallback(async () => {
@@ -192,10 +189,7 @@ export default function MenuSettingsPage() {
     if (cur && !opts.includes(cur)) opts = [cur, ...opts];
     return opts;
   }, [planUser, template]);
-  const previewSettings = useMemo(
-    () => normalizeMenuSettings({ ...baseSettings, currency }),
-    [baseSettings, currency],
-  );
+  const previewSettings = useMemo(() => normalizeMenuSettings(baseSettings), [baseSettings]);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -204,7 +198,7 @@ export default function MenuSettingsPage() {
     setError("");
     setSaving(true);
     try {
-      const mergedSettings = normalizeMenuSettings({ ...baseSettings, currency });
+      const mergedSettings = normalizeMenuSettings(baseSettings);
       const payload = {
         name: name.trim(),
         slug: slug.trim() || null,
@@ -324,13 +318,19 @@ export default function MenuSettingsPage() {
             ))}
           </SelectField>
 
-          <SelectField label={t("settings.currency")} value={currency} onChange={(e) => setCurrency(e.target.value === "USD" ? "USD" : "IQD")}>
-            <option value="IQD">{t("settings.currency.iqd")}</option>
-            <option value="USD">{t("settings.currency.usd")}</option>
-          </SelectField>
-          <p className="text-xs text-zinc-500">
-            {t("settings.currencyHint")}
-          </p>
+          <div className="relative">
+            <div
+              className={cn(
+                "flex h-12 w-full items-end rounded-xl border border-zinc-200 bg-zinc-50 px-3 pb-2.5 pt-4 text-sm font-medium text-zinc-900 shadow-sm",
+              )}
+            >
+              {t("settings.currency.iqd")}
+            </div>
+            <span className="pointer-events-none absolute left-3 top-2 text-xs font-semibold text-zinc-500">
+              {t("settings.currency")}
+            </span>
+          </div>
+          <p className="text-xs text-zinc-500">{t("settings.currencyHint")}</p>
 
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" loading={saving} disabled={saving || !name.trim()}>

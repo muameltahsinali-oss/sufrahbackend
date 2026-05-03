@@ -24,6 +24,7 @@ import OnboardingTour from "../../components/dashboard/OnboardingTour";
 import AiMenuOnboardingModal from "../../components/dashboard/AiMenuOnboardingModal";
 import DashboardQuickActions from "../../components/dashboard/DashboardQuickActions";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
+import { isPlatformAdmin } from "../../lib/admin/platformAdmin";
 import { normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseUtils";
 
 function Icon({ name, className = "" }) {
@@ -290,6 +291,7 @@ function DashboardLayoutInner({ children }) {
 
   const activeMenuName = activeMenu?.name || t("dash.switchMenu.placeholder");
   const isCashier = authUser?.role === "cashier";
+  const isPlatformAdminUser = isPlatformAdmin(authUser);
 
   useEffect(() => {
     if (!hasActiveMenu) return;
@@ -333,7 +335,11 @@ function DashboardLayoutInner({ children }) {
       onboardingState.entryChosen === "ai" &&
       !onboardingState.aiCompleted,
   );
-  const roleLabel = isCashier ? t("dash.role.cashier") : t("dash.role.owner");
+  const roleLabel = isPlatformAdminUser
+    ? t("admin.role.platformAdmin")
+    : isCashier
+      ? t("dash.role.cashier")
+      : t("dash.role.owner");
 
   useEffect(() => {
     if (!currentUserId || isCashier) return;
@@ -400,10 +406,7 @@ function DashboardLayoutInner({ children }) {
           }),
         { transcript, locale: isAr ? "ar" : "en" },
       );
-      const normalized = normalizeAiCatalog(parsedJson?.data, {
-        transcript,
-        currency: "IQD",
-      });
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript });
       const categories = normalized.categories;
       if (!categories.length) {
         throw new Error(t("ai.onboarding.err.emptyCatalog"));
@@ -725,6 +728,14 @@ function DashboardLayoutInner({ children }) {
                   <span className="inline-flex items-center rounded-full border border-black/5 px-3 py-1 text-xs font-semibold text-graphite">
                     {roleLabel}
                   </span>
+                  {isPlatformAdminUser ? (
+                    <Link
+                      href="/admin"
+                      className="inline-flex items-center rounded-xl border border-brand/25 bg-brand/5 px-3 py-2 text-xs font-semibold text-brand transition hover:bg-brand/10"
+                    >
+                      {t("dash.platformAdmin.open")}
+                    </Link>
+                  ) : null}
                   {!isCashier ? (
                     <div className="inline-flex overflow-hidden rounded-xl border border-black/5">
                       <button

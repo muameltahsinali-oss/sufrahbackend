@@ -21,10 +21,10 @@ php artisan tinker
 ```
 
 ```php
-$user = \App\Models\User::where('email', 'YOUR_EMAIL@example.com')->first();
 $user->role = 'platform_admin'; // أو الحقل الذي يخزن الدور عندكم
-$user->save();
 ```
+
+$user->save();
 
 > استبدل `YOUR_EMAIL@example.com` بالبريد الذي سجّلت به. إذا كان الدور في جدول منفصل، عدّل الاستعلام ليطابق نموذجكم.
 
@@ -33,16 +33,22 @@ $user->save();
 أنشئ seeder يضيف مستخدماً بريد وكلمة مرور معروفة **للبيئة المحلية فقط**، ولا تدفع نفس البيانات إلى الإنتاج.
 
 ```php
-// مثال مبدئي — يطابق هيكل مشروعكم
 User::query()->updateOrCreate(
-    ['email' => 'admin@local.test'],
-    [
-        'name' => 'Platform Admin',
-        'password' => Hash::make('ChangeMe_Strong!123'),
-        'role' => 'platform_admin',
-    ]
-);
 ```
+
+['email' => 'admin@local.test'],
+
+[
+
+'name' => 'Platform Admin',
+
+'password' => Hash::make('ChangeMe_Strong!123'),
+
+'role' => 'platform_admin',
+
+]
+
+);
 
 ثم:
 
@@ -53,14 +59,15 @@ php artisan db:seed --class=PlatformAdminSeeder
 ## الخطوة 3 — التحقق من الواجهة
 
 1. سجّل الخروج إن لزم، ثم سجّل الدخول بنفس الحساب بعد الترقية.
-2. افتح **`/admin`** — يجب أن تظهر لوحة الإدارة وليس صفحة «الوصول مرفوض».
+2. افتح `/admin` — يجب أن تظهر لوحة الإدارة وليس صفحة «الوصول مرفوض».
 
 ## إذا ظهر «الوصول مرفوض»
 
-- تأكد أن **`GET /auth/me`** يعيد `user.role` بقيمة **`platform_admin`** حرفياً (أو عدّل [`lib/admin/platformAdmin.js`](../../lib/admin/platformAdmin.js) ليطابق اسم الدور في الـ API إن اختلف).
+- تأكد أن `GET /auth/me` يعيد `user.role` بقيمة `platform_admin` حرفياً (أو عدّل `[lib/admin/platformAdmin.js](../../lib/admin/platformAdmin.js)` ليطابق اسم الدور في الـ API إن اختلف).
 - تأكد أن الطلبات تصل للـ API الصحيح (متغير البيئة `NEXT_PUBLIC_API_BASE_URL`).
 
 ## الأمان
 
 - لا تستخدم كلمات مرور ضعيفة على Staging/Production.
 - لا ترفع seed يحتوي بيانات دخول حقيقية إلى Git.
+

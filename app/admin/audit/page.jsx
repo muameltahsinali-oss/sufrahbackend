@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../../features/admin/admin.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
+import { DataTable } from "../../../components/admin/DataTable";
 
 export default function AdminAuditPage() {
   const { t } = useI18n();
@@ -15,8 +16,9 @@ export default function AdminAuditPage() {
     adminApi
       .listAuditLogs()
       .then((res) => {
-        const list = res?.data?.data ?? res?.data ?? [];
-        if (!cancelled) setRows(Array.isArray(list) ? list : []);
+        const inner = res?.data;
+        const list = Array.isArray(inner?.data) ? inner.data : Array.isArray(inner) ? inner : [];
+        if (!cancelled) setRows(list);
       })
       .catch((e) => {
         if (!cancelled) setError(e?.message || "Error");
@@ -30,36 +32,51 @@ export default function AdminAuditPage() {
   }, []);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-ink">{t("admin.audit.title")}</h1>
-      {error ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">{t("admin.api.missing")} — {error}</div>
-      ) : null}
-      {loading ? <p className="text-sm text-graphite">{t("admin.loading")}</p> : null}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left text-xs">
-          <thead>
-            <tr className="border-b border-black/10 text-graphite">
-              <th className="py-2 pe-2">Time</th>
-              <th className="py-2 pe-2">Action</th>
-              <th className="py-2 pe-2">Subject</th>
-              <th className="py-2 pe-2">Meta</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-b border-black/5 align-top">
-                <td className="py-2 pe-2 whitespace-nowrap">{r.created_at || r.createdAt}</td>
-                <td className="py-2 pe-2">{r.action}</td>
-                <td className="py-2 pe-2">
-                  {r.subject_type}:{r.subject_id}
-                </td>
-                <td className="py-2 pe-2 font-mono text-[11px]">{JSON.stringify(r.metadata || r.meta || {})}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-xl font-semibold text-ink">{t("admin.audit.title")}</h1>
+        <p className="mt-1 text-sm text-graphite">{t("admin.audit.subtitle")}</p>
       </div>
+
+      {error ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {t("admin.api.missing")} — {error}
+        </div>
+      ) : null}
+
+      <DataTable
+        loading={loading}
+        emptyLabel={t("admin.audit.empty")}
+        getRowKey={(r, i) => r.id ?? `row-${i}`}
+        rows={rows}
+        columns={[
+          {
+            key: "time",
+            header: t("admin.audit.col.time"),
+            cell: (r) => r.created_at || r.createdAt || "—",
+          },
+          {
+            key: "action",
+            header: t("admin.audit.col.action"),
+            cell: (r) => r.action || "—",
+          },
+          {
+            key: "subject",
+            header: t("admin.audit.col.subject"),
+            cell: (r) =>
+              r.subject_type || r.subject_id ? `${r.subject_type ?? ""}:${r.subject_id ?? ""}` : "—",
+          },
+          {
+            key: "meta",
+            header: t("admin.audit.col.meta"),
+            cell: (r) => (
+              <span className="font-mono text-[11px] text-graphite">
+                {JSON.stringify(r.metadata || r.meta || {}, null, 0)}
+              </span>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

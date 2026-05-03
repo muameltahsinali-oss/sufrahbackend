@@ -588,10 +588,7 @@ export default function ItemsTab({ embedded = false }) {
           }),
         { transcript, locale: locale === "ar" ? "ar" : "en" },
       );
-      const normalized = normalizeAiCatalog(parsedJson?.data, {
-        transcript,
-        currency,
-      });
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript });
       const aiCategories = normalized.categories;
       if (!aiCategories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
 

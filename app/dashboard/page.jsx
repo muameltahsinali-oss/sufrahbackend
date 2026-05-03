@@ -13,6 +13,7 @@ import { useI18n } from "../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { normalizeMenuSettings } from "../../lib/menuSettings";
 import { isAuthenticated } from "../../lib/auth";
+import { isPlatformAdmin } from "../../lib/admin/platformAdmin";
 import { useSetupProgress } from "../../lib/dashboard/useSetupProgress";
 import GuidedSetupPanel from "../../components/dashboard/GuidedSetupPanel";
 import { cn } from "../../components/ui/cn";
@@ -166,7 +167,12 @@ export default function DashboardHomePage() {
   const pendingCount = useMemo(() => orders.filter((o) => String(o?.status || "").toLowerCase() === "pending").length, [orders]);
 
   const isCashier = account?.role === "cashier";
-  const roleValue = isCashier ? t("dash.role.cashier") : t("dash.role.owner");
+  const isPlatformAdminUser = isPlatformAdmin(account);
+  const roleValue = isPlatformAdminUser
+    ? t("admin.role.platformAdmin")
+    : isCashier
+      ? t("dash.role.cashier")
+      : t("dash.role.owner");
   const accountName = account?.name || account?.email || "—";
   const activeMenuLabel = activeMenu?.name || t("dash.overview.noActiveMenu");
   const lastUpdatedLabel = lastUpdated ? lastUpdated.toLocaleTimeString(locale === "ar" ? "ar-IQ" : "en-US") : "—";

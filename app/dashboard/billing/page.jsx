@@ -8,10 +8,11 @@ import { cn } from "../../../components/ui/cn";
 import { useUserPlanStore } from "../../../store/userPlanStore";
 import { planLabel, PLAN_LIMITS, effectivePlan } from "../../../lib/permissions";
 import { useI18n } from "../../../lib/i18n/useI18n";
+import { formatMenuCurrency } from "../../../lib/currencyFormat";
 
 export default function BillingPage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const hydrated = useUserPlanStore((s) => s.hydrated);
   const hydrate = useUserPlanStore((s) => s.hydrate);
   const user = useUserPlanStore((s) => s.user);
@@ -23,12 +24,13 @@ export default function BillingPage() {
 
   const current = String(user?.plan || "free").toLowerCase();
 
-  const PLANS_UI = useMemo(
-    () => [
+  const PLANS_UI = useMemo(() => {
+    const loc = locale === "ar" ? "ar" : "en";
+    return [
       {
         id: "free",
         name: "Free",
-        price: "$0",
+        price: formatMenuCurrency(0, "IQD", loc),
         period: t("billing.forever"),
         highlight: false,
         badge: null,
@@ -37,7 +39,7 @@ export default function BillingPage() {
       {
         id: "pro",
         name: "Pro",
-        price: "$19",
+        price: formatMenuCurrency(25000, "IQD", loc),
         period: t("billing.perMonth"),
         highlight: true,
         badge: t("billing.badge.popular"),
@@ -49,9 +51,8 @@ export default function BillingPage() {
           t("billing.plan.pro.b4"),
         ],
       },
-    ],
-    [t],
-  );
+    ];
+  }, [t, locale]);
 
   const eff = effectivePlan(user);
   const limits = PLAN_LIMITS[eff];

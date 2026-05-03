@@ -27,6 +27,31 @@ export const adminApi = {
 
   updateUser: (userId, body) => api.patch(`/admin/users/${idSeg(userId)}`, body),
 
+  listClients: (params = {}) => api.get(`/admin/clients${qs(params)}`),
+
+  getClient: (clientId) => api.get(`/admin/clients/${idSeg(clientId)}`),
+
+  patchClient: (clientId, body) => api.patch(`/admin/clients/${idSeg(clientId)}`, body),
+
+  listPlans: () => api.get("/admin/plans"),
+
+  createPlan: (body) => api.post("/admin/plans", body),
+
+  updatePlan: (planId, body) => api.patch(`/admin/plans/${idSeg(planId)}`, body),
+
+  listSubscriptions: (params = {}) => api.get(`/admin/subscriptions${qs(params)}`),
+
+  assignSubscription: (body) => api.post("/admin/subscriptions", body),
+
+  patchSubscription: (subscriptionId, body) =>
+    api.patch(`/admin/subscriptions/${idSeg(subscriptionId)}`, body),
+
+  listPayments: (params = {}) => api.get(`/admin/payments${qs(params)}`),
+
+  createPayment: (body) => api.post("/admin/payments", body),
+
+  getAnalyticsSummary: (params = {}) => api.get(`/admin/analytics/summary${qs(params)}`),
+
   getStatsOverview: (params = {}) => api.get(`/admin/stats/overview${qs(params)}`),
 
   getHealth: () => api.get("/admin/health"),

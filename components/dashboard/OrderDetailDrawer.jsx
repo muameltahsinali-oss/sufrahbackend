@@ -5,12 +5,7 @@ import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 import { canTransition } from "../../lib/orderWorkflow";
 import { useI18n } from "../../lib/i18n/useI18n";
-
-function formatPrice(value) {
-  const num = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(num)) return "-";
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(num);
-}
+import { formatMenuCurrency } from "../../lib/currencyFormat";
 
 /**
  * @param {object} props
@@ -22,7 +17,11 @@ function formatPrice(value) {
  */
 export default function OrderDetailDrawer({ open, order, onClose, onStatusChange, busyId }) {
   const printRef = useRef(null);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const priceLocale = locale === "ar" ? "ar" : "en";
+  function formatPrice(value) {
+    return formatMenuCurrency(value, "IQD", priceLocale);
+  }
 
   useEffect(() => {
     if (!open) return;

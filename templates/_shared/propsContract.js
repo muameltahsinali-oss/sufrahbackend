@@ -35,7 +35,7 @@
  *
  * @typedef {Object} NormalizedSettings
  * @property {number}                schemaVersion
- * @property {'IQD'|'USD'}           currency
+ * @property {'IQD'}                 currency
  * @property {string}                primaryColor
  * @property {string}                [secondaryColor]
  * @property {string}                [accentColor]

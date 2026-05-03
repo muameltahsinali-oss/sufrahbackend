@@ -19,8 +19,9 @@ export default function AdminAnnouncementsPage() {
     setError("");
     try {
       const res = await adminApi.listAnnouncements();
-      const list = res?.data?.data ?? res?.data ?? [];
-      setItems(Array.isArray(list) ? list : []);
+      const raw = res?.data;
+      const list = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
+      setItems(list);
     } catch (e) {
       setError(e?.message || "Error");
       setItems([]);
@@ -41,9 +42,8 @@ export default function AdminAnnouncementsPage() {
     try {
       await adminApi.createAnnouncement({
         title: title.trim(),
-        body: body.trim(),
-        type: "banner",
-        active: true,
+        body: body.trim() || null,
+        is_active: true,
         starts_at: new Date().toISOString(),
       });
       setTitle("");
@@ -69,20 +69,24 @@ export default function AdminAnnouncementsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold text-ink">{t("admin.announcements.title")}</h1>
+      <div>
+        <h1 className="text-xl font-semibold text-ink">{t("admin.announcements.title")}</h1>
+        <p className="mt-1 text-sm text-graphite">{t("admin.announcements.subtitle")}</p>
+      </div>
 
       <form onSubmit={createOne} className="space-y-3 rounded-xl border border-black/10 bg-mist/30 p-4">
         <div className="text-sm font-semibold text-ink">{t("admin.announcements.create")}</div>
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Title"
+          placeholder={t("admin.announcements.fieldTitle")}
           className="h-10 w-full rounded-xl border border-black/10 px-3 text-sm"
+          required
         />
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Body"
+          placeholder={t("admin.announcements.fieldBody")}
           rows={3}
           className="w-full rounded-xl border border-black/10 px-3 py-2 text-sm"
         />
@@ -95,7 +99,13 @@ export default function AdminAnnouncementsPage() {
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">{t("admin.api.missing")} — {error}</div>
       ) : null}
 
-      {loading ? <p className="text-sm text-graphite">{t("admin.loading")}</p> : null}
+      {loading ? <p className="text-sm text-graphite">{t("admin.fetch.loading")}</p> : null}
+
+      {!loading && items.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-black/15 bg-mist/30 px-4 py-8 text-center text-sm text-graphite">
+          {t("admin.announcements.empty")}
+        </p>
+      ) : null}
 
       <ul className="space-y-2">
         {items.map((a) => (
