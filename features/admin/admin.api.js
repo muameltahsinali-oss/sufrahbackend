@@ -39,6 +39,8 @@ export const adminApi = {
 
   updatePlan: (planId, body) => api.patch(`/admin/plans/${idSeg(planId)}`, body),
 
+  deletePlan: (planId) => api.delete(`/admin/plans/${idSeg(planId)}`),
+
   listSubscriptions: (params = {}) => api.get(`/admin/subscriptions${qs(params)}`),
 
   assignSubscription: (body) => api.post("/admin/subscriptions", body),

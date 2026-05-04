@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { adminApi } from "../../../features/admin/admin.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useAdminUxStore } from "../../../store/adminUxStore";
@@ -9,8 +11,10 @@ import { DataTable } from "../../../components/admin/DataTable";
 import { StatusBadge } from "../../../components/admin/StatusBadge";
 import { subscriptionAtRisk } from "../../../lib/admin/subscriptionFilters";
 
-export default function AdminSubscriptionsListPage() {
+function AdminSubscriptionsContent() {
   const { t } = useI18n();
+  const searchParams = useSearchParams();
+  const filterPlanId = searchParams.get("plan_id") ?? "";
   const taskMode = useAdminUxStore((s) => s.taskMode);
   const [rows, setRows] = useState([]);
   const [plans, setPlans] = useState([]);
@@ -20,11 +24,12 @@ export default function AdminSubscriptionsListPage() {
   const [userId, setUserId] = useState("");
   const [planId, setPlanId] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const [sRes, pRes] = await Promise.all([adminApi.listSubscriptions(), adminApi.listPlans()]);
+      const subParams = filterPlanId ? { plan_id: filterPlanId } : {};
+      const [sRes, pRes] = await Promise.all([adminApi.listSubscriptions(subParams), adminApi.listPlans()]);
       const list = sRes?.data?.data ?? sRes?.data ?? [];
       setRows(Array.isArray(list) ? list : []);
       const plist = pRes?.data;
@@ -35,11 +40,18 @@ export default function AdminSubscriptionsListPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [filterPlanId]);
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load]);
+
+  const filteredPlanLabel = useMemo(() => {
+    if (!filterPlanId) return "";
+    const id = Number(filterPlanId);
+    const p = plans.find((x) => x.id === id);
+    return p?.name || `#${filterPlanId}`;
+  }, [filterPlanId, plans]);
 
   const filteredRows = useMemo(() => {
     if (!taskMode) return rows;
@@ -81,6 +93,20 @@ export default function AdminSubscriptionsListPage() {
         <p className="rounded-lg border border-amber-200/80 bg-amber-50/90 px-3 py-2 text-xs text-amber-950">{t("admin.subscriptions.taskHint")}</p>
       ) : null}
 
+      {filterPlanId ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200/80 bg-sky-50/90 px-4 py-3 text-sm text-sky-950">
+          <span>
+            {t("admin.subscriptions.filterByPlan", { name: filteredPlanLabel })}
+          </span>
+          <Link
+            href="/admin/subscriptions"
+            className="shrink-0 font-semibold text-sky-900 underline decoration-sky-400 underline-offset-2 hover:text-sky-950"
+          >
+            {t("admin.subscriptions.clearPlanFilter")}
+          </Link>
+        </div>
+      ) : null}
+
       <form onSubmit={onAssign} className="flex flex-wrap items-end gap-2 rounded-xl border border-black/5 p-4">
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-graphite">{t("admin.subscriptions.clientId")}</span>
@@ -120,7 +146,11 @@ export default function AdminSubscriptionsListPage() {
       <DataTable
         loading={loading}
         emptyLabel={
-          filteredRows.length === 0 && rows.length > 0 ? t("admin.subscriptions.empty.filtered") : t("admin.subscriptions.empty")
+          filterPlanId && rows.length === 0
+            ? t("admin.subscriptions.emptyForPlan")
+            : filteredRows.length === 0 && rows.length > 0
+              ? t("admin.subscriptions.empty.filtered")
+              : t("admin.subscriptions.empty")
         }
         emptyHint={emptyHint}
         getRowKey={(r) => r.id}
@@ -150,5 +180,20 @@ export default function AdminSubscriptionsListPage() {
         ]}
       />
     </div>
+  );
+}
+
+export default function AdminSubscriptionsListPage() {
+  const { t } = useI18n();
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-xl border border-black/5 bg-mist/40 px-4 py-8 text-center text-sm text-graphite">
+          {t("admin.fetch.loading")}
+        </div>
+      }
+    >
+      <AdminSubscriptionsContent />
+    </Suspense>
   );
 }
