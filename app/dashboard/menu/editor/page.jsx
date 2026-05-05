@@ -997,6 +997,7 @@ export default function MenuEditorPage() {
                       items={allMenuItems}
                       onAddRequest={() => requestAddAt(0)}
                       t={t}
+                      menuId={menuId}
                     />
                   </CardContent>
                 </Card>

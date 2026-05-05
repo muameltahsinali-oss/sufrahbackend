@@ -145,14 +145,14 @@ function NavItem({ href, icon, label, active, disabled, locked, onClick }) {
   );
 }
 
-function MenuSelect({ value, options, onChange, ariaLabel, placeholder }) {
+function MenuSelect({ value, options, onChange, ariaLabel, placeholder, className }) {
   return (
-    <div className="relative min-w-0 max-w-full sm:max-w-[min(220px,100%)]">
+    <div className={cn("relative min-w-0 max-w-full sm:max-w-[min(220px,100%)]", className)}>
       <select
         value={value}
         onChange={onChange}
         className={cn(
-          "h-11 min-h-[44px] w-full min-w-[180px] appearance-none rounded-xl border border-black/5 bg-white px-3 pe-9 text-sm text-ink shadow-sm outline-none transition sm:w-[220px]",
+          "h-11 min-h-[44px] w-full min-w-0 appearance-none rounded-xl border border-black/5 bg-white px-3 pe-9 text-sm text-ink shadow-sm outline-none transition sm:min-w-[180px] sm:w-[220px]",
           "focus:border-silver focus:ring-2 focus:ring-ink/10",
         )}
         aria-label={ariaLabel}
@@ -212,6 +212,7 @@ function DashboardLayoutInner({ children }) {
   const [advancedConfirmOpen, setAdvancedConfirmOpen] = useState(false);
   const [authUser, setAuthUserState] = useState(null);
   const [aiOnboardingBusy, setAiOnboardingBusy] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const needsActiveMenu =
     (pathname?.startsWith("/dashboard/menu") || pathname?.startsWith("/dashboard/orders"));
@@ -219,6 +220,19 @@ function DashboardLayoutInner({ children }) {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileNavOpen]);
 
   useEffect(() => {
     hydrate();
@@ -533,31 +547,39 @@ function DashboardLayoutInner({ children }) {
     <div className="min-h-dvh bg-paper text-ink">
       {!isEditorFullscreen ? (
         <>
-          {/* Mobile nav toggle (CSS-only) */}
-          <input id="dashboard-nav" type="checkbox" className="peer hidden" />
-
-          {/* Mobile backdrop */}
-          <label
-            htmlFor="dashboard-nav"
-            aria-hidden="true"
-            className="fixed inset-0 z-40 hidden bg-black/40 backdrop-blur-[2px] peer-checked:block md:hidden"
-          />
+          {mobileNavOpen ? (
+            <button
+              type="button"
+              aria-hidden="true"
+              tabIndex={-1}
+              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] md:hidden"
+              onClick={() => setMobileNavOpen(false)}
+            />
+          ) : null}
 
           {/* Mobile sidebar */}
           <aside
+            id="dashboard-mobile-sidebar"
             className={cn(
-              "fixed inset-y-0 z-50 w-80 border-black/5 bg-white/95 shadow-card backdrop-blur transition-transform duration-200 md:hidden",
+              "fixed inset-y-0 z-50 w-[min(100vw-3rem,20rem)] max-w-[calc(100vw-2rem)] border-black/5 bg-white/95 shadow-card backdrop-blur transition-transform duration-200 ease-out md:hidden",
               isAr
-                ? "end-0 border-s translate-x-full peer-checked:translate-x-0"
-                : "start-0 border-e -translate-x-full peer-checked:translate-x-0",
+                ? "end-0 border-s"
+                : "start-0 border-e",
+              mobileNavOpen
+                ? "translate-x-0"
+                : isAr
+                  ? "translate-x-full"
+                  : "-translate-x-full",
             )}
+            aria-hidden={!mobileNavOpen}
           >
         <div className="flex h-14 items-center justify-between px-4">
           <div className="inline-flex items-center">
             <BrandLogo isAr={isAr} className="max-h-8" />
           </div>
-          <label
-            htmlFor="dashboard-nav"
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
             className="inline-flex h-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-ash hover:bg-mist"
             aria-label={t("dash.sidebar.close")}
           >
@@ -569,7 +591,7 @@ function DashboardLayoutInner({ children }) {
                 strokeLinecap="round"
               />
             </svg>
-          </label>
+          </button>
         </div>
         <div className="px-4 pb-4 pt-2">
           <div className="rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-soft">
@@ -695,119 +717,243 @@ function DashboardLayoutInner({ children }) {
         <div className="min-w-0 flex-1">
           {/* Topbar */}
           <header className="sticky top-0 z-30 border-b border-black/5 bg-white/90 backdrop-blur">
-            <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
-              {!isEditorFullscreen ? (
-                <label
-                  htmlFor="dashboard-nav"
-                  className="inline-flex h-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl text-graphite hover:bg-mist md:hidden"
-                  aria-label={t("dash.sidebar.open")}
-                >
-                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                    <path
-                      d="M4 7h16M4 12h16M4 17h16"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </label>
-              ) : null}
-
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold tracking-tight text-ink">
-                  {pathname?.startsWith("/dashboard") ? t("dash.dashboard") : t("dash.brand")}
-                </div>
-                {!hasActiveMenu ? (
-                  <div className="truncate text-xs text-ash">{t("dash.topSubtitle.pick")}</div>
-                ) : null}
-              </div>
-
-              {/* Switch Menu */}
-              {authed && menusLoaded ? (
-                <div className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
-                  <span className="inline-flex items-center rounded-full border border-black/5 px-3 py-1 text-xs font-semibold text-graphite">
-                    {roleLabel}
-                  </span>
-                  {isPlatformAdminUser ? (
-                    <Link
-                      href="/admin"
-                      className="inline-flex items-center rounded-xl border border-brand/25 bg-brand/5 px-3 py-2 text-xs font-semibold text-brand transition hover:bg-brand/10"
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <div className="flex flex-col gap-3 py-3 lg:h-16 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-0">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  {!isEditorFullscreen ? (
+                    <button
+                      type="button"
+                      onClick={() => setMobileNavOpen(true)}
+                      className="inline-flex h-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-graphite hover:bg-mist md:hidden"
+                      aria-expanded={mobileNavOpen}
+                      aria-controls="dashboard-mobile-sidebar"
+                      aria-label={t("dash.sidebar.open")}
                     >
-                      {t("dash.platformAdmin.open")}
-                    </Link>
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+                        <path
+                          d="M4 7h16M4 12h16M4 17h16"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </button>
                   ) : null}
-                  {!isCashier ? (
-                    <div className="inline-flex overflow-hidden rounded-xl border border-black/5">
-                      <button
-                        type="button"
-                        onClick={() => setUxMode("basic")}
-                        className={cn(
-                          "px-3 py-2 text-xs font-semibold",
-                          uxMode === "basic" ? "bg-brand/10 text-brand" : "text-graphite",
-                        )}
-                      >
-                        {t("editor.mode.basic")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (uxMode === "advanced") return;
-                          setAdvancedConfirmOpen(true);
-                        }}
-                        className={cn(
-                          "px-3 py-2 text-xs font-semibold",
-                          uxMode === "advanced" ? "bg-brand/10 text-brand" : "text-graphite",
-                        )}
-                      >
-                        {t("editor.mode.advanced")}
-                      </button>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-semibold tracking-tight text-ink">
+                      {pathname?.startsWith("/dashboard") ? t("dash.dashboard") : t("dash.brand")}
                     </div>
-                  ) : null}
-                  {hasActiveMenu ? (
-                    <Link
-                      href="/dashboard/menu"
-                      aria-label={t("dash.nav.preview")}
-                      className="inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-black/5 bg-white text-graphite transition hover:bg-mist"
-                    >
-                      <Icon name="eye" />
-                    </Link>
-                  ) : null}
-                  <MenuSelect
-                    ariaLabel={t("dash.switchMenu")}
-                    placeholder={t("dash.switchMenu.placeholder")}
-                    value={activeMenu?.id ? String(activeMenu.id) : ""}
-                    options={menuOptions}
-                    onChange={(e) => {
-                      const id = e.target.value ? Number(e.target.value) : null;
-                      if (!id) {
-                        clearActiveMenu();
-                        didAutoSelectRef.current = false;
-                        pushToast({ title: t("toast.menuCleared"), message: t("toast.pickAnother"), variant: "default" });
-                        router.push("/dashboard");
-                        return;
-                      }
-                      const found = menuOptions.find((o) => o.id === id);
-                      if (found) {
-                        setActiveMenu(found.raw);
-                        pushToast({ title: t("toast.switched"), message: found.name, variant: "success" });
-                      }
-                      const targetPath = pathname?.startsWith("/dashboard") ? pathname : "/dashboard/menu";
-                      router.push(targetPath || "/dashboard/menu");
-                    }}
-                  />
-                  {!isCashier ? (
-                    <Link
-                      href="/dashboard/create"
-                      className="inline-flex h-11 min-h-[44px] items-center rounded-xl border border-black/5 bg-white px-3 text-sm font-semibold text-ink transition hover:bg-mist"
-                    >
-                      {t("dash.createMenu.clearCta")}
-                    </Link>
-                  ) : null}
-                  <LanguageToggle variant="icon" />
+                    {!hasActiveMenu ? (
+                      <div className="truncate text-xs text-ash">{t("dash.topSubtitle.pick")}</div>
+                    ) : null}
+                  </div>
+
+                  {/* Compact actions: tablet / mobile */}
+                  {authed && menusLoaded ? (
+                    <div className="flex shrink-0 items-center gap-2 lg:hidden">
+                      {hasActiveMenu ? (
+                        <Link
+                          href="/dashboard/menu"
+                          aria-label={t("dash.nav.preview")}
+                          className="inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-black/5 bg-white text-graphite transition hover:bg-mist"
+                        >
+                          <Icon name="eye" />
+                        </Link>
+                      ) : null}
+                      <details className="relative group z-20">
+                        <summary className="flex h-11 min-h-[44px] min-w-[44px] cursor-pointer list-none items-center justify-center rounded-xl border border-black/5 bg-white text-sm font-semibold text-ink shadow-sm transition hover:bg-mist [&::-webkit-details-marker]:hidden">
+                          <span className="sr-only">{t("dash.header.moreMenu")}</span>
+                          <svg viewBox="0 0 24 24" className="h-5 w-5 text-graphite" fill="none" aria-hidden="true">
+                            <circle cx="5" cy="12" r="1.5" fill="currentColor" />
+                            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+                            <circle cx="19" cy="12" r="1.5" fill="currentColor" />
+                          </svg>
+                        </summary>
+                        <div className="absolute end-0 top-full z-50 mt-2 w-[min(calc(100vw-2rem),18rem)] rounded-2xl border border-black/10 bg-white p-2 shadow-card">
+                          <div className="border-b border-black/5 px-3 py-2 text-xs font-semibold text-graphite">{roleLabel}</div>
+                          <div className="flex flex-col gap-1 pt-2">
+                            {isPlatformAdminUser ? (
+                              <Link
+                                href="/admin"
+                                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-brand hover:bg-mist"
+                                onClick={() => setMobileNavOpen(false)}
+                              >
+                                {t("dash.platformAdmin.open")}
+                              </Link>
+                            ) : null}
+                            {!isCashier ? (
+                              <div className="rounded-xl border border-black/5 p-1">
+                                <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-ash">
+                                  {t("dash.header.mode")}
+                                </div>
+                                <div className="flex rounded-lg bg-mist/50 p-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setUxMode("basic")}
+                                    className={cn(
+                                      "flex-1 rounded-md px-2 py-2 text-xs font-semibold",
+                                      uxMode === "basic" ? "bg-white text-brand shadow-sm" : "text-graphite",
+                                    )}
+                                  >
+                                    {t("editor.mode.basic")}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (uxMode === "advanced") return;
+                                      setAdvancedConfirmOpen(true);
+                                    }}
+                                    className={cn(
+                                      "flex-1 rounded-md px-2 py-2 text-xs font-semibold",
+                                      uxMode === "advanced" ? "bg-white text-brand shadow-sm" : "text-graphite",
+                                    )}
+                                  >
+                                    {t("editor.mode.advanced")}
+                                  </button>
+                                </div>
+                              </div>
+                            ) : null}
+                            {!isCashier ? (
+                              <Link
+                                href="/dashboard/create"
+                                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-mist"
+                                onClick={() => setMobileNavOpen(false)}
+                              >
+                                {t("dash.createMenu.clearCta")}
+                              </Link>
+                            ) : null}
+                            <div className="border-t border-black/5 px-2 pt-2">
+                              <LanguageToggle variant="segmented" className="w-full justify-center" />
+                            </div>
+                          </div>
+                        </div>
+                      </details>
+                    </div>
+                  ) : (
+                    <div className="lg:hidden">
+                      <LanguageToggle variant="icon" />
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <LanguageToggle variant="icon" />
-              )}
+
+                {authed && menusLoaded ? (
+                  <>
+                    <div className="hidden min-w-0 flex-wrap items-center justify-end gap-2 lg:flex lg:shrink-0">
+                      <span className="inline-flex max-w-full items-center truncate rounded-full border border-black/5 px-3 py-1 text-xs font-semibold text-graphite">
+                        {roleLabel}
+                      </span>
+                      {isPlatformAdminUser ? (
+                        <Link
+                          href="/admin"
+                          className="inline-flex shrink-0 items-center rounded-xl border border-brand/25 bg-brand/5 px-3 py-2 text-xs font-semibold text-brand transition hover:bg-brand/10"
+                        >
+                          {t("dash.platformAdmin.open")}
+                        </Link>
+                      ) : null}
+                      {!isCashier ? (
+                        <div className="inline-flex shrink-0 overflow-hidden rounded-xl border border-black/5">
+                          <button
+                            type="button"
+                            onClick={() => setUxMode("basic")}
+                            className={cn(
+                              "px-3 py-2 text-xs font-semibold",
+                              uxMode === "basic" ? "bg-brand/10 text-brand" : "text-graphite",
+                            )}
+                          >
+                            {t("editor.mode.basic")}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (uxMode === "advanced") return;
+                              setAdvancedConfirmOpen(true);
+                            }}
+                            className={cn(
+                              "px-3 py-2 text-xs font-semibold",
+                              uxMode === "advanced" ? "bg-brand/10 text-brand" : "text-graphite",
+                            )}
+                          >
+                            {t("editor.mode.advanced")}
+                          </button>
+                        </div>
+                      ) : null}
+                      {hasActiveMenu ? (
+                        <Link
+                          href="/dashboard/menu"
+                          aria-label={t("dash.nav.preview")}
+                          className="inline-flex h-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-black/5 bg-white text-graphite transition hover:bg-mist"
+                        >
+                          <Icon name="eye" />
+                        </Link>
+                      ) : null}
+                      <MenuSelect
+                        ariaLabel={t("dash.switchMenu")}
+                        placeholder={t("dash.switchMenu.placeholder")}
+                        value={activeMenu?.id ? String(activeMenu.id) : ""}
+                        options={menuOptions}
+                        onChange={(e) => {
+                          const id = e.target.value ? Number(e.target.value) : null;
+                          if (!id) {
+                            clearActiveMenu();
+                            didAutoSelectRef.current = false;
+                            pushToast({ title: t("toast.menuCleared"), message: t("toast.pickAnother"), variant: "default" });
+                            router.push("/dashboard");
+                            return;
+                          }
+                          const found = menuOptions.find((o) => o.id === id);
+                          if (found) {
+                            setActiveMenu(found.raw);
+                            pushToast({ title: t("toast.switched"), message: found.name, variant: "success" });
+                          }
+                          const targetPath = pathname?.startsWith("/dashboard") ? pathname : "/dashboard/menu";
+                          router.push(targetPath || "/dashboard/menu");
+                        }}
+                      />
+                      {!isCashier ? (
+                        <Link
+                          href="/dashboard/create"
+                          className="inline-flex h-11 min-h-[44px] shrink-0 items-center rounded-xl border border-black/5 bg-white px-3 text-sm font-semibold text-ink transition hover:bg-mist"
+                        >
+                          {t("dash.createMenu.clearCta")}
+                        </Link>
+                      ) : null}
+                      <LanguageToggle variant="icon" />
+                    </div>
+
+                    <div className="min-w-0 lg:hidden">
+                      <MenuSelect
+                        className="w-full max-w-none sm:max-w-none"
+                        ariaLabel={t("dash.switchMenu")}
+                        placeholder={t("dash.switchMenu.placeholder")}
+                        value={activeMenu?.id ? String(activeMenu.id) : ""}
+                        options={menuOptions}
+                        onChange={(e) => {
+                          const id = e.target.value ? Number(e.target.value) : null;
+                          if (!id) {
+                            clearActiveMenu();
+                            didAutoSelectRef.current = false;
+                            pushToast({ title: t("toast.menuCleared"), message: t("toast.pickAnother"), variant: "default" });
+                            router.push("/dashboard");
+                            return;
+                          }
+                          const found = menuOptions.find((o) => o.id === id);
+                          if (found) {
+                            setActiveMenu(found.raw);
+                            pushToast({ title: t("toast.switched"), message: found.name, variant: "success" });
+                          }
+                          const targetPath = pathname?.startsWith("/dashboard") ? pathname : "/dashboard/menu";
+                          router.push(targetPath || "/dashboard/menu");
+                        }}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex justify-end">
+                    <LanguageToggle variant="icon" />
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 

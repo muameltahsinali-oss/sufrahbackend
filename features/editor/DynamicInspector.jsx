@@ -1,7 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { FloatingInput } from "../../components/ui/FloatingInput";
+import { Button } from "../../components/ui/Button";
 import { cn } from "../../components/ui/cn";
+import { uploadMenuImage } from "../../lib/api/menuAssetUpload";
+import { useI18n } from "../../lib/i18n/useI18n";
+import { useToastStore } from "../../components/ui/toastStore";
 
 /**
  * Read/write helpers for dot-paths like "extras.heroBadge" or "cover".
@@ -31,6 +36,15 @@ function setByPath(draft, path, value) {
   return next;
 }
 
+/** Maps editor settings path to API upload kind (logo / cover / item). */
+function uploadKindForImagePath(path) {
+  const raw = String(path || "").trim().toLowerCase();
+  const last = raw.split(".").pop() || raw;
+  if (last === "logo" || raw === "logo") return "logo";
+  if (last === "cover" || raw === "cover") return "cover";
+  return "item";
+}
+
 /**
  * Render an editor inspector panel from a schema. Used by the visual editor
  * to expose template-specific knobs without hardcoded if/else branches.
@@ -42,6 +56,7 @@ function setByPath(draft, path, value) {
  * @param {string} [props.sectionFilter]   if set, only renders fields with field.section === sectionFilter
  * @param {string} [props.title]           optional panel heading
  * @param {string} [props.emptyHint]       message when no fields match
+ * @param {string} [props.menuId]          when set, image fields use multipart upload instead of URL-only input
  */
 export default function DynamicInspector({
   fields,
@@ -50,7 +65,12 @@ export default function DynamicInspector({
   sectionFilter,
   title,
   emptyHint = "لا توجد إعدادات لهذا القسم",
+  menuId,
 }) {
+  const { t, isAr } = useI18n();
+  const pushToast = useToastStore((s) => s.push);
+  const [uploadBusyPath, setUploadBusyPath] = useState(null);
+
   const list = Array.isArray(fields) ? fields : [];
   const filtered = sectionFilter ? list.filter((f) => f && (f.section || null) === sectionFilter) : list;
 
@@ -70,11 +90,15 @@ export default function DynamicInspector({
         const value = getByPath(draft, path);
         const apply = (next) => onPatch((s) => setByPath(s, path, next));
         const inputId = `inspector-${path.replace(/\./g, "-")}-${idx}`;
+        const fileInputId = `${inputId}-file`;
+        const busy = uploadBusyPath === path;
 
         if (field.kind === "textarea") {
           return (
             <div key={`${path}-${idx}`} className="space-y-1">
-              <label htmlFor={inputId} className="text-xs font-semibold text-zinc-500">{field.label}</label>
+              <label htmlFor={inputId} className="text-xs font-semibold text-zinc-500">
+                {field.label}
+              </label>
               <textarea
                 id={inputId}
                 value={String(value ?? "")}
@@ -90,6 +114,61 @@ export default function DynamicInspector({
         }
 
         if (field.kind === "image") {
+          if (menuId) {
+            return (
+              <div key={`${path}-${idx}`} className="space-y-2">
+                <div className="text-xs font-semibold text-zinc-700">{field.label}</div>
+                {value ? (
+                  <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={String(value)} alt="" className="h-28 w-full object-cover" />
+                  </div>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label
+                    htmlFor={fileInputId}
+                    className={cn(
+                      "inline-flex min-h-10 cursor-pointer items-center justify-center rounded-xl border px-4 py-2 text-sm font-medium transition",
+                      busy ? "cursor-not-allowed border-zinc-200 bg-zinc-100 text-zinc-400" : "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50",
+                    )}
+                  >
+                    {busy ? (isAr ? "جارٍ الرفع…" : "Uploading…") : isAr ? "اختيار صورة" : "Choose image"}
+                  </label>
+                  <input
+                    id={fileInputId}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={busy}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file || !menuId) return;
+                      setUploadBusyPath(path);
+                      try {
+                        const kind = uploadKindForImagePath(path);
+                        const url = await uploadMenuImage(menuId, kind, file);
+                        apply(url);
+                      } catch (err) {
+                        pushToast({
+                          title: t("items.toast.uploadFail"),
+                          message: err?.message || (isAr ? "تعذّر الرفع." : "Upload failed."),
+                          variant: "danger",
+                        });
+                      } finally {
+                        setUploadBusyPath(null);
+                      }
+                    }}
+                  />
+                  <Button type="button" variant="ghost" size="sm" disabled={!value || busy} onClick={() => apply("")}>
+                    {isAr ? "مسح" : "Clear"}
+                  </Button>
+                </div>
+                <p className="text-[11px] text-zinc-500">{isAr ? "يُحفظ الرابط ضمن إعدادات القالب بعد حفظ التعديلات." : "Saved with template settings when you apply changes."}</p>
+              </div>
+            );
+          }
+
           return (
             <div key={`${path}-${idx}`} className="space-y-2">
               <FloatingInput
@@ -97,7 +176,7 @@ export default function DynamicInspector({
                 label={field.label}
                 value={String(value ?? "")}
                 onChange={(e) => apply(e.target.value)}
-                placeholder="https://…"
+                placeholder={isAr ? "https://…" : "https://…"}
               />
               {value ? (
                 <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
@@ -133,7 +212,9 @@ export default function DynamicInspector({
           const options = Array.isArray(field.options) ? field.options : [];
           return (
             <div key={`${path}-${idx}`} className="space-y-1">
-              <label htmlFor={inputId} className="text-xs font-semibold text-zinc-500">{field.label}</label>
+              <label htmlFor={inputId} className="text-xs font-semibold text-zinc-500">
+                {field.label}
+              </label>
               <select
                 id={inputId}
                 value={String(value ?? "")}

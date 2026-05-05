@@ -488,6 +488,7 @@ function SectionRow({
   onPatch,
   items,
   t,
+  menuId,
 }) {
   const id = String(row.id);
   const sortableApi = useSortable({ id });
@@ -677,6 +678,7 @@ function SectionRow({
               onPatch={onPatch}
               title={t("editor.inspector.tplFields")}
               emptyHint={t("editor.noProps")}
+              menuId={menuId}
             />
           ) : null}
         </div>
@@ -709,6 +711,7 @@ export default function SectionsPanel({
   items,
   onAddRequest,
   t,
+  menuId,
 }) {
   const sections = Array.isArray(draft?.sections) ? draft.sections : [];
   const ids = sections.map((s) => String(s.id));
@@ -776,6 +779,7 @@ export default function SectionsPanel({
                   onPatch={onPatch}
                   items={items}
                   t={t}
+                  menuId={menuId}
                 />
               ))}
             </div>
