@@ -4,6 +4,11 @@ import { cn } from "../../ui/cn";
 import SidebarIcon from "./SidebarIcons";
 
 export default function MenuSwitcherDropdown({ label, active, options, onPick, emptyLabel, isAr, activeMenuId, createLabel, onCreateNew }) {
+  const isRtl =
+    typeof isAr === "boolean"
+      ? isAr
+      : typeof document !== "undefined" && document.documentElement.dir === "rtl";
+
   return (
     <div className="group relative">
       <button
@@ -16,16 +21,16 @@ export default function MenuSwitcherDropdown({ label, active, options, onPick, e
         <SidebarIcon name="menu" className={active ? "text-ink" : ""} />
         <span className="min-w-0 flex-1 truncate text-start">{label}</span>
         <svg viewBox="0 0 24 24" className="h-4 w-4 opacity-70" fill="none" aria-hidden="true">
-          <path d={isAr ? "M14 7l-5 5 5 5" : "M10 7l5 5-5 5"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d={isRtl ? "M14 7l-5 5 5 5" : "M10 7l5 5-5 5"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </button>
 
       <div
         className={cn(
-          "pointer-events-none absolute start-0 top-full z-30 mt-1 w-full min-w-[15rem] rounded-xl border border-black/5 bg-white p-1 opacity-0 shadow-xl transition duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:top-0 md:mt-0 md:w-64",
-          isAr
-            ? "md:right-full md:mr-2 md:translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0"
-            : "md:left-full md:ml-2 md:-translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0",
+          "pointer-events-none absolute start-0 top-full z-50 mt-1 w-full min-w-[15rem] rounded-xl border border-black/5 bg-white p-1 opacity-0 shadow-xl transition duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:top-0 md:mt-0 md:w-64",
+          isRtl
+            ? "md:end-full md:me-2 md:translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0"
+            : "md:start-full md:ms-2 md:-translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0",
         )}
       >
         {options.length ? (

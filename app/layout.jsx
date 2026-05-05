@@ -1,7 +1,11 @@
 import "./globals.css";
 import { Cairo, IBM_Plex_Sans_Arabic, Inter, Space_Grotesk } from "next/font/google";
+import Script from "next/script";
 import { Toaster } from "../components/ui/Toaster";
 import { LocaleAttributes } from "../components/providers/LocaleAttributes";
+
+/** Sync with store key in store/localeStore.js (zustand persist). */
+const LOCALE_STORAGE_BOOT = `(function(){try{var r=localStorage.getItem("safrah_locale_v1");if(!r)return;var p=JSON.parse(r);var l=(p&&p.state&&p.state.locale)||"en";var a=l==="ar";var h=document.documentElement;h.lang=a?"ar":"en";h.dir=a?"rtl":"ltr";}catch(e){}})();`;
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -48,6 +52,11 @@ export default function RootLayout({ children }) {
       className={`${spaceGrotesk.variable} ${inter.variable} ${cairo.variable} ${ibmPlexSansArabic.variable}`}
     >
       <body className="min-h-dvh bg-paper font-sans text-ink antialiased">
+        <Script
+          id="safrah-locale-boot"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: LOCALE_STORAGE_BOOT }}
+        />
         <LocaleAttributes />
         <Toaster />
         {children}

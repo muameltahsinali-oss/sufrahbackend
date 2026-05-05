@@ -115,7 +115,14 @@ export default function SidebarIcon({ name, className = "" }) {
     return (
       <svg {...common}>
         <path d="M10 7V5a2 2 0 0 1 2-2h7v18h-7a2 2 0 0 1-2-2v-2" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M3 12h10m0 0-3-3m3 3-3 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M3 12h10m0 0-3-3m3 3-3 3"
+          className="rtl:-scale-x-100 [transform-box:fill-box] [transform-origin:center]"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     );
   return (

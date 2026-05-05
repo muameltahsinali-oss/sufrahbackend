@@ -81,7 +81,14 @@ function Icon({ name, className = "" }) {
     return (
       <svg {...common}>
         <path d="M10 7V5a2 2 0 0 1 2-2h7v18h-7a2 2 0 0 1-2-2v-2" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M3 12h10m0 0-3-3m3 3-3 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M3 12h10m0 0-3-3m3 3-3 3"
+          className="rtl:-scale-x-100 [transform-box:fill-box] [transform-origin:center]"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     );
   return (
@@ -544,7 +551,7 @@ function DashboardLayoutInner({ children }) {
   if (!authed) return null;
 
   return (
-    <div className="min-h-dvh bg-paper text-ink">
+    <div className="min-h-dvh bg-paper text-ink" dir={isAr ? "rtl" : "ltr"}>
       {!isEditorFullscreen ? (
         <>
           {mobileNavOpen ? (
@@ -627,7 +634,7 @@ function DashboardLayoutInner({ children }) {
                   onClick={() => {
                     router.push("/auth/logout");
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-graphite transition hover:bg-mist"
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm font-medium text-graphite transition hover:bg-mist"
                 >
                   <Icon name="logout" />
                   {t("dash.logout")}
@@ -697,7 +704,7 @@ function DashboardLayoutInner({ children }) {
                     onClick={() => {
                       router.push("/auth/logout");
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-graphite transition hover:bg-mist"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm font-medium text-graphite transition hover:bg-mist"
                   >
                     <Icon name="logout" />
                     {t("dash.logout")}
@@ -1018,7 +1025,7 @@ function DashboardLayoutInner({ children }) {
                               setActiveMenu(o.raw);
                               pushToast({ title: t("toast.menuSelected"), message: o.name, variant: "success" });
                             }}
-                            className="group rounded-2xl border border-black/10 bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:border-silver hover:shadow-card"
+                            className="group rounded-2xl border border-black/10 bg-white p-4 text-start shadow-soft transition hover:-translate-y-0.5 hover:border-silver hover:shadow-card"
                           >
                             <div className="truncate text-sm font-semibold text-ink">
                               {o.name}
@@ -1029,7 +1036,7 @@ function DashboardLayoutInner({ children }) {
                         <button
                           type="button"
                           onClick={() => router.push("/dashboard/create")}
-                          className="rounded-2xl border border-dashed border-silver bg-white p-4 text-left shadow-soft transition hover:-translate-y-0.5 hover:shadow-card"
+                          className="rounded-2xl border border-dashed border-silver bg-white p-4 text-start shadow-soft transition hover:-translate-y-0.5 hover:shadow-card"
                         >
                           <div className="text-sm font-semibold text-ink">{t("gate.createNew")}</div>
                           <div className="mt-1 text-xs text-ash">{t("gate.createNew.hint")}</div>

@@ -56,7 +56,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
         h1{font-size:18px;margin:0 0 8px}
         .muted{color:#666;font-size:13px}
         table{width:100%;border-collapse:collapse;margin-top:16px}
-        th,td{text-align:left;padding:8px;border-bottom:1px solid #eee;font-size:14px}
+        th,td{text-align:start;padding:8px;border-bottom:1px solid #eee;font-size:14px}
         .total{font-size:18px;font-weight:700;margin-top:16px}
       </style></head><body>`);
     w.document.write(el.innerHTML);
@@ -72,7 +72,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
       <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]" aria-hidden onClick={onClose} />
       <div
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-2xl transition-transform duration-200 ease-out",
+          "fixed inset-y-0 end-0 z-50 flex w-full max-w-lg flex-col border-s border-zinc-200 bg-white shadow-2xl transition-transform duration-200 ease-out",
         )}
         role="dialog"
         aria-modal="true"
