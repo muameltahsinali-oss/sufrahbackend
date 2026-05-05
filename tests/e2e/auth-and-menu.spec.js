@@ -47,7 +47,7 @@ test("login surface renders and authenticated session reaches dashboard", async 
   });
 
   await page.goto("/auth/login");
-  await expect(page.locator('input[type="email"]')).toBeVisible();
+  await expect(page.locator('input[type="tel"]')).toBeVisible();
   await page.goto("/dashboard");
 
   await expect(page).toHaveURL(/\/dashboard/);
