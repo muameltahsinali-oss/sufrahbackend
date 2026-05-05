@@ -13,6 +13,8 @@ import { menuApi } from "../../../features/menu/menu.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { resolveThemeColors } from "../../../lib/menuSettings";
 import { resolveAssetUrl } from "../../../lib/api/assetUrl";
+import { uploadMenuImage } from "../../../lib/api/menuAssetUpload";
+import MenuAssetUploadField from "../MenuAssetUploadField";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import { getAuthUser } from "../../../lib/authSession";
 
@@ -29,40 +31,6 @@ function ColorPicker({ id, value, onChange, ariaLabel, label }) {
       <FloatingInput id={id} label={label} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
-}
-
-function UploadField({ id, label, hint, busy, disabled, onPick, hasValue, onClear, isAr }) {
-  return (
-    <div className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="text-sm font-semibold text-zinc-900">{label}</div>
-          <div className="mt-1 text-xs text-zinc-600">{hint}</div>
-        </div>
-        <Button type="button" variant="ghost" onClick={onClear} disabled={!hasValue || disabled || busy}>
-          {isAr ? "مسح" : "Clear"}
-        </Button>
-      </div>
-      <label
-        htmlFor={id}
-        className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-4 py-2 text-sm font-medium transition ${
-          disabled || busy ? "cursor-not-allowed opacity-60" : "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100"
-        }`}
-      >
-        {busy ? (isAr ? "جارٍ الرفع..." : "Uploading...") : (isAr ? "اختيار صورة" : "Choose image")}
-      </label>
-      <input id={id} type="file" accept="image/*" onChange={onPick} disabled={disabled || busy} className="hidden" />
-      <div className="text-xs text-zinc-500">{hasValue ? (isAr ? "تم حفظ الصورة بنجاح." : "Image uploaded successfully.") : (isAr ? "ماكو صورة مرفوعة بعد." : "No uploaded image yet.")}</div>
-    </div>
-  );
-}
-
-async function uploadImage({ menuId, kind, file }) {
-  const form = new FormData();
-  form.set("kind", kind);
-  form.set("file", file);
-  const json = await menuApi.uploadMenuAsset(menuId, form);
-  return resolveAssetUrl(json?.data?.url);
 }
 
 export default function DesignTab({ embedded = false }) {
@@ -215,7 +183,7 @@ export default function DesignTab({ embedded = false }) {
     try {
       if (!activeMenuId) throw new Error(t("items.err.selectMenu"));
       setUploadingLogo(true);
-      const url = await uploadImage({ menuId: activeMenuId, kind: "logo", file });
+      const url = await uploadMenuImage(activeMenuId, "logo", file);
       setLogo(url);
       pushToast({ title: t("items.toast.uploaded"), message: t("app.toast.uploadLogo"), variant: "success" });
     } catch (err) {
@@ -234,7 +202,7 @@ export default function DesignTab({ embedded = false }) {
     try {
       if (!activeMenuId) throw new Error(t("items.err.selectMenu"));
       setUploadingCover(true);
-      const url = await uploadImage({ menuId: activeMenuId, kind: "cover", file });
+      const url = await uploadMenuImage(activeMenuId, "cover", file);
       setCover(url);
       pushToast({ title: t("items.toast.uploaded"), message: t("app.toast.uploadCover"), variant: "success" });
     } catch (err) {
@@ -481,7 +449,7 @@ export default function DesignTab({ embedded = false }) {
             <div className="text-sm font-semibold text-zinc-900">{t("common.logo")}</div>
           </CardHeader>
           <CardContent className="space-y-3">
-            <UploadField
+            <MenuAssetUploadField
               id="appearance-logo-upload"
               label={isAr ? "رفع الشعار" : "Upload logo"}
               hint={t("app.logoUpload")}
@@ -491,6 +459,8 @@ export default function DesignTab({ embedded = false }) {
               hasValue={Boolean(logo)}
               onClear={() => setLogo("")}
               isAr={isAr}
+              readyMessage={isAr ? "تم حفظ الصورة بنجاح." : "Image uploaded successfully."}
+              emptyMessage={isAr ? "ماكو صورة مرفوعة بعد." : "No uploaded image yet."}
             />
             <div className="text-xs text-zinc-500">{t("app.savedTo")} <span className="font-mono">settings.logo</span>.</div>
           </CardContent>
@@ -501,7 +471,7 @@ export default function DesignTab({ embedded = false }) {
             <div className="text-sm font-semibold text-zinc-900">{t("app.coverTitle")}</div>
           </CardHeader>
           <CardContent className="space-y-3">
-            <UploadField
+            <MenuAssetUploadField
               id="appearance-cover-upload"
               label={isAr ? "رفع صورة الغلاف" : "Upload cover image"}
               hint={t("app.coverUpload")}
@@ -511,6 +481,8 @@ export default function DesignTab({ embedded = false }) {
               hasValue={Boolean(cover)}
               onClear={() => setCover("")}
               isAr={isAr}
+              readyMessage={isAr ? "تم حفظ الصورة بنجاح." : "Image uploaded successfully."}
+              emptyMessage={isAr ? "ماكو صورة مرفوعة بعد." : "No uploaded image yet."}
             />
             <div className="text-xs text-zinc-500">{t("app.savedTo")} <span className="font-mono">settings.cover</span>.</div>
           </CardContent>

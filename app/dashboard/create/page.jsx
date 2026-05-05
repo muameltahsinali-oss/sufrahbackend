@@ -15,8 +15,19 @@ import ContextTip from "../../../components/dashboard/ContextTip";
 import { getAuthUser } from "../../../lib/authSession";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { listTemplateIds } from "../../../templates/registry";
+import MenuAssetUploadField from "../../../components/dashboard/MenuAssetUploadField";
+import { uploadMenuImage } from "../../../lib/api/menuAssetUpload";
 
 const DRAFT_KEY = "safrah_create_menu_wizard_v1";
+
+const INITIAL_DRAFT = {
+  name: "",
+  phone: "",
+  whatsapp: "",
+  template: "universal",
+  mode: "online",
+  primaryColor: "#111827",
+};
 
 function Button({ variant = "default", className = "", ...props }) {
   const base =
@@ -111,7 +122,7 @@ const TEMPLATE_IDS = listTemplateIds();
 
 export default function CreateMenuWizardPage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, isAr } = useI18n();
   const pushToast = useToastStore((s) => s.push);
   const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
   const selectedFromPicker = useTemplateSelectionStore((s) => s.selectedTemplateId);
@@ -135,18 +146,61 @@ export default function CreateMenuWizardPage() {
   const [savedDraft, setSavedDraft] = useState(null);
   const [firstMenuStage, setFirstMenuStage] = useState("idle");
 
-  const [draft, setDraft] = useState({
-    name: "",
-    phone: "",
-    whatsapp: "",
-    template: "universal",
-    mode: "online",
-    primaryColor: "#111827",
-    logoMock: "",
-    coverMock: "",
-  });
+  const [draft, setDraft] = useState(() => ({ ...INITIAL_DRAFT }));
+
+  const [logoFile, setLogoFile] = useState(null);
+  const [coverFile, setCoverFile] = useState(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState("");
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState("");
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
 
   const appliedTemplatePickerRef = useRef(false);
+
+  function clearLogoPick() {
+    setLogoPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return "";
+    });
+    setLogoFile(null);
+  }
+
+  function clearCoverPick() {
+    setCoverPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return "";
+    });
+    setCoverFile(null);
+  }
+
+  function onPickLogoFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setLogoPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
+    setLogoFile(file);
+  }
+
+  function onPickCoverFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setCoverPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
+    setCoverFile(file);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
+      if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+    };
+  }, [logoPreviewUrl, coverPreviewUrl]);
 
   useEffect(() => {
     hydratePlan();
@@ -174,7 +228,6 @@ export default function CreateMenuWizardPage() {
     } catch {
       // ignore
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Apply template chosen on /dashboard/templates when starting a fresh draft (no saved wizard state)
@@ -248,14 +301,56 @@ export default function CreateMenuWizardPage() {
         mode: draft.mode,
         settings: {
           primaryColor: draft.primaryColor,
-          logo: draft.logoMock || null,
-          coverImage: draft.coverMock || null,
         },
       };
 
       const res = await menuApi.createMenu(body);
       const created = res?.data;
-      if (created) setActiveMenu(created);
+      if (created?.id) {
+        const menuId = String(created.id);
+        const branding = {};
+        try {
+          if (logoFile) {
+            setUploadingLogo(true);
+            branding.logo = await uploadMenuImage(menuId, "logo", logoFile);
+          }
+        } catch (e) {
+          pushToast({
+            title: t("create.uploadFail.title"),
+            message: e?.message || t("create.uploadFail.logo"),
+            variant: "danger",
+          });
+        } finally {
+          setUploadingLogo(false);
+        }
+        try {
+          if (coverFile) {
+            setUploadingCover(true);
+            branding.cover = await uploadMenuImage(menuId, "cover", coverFile);
+          }
+        } catch (e) {
+          pushToast({
+            title: t("create.uploadFail.title"),
+            message: e?.message || t("create.uploadFail.cover"),
+            variant: "danger",
+          });
+        } finally {
+          setUploadingCover(false);
+        }
+        let nextMenu = created;
+        if (Object.keys(branding).length > 0) {
+          await menuApi.updateMenu(menuId, { settings: branding });
+          try {
+            const refreshed = await menuApi.getMenu(menuId);
+            if (refreshed?.data) nextMenu = refreshed.data;
+          } catch {
+            // keep locally merged suggestion
+          }
+        }
+        setActiveMenu(nextMenu);
+      } else if (created) {
+        setActiveMenu(created);
+      }
       if (authUserId) {
         markOnboardingStepFor(authUserId, "wizardCompleted", true);
       }
@@ -313,7 +408,13 @@ export default function CreateMenuWizardPage() {
               type="button"
               variant="subtle"
               onClick={() => {
-                setDraft((d) => ({ ...d, ...(savedDraft?.draft || {}) }));
+                const raw = savedDraft?.draft || {};
+                const merged = { ...INITIAL_DRAFT, ...raw };
+                delete merged.logoMock;
+                delete merged.coverMock;
+                setDraft(merged);
+                clearLogoPick();
+                clearCoverPick();
                 if (Number.isFinite(savedDraft?.step)) {
                   setStep(Math.max(0, Math.min(steps.length - 1, Number(savedDraft.step))));
                 }
@@ -361,16 +462,9 @@ export default function CreateMenuWizardPage() {
             onClick={() => {
               const ok = window.confirm(t("create.resetConfirm"));
               if (!ok) return;
-              setDraft({
-                name: "",
-                phone: "",
-                whatsapp: "",
-                template: "universal",
-                mode: "online",
-                primaryColor: "#111827",
-                logoMock: "",
-                coverMock: "",
-              });
+              setDraft({ ...INITIAL_DRAFT });
+              clearLogoPick();
+              clearCoverPick();
               setStep(0);
               try {
                 window.localStorage.removeItem(DRAFT_KEY);
@@ -543,20 +637,49 @@ export default function CreateMenuWizardPage() {
                   <div className="mt-1 text-xs text-zinc-500">{t("create.primaryColorHint")}</div>
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-zinc-900">{t("create.logoMock")}</label>
-                  <Input
-                    value={draft.logoMock}
-                    onChange={(e) => setDraft((d) => ({ ...d, logoMock: e.target.value }))}
-                    placeholder={t("create.logoPh")}
+                <div className="sm:col-span-2">
+                  {logoPreviewUrl ? (
+                    <div className="mb-3 flex items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={logoPreviewUrl} alt="" className="h-full w-full object-contain" />
+                      </div>
+                      <div className="min-w-0 text-xs text-zinc-600">{t("create.logoPreviewHint")}</div>
+                    </div>
+                  ) : null}
+                  <MenuAssetUploadField
+                    id="create-wizard-logo"
+                    label={t("create.logoUpload")}
+                    hint={t("create.logoUploadHint")}
+                    busy={uploadingLogo}
+                    disabled={loading}
+                    onPick={onPickLogoFile}
+                    hasValue={Boolean(logoFile || logoPreviewUrl)}
+                    onClear={clearLogoPick}
+                    isAr={isAr}
+                    readyMessage={t("create.imageReady")}
+                    emptyMessage={t("create.imageEmpty")}
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-zinc-900">{t("create.coverMock")}</label>
-                  <Input
-                    value={draft.coverMock}
-                    onChange={(e) => setDraft((d) => ({ ...d, coverMock: e.target.value }))}
-                    placeholder={t("create.coverPh")}
+                <div className="sm:col-span-2">
+                  {coverPreviewUrl ? (
+                    <div className="mb-3 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={coverPreviewUrl} alt="" className="h-32 w-full object-cover" />
+                    </div>
+                  ) : null}
+                  <MenuAssetUploadField
+                    id="create-wizard-cover"
+                    label={t("create.coverUpload")}
+                    hint={t("create.coverUploadHint")}
+                    busy={uploadingCover}
+                    disabled={loading}
+                    onPick={onPickCoverFile}
+                    hasValue={Boolean(coverFile || coverPreviewUrl)}
+                    onClear={clearCoverPick}
+                    isAr={isAr}
+                    readyMessage={t("create.imageReady")}
+                    emptyMessage={t("create.imageEmpty")}
                   />
                 </div>
               </div>
