@@ -551,7 +551,7 @@ function DashboardLayoutInner({ children }) {
   if (!authed) return null;
 
   return (
-    <div className="min-h-dvh bg-paper text-ink" dir={isAr ? "rtl" : "ltr"}>
+    <div className="min-h-dvh overflow-x-clip bg-paper text-ink" dir={isAr ? "rtl" : "ltr"}>
       {!isEditorFullscreen ? (
         <>
           {mobileNavOpen ? (
@@ -568,15 +568,15 @@ function DashboardLayoutInner({ children }) {
           <aside
             id="dashboard-mobile-sidebar"
             className={cn(
-              "fixed inset-y-0 z-50 w-[min(100vw-3rem,20rem)] max-w-[calc(100vw-2rem)] border-black/5 bg-white/95 shadow-card backdrop-blur transition-transform duration-200 ease-out md:hidden",
+              "fixed inset-y-0 z-50 w-[20rem] max-w-[85vw] border-black/5 bg-white/95 shadow-card backdrop-blur transition-all duration-200 ease-out md:hidden",
               isAr
                 ? "end-0 border-s"
                 : "start-0 border-e",
               mobileNavOpen
-                ? "translate-x-0"
+                ? "visible translate-x-0 opacity-100 pointer-events-auto"
                 : isAr
-                  ? "translate-x-full"
-                  : "-translate-x-full",
+                  ? "invisible translate-x-full opacity-0 pointer-events-none"
+                  : "invisible -translate-x-full opacity-0 pointer-events-none",
             )}
             aria-hidden={!mobileNavOpen}
           >
