@@ -6,17 +6,22 @@ import { useLocaleStore } from "../../store/localeStore";
 /** Sets <html lang> and dir for accessibility + RTL layout. */
 export function LocaleAttributes() {
   const locale = useLocaleStore((s) => s.locale);
+  const persistApi = useLocaleStore.persist;
   const [hydrated, setHydrated] = useState(() =>
-    useLocaleStore.persist.hasHydrated(),
+    persistApi?.hasHydrated?.() ?? true,
   );
 
   useEffect(() => {
     if (hydrated) return;
-    const unsub = useLocaleStore.persist.onFinishHydration(() => {
+    if (!persistApi?.onFinishHydration) {
+      setHydrated(true);
+      return;
+    }
+    const unsub = persistApi.onFinishHydration(() => {
       setHydrated(true);
     });
     return unsub;
-  }, [hydrated]);
+  }, [hydrated, persistApi]);
 
   useEffect(() => {
     if (!hydrated) return;
