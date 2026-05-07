@@ -331,6 +331,134 @@ function SpacerBody({ row, onUpdate, t }) {
   );
 }
 
+function HorizontalRailBody({ row, onUpdate }) {
+  const props = row?.props || {};
+  return (
+    <div className="space-y-3">
+      <FloatingInput
+        id={`sec-${row.id}-title`}
+        label="Rail title"
+        value={String(props.title || "")}
+        onChange={(e) => onUpdate(row.id, { title: e.target.value })}
+      />
+      <FloatingInput
+        id={`sec-${row.id}-max`}
+        label="Max items"
+        type="number"
+        value={String(props.maxItems ?? 8)}
+        onChange={(e) => onUpdate(row.id, { maxItems: Math.max(1, Math.min(20, Number(e.target.value || 1))) })}
+      />
+    </div>
+  );
+}
+
+function CategoryNavigatorBody({ row, onUpdate }) {
+  const props = row?.props || {};
+  const mode = String(props.mode || "tabs").toLowerCase();
+  return (
+    <div className="space-y-3">
+      <div>
+        <div className="mb-2 text-xs font-semibold text-zinc-500">Navigator mode</div>
+        <select
+          value={mode}
+          onChange={(e) => onUpdate(row.id, { mode: e.target.value })}
+          className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+        >
+          <option value="tabs">Tabs</option>
+          <option value="tabswithall">Tabs + All</option>
+          <option value="allonly">All only</option>
+          <option value="nested">Nested</option>
+        </select>
+      </div>
+      <label className="flex items-center gap-3 text-sm text-zinc-700">
+        <input
+          type="checkbox"
+          checked={Boolean(props.showAll ?? true)}
+          onChange={(e) => onUpdate(row.id, { showAll: e.target.checked })}
+        />
+        Show all tab
+      </label>
+    </div>
+  );
+}
+
+function BottomDockBody({ row, onUpdate }) {
+  const props = row?.props || {};
+  const items = Array.isArray(props.items) ? props.items : [];
+  const safeItems = (items.length ? items : [
+    { id: "home", label: "Home", target: "hero", enabled: true },
+    { id: "popular", label: "Popular", target: "featureditems", enabled: true },
+    { id: "menu", label: "Menu", target: "categories", enabled: true },
+    { id: "more", label: "More", target: "footer", enabled: true },
+  ]).slice(0, 6);
+
+  const setItem = (idx, patch) => {
+    const next = safeItems.map((it, i) => (i === idx ? { ...(it || {}), ...patch } : it));
+    onUpdate(row.id, { items: next });
+  };
+
+  return (
+    <div className="space-y-3">
+      <label className="flex items-center gap-3 text-sm text-zinc-700">
+        <input
+          type="checkbox"
+          checked={Boolean(props.enabled ?? true)}
+          onChange={(e) => onUpdate(row.id, { enabled: e.target.checked })}
+        />
+        Enable bottom nav
+      </label>
+      <div>
+        <div className="mb-2 text-xs font-semibold text-zinc-500">Nav style</div>
+        <select
+          value={String(props.style || "floating")}
+          onChange={(e) => onUpdate(row.id, { style: e.target.value })}
+          className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+        >
+          <option value="floating">Floating</option>
+          <option value="docked">Docked</option>
+          <option value="minimal">Minimal</option>
+        </select>
+      </div>
+
+      <div className="space-y-2">
+        <div className="text-xs font-semibold text-zinc-500">Nav items</div>
+        {safeItems.map((item, idx) => (
+          <div key={`${row.id}-dock-item-${idx}`} className="space-y-2 rounded-xl border border-zinc-200/70 bg-white p-3">
+            <div className="grid gap-2 sm:grid-cols-3">
+              <FloatingInput
+                id={`sec-${row.id}-dock-label-${idx}`}
+                label="Label"
+                value={String(item?.label || "")}
+                onChange={(e) => setItem(idx, { label: e.target.value })}
+              />
+              <FloatingInput
+                id={`sec-${row.id}-dock-target-${idx}`}
+                label="Target section type"
+                value={String(item?.target || "")}
+                onChange={(e) => setItem(idx, { target: e.target.value })}
+              />
+              <FloatingInput
+                id={`sec-${row.id}-dock-id-${idx}`}
+                label="Item id"
+                value={String(item?.id || "")}
+                onChange={(e) => setItem(idx, { id: e.target.value })}
+              />
+            </div>
+            <label className="flex items-center gap-2 text-xs text-zinc-600">
+              <input
+                type="checkbox"
+                checked={Boolean(item?.enabled ?? true)}
+                onChange={(e) => setItem(idx, { enabled: e.target.checked })}
+              />
+              Enabled
+            </label>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function HeroOrCategoriesOrFooterBody({ t }) {
   return (
     <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-3 py-4 text-center text-xs text-zinc-500">
@@ -667,6 +795,12 @@ function SectionRow({
             <TestimonialsBody row={row} onUpdate={builderApi.updateSectionProps} t={t} />
           ) : sectionType === "spacer" ? (
             <SpacerBody row={row} onUpdate={builderApi.updateSectionProps} t={t} />
+          ) : sectionType === "horizontalrail" ? (
+            <HorizontalRailBody row={row} onUpdate={builderApi.updateSectionProps} />
+          ) : sectionType === "categorynavigator" ? (
+            <CategoryNavigatorBody row={row} onUpdate={builderApi.updateSectionProps} />
+          ) : sectionType === "bottomdock" ? (
+            <BottomDockBody row={row} onUpdate={builderApi.updateSectionProps} />
           ) : (
             <HeroOrCategoriesOrFooterBody t={t} />
           )}

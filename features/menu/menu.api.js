@@ -72,6 +72,12 @@ export const menuApi = {
     return api.post("/orders", payload, { ...restOptions, skipAuth: true, headers });
   },
 
+  /**
+   * Public order lookup for guest tracking. Returns at least `{ id, status }`.
+   * Backend route is expected to be unauthenticated (`GET /orders/:id`).
+   */
+  getPublicOrder: (orderId) => publicJson(`/orders/${idSeg(orderId)}`),
+
   // —— Analytics ——
   getAnalytics: (menuId, days = 14) =>
     api.get(`/menus/${idSeg(menuId)}/analytics?days=${encodeURIComponent(String(days))}`),

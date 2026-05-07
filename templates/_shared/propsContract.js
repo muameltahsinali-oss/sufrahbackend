@@ -47,6 +47,13 @@
  * @property {'system'|'inter'|'serif'|'mono'} fontFamily
  * @property {'sm'|'md'|'lg'|'xl'|'2xl'} radius
  * @property {'list'|'grid'}         layout
+ * @property {'list'|'grid'|'cardscompact'|'appfeed'|'horizontalrails'} [layoutMode]
+ * @property {'tabs'|'allonly'|'nested'|'tabswithall'} [categoryMode]
+ * @property {{
+ *   enabled?: boolean,
+ *   style?: 'floating'|'docked'|'minimal',
+ *   items?: Array<{id:string,label:string,target:string,enabled?:boolean}>
+ * }} [bottomNav]
  * @property {boolean}               showImages
  * @property {'compact'|'normal'|'spacious'} spacing
  * @property {SectionEntry[]}        sections
@@ -99,11 +106,12 @@
  * }}                                    meta
  * @property {Partial<NormalizedSettings>} defaultSettings
  * @property {Array<{
- *   kind: 'text'|'textarea'|'color'|'image'|'select'|'items-picker'|'number',
+ *   kind: 'text'|'textarea'|'color'|'image'|'select'|'items-picker'|'number'|'key-value-list',
  *   path: string,
  *   label: string,
  *   section?: string,
- *   options?: Array<{value: string, label: string}>
+ *   options?: Array<{value: string, label: string}>,
+ *   keys?: string[]
  * }>}                                   editableFields
  * @property {string[]}                  [aliases]
  */

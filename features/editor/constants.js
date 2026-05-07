@@ -31,6 +31,27 @@ export const LAYOUT_OPTIONS = [
   { id: "list", label: "List" },
 ];
 
+export const LAYOUT_MODE_OPTIONS = [
+  { id: "grid", label: "Grid Classic" },
+  { id: "list", label: "List Classic" },
+  { id: "cardscompact", label: "Cards Compact" },
+  { id: "appfeed", label: "App Feed" },
+  { id: "horizontalrails", label: "Horizontal Rails" },
+];
+
+export const CATEGORY_MODE_OPTIONS = [
+  { id: "tabs", label: "Tabs" },
+  { id: "tabswithall", label: "Tabs + All" },
+  { id: "allonly", label: "All only" },
+  { id: "nested", label: "Nested" },
+];
+
+export const BOTTOM_NAV_STYLE_OPTIONS = [
+  { id: "floating", label: "Floating" },
+  { id: "docked", label: "Docked" },
+  { id: "minimal", label: "Minimal" },
+];
+
 export const SECTION_CATALOG = [
   { id: "hero", type: "hero", label: "Hero" },
   { id: "banner", type: "banner", label: "Banner" },
@@ -40,7 +61,7 @@ export const SECTION_CATALOG = [
 ];
 
 /** Derived from TEMPLATE_REGISTRY — keeps editor in sync automatically. */
-export const TEMPLATE_OPTIONS = TEMPLATE_REGISTRY.map((entry) => ({
+export const TEMPLATE_OPTIONS = TEMPLATE_REGISTRY.filter((entry) => !entry?.meta?.hidden).map((entry) => ({
   id: entry.id,
   label: entry.id,
   plan: entry.plan,
@@ -77,4 +98,4 @@ function buildPresetFor(entry) {
 }
 
 /** Derived from registry — one preset per template. */
-export const PRESETS = TEMPLATE_REGISTRY.map((entry) => buildPresetFor(entry));
+export const PRESETS = TEMPLATE_REGISTRY.filter((entry) => !entry?.meta?.hidden).map((entry) => buildPresetFor(entry));

@@ -245,6 +245,41 @@ export default function DynamicInspector({
           );
         }
 
+        if (field.kind === "key-value-list") {
+          const rows = Array.isArray(value) ? value : [];
+          const keys = Array.isArray(field.keys) && field.keys.length > 0 ? field.keys : ["id", "label", "target"];
+          return (
+            <div key={`${path}-${idx}`} className="space-y-2">
+              <div className="text-xs font-semibold text-zinc-500">{field.label}</div>
+              {rows.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-3 py-3 text-xs text-zinc-500">
+                  {isAr ? "لا توجد عناصر بعد" : "No items yet"}
+                </div>
+              ) : (
+                rows.map((row, ridx) => (
+                  <div key={`${path}-${idx}-${ridx}`} className="grid gap-2 rounded-xl border border-zinc-200/70 bg-white p-2">
+                    {keys.map((k) => (
+                      <FloatingInput
+                        key={`${path}-${idx}-${ridx}-${k}`}
+                        id={`${inputId}-${ridx}-${k}`}
+                        label={k}
+                        value={String(row?.[k] ?? "")}
+                        onChange={(e) => {
+                          const next = [...rows];
+                          const cur = next[ridx] && typeof next[ridx] === "object" ? { ...next[ridx] } : {};
+                          cur[k] = e.target.value;
+                          next[ridx] = cur;
+                          apply(next);
+                        }}
+                      />
+                    ))}
+                  </div>
+                ))
+              )}
+            </div>
+          );
+        }
+
         return (
           <div key={`${path}-${idx}`}>
             <FloatingInput

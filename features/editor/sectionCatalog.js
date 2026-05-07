@@ -79,6 +79,31 @@ export const SECTION_TYPE_CATALOG = [
     },
   },
   {
+    type: "horizontalRail",
+    group: "content",
+    icon: "star",
+    allowMultiple: true,
+    labelKey: "editor.sectionType.horizontalRail",
+    descKey: "editor.sectionType.horizontalRail.desc",
+    defaultProps: {
+      title: "Trending",
+      itemIds: [],
+      maxItems: 8,
+    },
+  },
+  {
+    type: "categoryNavigator",
+    group: "layout",
+    icon: "grid",
+    allowMultiple: true,
+    labelKey: "editor.sectionType.categoryNavigator",
+    descKey: "editor.sectionType.categoryNavigator.desc",
+    defaultProps: {
+      mode: "tabs",
+      showAll: true,
+    },
+  },
+  {
     type: "gallery",
     group: "media",
     icon: "image",
@@ -112,6 +137,24 @@ export const SECTION_TYPE_CATALOG = [
     descKey: "editor.sectionType.spacer.desc",
     defaultProps: {
       height: "md",
+    },
+  },
+  {
+    type: "bottomDock",
+    group: "layout",
+    icon: "footer",
+    allowMultiple: true,
+    labelKey: "editor.sectionType.bottomDock",
+    descKey: "editor.sectionType.bottomDock.desc",
+    defaultProps: {
+      enabled: true,
+      style: "floating",
+      items: [
+        { id: "home", label: "Home", target: "hero", enabled: true },
+        { id: "popular", label: "Popular", target: "featureditems", enabled: true },
+        { id: "menu", label: "Menu", target: "categories", enabled: true },
+        { id: "more", label: "More", target: "footer", enabled: true },
+      ],
     },
   },
 ];

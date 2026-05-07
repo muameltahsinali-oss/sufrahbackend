@@ -1,12 +1,79 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { menuApi } from "../../features/menu/menu.api";
 import { useToastStore } from "../ui/toastStore";
 import { normalizeMenuSettings } from "../../lib/menuSettings";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { useLocaleStore } from "../../store/localeStore";
 import { useI18n } from "../../lib/i18n/useI18n";
+
+function lastOrderStorageKey(menuId) {
+  const safe = String(menuId ?? "unknown");
+  return `safrah:lastOrder:${safe}`;
+}
+
+function readPersistedLastOrder(menuId) {
+  if (typeof window === "undefined" || !menuId) return null;
+  try {
+    const raw = window.localStorage.getItem(lastOrderStorageKey(menuId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && parsed.id) return parsed;
+  } catch {
+    /* ignore corrupt entries */
+  }
+  return null;
+}
+
+function writePersistedLastOrder(menuId, payload) {
+  if (typeof window === "undefined" || !menuId) return;
+  try {
+    if (!payload) {
+      window.localStorage.removeItem(lastOrderStorageKey(menuId));
+      return;
+    }
+    window.localStorage.setItem(lastOrderStorageKey(menuId), JSON.stringify(payload));
+  } catch {
+    /* localStorage may be disabled */
+  }
+}
+
+function extractOrderId(response) {
+  if (!response || typeof response !== "object") return null;
+  const candidates = [
+    response.id,
+    response.order_id,
+    response.orderId,
+    response.data?.id,
+    response.data?.order_id,
+    response.data?.orderId,
+    response.order?.id,
+    response.data?.order?.id,
+  ];
+  for (const c of candidates) {
+    if (c == null) continue;
+    const s = String(c).trim();
+    if (s) return s;
+  }
+  return null;
+}
+
+function extractOrderStatus(response) {
+  if (!response || typeof response !== "object") return null;
+  const candidates = [
+    response.status,
+    response.data?.status,
+    response.order?.status,
+    response.data?.order?.status,
+  ];
+  for (const c of candidates) {
+    if (!c) continue;
+    const s = String(c).trim().toLowerCase();
+    if (s) return s;
+  }
+  return null;
+}
 
 function normalizePhone(s) {
   return String(s ?? "").trim();
@@ -148,6 +215,44 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const [submittedAt] = useState(() => Date.now());
   const requestRef = useRef(null);
   const idempotencyKeyRef = useRef("");
+
+  const [lastOrderId, setLastOrderIdState] = useState("");
+  const [lastOrderStatus, setLastOrderStatusState] = useState("");
+  const [lastOrderPlacedAt, setLastOrderPlacedAt] = useState(0);
+
+  useEffect(() => {
+    if (lightweight) return;
+    const persisted = readPersistedLastOrder(menu?.id);
+    if (persisted) {
+      setLastOrderIdState(String(persisted.id));
+      setLastOrderStatusState(String(persisted.lastStatus || persisted.status || "sent"));
+      setLastOrderPlacedAt(Number(persisted.placedAt || 0));
+    } else {
+      setLastOrderIdState("");
+      setLastOrderStatusState("");
+      setLastOrderPlacedAt(0);
+    }
+  }, [menu?.id, lightweight]);
+
+  const setLastOrderStatus = useCallback(
+    (next) => {
+      const value = next ? String(next).toLowerCase() : "";
+      setLastOrderStatusState(value);
+      if (lightweight) return;
+      const persisted = readPersistedLastOrder(menu?.id);
+      if (persisted && persisted.id) {
+        writePersistedLastOrder(menu?.id, { ...persisted, lastStatus: value });
+      }
+    },
+    [menu?.id, lightweight],
+  );
+
+  const clearLastOrder = useCallback(() => {
+    setLastOrderIdState("");
+    setLastOrderStatusState("");
+    setLastOrderPlacedAt(0);
+    if (!lightweight) writePersistedLastOrder(menu?.id, null);
+  }, [menu?.id, lightweight]);
 
   const customizingItem = useMemo(() => {
     if (!customizingItemId) return null;
@@ -509,10 +614,24 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
         idempotencyKeyRef.current = createOrderIdempotencyKey(menu?.id);
       }
 
-      await menuApi.placePublicOrder(payload, {
+      const placedResponse = await menuApi.placePublicOrder(payload, {
         signal: requestRef.current.signal,
         idempotencyKey: idempotencyKeyRef.current,
       });
+
+      const newOrderId = extractOrderId(placedResponse);
+      const newOrderStatus = extractOrderStatus(placedResponse) || "sent";
+      if (newOrderId) {
+        const placedAt = Date.now();
+        setLastOrderIdState(newOrderId);
+        setLastOrderStatusState(newOrderStatus);
+        setLastOrderPlacedAt(placedAt);
+        writePersistedLastOrder(menu?.id, {
+          id: newOrderId,
+          lastStatus: newOrderStatus,
+          placedAt,
+        });
+      }
 
       const totalFormatted = formatMoney(cartTotal);
 
@@ -597,6 +716,11 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     fieldErrors,
     checkoutHint,
     placeOrder,
+    lastOrderId,
+    lastOrderStatus,
+    lastOrderPlacedAt,
+    setLastOrderStatus,
+    clearLastOrder,
     lightweight,
   };
 }

@@ -13,6 +13,9 @@
 import UniversalTemplate from "./universal/Template";
 import CafeModernTemplate from "./cafe-modern/Template";
 import FastFoodTemplate from "./fast-food/Template";
+import FastFoodModernTemplate from "./fast-food-modern/TemplateMain";
+import ClayRevealTemplate from "./clay-reveal/Template";
+import DishEditorialTemplate from "./dish-editorial/Template";
 import PizzaItalianTemplate from "./pizza-italian/Template";
 import BakeryTemplate from "./bakery/Template";
 import KidsFamilyTemplate from "./kids-family/Template";
@@ -28,6 +31,7 @@ export const TEMPLATE_REGISTRY = [
     component: UniversalTemplate,
     plan: "free",
     meta: {
+      hidden: true,
       nameKey: "tmpl.catalog.universal.name",
       descKey: "tmpl.catalog.universal.desc",
       tags: ["Clean", "Versatile", "Default"],
@@ -59,6 +63,7 @@ export const TEMPLATE_REGISTRY = [
     component: CafeModernTemplate,
     plan: "free",
     meta: {
+      hidden: true,
       nameKey: "tmpl.catalog.cafe-modern.name",
       descKey: "tmpl.catalog.cafe-modern.desc",
       tags: ["Cozy", "Warm", "Drinks"],
@@ -94,6 +99,7 @@ export const TEMPLATE_REGISTRY = [
     component: FastFoodTemplate,
     plan: "free",
     meta: {
+      hidden: true,
       nameKey: "tmpl.catalog.fast-food.name",
       descKey: "tmpl.catalog.fast-food.desc",
       tags: ["Bold", "Energetic", "Combos"],
@@ -128,10 +134,145 @@ export const TEMPLATE_REGISTRY = [
     aliases: ["street-food", "streetfood", "fast"],
   },
   {
+    id: "fast-food-modern",
+    component: FastFoodModernTemplate,
+    plan: "pro",
+    meta: {
+      hidden: false,
+      nameKey: "tmpl.catalog.fast-food-modern.name",
+      descKey: "tmpl.catalog.fast-food-modern.desc",
+      tags: ["Playful", "Bold", "Mobile App"],
+      categories: ["all", "fast-food", "creative"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1550547660-d9450f859349?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Modern burger with vibrant fast-food styling",
+      targeting: "Fast-food brands wanting mobile-app inspired ordering vibes",
+      paletteHint: ["#EF4444", "#F59E0B"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#EF4444",
+      accentColor: "#F59E0B",
+      fontFamily: "inter",
+      radius: "2xl",
+      layout: "grid",
+      spacing: "compact",
+      showImages: true,
+      extras: {
+        heroBadge: "Quick bites",
+        heroTitle: "Fast Food Modern",
+        heroSubtitle: "Tap. Pick. Enjoy.",
+        heroCtaLabel: "Order now",
+        heroCtaHref: "",
+        searchEnabled: true,
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
+      { kind: "text", path: "extras.heroCtaHref", label: "Hero CTA link", section: "hero" },
+      { kind: "image", path: "cover", label: "Cover image" },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+    aliases: ["fastfood-modern", "fast-food-app", "mobile-fast-food"],
+  },
+  {
+    id: "clay-reveal",
+    component: ClayRevealTemplate,
+    plan: "pro",
+    meta: {
+      hidden: false,
+      nameKey: "tmpl.catalog.clay-reveal.name",
+      descKey: "tmpl.catalog.clay-reveal.desc",
+      tags: ["Premium", "Playful", "Reveal"],
+      categories: ["all", "fast-food", "creative"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Premium food app reveal template",
+      targeting: "Brands wanting a memorable app-like reveal hero interaction",
+      paletteHint: ["#7C3AED", "#22C55E"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#7C3AED",
+      accentColor: "#22C55E",
+      fontFamily: "inter",
+      radius: "2xl",
+      layout: "grid",
+      spacing: "compact",
+      showImages: true,
+      layoutMode: "appfeed",
+      categoryMode: "tabswithall",
+      bottomNav: { enabled: true, style: "floating" },
+      extras: {
+        heroTitle: "Uncover Delicious",
+        searchEnabled: true,
+        heroReveal: true,
+        revealStyle: "cloche",
+        revealSpeed: "smooth",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
+      { kind: "select", path: "extras.searchEnabled", label: "Enable search", section: "hero", options: [{ value: "true", label: "Enabled" }, { value: "false", label: "Disabled" }] },
+      { kind: "select", path: "extras.heroReveal", label: "Hero reveal", section: "hero", options: [{ value: "true", label: "Enabled" }, { value: "false", label: "Disabled" }] },
+      { kind: "select", path: "extras.revealStyle", label: "Reveal style", section: "hero", options: [{ value: "cloche", label: "Cloche" }, { value: "off", label: "Off" }] },
+      { kind: "select", path: "extras.revealSpeed", label: "Reveal speed", section: "hero", options: [{ value: "snappy", label: "Snappy" }, { value: "smooth", label: "Smooth" }, { value: "slow", label: "Slow" }] },
+      { kind: "image", path: "cover", label: "Cover image" },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+    aliases: ["food-reveal", "reveal", "clay"],
+  },
+  {
+    id: "dish-editorial",
+    component: DishEditorialTemplate,
+    plan: "pro",
+    meta: {
+      hidden: false,
+      nameKey: "tmpl.catalog.dish-editorial.name",
+      descKey: "tmpl.catalog.dish-editorial.desc",
+      tags: ["Editorial", "Minimal", "Serif"],
+      categories: ["all", "premium", "creative"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1600891964599-f61ba0e24092?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Editorial minimal plated dish",
+      targeting: "Premium, editorial-feeling restaurants and bistros",
+      paletteHint: ["#0A0A0A", "#FFFFFF"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#0A0A0A",
+      fontFamily: "serif",
+      radius: "lg",
+      layout: "list",
+      layoutMode: "list",
+      categoryMode: "tabswithall",
+      spacing: "spacious",
+      showImages: true,
+      extras: {
+        heroTitle: "Delicious Food Is Waiting",
+        heroSubtitle: "",
+        heroCtaLabel: "Order now",
+        tone: "light",
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
+      { kind: "select", path: "extras.tone", label: "Tone", options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }] },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+    aliases: ["editorial", "dish", "minimal-editorial"],
+  },
+  {
     id: "pizza-italian",
     component: PizzaItalianTemplate,
     plan: "pro",
     meta: {
+      hidden: true,
       nameKey: "tmpl.catalog.pizza-italian.name",
       descKey: "tmpl.catalog.pizza-italian.desc",
       tags: ["Rustic", "Italian", "Classic"],
@@ -166,6 +307,7 @@ export const TEMPLATE_REGISTRY = [
     component: BakeryTemplate,
     plan: "pro",
     meta: {
+      hidden: true,
       nameKey: "tmpl.catalog.bakery.name",
       descKey: "tmpl.catalog.bakery.desc",
       tags: ["Pastel", "Sweet", "Photo-first"],
@@ -200,6 +342,7 @@ export const TEMPLATE_REGISTRY = [
     component: KidsFamilyTemplate,
     plan: "pro",
     meta: {
+      hidden: true,
       nameKey: "tmpl.catalog.kids-family.name",
       descKey: "tmpl.catalog.kids-family.desc",
       tags: ["Playful", "Pastel", "Family"],
@@ -235,6 +378,7 @@ export const TEMPLATE_REGISTRY = [
     component: SteakhouseGrillTemplate,
     plan: "pro",
     meta: {
+      hidden: true,
       nameKey: "tmpl.catalog.steakhouse-grill.name",
       descKey: "tmpl.catalog.steakhouse-grill.desc",
       tags: ["Dark", "Moody", "Grill"],
@@ -269,6 +413,7 @@ export const TEMPLATE_REGISTRY = [
     component: FineDiningTemplate,
     plan: "pro",
     meta: {
+      hidden: true,
       nameKey: "tmpl.catalog.fine-dining.name",
       descKey: "tmpl.catalog.fine-dining.desc",
       tags: ["Editorial", "Refined", "Minimal"],
@@ -304,6 +449,7 @@ export const TEMPLATE_REGISTRY = [
     component: LuxuryEliteTemplate,
     plan: "pro",
     meta: {
+      hidden: true,
       nameKey: "tmpl.catalog.luxury-elite.name",
       descKey: "tmpl.catalog.luxury-elite.desc",
       tags: ["Premium", "Gold", "Elegant"],
@@ -342,6 +488,7 @@ export const TEMPLATE_REGISTRY = [
     component: FuturisticTemplate,
     plan: "pro",
     meta: {
+      hidden: true,
       nameKey: "tmpl.catalog.futuristic.name",
       descKey: "tmpl.catalog.futuristic.desc",
       tags: ["Futuristic", "Neon", "Creative"],

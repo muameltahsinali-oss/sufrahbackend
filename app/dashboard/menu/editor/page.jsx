@@ -6,7 +6,10 @@ import { useMenuContext } from "../../../../store/menuContext";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
 import { menuApi } from "../../../../features/menu/menu.api";
 import {
+  BOTTOM_NAV_STYLE_OPTIONS,
+  CATEGORY_MODE_OPTIONS,
   FONT_OPTIONS,
+  LAYOUT_MODE_OPTIONS,
   LAYOUT_OPTIONS,
   PRESETS,
   RADIUS_OPTIONS,
@@ -971,6 +974,78 @@ export default function MenuEditorPage() {
                 />
                 {t("editor.showItemImages")}
               </label>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <div className="mb-2 text-xs font-semibold text-zinc-500">Layout mode</div>
+                  <select
+                    value={String(draft.layoutMode || "grid")}
+                    onChange={(e) => patchDraft((s) => ({ ...s, layoutMode: e.target.value }))}
+                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                  >
+                    {LAYOUT_MODE_OPTIONS.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <div className="mb-2 text-xs font-semibold text-zinc-500">Category mode</div>
+                  <select
+                    value={String(draft.categoryMode || "tabs")}
+                    onChange={(e) => patchDraft((s) => ({ ...s, categoryMode: e.target.value }))}
+                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                  >
+                    {CATEGORY_MODE_OPTIONS.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-zinc-200/70 bg-zinc-50 p-3">
+                <div className="mb-2 text-xs font-semibold text-zinc-500">Bottom nav (global fallback)</div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="flex items-center gap-2 text-sm text-zinc-700">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(draft.bottomNav?.enabled)}
+                      onChange={(e) =>
+                        patchDraft((s) => ({
+                          ...s,
+                          bottomNav: {
+                            ...(s.bottomNav && typeof s.bottomNav === "object" ? s.bottomNav : {}),
+                            enabled: e.target.checked,
+                          },
+                        }))
+                      }
+                    />
+                    Enable bottom nav
+                  </label>
+                  <select
+                    value={String(draft.bottomNav?.style || "floating")}
+                    onChange={(e) =>
+                      patchDraft((s) => ({
+                        ...s,
+                        bottomNav: {
+                          ...(s.bottomNav && typeof s.bottomNav === "object" ? s.bottomNav : {}),
+                          style: e.target.value,
+                        },
+                      }))
+                    }
+                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                  >
+                    {BOTTOM_NAV_STYLE_OPTIONS.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
             </CardContent>
           </Card>
               </>

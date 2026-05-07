@@ -72,16 +72,19 @@ function readRegistryText() {
 const { ids, aliases, plans } = readRegistryText();
 
 // 1. Required count + presence
-if (ids.length !== 10) {
-  fail(`expected 10 templates, got ${ids.length}`);
+if (ids.length !== 13) {
+  fail(`expected 13 templates, got ${ids.length}`);
 } else {
-  pass(`registry has 10 templates: ${ids.join(", ")}`);
+  pass(`registry has 13 templates: ${ids.join(", ")}`);
 }
 
 const expected = [
   "universal",
   "cafe-modern",
   "fast-food",
+  "fast-food-modern",
+  "clay-reveal",
+  "dish-editorial",
   "pizza-italian",
   "bakery",
   "kids-family",
@@ -93,7 +96,7 @@ const expected = [
 for (const id of expected) {
   if (!ids.includes(id)) fail(`missing template id: ${id}`);
 }
-if (process.exitCode !== 1) pass("all 10 expected ids present");
+if (process.exitCode !== 1) pass("all 13 expected ids present");
 
 // 2. Files exist
 for (const id of ids) {

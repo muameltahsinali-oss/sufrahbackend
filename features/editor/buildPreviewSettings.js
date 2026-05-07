@@ -35,6 +35,28 @@ export function buildPreviewSettings(draft) {
     fontFamily: d.fontFamily,
     radius: d.radius,
     layout: d.layout,
+    layoutMode: d.layoutMode,
+    categoryMode: d.categoryMode,
+    bottomNav:
+      d.bottomNav && typeof d.bottomNav === "object"
+        ? {
+            enabled: Boolean(d.bottomNav.enabled),
+            style: String(d.bottomNav.style || "floating"),
+            items: Array.isArray(d.bottomNav.items)
+              ? d.bottomNav.items
+                  .map((it, idx) => {
+                    const obj = it && typeof it === "object" ? it : {};
+                    return {
+                      id: String(obj.id || `item-${idx + 1}`),
+                      label: String(obj.label || ""),
+                      target: String(obj.target || ""),
+                      enabled: Boolean(obj.enabled ?? true),
+                    };
+                  })
+                  .slice(0, 6)
+              : [],
+          }
+        : undefined,
     showImages: Boolean(d.showImages),
     spacing: d.spacing,
     sections: normalizedSections,
