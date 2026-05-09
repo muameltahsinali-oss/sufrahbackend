@@ -1,19 +1,22 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { cn } from "../../components/ui/cn";
 import EditableText from "../../components/menu/builder/EditableText";
 import { useFlatItems } from "../_shared/hooks/useFlatItems";
 import { useScrollSpy } from "../_shared/hooks/useScrollSpy";
+import { layoutFromSettings } from "../_shared/layoutFromSettings";
+import { useTabsCategories } from "../_shared/hooks/useTabsCategories";
 import Banner from "../_shared/parts/Banner";
 import CategoryTabs from "../_shared/parts/CategoryTabs";
+import CategoryItemsByLayout from "../_shared/parts/CategoryItemsByLayout";
 import Footer from "../_shared/parts/Footer";
 import SectionsPipe from "../_shared/parts/SectionsPipe";
 import SectionHeaderRow from "../_shared/parts/SectionHeaderRow";
-import ItemCard from "../_shared/parts/ItemCard";
 import NotificationsBell from "../_shared/parts/NotificationsBell";
 import RestaurantProfileSheet from "../_shared/parts/RestaurantProfileSheet";
 import OrderStatusSheet from "../_shared/parts/OrderStatusSheet";
+import TemplateBottomNav from "../_shared/parts/TemplateBottomNav";
 import { renderUniversalSection } from "../_shared/parts/renderUniversalSection";
 
 export default function FastFoodModernTemplate({ menu, categories, settings, runtime, builder }) {
@@ -29,6 +32,8 @@ export default function FastFoodModernTemplate({ menu, categories, settings, run
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const cartCount = Number(runtime?.cartCount || 0);
   const hasActiveOrder = Boolean(runtime?.lastOrderId);
+  const bottomNavCfg =
+    settings?.bottomNav && typeof settings.bottomNav === "object" ? settings.bottomNav : {};
   const ids = (categories || []).map((c) => String(c.id));
   const { sectionRefs, activeId, scrollTo } = useScrollSpy(ids);
   const homeRef = useRef(null);
@@ -47,10 +52,34 @@ export default function FastFoodModernTemplate({ menu, categories, settings, run
     return out;
   }, [categories, query]);
 
-  const tabsCategories = useMemo(() => {
-    if (categoryMode !== "tabswithall") return filteredCategories;
-    return [{ id: "__all__", name: "All", items: [] }, ...(filteredCategories || [])];
-  }, [filteredCategories, categoryMode]);
+  const { tabsCategories, showTabs } = useTabsCategories(filteredCategories, categoryMode);
+  const layoutSig = useMemo(() => layoutFromSettings(settings), [settings]);
+
+  const renderCardRail = useCallback(
+    (items, categoryName) => (
+      <CategoryItemsByLayout
+        items={items || []}
+        categoryName={categoryName}
+        settings={settings}
+        runtime={runtime}
+        showImages={showImages}
+        tone="light"
+        effectiveLayout={layoutSig.effectiveLayout}
+        cols={layoutSig.cols}
+        isHorizontalRails={layoutSig.isHorizontalRails}
+        isAppFeed={layoutSig.isAppFeed}
+      />
+    ),
+    [
+      settings,
+      runtime,
+      showImages,
+      layoutSig.effectiveLayout,
+      layoutSig.cols,
+      layoutSig.isHorizontalRails,
+      layoutSig.isAppFeed,
+    ],
+  );
 
   const searchEmpty = query && filteredCategories.length === 0;
 
@@ -96,18 +125,6 @@ export default function FastFoodModernTemplate({ menu, categories, settings, run
     if ("title" in patch) next.heroTitle = String(patch.title || "");
     if ("searchEnabled" in patch) next.searchEnabled = Boolean(patch.searchEnabled);
     builder?.updateSettings?.({ extras: next });
-  }
-
-  function renderCardRail(items, catName) {
-    return (
-      <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1">
-        {(items || []).map((it) => (
-          <div key={String(it.id)} className="w-[48%] min-w-[170px] max-w-[200px] snap-start">
-            <ItemCard item={it} settings={settings} runtime={runtime} variant="card" tone="light" showImages={showImages} categoryName={catName} />
-          </div>
-        ))}
-      </div>
-    );
   }
 
   function renderHero(section) {
@@ -183,7 +200,7 @@ export default function FastFoodModernTemplate({ menu, categories, settings, run
       return (
         <div ref={categoriesRef}>
           <SectionHeaderRow sectionId={s.id} title={listTitle} actionText={listActionText} builder={builder} builderEnabled={builderEnabled} />
-          {categoryMode !== "allonly" ? (
+          {showTabs ? (
             <CategoryTabs categories={tabsCategories} activeId={activeId} onSelect={(id) => (String(id) === "__all__" ? smoothTo(categoriesRef, homeRef) : scrollTo(id))} tone="light" className="mt-2" />
           ) : null}
           {searchEmpty ? (
@@ -202,11 +219,11 @@ export default function FastFoodModernTemplate({ menu, categories, settings, run
       );
     }
     if (s.type === "footer") return <div ref={footerRef}><Footer tone="light" /></div>;
-    return renderUniversalSection(s, { tone: "light", settings, runtime, builder, builderEnabled, categories: filteredCategories, activeCategoryId: activeId, onSelectCategory: scrollTo, flatItems: flat, bottomNavActiveKey: activeBottom, onBottomNavNavigate: handleBottomNav });
+    return renderUniversalSection(s, { tone: "light", settings, runtime, builder, builderEnabled, categories: filteredCategories, activeCategoryId: activeId, onSelectCategory: scrollTo, flatItems: flat, bottomNavActiveKey: activeBottom, onBottomNavNavigate: handleBottomNav, bottomNavDisabled: true });
   }
 
   return (
-    <div className={cn("mx-auto w-full max-w-md px-3 pb-24 pt-4 sm:max-w-lg sm:px-4 lg:max-w-xl lg:px-5")}>
+    <div className={cn("relative mx-auto w-full max-w-md px-3 pb-24 pt-4 sm:max-w-lg sm:px-4 lg:max-w-xl lg:px-5")}>
       <SectionsPipe
         sections={settings?.sections}
         renderSection={renderSection}
@@ -221,9 +238,23 @@ export default function FastFoodModernTemplate({ menu, categories, settings, run
                 <SectionHeaderRow sectionId={undefined} title="Nearest" actionText="See All" builder={builder} builderEnabled={builderEnabled} />
                 <div className="mt-4 space-y-6">
                   {filteredCategories.map((cat) => (
-                    <section key={String(cat.id)} className="space-y-3">
+                    <section
+                      key={String(cat.id)}
+                      className={cn("space-y-3", categoryMode === "nested" ? "border-s-2 border-zinc-200 ps-4 ms-1" : null)}
+                    >
                       <SectionHeaderRow sectionId={undefined} title={String(cat.name || "Category")} actionText="See All" builder={builder} builderEnabled={false} className="mb-2 mt-0" />
-                      {renderCardRail(cat.items || [], cat.name)}
+                      <CategoryItemsByLayout
+                        items={cat.items || []}
+                        categoryName={cat.name}
+                        settings={settings}
+                        runtime={runtime}
+                        showImages={showImages}
+                        tone="light"
+                        effectiveLayout={layoutSig.effectiveLayout}
+                        cols={layoutSig.cols}
+                        isHorizontalRails={layoutSig.isHorizontalRails}
+                        isAppFeed={layoutSig.isAppFeed}
+                      />
                     </section>
                   ))}
                 </div>
@@ -233,100 +264,24 @@ export default function FastFoodModernTemplate({ menu, categories, settings, run
           </>
         }
       />
-      <div className="fixed inset-x-0 bottom-4 z-30 mx-auto w-full max-w-md px-3 sm:max-w-lg sm:px-4 lg:max-w-xl lg:px-5">
-        {(() => {
-          const items = [
-            { key: "home", target: "home", icon: "home" },
-            { key: "popular", target: "popular", icon: "heart" },
-            { key: "cart", target: "cart", icon: "cart" },
-            { key: "account", target: "account", icon: "user" },
-          ];
-          const activeIdx = Math.max(0, items.findIndex((it) => String(it.key) === String(activeBottom)));
-          const slotPct = 100 / items.length;
-          const insetPx = 6; // matches px-1.5 / py-1.5 padding
-          const bubbleLeft = `calc(${activeIdx * slotPct}% + ${insetPx}px)`;
-          const bubbleWidth = `calc(${slotPct}% - ${insetPx * 2}px)`;
-
-          return (
-            <div
-              className={cn(
-                "relative mx-auto w-full max-w-sm overflow-hidden rounded-full px-1.5 py-1.5 text-white shadow-card",
-                "ring-1 ring-black/10 backdrop-blur",
-              )}
-              style={{ background: "color-mix(in oklab, var(--safrah-primary) 92%, black 8%)" }}
-            >
-              <div
-                className={cn(
-                  "pointer-events-none absolute inset-y-1.5 rounded-full bg-white shadow-soft",
-                  "transition-[left,width] duration-300 ease-out",
-                  "motion-reduce:transition-none",
-                )}
-                style={{ left: bubbleLeft, width: bubbleWidth }}
-                aria-hidden="true"
-              />
-              <div className="relative z-10 flex items-center">
-                {items.map((item) => {
-                  const active = String(activeBottom) === String(item.key);
-                  const isCart = item.icon === "cart";
-                  const label =
-                    item.icon === "home"
-                      ? "Home"
-                      : item.icon === "heart"
-                        ? "Popular"
-                        : item.icon === "cart"
-                          ? "Cart"
-                          : "Profile";
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => handleBottomNav(item)}
-                      className={cn(
-                        "relative flex h-11 min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-2",
-                        "transition duration-200 [transition-timing-function:cubic-bezier(0.2,0.9,0.2,1)]",
-                        "active:scale-[0.97] active:translate-y-[0.5px] motion-reduce:transition-none motion-reduce:transform-none",
-                        active ? "text-zinc-900" : "text-white/90 hover:text-white",
-                      )}
-                      aria-label={label}
-                    >
-                      <span
-                        className={cn(
-                          "relative grid h-9 w-9 place-items-center rounded-full",
-                          "transition-transform duration-200 [transition-timing-function:cubic-bezier(0.2,0.9,0.2,1)]",
-                          "motion-reduce:transition-none",
-                          active ? "-translate-y-[1px] scale-[1.06]" : "translate-y-0 scale-100",
-                        )}
-                        aria-hidden="true"
-                      >
-                        {item.icon === "home" ? (
-                          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10.5 12 4l9 6.5" /><path d="M6.5 9.5V20h11V9.5" /></svg>
-                        ) : item.icon === "heart" ? (
-                          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" /></svg>
-                        ) : item.icon === "cart" ? (
-                          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="20" r="1.6" /><circle cx="18" cy="20" r="1.6" /><path d="M3 4h2l2.1 11h11.7l1.6-7H7" /></svg>
-                        ) : (
-                          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 20a8 8 0 0 1 16 0" /></svg>
-                        )}
-                        {isCart && cartCount > 0 ? (
-                          <span
-                            className={cn(
-                              "absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none",
-                              active ? "bg-zinc-900 text-white" : "bg-white text-zinc-900",
-                            )}
-                            aria-hidden="true"
-                          >
-                            {cartCount > 9 ? "9+" : cartCount}
-                          </span>
-                        ) : null}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })()}
-      </div>
+      {bottomNavCfg.enabled !== false ? (
+        <TemplateBottomNav
+          props={{
+            style: bottomNavCfg.style || "floating",
+            items: [
+              { id: "home", target: "home", icon: "home", label: "Home" },
+              { id: "popular", target: "popular", icon: "heart", label: "Popular" },
+              { id: "cart", target: "cart", icon: "cart", label: "Cart" },
+              { id: "account", target: "account", icon: "user", label: "Profile" },
+            ],
+          }}
+          activeKey={activeBottom}
+          onNavigate={handleBottomNav}
+          cartCount={cartCount}
+          tone="light"
+          contained={builderEnabled}
+        />
+      ) : null}
 
       <RestaurantProfileSheet
         open={profileOpen}

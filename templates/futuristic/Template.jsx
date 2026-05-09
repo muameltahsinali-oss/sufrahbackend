@@ -1,9 +1,12 @@
 "use client";
 
+import { useMemo, useRef } from "react";
 import { cn } from "../../components/ui/cn";
 import EditableText from "../../components/menu/builder/EditableText";
 import { useFlatItems } from "../_shared/hooks/useFlatItems";
 import { useScrollSpy } from "../_shared/hooks/useScrollSpy";
+import { layoutFromSettings } from "../_shared/layoutFromSettings";
+import { useTabsCategories } from "../_shared/hooks/useTabsCategories";
 import Banner from "../_shared/parts/Banner";
 import FeaturedGrid from "../_shared/parts/FeaturedGrid";
 import CategoryList from "../_shared/parts/CategoryList";
@@ -22,12 +25,15 @@ import { initials } from "../_shared/utils/initials";
 export default function FuturisticTemplate({ menu, categories, settings, runtime, builder }) {
   const builderEnabled = Boolean(builder?.enabled);
   const flat = useFlatItems(categories);
-  const layout = String(settings?.layout || "grid");
+  const categoryMode = String(settings?.categoryMode || "tabs").toLowerCase();
   const showImages = Boolean(settings?.showImages);
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
   const heroBadge = String(extras.heroBadge || "Welcome aboard");
   const heroTitle = String(extras.heroTitle || menu?.name || "Tawlah · Future");
   const heroSubtitle = String(extras.heroSubtitle || "اكتشف القائمة في فضاء جديد");
+  const layoutSig = useMemo(() => layoutFromSettings(settings), [settings]);
+  const { tabsCategories, showTabs } = useTabsCategories(categories, categoryMode);
+  const categoriesWrapRef = useRef(null);
 
   const ids = (categories || []).map((c) => String(c.id));
   const { sectionRefs, activeId, scrollTo } = useScrollSpy(ids);
@@ -95,7 +101,7 @@ export default function FuturisticTemplate({ menu, categories, settings, runtime
           builderEnabled={builderEnabled}
           tone="neon"
           variant="card"
-          cols={3}
+          cols={layoutSig.cols}
           showImages={showImages}
           defaultTitle="Stellar picks"
         />
@@ -103,8 +109,22 @@ export default function FuturisticTemplate({ menu, categories, settings, runtime
     }
     if (s.type === "categories") {
       return (
-        <>
-          <CategoryTabs categories={categories} activeId={activeId} onSelect={scrollTo} tone="neon" className="mt-6" />
+        <div ref={categoriesWrapRef}>
+          {showTabs ? (
+            <CategoryTabs
+              categories={tabsCategories}
+              activeId={activeId}
+              onSelect={(id) => {
+                if (String(id) === "__all__") {
+                  categoriesWrapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  return;
+                }
+                scrollTo(id);
+              }}
+              tone="neon"
+              className="mt-6"
+            />
+          ) : null}
           <CategoryList
             categories={categories}
             settings={settings}
@@ -112,11 +132,13 @@ export default function FuturisticTemplate({ menu, categories, settings, runtime
             sectionRefs={sectionRefs}
             tone="neon"
             variant="card"
-            layout={layout}
+            layout={layoutSig.effectiveLayout}
             showImages={showImages}
-            cols={3}
+            cols={layoutSig.cols}
+            railMode={layoutSig.isHorizontalRails}
+            nestedMode={categoryMode === "nested"}
           />
-        </>
+        </div>
       );
     }
     if (s.type === "footer") return <Footer tone="dark" />;
@@ -128,7 +150,6 @@ export default function FuturisticTemplate({ menu, categories, settings, runtime
       className={cn("min-h-[600px] px-4 py-8 sm:px-6 lg:px-8")}
       style={{
         background: "linear-gradient(180deg, #050514 0%, #0a0a1a 100%)",
-        fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
       }}
     >
       <div className="mx-auto max-w-6xl">
@@ -139,7 +160,18 @@ export default function FuturisticTemplate({ menu, categories, settings, runtime
           fallback={
             <>
               {renderHero()}
-              <CategoryList categories={categories} settings={settings} runtime={runtime} tone="neon" variant="card" layout={layout} showImages={showImages} cols={3} />
+              <CategoryList
+                categories={categories}
+                settings={settings}
+                runtime={runtime}
+                tone="neon"
+                variant="card"
+                layout={layoutSig.effectiveLayout}
+                showImages={showImages}
+                cols={layoutSig.cols}
+                railMode={layoutSig.isHorizontalRails}
+                nestedMode={categoryMode === "nested"}
+              />
               <Footer tone="dark" />
             </>
           }

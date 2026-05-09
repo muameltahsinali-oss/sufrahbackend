@@ -1,8 +1,11 @@
 "use client";
 
+import { useMemo, useRef } from "react";
 import { cn } from "../../components/ui/cn";
 import { useFlatItems } from "../_shared/hooks/useFlatItems";
 import { useScrollSpy } from "../_shared/hooks/useScrollSpy";
+import { layoutFromSettings } from "../_shared/layoutFromSettings";
+import { useTabsCategories } from "../_shared/hooks/useTabsCategories";
 import Hero from "../_shared/parts/Hero";
 import Banner from "../_shared/parts/Banner";
 import FeaturedGrid from "../_shared/parts/FeaturedGrid";
@@ -21,10 +24,14 @@ import { renderUniversalSection } from "../_shared/parts/renderUniversalSection"
 export default function PizzaItalianTemplate({ menu, categories, settings, runtime, builder }) {
   const builderEnabled = Boolean(builder?.enabled);
   const flat = useFlatItems(categories);
-  const layout = String(settings?.layout || "grid");
+  const categoryMode = String(settings?.categoryMode || "tabs").toLowerCase();
   const showImages = Boolean(settings?.showImages);
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
   const heroSubtitle = String(extras.heroSubtitle || "بيتزا تقليدية بنكهة إيطالية أصيلة");
+  const heroBadge = String(extras.heroBadge || "Trattoria");
+  const layoutSig = useMemo(() => layoutFromSettings(settings), [settings]);
+  const { tabsCategories, showTabs } = useTabsCategories(categories, categoryMode);
+  const categoriesWrapRef = useRef(null);
 
   const ids = (categories || []).map((c) => String(c.id));
   const { sectionRefs, activeId, scrollTo } = useScrollSpy(ids);
@@ -37,7 +44,7 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
           settings={settings}
           variant="cover"
           tone="light"
-          badge="Trattoria"
+          badge={heroBadge}
           subtitle={heroSubtitle}
           builder={builder}
           builderEnabled={builderEnabled}
@@ -59,7 +66,7 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
           builderEnabled={builderEnabled}
           tone="light"
           variant="card"
-          cols={2}
+          cols={layoutSig.cols}
           showImages={showImages}
           defaultTitle="الأكثر طلباً"
         />
@@ -67,8 +74,22 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
     }
     if (s.type === "categories") {
       return (
-        <>
-          <CategoryTabs categories={categories} activeId={activeId} onSelect={scrollTo} tone="light" className="mt-5" />
+        <div ref={categoriesWrapRef}>
+          {showTabs ? (
+            <CategoryTabs
+              categories={tabsCategories}
+              activeId={activeId}
+              onSelect={(id) => {
+                if (String(id) === "__all__") {
+                  categoriesWrapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  return;
+                }
+                scrollTo(id);
+              }}
+              tone="light"
+              className="mt-5"
+            />
+          ) : null}
           <CategoryList
             categories={categories}
             settings={settings}
@@ -76,11 +97,13 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
             sectionRefs={sectionRefs}
             tone="light"
             variant="card"
-            layout={layout}
+            layout={layoutSig.effectiveLayout}
             showImages={showImages}
-            cols={2}
+            cols={layoutSig.cols}
+            railMode={layoutSig.isHorizontalRails}
+            nestedMode={categoryMode === "nested"}
           />
-        </>
+        </div>
       );
     }
     if (s.type === "footer") return <Footer tone="light" note="Buon appetito · صحتين" />;
@@ -91,7 +114,6 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
     <div
       className={cn("mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8")}
       style={{
-        fontFamily: "ui-serif, Georgia, Cambria, serif",
         backgroundImage:
           "repeating-linear-gradient(45deg, rgba(146, 64, 14, 0.025) 0px, rgba(146, 64, 14, 0.025) 2px, transparent 2px, transparent 6px)",
       }}
@@ -102,8 +124,19 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
         builder={builder}
         fallback={
           <>
-            <Hero menu={menu} settings={settings} variant="cover" tone="light" badge="Trattoria" subtitle={heroSubtitle} />
-            <CategoryList categories={categories} settings={settings} runtime={runtime} tone="light" variant="card" layout={layout} showImages={showImages} cols={2} />
+            <Hero menu={menu} settings={settings} variant="cover" tone="light" badge={heroBadge} subtitle={heroSubtitle} />
+            <CategoryList
+              categories={categories}
+              settings={settings}
+              runtime={runtime}
+              tone="light"
+              variant="card"
+              layout={layoutSig.effectiveLayout}
+              showImages={showImages}
+              cols={layoutSig.cols}
+              railMode={layoutSig.isHorizontalRails}
+              nestedMode={categoryMode === "nested"}
+            />
             <Footer tone="light" note="Buon appetito · صحتين" />
           </>
         }

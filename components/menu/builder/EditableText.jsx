@@ -73,7 +73,8 @@ export default function EditableText({
       ) : (
         <button
           type="button"
-          onClick={() => {
+          onClick={(e) => {
+            e.stopPropagation();
             setDraft(String(value ?? ""));
             setEditing(true);
           }}

@@ -1,8 +1,11 @@
 "use client";
 
+import { useMemo, useRef } from "react";
 import { cn } from "../../components/ui/cn";
 import { useFlatItems } from "../_shared/hooks/useFlatItems";
 import { useScrollSpy } from "../_shared/hooks/useScrollSpy";
+import { layoutFromSettings } from "../_shared/layoutFromSettings";
+import { useTabsCategories } from "../_shared/hooks/useTabsCategories";
 import Hero from "../_shared/parts/Hero";
 import Banner from "../_shared/parts/Banner";
 import FeaturedGrid from "../_shared/parts/FeaturedGrid";
@@ -21,10 +24,14 @@ import { renderUniversalSection } from "../_shared/parts/renderUniversalSection"
 export default function SteakhouseGrillTemplate({ menu, categories, settings, runtime, builder }) {
   const builderEnabled = Boolean(builder?.enabled);
   const flat = useFlatItems(categories);
-  const layout = String(settings?.layout || "list");
+  const categoryMode = String(settings?.categoryMode || "tabs").toLowerCase();
   const showImages = Boolean(settings?.showImages);
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
   const heroSubtitle = String(extras.heroSubtitle || "أصول الشواء · لحوم منتقاة بعناية");
+  const heroBadge = String(extras.heroBadge || "Steakhouse");
+  const layoutSig = useMemo(() => layoutFromSettings(settings), [settings]);
+  const { tabsCategories, showTabs } = useTabsCategories(categories, categoryMode);
+  const categoriesWrapRef = useRef(null);
 
   const ids = (categories || []).map((c) => String(c.id));
   const { sectionRefs, activeId, scrollTo } = useScrollSpy(ids);
@@ -37,7 +44,7 @@ export default function SteakhouseGrillTemplate({ menu, categories, settings, ru
           settings={settings}
           variant="cover"
           tone="dark"
-          badge="Steakhouse"
+          badge={heroBadge}
           subtitle={heroSubtitle}
           builder={builder}
           builderEnabled={builderEnabled}
@@ -59,7 +66,7 @@ export default function SteakhouseGrillTemplate({ menu, categories, settings, ru
           builderEnabled={builderEnabled}
           tone="dark"
           variant="card"
-          cols={2}
+          cols={layoutSig.cols}
           showImages={showImages}
           defaultTitle="من المشواية"
         />
@@ -67,8 +74,22 @@ export default function SteakhouseGrillTemplate({ menu, categories, settings, ru
     }
     if (s.type === "categories") {
       return (
-        <>
-          <CategoryTabs categories={categories} activeId={activeId} onSelect={scrollTo} tone="dark" className="mt-5" />
+        <div ref={categoriesWrapRef}>
+          {showTabs ? (
+            <CategoryTabs
+              categories={tabsCategories}
+              activeId={activeId}
+              onSelect={(id) => {
+                if (String(id) === "__all__") {
+                  categoriesWrapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  return;
+                }
+                scrollTo(id);
+              }}
+              tone="dark"
+              className="mt-5"
+            />
+          ) : null}
           <CategoryList
             categories={categories}
             settings={settings}
@@ -76,11 +97,13 @@ export default function SteakhouseGrillTemplate({ menu, categories, settings, ru
             sectionRefs={sectionRefs}
             tone="dark"
             variant="card"
-            layout={layout}
+            layout={layoutSig.effectiveLayout}
             showImages={showImages}
-            cols={2}
+            cols={layoutSig.cols}
+            railMode={layoutSig.isHorizontalRails}
+            nestedMode={categoryMode === "nested"}
           />
-        </>
+        </div>
       );
     }
     if (s.type === "footer") return <Footer tone="dark" />;
@@ -91,9 +114,7 @@ export default function SteakhouseGrillTemplate({ menu, categories, settings, ru
     <div
       className={cn("min-h-[600px] px-4 py-8 sm:px-6 lg:px-8")}
       style={{
-        background:
-          "radial-gradient(ellipse at top, rgba(120, 53, 15, 0.18), transparent 50%), #0c0a09",
-        fontFamily: "ui-serif, Georgia, Cambria, serif",
+        background: "radial-gradient(ellipse at top, rgba(120, 53, 15, 0.18), transparent 50%), #0c0a09",
       }}
     >
       <div className="mx-auto max-w-5xl">
@@ -103,8 +124,19 @@ export default function SteakhouseGrillTemplate({ menu, categories, settings, ru
           builder={builder}
           fallback={
             <>
-              <Hero menu={menu} settings={settings} variant="cover" tone="dark" badge="Steakhouse" subtitle={heroSubtitle} />
-              <CategoryList categories={categories} settings={settings} runtime={runtime} tone="dark" variant="card" layout={layout} showImages={showImages} cols={2} />
+              <Hero menu={menu} settings={settings} variant="cover" tone="dark" badge={heroBadge} subtitle={heroSubtitle} />
+              <CategoryList
+                categories={categories}
+                settings={settings}
+                runtime={runtime}
+                tone="dark"
+                variant="card"
+                layout={layoutSig.effectiveLayout}
+                showImages={showImages}
+                cols={layoutSig.cols}
+                railMode={layoutSig.isHorizontalRails}
+                nestedMode={categoryMode === "nested"}
+              />
               <Footer tone="dark" />
             </>
           }

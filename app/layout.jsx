@@ -1,6 +1,5 @@
 import "./globals.css";
 import { Cairo, IBM_Plex_Sans_Arabic, Inter, Space_Grotesk } from "next/font/google";
-import Script from "next/script";
 import { Toaster } from "../components/ui/Toaster";
 import { LocaleAttributes } from "../components/providers/LocaleAttributes";
 
@@ -51,12 +50,13 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${inter.variable} ${cairo.variable} ${ibmPlexSansArabic.variable}`}
     >
-      <body className="min-h-dvh bg-paper font-sans text-ink antialiased">
-        <Script
+      <head>
+        <script
           id="safrah-locale-boot"
-          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: LOCALE_STORAGE_BOOT }}
         />
+      </head>
+      <body className="min-h-dvh bg-paper font-sans text-ink antialiased">
         <LocaleAttributes />
         <Toaster />
         {children}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "../../components/ui/cn";
 import EditableText from "../../components/menu/builder/EditableText";
 import { useFlatItems } from "../_shared/hooks/useFlatItems";
@@ -14,6 +14,8 @@ import SectionsPipe from "../_shared/parts/SectionsPipe";
 import TemplateBottomNav from "../_shared/parts/TemplateBottomNav";
 import { renderUniversalSection } from "../_shared/parts/renderUniversalSection";
 import { initials } from "../_shared/utils/initials";
+import { layoutFromSettings } from "../_shared/layoutFromSettings";
+import { useTabsCategories } from "../_shared/hooks/useTabsCategories";
 
 /**
  * Fast Food — high-energy hero with badge + combo banner. Compact grid,
@@ -24,18 +26,17 @@ import { initials } from "../_shared/utils/initials";
 export default function FastFoodTemplate({ menu, categories, settings, runtime, builder }) {
   const builderEnabled = Boolean(builder?.enabled);
   const flat = useFlatItems(categories);
-  const layout = String(settings?.layout || "grid");
-  const layoutMode = String(settings?.layoutMode || "grid").toLowerCase();
   const categoryMode = String(settings?.categoryMode || "tabs").toLowerCase();
   const showImages = Boolean(settings?.showImages);
+  const { effectiveLayout: computedLayout, cols: computedCols, isHorizontalRails } = layoutFromSettings(settings, {
+    density: "fastfood",
+  });
   const globalBottomNav =
     settings?.bottomNav && typeof settings.bottomNav === "object" ? settings.bottomNav : {};
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
   const heroBadge = String(extras.heroBadge || "Hot now");
   const heroTitle = String(extras.heroTitle || menu?.name || "Fast Bites");
   const heroSubtitle = String(extras.heroSubtitle || "Order fast. Picked fresh.");
-  const computedLayout = layoutMode === "appfeed" ? "list" : layout;
-  const computedCols = layoutMode === "cardscompact" ? 4 : 3;
   const [activeBottom, setActiveBottom] = useState("home");
   const heroRef = useRef(null);
   const featuredRef = useRef(null);
@@ -44,10 +45,7 @@ export default function FastFoodTemplate({ menu, categories, settings, runtime, 
 
   const ids = (categories || []).map((c) => String(c.id));
   const { sectionRefs, activeId, scrollTo } = useScrollSpy(ids);
-  const tabsCategories = useMemo(() => {
-    if (categoryMode !== "tabswithall") return categories || [];
-    return [{ id: "__all__", name: "All", items: [] }, ...(categories || [])];
-  }, [categories, categoryMode]);
+  const { tabsCategories, showTabs } = useTabsCategories(categories, categoryMode);
 
   function smoothTo(ref, fallback = heroRef) {
     const target = ref?.current || fallback?.current || null;
@@ -136,7 +134,7 @@ export default function FastFoodTemplate({ menu, categories, settings, runtime, 
     if (s.type === "categories") {
       return (
         <div ref={categoriesRef}>
-          {categoryMode !== "allonly" ? (
+          {showTabs ? (
             <CategoryTabs
               categories={tabsCategories}
               activeId={activeId}
@@ -161,6 +159,8 @@ export default function FastFoodTemplate({ menu, categories, settings, runtime, 
             layout={computedLayout}
             showImages={showImages}
             cols={computedCols}
+            railMode={isHorizontalRails}
+            nestedMode={categoryMode === "nested"}
           />
         </div>
       );
@@ -178,11 +178,12 @@ export default function FastFoodTemplate({ menu, categories, settings, runtime, 
       flatItems: flat,
       bottomNavActiveKey: activeBottom,
       onBottomNavNavigate: handleBottomNav,
+      bottomNavDisabled: true,
     });
   }
 
   return (
-    <div className={cn("mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6 lg:px-8")} style={{ fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif" }}>
+    <div className={cn("relative mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6 lg:px-8")}>
       <SectionsPipe
         sections={settings?.sections}
         renderSection={renderSection}
@@ -190,7 +191,18 @@ export default function FastFoodTemplate({ menu, categories, settings, runtime, 
         fallback={
           <>
             {renderHero()}
-            <CategoryList categories={categories} settings={settings} runtime={runtime} tone="light" variant="card" layout={computedLayout} showImages={showImages} cols={computedCols} />
+            <CategoryList
+              categories={categories}
+              settings={settings}
+              runtime={runtime}
+              tone="light"
+              variant="card"
+              layout={computedLayout}
+              showImages={showImages}
+              cols={computedCols}
+              railMode={isHorizontalRails}
+              nestedMode={categoryMode === "nested"}
+            />
             <div ref={footerRef}><Footer tone="light" /></div>
           </>
         }
@@ -198,12 +210,11 @@ export default function FastFoodTemplate({ menu, categories, settings, runtime, 
       {globalBottomNav?.enabled ? (
         <TemplateBottomNav
           props={globalBottomNav}
-          sectionId="globalBottomNav"
-          builder={builder}
-          builderEnabled={builderEnabled}
           activeKey={activeBottom}
           onNavigate={handleBottomNav}
-          className="fixed inset-x-0 bottom-4 z-30 mx-auto w-full max-w-md px-3 sm:max-w-lg sm:px-4 lg:max-w-xl lg:px-5"
+          cartCount={Number(runtime?.cartCount || 0)}
+          tone="light"
+          contained={builderEnabled}
         />
       ) : null}
     </div>

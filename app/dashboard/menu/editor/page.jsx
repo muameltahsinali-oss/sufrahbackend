@@ -35,6 +35,94 @@ import { canRemoveSection, sectionLabel } from "../../../../features/editor/sect
 import SectionsPanel from "../../../../features/editor/SectionsPanel";
 import AddSectionDrawer from "../../../../features/editor/AddSectionDrawer";
 import { useI18n } from "../../../../lib/i18n/useI18n";
+import {
+  LOADER_BANK,
+  getLoaderEntry,
+  resolvePageLoader,
+} from "../../../../templates/_shared/loaders/bank";
+
+const LOADER_VARIANTS_BY_ID = {
+  "fade-brand": ["default", "minimal", "bold"],
+  "bakery-dust": ["default", "minimal", "bold"],
+  "luxury-curtain": ["default", "minimal", "bold"],
+  "neon-scan": ["default", "minimal", "bold"],
+  "grill-embers": ["default", "minimal", "bold"],
+  "pizza-steam": ["default", "minimal", "bold"],
+  "kids-confetti": ["default", "minimal", "bold"],
+  "fine-line": ["default", "minimal", "bold"],
+  cloche: ["default"],
+};
+const LOADER_TAG_ORDER = ["minimal", "premium", "playful", "warm", "dark", "neon", "creative", "pastel", "sweet", "rustic", "gold", "clean", "editorial", "reveal"];
+const LOADER_PRESETS = [
+  {
+    id: "premiumWelcome",
+    patch: {
+      id: "luxury-curtain",
+      variant: "default",
+      speed: "smooth",
+      durationMs: 1300,
+      intensity: 0.75,
+      trigger: "always",
+      frequencyCapSec: 180,
+      showLogo: true,
+      text: "",
+      sound: false,
+      soundStyle: "soft",
+      colorMode: "auto",
+    },
+  },
+  {
+    id: "minimalSilent",
+    patch: {
+      id: "fine-line",
+      variant: "minimal",
+      speed: "snappy",
+      durationMs: 760,
+      intensity: 0.4,
+      trigger: "always",
+      frequencyCapSec: 120,
+      showLogo: false,
+      text: "",
+      sound: false,
+      soundStyle: "soft",
+      colorMode: "auto",
+    },
+  },
+  {
+    id: "playfulPop",
+    patch: {
+      id: "kids-confetti",
+      variant: "bold",
+      speed: "snappy",
+      durationMs: 900,
+      intensity: 0.8,
+      trigger: "always",
+      frequencyCapSec: 30,
+      showLogo: true,
+      text: "Welcome!",
+      sound: true,
+      soundStyle: "chime",
+      colorMode: "auto",
+    },
+  },
+  {
+    id: "cinematicDark",
+    patch: {
+      id: "neon-scan",
+      variant: "default",
+      speed: "smooth",
+      durationMs: 1180,
+      intensity: 0.7,
+      trigger: "always",
+      frequencyCapSec: 90,
+      showLogo: false,
+      text: "",
+      sound: false,
+      soundStyle: "soft",
+      colorMode: "auto",
+    },
+  },
+];
 
 function ColorPicker({ value, onChange, ariaLabel, label }) {
   return (
@@ -148,15 +236,15 @@ export default function MenuEditorPage() {
   const renameSectionStore = useEditorStore((s) => s.renameSection);
 
   const [selectedSectionId, setSelectedSectionId] = useState("");
-  const [device, setDevice] = useState("desktop"); // desktop | mobile
-  /** Preview zoom — inspect dense layouts without resizing the browser */
-  const [previewZoom, setPreviewZoom] = useState(1.1);
+  /** Phone preview zoom (single-device workflow). */
+  const [previewZoom, setPreviewZoom] = useState(1);
   const [addOpen, setAddOpen] = useState(false);
   const [addIndex, setAddIndex] = useState(0);
   const [upgradeAdvancedOpen, setUpgradeAdvancedOpen] = useState(false);
   const [upgradeTemplateOpen, setUpgradeTemplateOpen] = useState(false);
   const [dragActiveId, setDragActiveId] = useState(null);
   const [advancedTab, setAdvancedTab] = useState("design"); // design | sections | motion
+  const [loaderTagFilter, setLoaderTagFilter] = useState("all");
   const loadReqRef = useRef(0);
   const hasAdvancedAccess = canAccessFeature(planUser, "advanced_editor").allowed;
   const mode = "advanced";
@@ -268,6 +356,79 @@ export default function MenuEditorPage() {
 
   const deferredDraft = useDeferredValue(draft);
   const previewSettings = useMemo(() => buildPreviewSettings(deferredDraft), [deferredDraft]);
+  const patchPageLoader = useCallback(
+    (patch) =>
+      patchDraft((s) => {
+        const ex = s.extras && typeof s.extras === "object" ? { ...s.extras } : {};
+        const prev = ex.pageLoader && typeof ex.pageLoader === "object" ? ex.pageLoader : {};
+        return {
+          ...s,
+          extras: {
+            ...ex,
+            pageLoader: {
+              ...prev,
+              ...patch,
+            },
+          },
+        };
+      }),
+    [patchDraft],
+  );
+  const resolvedPageLoader = useMemo(
+    () => resolvePageLoader(draft?.extras || {}, template || "universal"),
+    [draft?.extras, template],
+  );
+  const variantOptions = useMemo(() => {
+    return (
+      LOADER_VARIANTS_BY_ID[resolvedPageLoader.id] ||
+      LOADER_VARIANTS_BY_ID["fade-brand"] ||
+      ["default"]
+    );
+  }, [resolvedPageLoader.id]);
+  const loaderTagOptions = useMemo(() => {
+    const tags = new Set();
+    for (const entry of LOADER_BANK) {
+      for (const tag of entry.tags || []) tags.add(String(tag));
+    }
+    const sorted = Array.from(tags).sort((a, b) => {
+      const ai = LOADER_TAG_ORDER.indexOf(a);
+      const bi = LOADER_TAG_ORDER.indexOf(b);
+      if (ai === -1 && bi === -1) return a.localeCompare(b);
+      if (ai === -1) return 1;
+      if (bi === -1) return -1;
+      return ai - bi;
+    });
+    return ["all", ...sorted];
+  }, []);
+  const visibleLoaderEntries = useMemo(() => {
+    if (loaderTagFilter === "all") return LOADER_BANK;
+    return LOADER_BANK.filter((entry) => (entry.tags || []).includes(loaderTagFilter));
+  }, [loaderTagFilter]);
+  const randomizeLoader = useCallback(() => {
+    const pool = visibleLoaderEntries.length ? visibleLoaderEntries : LOADER_BANK;
+    const next = pool[Math.floor(Math.random() * pool.length)];
+    if (!next) return;
+    const variants = LOADER_VARIANTS_BY_ID[next.id] || ["default"];
+    const nextVariant = variants[Math.floor(Math.random() * variants.length)] || "default";
+    const nextSpeed = ["snappy", "smooth", "slow"][Math.floor(Math.random() * 3)] || "smooth";
+    const nextDuration = 600 + Math.round(Math.random() * 22) * 50;
+    const nextIntensity = Math.round((0.4 + Math.random() * 0.5) * 20) / 20;
+    patchPageLoader({
+      id: next.id,
+      variant: nextVariant,
+      speed: nextSpeed,
+      durationMs: nextDuration,
+      intensity: nextIntensity,
+    });
+  }, [patchPageLoader, visibleLoaderEntries]);
+  const applyLoaderPreset = useCallback(
+    (presetId) => {
+      const preset = LOADER_PRESETS.find((x) => x.id === presetId);
+      if (!preset) return;
+      patchPageLoader(preset.patch);
+    },
+    [patchPageLoader],
+  );
   const allMenuItems = useMemo(() => {
     const all = [];
     for (const c of menuData?.categories ?? []) {
@@ -514,38 +675,8 @@ export default function MenuEditorPage() {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="mr-1 inline-flex rounded-xl border border-zinc-200 bg-zinc-50 p-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                setDevice("desktop");
-                // Desktop preview should feel dominant and easier to inspect.
-                setPreviewZoom(1.25);
-              }}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
-                device === "desktop"
-                  ? "bg-white text-zinc-900 shadow-sm"
-                  : "text-zinc-600 hover:text-zinc-900",
-              )}
-            >
-              {t("editor.device.desktop")}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setDevice("mobile");
-                if (previewZoom > 1) setPreviewZoom(1);
-              }}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
-                device === "mobile"
-                  ? "bg-white text-zinc-900 shadow-sm"
-                  : "text-zinc-600 hover:text-zinc-900",
-              )}
-            >
-              {t("editor.device.mobile")}
-            </button>
+          <div className="mr-1 inline-flex items-center rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-700">
+            {t("editor.device.mobile")}
           </div>
           <div
             className="mr-1 inline-flex items-center gap-0.5 rounded-xl border border-zinc-200 bg-zinc-50 p-0.5"
@@ -553,9 +684,9 @@ export default function MenuEditorPage() {
           >
             <span className="hidden px-1 text-[10px] font-semibold uppercase tracking-wide text-zinc-500 sm:inline">{t("editor.zoom")}</span>
             {[
-              { z: 0.85, label: "85%" },
+              { z: 0.9, label: "90%" },
               { z: 1, label: "100%" },
-              { z: 1.15, label: "115%" },
+              { z: 1.1, label: "110%" },
             ].map(({ z, label }) => (
               <button
                 key={z}
@@ -761,61 +892,330 @@ export default function MenuEditorPage() {
               </div>
 
               {advancedTab === "motion" ? (
-              <Card>
-                <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900">{t("editor.motion.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600">{t("editor.motion.sub")}</div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.motion.label")}</div>
-                      <select
-                        value={draft.motion}
-                        onChange={(e) => patchDraft((s) => ({ ...s, motion: e.target.value }))}
-                        className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
-                      >
-                        <option value="on">{t("editor.motion.on")}</option>
-                        <option value="off">{t("editor.motion.off")}</option>
-                      </select>
-                    </div>
-                    <div>
-                      <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.speed")}</div>
-                      <select
-                        value={draft.animationSpeed}
-                        onChange={(e) => patchDraft((s) => ({ ...s, animationSpeed: e.target.value }))}
-                        className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
-                      >
-                        <option value="fast">{t("editor.speed.fast")}</option>
-                        <option value="normal">{t("editor.speed.normal")}</option>
-                        <option value="slow">{t("editor.speed.slow")}</option>
-                      </select>
-                    </div>
-                  </div>
+                <>
+                  <Card>
+                    <CardHeader>
+                      <div className="text-sm font-semibold text-zinc-900">{t("editor.motion.title")}</div>
+                      <div className="mt-1 text-sm text-zinc-600">{t("editor.motion.sub")}</div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.motion.label")}</div>
+                          <select
+                            value={draft.motion}
+                            onChange={(e) => patchDraft((s) => ({ ...s, motion: e.target.value }))}
+                            className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                          >
+                            <option value="on">{t("editor.motion.on")}</option>
+                            <option value="off">{t("editor.motion.off")}</option>
+                          </select>
+                        </div>
+                        <div>
+                          <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.speed")}</div>
+                          <select
+                            value={draft.animationSpeed}
+                            onChange={(e) => patchDraft((s) => ({ ...s, animationSpeed: e.target.value }))}
+                            className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                          >
+                            <option value="fast">{t("editor.speed.fast")}</option>
+                            <option value="normal">{t("editor.speed.normal")}</option>
+                            <option value="slow">{t("editor.speed.slow")}</option>
+                          </select>
+                        </div>
+                      </div>
 
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.tplTransition")}</div>
-                      <select
-                        value={draft.templateTransition}
-                        onChange={(e) => patchDraft((s) => ({ ...s, templateTransition: e.target.value }))}
-                        className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
-                      >
-                        <option value="fade">{t("editor.fade")}</option>
-                        <option value="none">{t("editor.none")}</option>
-                      </select>
-                    </div>
-                    <label className="flex items-center gap-3 text-sm text-zinc-700">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(draft.sectionHighlight)}
-                        onChange={(e) => patchDraft((s) => ({ ...s, sectionHighlight: e.target.checked }))}
-                      />
-                      {t("editor.sectionHighlight")}
-                    </label>
-                  </div>
-                </CardContent>
-              </Card>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.tplTransition")}</div>
+                          <select
+                            value={draft.templateTransition}
+                            onChange={(e) => patchDraft((s) => ({ ...s, templateTransition: e.target.value }))}
+                            className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                          >
+                            <option value="fade">{t("editor.fade")}</option>
+                            <option value="none">{t("editor.none")}</option>
+                          </select>
+                        </div>
+                        <label className="flex items-center gap-3 text-sm text-zinc-700">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(draft.sectionHighlight)}
+                            onChange={(e) => patchDraft((s) => ({ ...s, sectionHighlight: e.target.checked }))}
+                          />
+                          {t("editor.sectionHighlight")}
+                        </label>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="mt-3">
+                    <CardHeader>
+                      <div className="text-sm font-semibold text-zinc-900">{t("editor.pageLoader.title")}</div>
+                      <div className="mt-1 text-sm text-zinc-600">{t("editor.pageLoader.sub")}</div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div>
+                        <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.pageLoader.presetsLabel")}</div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {LOADER_PRESETS.map((preset) => (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              onClick={() => applyLoaderPreset(preset.id)}
+                              className="rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-left text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
+                            >
+                              {t(`editor.pageLoader.preset.${preset.id}`)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <label className="flex items-center gap-3 text-sm text-zinc-700">
+                        <input
+                          type="checkbox"
+                          checked={resolvedPageLoader.enabled}
+                          onChange={(e) => patchPageLoader({ enabled: e.target.checked })}
+                        />
+                        {t("editor.pageLoader.enabled")}
+                      </label>
+
+                      <div>
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <div className="text-xs font-semibold text-zinc-500">{t("editor.pageLoader.style")}</div>
+                          <button
+                            type="button"
+                            onClick={randomizeLoader}
+                            className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50"
+                          >
+                            {t("editor.pageLoader.surprise")}
+                          </button>
+                        </div>
+                        <div className="mb-3 flex flex-wrap gap-2">
+                          {loaderTagOptions.map((tag) => {
+                            const active = loaderTagFilter === tag;
+                            const key = `editor.pageLoader.tag.${tag}`;
+                            const label = t(key);
+                            return (
+                              <button
+                                key={tag}
+                                type="button"
+                                onClick={() => setLoaderTagFilter(tag)}
+                                className={cn(
+                                  "rounded-full border px-2.5 py-1 text-[11px] font-semibold transition",
+                                  active
+                                    ? "border-zinc-900 bg-zinc-900 text-white"
+                                    : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50",
+                                )}
+                              >
+                                {label === key ? tag : label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {visibleLoaderEntries.map((entry) => {
+                            const active = resolvedPageLoader.id === entry.id;
+                            return (
+                              <button
+                                key={entry.id}
+                                type="button"
+                                onClick={() =>
+                                  patchPageLoader({
+                                    id: entry.id,
+                                    variant: "default",
+                                  })
+                                }
+                                className={cn(
+                                  "rounded-xl border p-2 text-left transition",
+                                  active
+                                    ? "border-zinc-900 bg-zinc-900 text-white shadow-soft"
+                                    : "border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-50",
+                                )}
+                              >
+                                <div
+                                  className={cn(
+                                    "relative mb-2 h-12 overflow-hidden rounded-lg border",
+                                    active ? "border-white/20 bg-zinc-800/70" : "border-zinc-200 bg-zinc-100",
+                                  )}
+                                >
+                                  {entry.id === "fade-brand" ? <div className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--safrah-primary)] animate-pulse" /> : null}
+                                  {entry.id === "fine-line" ? <div className="absolute left-4 right-4 top-1/2 h-px -translate-y-1/2 bg-current/60" /> : null}
+                                  {entry.id === "neon-scan" ? <div className="absolute inset-x-0 top-0 h-1.5 bg-[var(--safrah-primary)]/90 shadow-[0_0_20px_var(--safrah-primary)] motion-safe:animate-[pulse_1s_ease-in-out_infinite]" /> : null}
+                                  {entry.id === "luxury-curtain" ? <div className="absolute inset-x-0 top-0 h-5 bg-gradient-to-b from-zinc-700 via-zinc-800 to-transparent" /> : null}
+                                  {entry.id === "bakery-dust" ? <div className="absolute inset-x-0 top-3 h-6 bg-[radial-gradient(circle_at_20%_20%,rgba(180,83,9,0.35)_2px,transparent_3px),radial-gradient(circle_at_55%_30%,rgba(180,83,9,0.28)_2px,transparent_3px),radial-gradient(circle_at_80%_45%,rgba(180,83,9,0.22)_2px,transparent_3px)]" /> : null}
+                                  {entry.id === "grill-embers" ? <div className="absolute inset-x-3 bottom-2 h-2 rounded-full bg-orange-500/70 blur-[1px]" /> : null}
+                                  {entry.id === "pizza-steam" ? <div className="absolute left-1/2 top-2 h-8 w-10 -translate-x-1/2 bg-[radial-gradient(ellipse_at_50%_90%,rgba(120,120,120,0.25),transparent_70%)]" /> : null}
+                                  {entry.id === "kids-confetti" ? <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,#f97316_2px,transparent_3px),radial-gradient(circle_at_50%_50%,#22c55e_2px,transparent_3px),radial-gradient(circle_at_75%_25%,#3b82f6_2px,transparent_3px),radial-gradient(circle_at_35%_70%,#ec4899_2px,transparent_3px)]" /> : null}
+                                  {entry.id === "cloche" ? <div className="absolute left-1/2 top-2 h-8 w-12 -translate-x-1/2 rounded-t-full border-2 border-current/60 border-b-0" /> : null}
+                                </div>
+                                <div className="text-xs font-semibold">{t(entry.labelKey)}</div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {visibleLoaderEntries.length === 0 ? (
+                          <p className="mt-2 text-xs text-zinc-500">{t("editor.pageLoader.noResults")}</p>
+                        ) : null}
+                        <div className="mt-1 text-xs text-zinc-500">
+                          {t(getLoaderEntry(resolvedPageLoader.id).descKey)}
+                        </div>
+                      </div>
+
+                      <div>
+                        <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.pageLoader.speedLabel")}</div>
+                        <select
+                          value={resolvedPageLoader.speed}
+                          onChange={(e) =>
+                            patchPageLoader({
+                              speed: e.target.value,
+                            })
+                          }
+                          className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                        >
+                          <option value="snappy">{t("editor.pageLoader.speed.snappy")}</option>
+                          <option value="smooth">{t("editor.pageLoader.speed.smooth")}</option>
+                          <option value="slow">{t("editor.pageLoader.speed.slow")}</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <div className="mb-2 flex items-center justify-between text-xs font-semibold text-zinc-500">
+                          <span>{t("editor.pageLoader.capLabel")}</span>
+                          <span>{resolvedPageLoader.frequencyCapSec}s</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={600}
+                          step={10}
+                          value={resolvedPageLoader.frequencyCapSec}
+                          onChange={(e) => patchPageLoader({ frequencyCapSec: Number(e.target.value) })}
+                          className="h-2 w-full cursor-pointer accent-zinc-900"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.pageLoader.variantLabel")}</div>
+                        <select
+                          value={resolvedPageLoader.variant}
+                          onChange={(e) => patchPageLoader({ variant: e.target.value })}
+                          className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                        >
+                          {variantOptions.map((variantId) => (
+                            <option key={variantId} value={variantId}>
+                              {t(`editor.pageLoader.variant.${variantId}`)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <div className="mb-2 flex items-center justify-between text-xs font-semibold text-zinc-500">
+                          <span>{t("editor.pageLoader.durationLabel")}</span>
+                          <span>{resolvedPageLoader.durationMs}ms</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={450}
+                          max={2600}
+                          step={50}
+                          value={resolvedPageLoader.durationMs}
+                          onChange={(e) => patchPageLoader({ durationMs: Number(e.target.value) })}
+                          className="h-2 w-full cursor-pointer accent-zinc-900"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="mb-2 flex items-center justify-between text-xs font-semibold text-zinc-500">
+                          <span>{t("editor.pageLoader.intensityLabel")}</span>
+                          <span>{Math.round(resolvedPageLoader.intensity * 100)}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={25}
+                          max={100}
+                          step={5}
+                          value={Math.round(resolvedPageLoader.intensity * 100)}
+                          onChange={(e) => patchPageLoader({ intensity: Number(e.target.value) / 100 })}
+                          className="h-2 w-full cursor-pointer accent-zinc-900"
+                        />
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="flex items-center gap-3 text-sm text-zinc-700">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(resolvedPageLoader.showLogo)}
+                            onChange={(e) => patchPageLoader({ showLogo: e.target.checked })}
+                          />
+                          {t("editor.pageLoader.showLogo")}
+                        </label>
+                        <label className="flex items-center gap-3 text-sm text-zinc-700">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(resolvedPageLoader.sound)}
+                            onChange={(e) => patchPageLoader({ sound: e.target.checked })}
+                          />
+                          {t("editor.pageLoader.sound")}
+                        </label>
+                      </div>
+
+                      <div>
+                        <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.pageLoader.textLabel")}</div>
+                        <input
+                          type="text"
+                          value={resolvedPageLoader.text || ""}
+                          maxLength={64}
+                          onChange={(e) => patchPageLoader({ text: e.target.value })}
+                          placeholder={t("editor.pageLoader.textPlaceholder")}
+                          className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.pageLoader.soundStyleLabel")}</div>
+                        <select
+                          value={resolvedPageLoader.soundStyle}
+                          onChange={(e) => patchPageLoader({ soundStyle: e.target.value })}
+                          disabled={!resolvedPageLoader.sound}
+                          className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <option value="soft">{t("editor.pageLoader.soundStyle.soft")}</option>
+                          <option value="chime">{t("editor.pageLoader.soundStyle.chime")}</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.pageLoader.colorModeLabel")}</div>
+                        <select
+                          value={resolvedPageLoader.colorMode}
+                          onChange={(e) => patchPageLoader({ colorMode: e.target.value })}
+                          className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                        >
+                          <option value="auto">{t("editor.pageLoader.colorMode.auto")}</option>
+                          <option value="custom">{t("editor.pageLoader.colorMode.custom")}</option>
+                        </select>
+                      </div>
+
+                      {resolvedPageLoader.colorMode === "custom" ? (
+                        <div>
+                          <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.pageLoader.customColorLabel")}</div>
+                          <ColorPicker
+                            value={resolvedPageLoader.customColor || draft.primaryColor || "#dc2521"}
+                            onChange={(v) => patchPageLoader({ customColor: v })}
+                            ariaLabel={t("editor.pageLoader.customColorLabel")}
+                            label={t("editor.pageLoader.customColorLabel")}
+                          />
+                        </div>
+                      ) : null}
+
+                      {template === "clay-reveal" && resolvedPageLoader.id === "cloche" ? (
+                        <p className="text-xs text-zinc-500">{t("editor.pageLoader.clocheHint")}</p>
+                      ) : null}
+                    </CardContent>
+                  </Card>
+                </>
               ) : null}
 
               {advancedTab === "design" ? (
@@ -1103,25 +1503,22 @@ export default function MenuEditorPage() {
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-2.5">
               <div className="mb-3 shrink-0 text-xs font-semibold text-zinc-500">{t("editor.preview.live")}</div>
 
-              <div
-                className={cn(
-                  "min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain transition-all duration-300 ease-out",
-                  device === "mobile"
-                    ? "mx-auto w-full max-w-[min(420px,100%)] rounded-[2.5rem] border-[12px] border-zinc-800 bg-zinc-800 p-1.5 shadow-2xl"
-                    : "w-full rounded-2xl border border-zinc-200/70 bg-zinc-50 p-1.5",
-                )}
-              >
-                <div
-                  className={cn(
-                    "w-full overflow-hidden rounded-2xl bg-white shadow-soft transition-[opacity,transform] duration-300 ease-out",
-                    device === "mobile" ? "min-h-[720px] rounded-[1.6rem]" : "editor-desktop-preview min-h-[620px]",
-                  )}
-                  ref={previewWrapRef}
-                  style={{
-                    // Non-standard but well-supported in Chromium/WebKit; shrinks layout for dense menus
-                    zoom: previewZoom,
-                  }}
-                >
+              <div className="editor-phone-stage min-h-0 flex-1 px-1 pb-2 pt-1">
+                <div className="editor-phone-float editor-phone-float-a" aria-hidden />
+                <div className="editor-phone-float editor-phone-float-b" aria-hidden />
+                <div className="editor-phone-shell mx-auto w-full max-w-[min(430px,100%)]">
+                  <span className="editor-phone-side-btn editor-phone-side-btn-top" aria-hidden />
+                  <span className="editor-phone-side-btn editor-phone-side-btn-mid" aria-hidden />
+                  <span className="editor-phone-side-btn editor-phone-side-btn-low" aria-hidden />
+                  <div
+                    className="editor-phone-screen w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-white transition-[opacity,transform] duration-300 ease-out"
+                    ref={previewWrapRef}
+                    style={{
+                      // Non-standard but well-supported in Chromium/WebKit; shrinks layout for dense menus
+                      zoom: previewZoom,
+                    }}
+                  >
+                    <div className="editor-phone-notch" aria-hidden />
                   {mode === "advanced" ? (
                     <DndContext
                       sensors={sensors}
@@ -1173,6 +1570,7 @@ export default function MenuEditorPage() {
                       draftSettingsOnly
                     />
                   )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1210,19 +1608,107 @@ export default function MenuEditorPage() {
       />
 
       <style jsx global>{`
-        .editor-desktop-preview .mx-auto {
-          margin-left: 0 !important;
-          margin-right: 0 !important;
+        .editor-phone-stage {
+          position: relative;
+          overflow: hidden;
         }
-        .editor-desktop-preview [class*="max-w-"] {
-          max-width: 100% !important;
+        .editor-phone-shell {
+          position: relative;
+          border-radius: 2.15rem;
+          border: 11px solid #0f172a;
+          background: linear-gradient(180deg, #111827 0%, #0b1220 100%);
+          padding: 0.5rem;
+          box-shadow:
+            0 22px 56px -24px rgba(2, 6, 23, 0.5),
+            0 8px 22px rgba(2, 6, 23, 0.24),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+          isolation: isolate;
         }
-        .editor-desktop-preview {
-          aspect-ratio: 16 / 10;
-          max-height: min(78vh, 860px);
+        .editor-phone-screen {
+          position: relative;
+          min-height: 760px;
+          max-height: min(79vh, 920px);
+          border-radius: 1.65rem;
+          border: 1px solid rgba(15, 23, 42, 0.18);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+          overscroll-behavior: contain;
+          -webkit-overflow-scrolling: touch;
+          scroll-behavior: smooth;
+          scrollbar-gutter: stable;
+          background: #fff;
         }
-        .editor-desktop-preview > * {
-          min-height: 100%;
+        .editor-phone-notch {
+          pointer-events: none;
+          position: absolute;
+          top: 0.35rem;
+          left: 50%;
+          width: 7.5rem;
+          height: 1.45rem;
+          transform: translateX(-50%);
+          border-radius: 999px;
+          background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.88));
+          box-shadow: 0 2px 8px rgba(2, 6, 23, 0.35);
+          z-index: 40;
+        }
+        .editor-phone-side-btn {
+          position: absolute;
+          right: -0.82rem;
+          width: 0.28rem;
+          border-radius: 999px;
+          background: linear-gradient(180deg, #1f2937, #0f172a);
+          box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+          opacity: 0.9;
+        }
+        .editor-phone-side-btn-top {
+          top: 6.6rem;
+          height: 2.8rem;
+        }
+        .editor-phone-side-btn-mid {
+          top: 10.1rem;
+          height: 2.15rem;
+        }
+        .editor-phone-side-btn-low {
+          top: 13rem;
+          height: 2.15rem;
+        }
+        .editor-phone-float {
+          position: absolute;
+          border-radius: 999px;
+          background: radial-gradient(circle at 30% 30%, rgba(99, 102, 241, 0.24), rgba(99, 102, 241, 0));
+          filter: blur(8px);
+          opacity: 0.55;
+          z-index: 1;
+          pointer-events: none;
+          animation: editorPhoneFloat 8s ease-in-out infinite;
+        }
+        .editor-phone-float-a {
+          width: 84px;
+          height: 84px;
+          left: 8%;
+          top: 10%;
+        }
+        .editor-phone-float-b {
+          width: 102px;
+          height: 102px;
+          right: 8%;
+          bottom: 12%;
+          animation-delay: -2.5s;
+        }
+        @keyframes editorPhoneFloat {
+          0%,
+          100% {
+            transform: translateY(0px) scale(1);
+            opacity: 0.45;
+          }
+          50% {
+            transform: translateY(-8px) scale(1.05);
+            opacity: 0.65;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .editor-phone-float {
+            animation: none;
+          }
         }
       `}</style>
     </div>

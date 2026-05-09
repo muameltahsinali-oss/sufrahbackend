@@ -1,8 +1,11 @@
 "use client";
 
+import { useMemo, useRef } from "react";
 import { cn } from "../../components/ui/cn";
 import { useFlatItems } from "../_shared/hooks/useFlatItems";
 import { useScrollSpy } from "../_shared/hooks/useScrollSpy";
+import { layoutFromSettings } from "../_shared/layoutFromSettings";
+import { useTabsCategories } from "../_shared/hooks/useTabsCategories";
 import Hero from "../_shared/parts/Hero";
 import Banner from "../_shared/parts/Banner";
 import FeaturedGrid from "../_shared/parts/FeaturedGrid";
@@ -21,10 +24,14 @@ import { renderUniversalSection } from "../_shared/parts/renderUniversalSection"
 export default function CafeModernTemplate({ menu, categories, settings, runtime, builder }) {
   const builderEnabled = Boolean(builder?.enabled);
   const flat = useFlatItems(categories);
-  const layout = String(settings?.layout || "list");
+  const categoryMode = String(settings?.categoryMode || "tabs").toLowerCase();
   const showImages = Boolean(settings?.showImages);
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
   const heroQuote = String(extras.heroQuote || "Slow mornings, warm cups.");
+  const heroBadge = String(extras.heroBadge || "مقهى");
+  const layoutSig = useMemo(() => layoutFromSettings(settings), [settings]);
+  const { tabsCategories, showTabs } = useTabsCategories(categories, categoryMode);
+  const categoriesWrapRef = useRef(null);
 
   const ids = (categories || []).map((c) => String(c.id));
   const { sectionRefs, activeId, scrollTo } = useScrollSpy(ids);
@@ -38,7 +45,7 @@ export default function CafeModernTemplate({ menu, categories, settings, runtime
             settings={settings}
             variant="split"
             tone="light"
-            badge="مقهى"
+            badge={heroBadge}
             builder={builder}
             builderEnabled={builderEnabled}
             subtitle={heroQuote}
@@ -61,7 +68,7 @@ export default function CafeModernTemplate({ menu, categories, settings, runtime
           builderEnabled={builderEnabled}
           tone="light"
           variant="list"
-          cols={2}
+          cols={layoutSig.cols}
           showImages={showImages}
           defaultTitle="مختارات الباريستا"
         />
@@ -69,8 +76,22 @@ export default function CafeModernTemplate({ menu, categories, settings, runtime
     }
     if (s.type === "categories") {
       return (
-        <>
-          <CategoryTabs categories={categories} activeId={activeId} onSelect={scrollTo} tone="light" className="mt-6" />
+        <div ref={categoriesWrapRef}>
+          {showTabs ? (
+            <CategoryTabs
+              categories={tabsCategories}
+              activeId={activeId}
+              onSelect={(id) => {
+                if (String(id) === "__all__") {
+                  categoriesWrapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  return;
+                }
+                scrollTo(id);
+              }}
+              tone="light"
+              className="mt-6"
+            />
+          ) : null}
           <CategoryList
             categories={categories}
             settings={settings}
@@ -78,11 +99,13 @@ export default function CafeModernTemplate({ menu, categories, settings, runtime
             sectionRefs={sectionRefs}
             tone="light"
             variant="list"
-            layout={layout}
+            layout={layoutSig.effectiveLayout}
             showImages={showImages}
-            cols={2}
+            cols={layoutSig.cols}
+            railMode={layoutSig.isHorizontalRails}
+            nestedMode={categoryMode === "nested"}
           />
-        </>
+        </div>
       );
     }
     if (s.type === "footer") return <Footer tone="light" note={heroQuote ? `“${heroQuote}”` : undefined} />;
@@ -90,15 +113,26 @@ export default function CafeModernTemplate({ menu, categories, settings, runtime
   }
 
   return (
-    <div className={cn("mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8")} style={{ fontFamily: "ui-serif, Georgia, Cambria, serif" }}>
+    <div className={cn("mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8")}>
       <SectionsPipe
         sections={settings?.sections}
         renderSection={renderSection}
         builder={builder}
         fallback={
           <>
-            <Hero menu={menu} settings={settings} variant="split" tone="light" badge="مقهى" subtitle={heroQuote} />
-            <CategoryList categories={categories} settings={settings} runtime={runtime} tone="light" variant="list" layout="list" showImages={showImages} />
+            <Hero menu={menu} settings={settings} variant="split" tone="light" badge={heroBadge} subtitle={heroQuote} />
+            <CategoryList
+              categories={categories}
+              settings={settings}
+              runtime={runtime}
+              tone="light"
+              variant="list"
+              layout={layoutSig.effectiveLayout}
+              showImages={showImages}
+              cols={layoutSig.cols}
+              railMode={layoutSig.isHorizontalRails}
+              nestedMode={categoryMode === "nested"}
+            />
             <Footer tone="light" />
           </>
         }

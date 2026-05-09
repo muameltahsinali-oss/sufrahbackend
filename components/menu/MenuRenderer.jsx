@@ -10,6 +10,7 @@ import ItemCustomizeSheet from "./ItemCustomizeSheet";
 import { useLocaleStore } from "../../store/localeStore";
 import TemplateRatingCard from "./TemplateRatingCard";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
+import PageLoaderHost from "./PageLoaderHost";
 
 function MenuRendererInner({ data, previewTemplate, previewSettings, builder, draftSettingsOnly, hideChrome, previewMode }) {
   const normalizedData = useMemo(() => {
@@ -85,12 +86,27 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
 
   return (
     <div
+      className="relative"
       style={{
         ...theme.cssVars,
         fontFamily: theme.fontFamily,
         "--safrah-tpl-dur": `${dur}ms`,
       }}
     >
+      <PageLoaderHost
+        settings={theme.settings}
+        templateId={resolvedId}
+        hideChrome={hideChrome}
+        contained={Boolean(builder || previewMode)}
+      />
+      {/* Bottom nav portals here so position:fixed is not trapped by .safrah-template-enter (transform) */}
+      {!hideChrome ? (
+        <div
+          id="safrah-bottom-nav-mount"
+          className="pointer-events-none fixed inset-0 z-[29] [&>*]:pointer-events-auto"
+          aria-hidden
+        />
+      ) : null}
       <div className="safrah-anim" data-motion={motionOff ? "off" : "on"}>
         <div
           key={transitionKey}

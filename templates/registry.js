@@ -51,6 +51,9 @@ export const TEMPLATE_REGISTRY = [
       layout: "grid",
       spacing: "normal",
       showImages: true,
+      extras: {
+        pageLoader: { id: "fade-brand", speed: "smooth", enabled: true },
+      },
     },
     editableFields: [
       { kind: "image", path: "cover", label: "Cover image" },
@@ -84,10 +87,13 @@ export const TEMPLATE_REGISTRY = [
       spacing: "spacious",
       showImages: true,
       extras: {
+        heroBadge: "مقهى",
         heroQuote: "Slow mornings, warm cups.",
+        pageLoader: { id: "fade-brand", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
       { kind: "text", path: "extras.heroQuote", label: "Hero quote", section: "hero" },
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
@@ -119,10 +125,12 @@ export const TEMPLATE_REGISTRY = [
       layout: "grid",
       spacing: "compact",
       showImages: true,
+      bottomNav: { enabled: true, style: "floating" },
       extras: {
         heroBadge: "Hot now",
         heroTitle: "Fast Bites",
         heroSubtitle: "Order fast. Picked fresh.",
+        pageLoader: { id: "fade-brand", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
@@ -165,6 +173,7 @@ export const TEMPLATE_REGISTRY = [
         heroCtaLabel: "Order now",
         heroCtaHref: "",
         searchEnabled: true,
+        pageLoader: { id: "fade-brand", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
@@ -212,6 +221,7 @@ export const TEMPLATE_REGISTRY = [
         heroReveal: true,
         revealStyle: "cloche",
         revealSpeed: "smooth",
+        pageLoader: { id: "cloche", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
@@ -251,11 +261,13 @@ export const TEMPLATE_REGISTRY = [
       categoryMode: "tabswithall",
       spacing: "spacious",
       showImages: true,
+      bottomNav: { enabled: true, style: "docked" },
       extras: {
         heroTitle: "Delicious Food Is Waiting",
         heroSubtitle: "",
         heroCtaLabel: "Order now",
         tone: "light",
+        pageLoader: { id: "fine-line", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
@@ -292,11 +304,15 @@ export const TEMPLATE_REGISTRY = [
       layout: "grid",
       spacing: "normal",
       showImages: true,
+      bottomNav: { enabled: true, style: "floating" },
       extras: {
+        heroBadge: "Trattoria",
         heroSubtitle: "بيتزا تقليدية بنكهة إيطالية أصيلة",
+        pageLoader: { id: "pizza-steam", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
@@ -307,7 +323,7 @@ export const TEMPLATE_REGISTRY = [
     component: BakeryTemplate,
     plan: "pro",
     meta: {
-      hidden: true,
+      hidden: false,
       nameKey: "tmpl.catalog.bakery.name",
       descKey: "tmpl.catalog.bakery.desc",
       tags: ["Pastel", "Sweet", "Photo-first"],
@@ -328,10 +344,13 @@ export const TEMPLATE_REGISTRY = [
       spacing: "normal",
       showImages: true,
       extras: {
+        heroBadge: "Bakery",
         heroSubtitle: "خبز طازج كل صباح · حلويات بنكهات بيتية",
+        pageLoader: { id: "bakery-dust", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
@@ -365,6 +384,7 @@ export const TEMPLATE_REGISTRY = [
       extras: {
         heroBadge: "Family fun",
         heroSubtitle: "وجبات كبار وصغار · ألعاب · حلويات لذيذة",
+        pageLoader: { id: "kids-confetti", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
@@ -399,10 +419,13 @@ export const TEMPLATE_REGISTRY = [
       spacing: "spacious",
       showImages: true,
       extras: {
+        heroBadge: "Steakhouse",
         heroSubtitle: "أصول الشواء · لحوم منتقاة بعناية",
+        pageLoader: { id: "grill-embers", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
@@ -436,6 +459,7 @@ export const TEMPLATE_REGISTRY = [
       extras: {
         heroBadge: "Chef's selection",
         heroSubtitle: "تجربة طعام راقية · أصناف موسمية",
+        pageLoader: { id: "luxury-curtain", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
@@ -449,7 +473,7 @@ export const TEMPLATE_REGISTRY = [
     component: LuxuryEliteTemplate,
     plan: "pro",
     meta: {
-      hidden: true,
+      hidden: false,
       nameKey: "tmpl.catalog.luxury-elite.name",
       descKey: "tmpl.catalog.luxury-elite.desc",
       tags: ["Premium", "Gold", "Elegant"],
@@ -470,9 +494,11 @@ export const TEMPLATE_REGISTRY = [
       layout: "grid",
       spacing: "spacious",
       showImages: true,
+      bottomNav: { enabled: true, style: "docked" },
       extras: {
         heroBadge: "Maison",
         heroSubtitle: "Curated by our chef · Redefining elegance",
+        pageLoader: { id: "luxury-curtain", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
@@ -513,6 +539,7 @@ export const TEMPLATE_REGISTRY = [
         heroBadge: "Welcome aboard",
         heroTitle: "Tawlah · Future",
         heroSubtitle: "اكتشف القائمة في فضاء جديد",
+        pageLoader: { id: "neon-scan", speed: "smooth", enabled: true },
       },
     },
     editableFields: [

@@ -1,8 +1,11 @@
 "use client";
 
+import { useMemo, useRef } from "react";
 import { cn } from "../../components/ui/cn";
 import { useFlatItems } from "../_shared/hooks/useFlatItems";
 import { useScrollSpy } from "../_shared/hooks/useScrollSpy";
+import { layoutFromSettings } from "../_shared/layoutFromSettings";
+import { useTabsCategories } from "../_shared/hooks/useTabsCategories";
 import Hero from "../_shared/parts/Hero";
 import Banner from "../_shared/parts/Banner";
 import FeaturedGrid from "../_shared/parts/FeaturedGrid";
@@ -21,10 +24,14 @@ import { renderUniversalSection } from "../_shared/parts/renderUniversalSection"
 export default function FineDiningTemplate({ menu, categories, settings, runtime, builder }) {
   const builderEnabled = Boolean(builder?.enabled);
   const flat = useFlatItems(categories);
+  const categoryMode = String(settings?.categoryMode || "tabs").toLowerCase();
   const showImages = settings?.showImages === true; // default off for fine dining vibe
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
   const heroSubtitle = String(extras.heroSubtitle || "تجربة طعام راقية · أصناف موسمية");
   const heroBadge = String(extras.heroBadge || "Chef's selection");
+  const layoutSig = useMemo(() => layoutFromSettings(settings), [settings]);
+  const { tabsCategories, showTabs } = useTabsCategories(categories, categoryMode);
+  const categoriesWrapRef = useRef(null);
 
   const ids = (categories || []).map((c) => String(c.id));
   const { sectionRefs, activeId, scrollTo } = useScrollSpy(ids);
@@ -59,16 +66,30 @@ export default function FineDiningTemplate({ menu, categories, settings, runtime
           builderEnabled={builderEnabled}
           tone="light"
           variant="minimal"
-          cols={1}
-          showImages={false}
+          cols={layoutSig.cols}
+          showImages={showImages}
           defaultTitle="Signature courses"
         />
       );
     }
     if (s.type === "categories") {
       return (
-        <>
-          <CategoryTabs categories={categories} activeId={activeId} onSelect={scrollTo} tone="light" className="mt-8" />
+        <div ref={categoriesWrapRef}>
+          {showTabs ? (
+            <CategoryTabs
+              categories={tabsCategories}
+              activeId={activeId}
+              onSelect={(id) => {
+                if (String(id) === "__all__") {
+                  categoriesWrapRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  return;
+                }
+                scrollTo(id);
+              }}
+              tone="light"
+              className="mt-8"
+            />
+          ) : null}
           <CategoryList
             categories={categories}
             settings={settings}
@@ -76,11 +97,13 @@ export default function FineDiningTemplate({ menu, categories, settings, runtime
             sectionRefs={sectionRefs}
             tone="light"
             variant="minimal"
-            layout="list"
+            layout={layoutSig.effectiveLayout}
             showImages={showImages}
-            cols={1}
+            cols={layoutSig.cols}
+            railMode={layoutSig.isHorizontalRails}
+            nestedMode={categoryMode === "nested"}
           />
-        </>
+        </div>
       );
     }
     if (s.type === "footer") return <Footer tone="light" note="Crafted with seasonal ingredients" />;
@@ -88,10 +111,7 @@ export default function FineDiningTemplate({ menu, categories, settings, runtime
   }
 
   return (
-    <div
-      className={cn("mx-auto max-w-3xl px-6 py-10 sm:px-8 lg:px-10")}
-      style={{ fontFamily: "ui-serif, Georgia, Cambria, Times New Roman, serif" }}
-    >
+    <div className={cn("mx-auto max-w-3xl px-6 py-10 sm:px-8 lg:px-10")}>
       <SectionsPipe
         sections={settings?.sections}
         renderSection={renderSection}
@@ -99,7 +119,18 @@ export default function FineDiningTemplate({ menu, categories, settings, runtime
         fallback={
           <>
             <Hero menu={menu} settings={settings} variant="split" tone="light" badge={heroBadge} subtitle={heroSubtitle} />
-            <CategoryList categories={categories} settings={settings} runtime={runtime} tone="light" variant="minimal" layout="list" showImages={false} />
+            <CategoryList
+              categories={categories}
+              settings={settings}
+              runtime={runtime}
+              tone="light"
+              variant="minimal"
+              layout={layoutSig.effectiveLayout}
+              showImages={showImages}
+              cols={layoutSig.cols}
+              railMode={layoutSig.isHorizontalRails}
+              nestedMode={categoryMode === "nested"}
+            />
             <Footer tone="light" />
           </>
         }

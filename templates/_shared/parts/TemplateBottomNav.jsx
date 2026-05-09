@@ -1,63 +1,207 @@
 "use client";
 
+import { forwardRef, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "../../../components/ui/cn";
 
-export default function TemplateBottomNav({
-  props,
-  sectionId,
-  builder,
-  builderEnabled,
-  activeKey,
-  onNavigate,
-  className,
-}) {
-  const sk = sectionId || "bottomDock";
+const TemplateBottomNav = forwardRef(function TemplateBottomNav(
+  {
+    props,
+    activeKey,
+    onNavigate,
+    cartCount,
+    tone = "light",
+    contained = false,
+    className,
+  },
+  ref,
+) {
+  const anchorRef = useRef(null);
+  const [portalTarget, setPortalTarget] = useState(null);
   const style = String(props?.style || "floating").toLowerCase();
   const items = Array.isArray(props?.items) ? props.items : [];
-  const safeItems = (items.length ? items : [
-    { id: "home", label: "Home", target: "hero", enabled: true },
-    { id: "popular", label: "Popular", target: "featureditems", enabled: true },
-    { id: "menu", label: "Menu", target: "categories", enabled: true },
-    { id: "more", label: "More", target: "footer", enabled: true },
-  ]).filter((it) => it && it.enabled !== false);
+  const safeItems = (
+    items.length
+      ? items
+      : [
+          { id: "home", label: "Home", target: "home", icon: "home", enabled: true },
+          { id: "popular", label: "Popular", target: "popular", icon: "heart", enabled: true },
+          { id: "menu", label: "Menu", target: "menu", icon: "menu", enabled: true },
+          { id: "account", label: "Account", target: "account", icon: "user", enabled: true },
+        ]
+  ).filter((it) => it && it.enabled !== false);
 
   if (safeItems.length === 0) return null;
 
-  const shellClass = style === "docked"
-    ? "rounded-2xl"
-    : style === "minimal"
-      ? "rounded-full px-1"
-      : "rounded-full";
+  const activeIdx = Math.max(0, safeItems.findIndex((it) => String(it.id) === String(activeKey || "")));
+  const slotPct = 100 / safeItems.length;
+  const insetPx = style === "minimal" ? 4 : 6;
+  const bubbleLeft = `calc(${activeIdx * slotPct}% + ${insetPx}px)`;
+  const bubbleWidth = `calc(${slotPct}% - ${insetPx * 2}px)`;
+  const darkTone = tone === "dark";
+  useLayoutEffect(() => {
+    if (contained) {
+      const target =
+        typeof document !== "undefined"
+          ? document.querySelector(".editor-phone-shell") ||
+            document.querySelector(".editor-phone-screen")
+          : null;
+      setPortalTarget(target || null);
+      return;
+    }
+    const mount =
+      typeof document !== "undefined" ? document.getElementById("safrah-bottom-nav-mount") : null;
+    setPortalTarget(mount || null);
+  }, [contained]);
 
-  return (
-    <div className={cn(className)}>
-      <div className={cn("flex items-center justify-between px-2 py-2 text-xs text-white shadow-card", shellClass)} style={{ background: "var(--safrah-primary)" }}>
-        {safeItems.map((item, idx) => {
-          const key = String(item.id || `item-${idx + 1}`);
-          const label = String(item.label || key);
-          const target = String(item.target || "");
-          const active = key === String(activeKey || "");
-          return (
-            <button
-              key={key}
-              type="button"
-              className={cn(
-                "inline-flex min-w-[64px] items-center justify-center rounded-full px-3 py-2 font-semibold transition",
-                active ? "bg-white text-zinc-900" : "bg-transparent text-white/90 hover:bg-white/10",
-              )}
-              onClick={() => onNavigate?.({ key, target })}
-              onDoubleClick={() => {
-                if (!builderEnabled) return;
-                const next = [...safeItems];
-                next[idx] = { ...next[idx], label: `${label}` };
-                builder?.updateSectionProps?.(sk, { items: next });
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
+  function iconNode(icon) {
+    const name = String(icon || "").toLowerCase();
+    if (name === "home") {
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 10.5 12 4l9 6.5" />
+          <path d="M6.5 9.5V20h11V9.5" />
+        </svg>
+      );
+    }
+    if (name === "heart" || name === "popular") {
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
+        </svg>
+      );
+    }
+    if (name === "cart" || name === "basket") {
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="9" cy="20" r="1.6" />
+          <circle cx="18" cy="20" r="1.6" />
+          <path d="M3 4h2l2.1 11h11.7l1.6-7H7" />
+        </svg>
+      );
+    }
+    if (name === "search") {
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      );
+    }
+    if (name === "menu" || name === "list") {
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 7h16" />
+          <path d="M4 12h16" />
+          <path d="M4 17h16" />
+        </svg>
+      );
+    }
+    return (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 20a8 8 0 0 1 16 0" />
+      </svg>
+    );
+  }
+
+  const navShell = (
+    <div
+      ref={ref}
+      className={cn(
+        contained
+          ? style === "docked"
+            ? "absolute inset-x-0 bottom-0 z-[220] mx-auto w-full px-2 pb-2"
+            : "absolute inset-x-0 bottom-3 z-[220] mx-auto w-full px-2"
+          : "fixed inset-x-0 z-30 mx-auto w-full max-w-md px-3 sm:max-w-lg sm:px-4 lg:max-w-xl lg:px-5",
+        !contained &&
+          (style === "docked"
+            ? "bottom-0 pb-[max(0.6rem,env(safe-area-inset-bottom,0px))]"
+            : "bottom-4"),
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          "relative mx-auto w-full max-w-sm overflow-hidden text-white shadow-card ring-1 backdrop-blur",
+          style === "docked" ? "rounded-2xl px-1.5 py-1.5" : "rounded-full px-1.5 py-1.5",
+          darkTone ? "ring-white/10" : "ring-black/10",
+        )}
+        style={{
+          background:
+            style === "minimal"
+              ? darkTone
+                ? "color-mix(in oklab, #0b0b0c 86%, var(--safrah-primary) 14%)"
+                : "color-mix(in oklab, var(--safrah-primary) 84%, white 16%)"
+              : "color-mix(in oklab, var(--safrah-primary) 92%, black 8%)",
+        }}
+      >
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-y-1.5 rounded-full bg-white shadow-soft transition-[left,right,width] duration-300 ease-out motion-reduce:transition-none",
+          )}
+          style={{ insetInlineStart: bubbleLeft, width: bubbleWidth }}
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex items-center">
+          {safeItems.map((item, idx) => {
+            const key = String(item.id || `item-${idx + 1}`);
+            const label = String(item.label || key);
+            const target = String(item.target || key);
+            const active = key === String(activeKey || "");
+            const isCart = String(item.icon || "").toLowerCase() === "cart" || target === "cart";
+            return (
+              <button
+                key={key}
+                type="button"
+                className={cn(
+                  "relative flex h-11 min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-2 transition duration-200",
+                  "active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none",
+                  active ? "text-zinc-900" : "text-white/90 hover:text-white",
+                )}
+                onClick={() => onNavigate?.({ key, target })}
+                aria-label={label}
+              >
+                <span
+                  className={cn(
+                    "relative grid h-9 w-9 place-items-center rounded-full transition-transform duration-200 motion-reduce:transition-none",
+                    active ? "-translate-y-[1px] scale-[1.06]" : "scale-100",
+                  )}
+                  aria-hidden="true"
+                >
+                  {iconNode(item.icon)}
+                  {isCart && Number(cartCount || 0) > 0 ? (
+                    <span
+                      className={cn(
+                        "absolute -right-0.5 -top-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none",
+                        active ? "bg-zinc-900 text-white" : "bg-white text-zinc-900",
+                      )}
+                    >
+                      {Number(cartCount) > 9 ? "9+" : Number(cartCount)}
+                    </span>
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
-}
+
+  if (contained) {
+    return (
+      <>
+        <div ref={anchorRef} className="hidden" aria-hidden />
+        {portalTarget ? createPortal(navShell, portalTarget) : navShell}
+      </>
+    );
+  }
+
+  if (portalTarget) return createPortal(navShell, portalTarget);
+  return navShell;
+});
+
+TemplateBottomNav.displayName = "TemplateBottomNav";
+
+export default TemplateBottomNav;

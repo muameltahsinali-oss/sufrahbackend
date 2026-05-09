@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+/* Ensure Tailwind scans menu templates + loader views under templates/ */
+@source "../templates/**/*.{js,jsx}";
+
 /* Softer “ink” backgrounds (less harsh than pure black) + Arabic typography */
 :root {
   color-scheme: light;
@@ -680,5 +683,38 @@ html[lang="ar"] .safrah-hero-headline {
   .safrah-space-cart-btn {
     animation: none;
   }
+}
+
+/* Loader variants/intensity (driven from Template Editor advanced controls) */
+.safrah-loader-variant-default {
+  filter: saturate(1) contrast(1);
+}
+
+.safrah-loader-variant-minimal {
+  filter: saturate(0.88) contrast(0.96);
+}
+
+.safrah-loader-variant-bold {
+  filter: saturate(1.14) contrast(1.06);
+}
+
+.safrah-loader-intensity-25 {
+  opacity: 0.82;
+}
+
+.safrah-loader-intensity-40 {
+  opacity: 0.88;
+}
+
+.safrah-loader-intensity-55 {
+  opacity: 0.93;
+}
+
+.safrah-loader-intensity-70 {
+  opacity: 0.98;
+}
+
+.safrah-loader-intensity-85 {
+  opacity: 1;
 }
 

@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { cn } from "../../components/ui/cn";
 import EditableText from "../../components/menu/builder/EditableText";
 import { useFlatItems } from "../_shared/hooks/useFlatItems";
 import { useScrollSpy } from "../_shared/hooks/useScrollSpy";
 import { useLocaleStore } from "../../store/localeStore";
 import { useHydrationSafeLocale } from "../../lib/hooks/useHydrationSafeLocale";
+import { useI18n } from "../../lib/i18n/useI18n";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import { initials } from "../_shared/utils/initials";
 import { hasItemCustomization } from "../_shared/utils/hasItemCustomization";
@@ -18,26 +20,32 @@ import RestaurantProfileSheet from "../_shared/parts/RestaurantProfileSheet";
 import OrderStatusSheet from "../_shared/parts/OrderStatusSheet";
 import SearchSheet from "../_shared/parts/SearchSheet";
 import { renderUniversalSection } from "../_shared/parts/renderUniversalSection";
+import { layoutFromSettings } from "../_shared/layoutFromSettings";
+import TemplateBottomNav from "../_shared/parts/TemplateBottomNav";
+
+const SPRING_SOFT = { type: "spring", stiffness: 420, damping: 32, mass: 0.85 };
+const EASE_OUT = [0.22, 1, 0.36, 1];
 
 /**
- * Dish Editorial — minimal black-and-white editorial template.
- *
- * Inspired by premium delivery/lookbook UIs: large serif headlines,
- * outline category pills, horizontal item cards with image+description+
- * price+plus, and a compact bottom nav with stacked icon/label and an
- * active dot indicator. Supports a `dark` tone via `extras.tone`.
+ * Dish Editorial (DishPress) — minimal black-and-white editorial template.
  *
  * @param {import('../_shared/propsContract').TemplateProps} props
  */
 export default function DishEditorialTemplate({ menu, categories, settings, runtime, builder }) {
+  const { t } = useI18n();
   const builderEnabled = Boolean(builder?.enabled);
   const flat = useFlatItems(categories);
   const storeLocale = useLocaleStore((s) => s.locale);
   const locale = useHydrationSafeLocale(storeLocale);
+  const reduceMotion = useReducedMotion();
 
   const categoryMode = String(settings?.categoryMode || "tabswithall").toLowerCase();
   const showImages = Boolean(settings?.showImages ?? true);
+  const layoutSig = useMemo(() => layoutFromSettings(settings), [settings]);
+  const showPills = categoryMode !== "allonly";
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
+  const bottomNavCfg =
+    settings?.bottomNav && typeof settings.bottomNav === "object" ? settings.bottomNav : {};
   const tone = String(extras.tone || "light").toLowerCase() === "dark" ? "dark" : "light";
   const isDark = tone === "dark";
 
@@ -46,6 +54,10 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [activePill, setActivePill] = useState("__all__");
+  /** When true, pill row stays on "All" while scrolling; spy does not override. */
+  const [browseAll, setBrowseAll] = useState(true);
+  const [flashItemId, setFlashItemId] = useState("");
+  const [addedItemId, setAddedItemId] = useState("");
 
   const cartCount = Number(runtime?.cartCount || 0);
   const hasActiveOrder = Boolean(runtime?.lastOrderId);
@@ -56,23 +68,47 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
   const homeRef = useRef(null);
   const categoriesRef = useRef(null);
   const footerRef = useRef(null);
+  const pillScrollRef = useRef(null);
+  const pillBtnRefs = useRef(new Map());
 
   const visibleCategories = useMemo(() => {
+    if (categoryMode === "allonly") return categories || [];
     if (activePill === "__all__") return categories || [];
     return (categories || []).filter((c) => String(c.id) === String(activePill));
-  }, [categories, activePill]);
+  }, [categories, activePill, categoryMode]);
 
   const pillCategories = useMemo(() => {
+    if (!showPills) return [];
     const base = (categories || []).map((c) => ({ id: String(c.id), name: String(c.name || "") }));
     if (categoryMode !== "tabswithall") return base;
-    return [{ id: "__all__", name: "All" }, ...base];
-  }, [categories, categoryMode]);
+    return [{ id: "__all__", name: t("dishEditorial.all") }, ...base];
+  }, [categories, categoryMode, t, showPills]);
 
   const sectionTitle = useMemo(() => {
-    if (activePill === "__all__") return "All";
+    if (activePill === "__all__") return t("dishEditorial.all");
     const found = (categories || []).find((c) => String(c.id) === String(activePill));
-    return String(found?.name || "All");
-  }, [activePill, categories]);
+    return String(found?.name || t("dishEditorial.all"));
+  }, [activePill, categories, t]);
+
+  useEffect(() => {
+    if (browseAll || activePill === "__all__") return;
+    if (!activeId) return;
+    if (String(activeId) !== String(activePill)) {
+      setActivePill(String(activeId));
+    }
+  }, [activeId, activePill, browseAll]);
+
+  useEffect(() => {
+    const el = pillBtnRefs.current.get(String(activePill));
+    if (!el || !pillScrollRef.current) return;
+    el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", inline: "center", block: "nearest" });
+  }, [activePill, reduceMotion]);
+
+  useEffect(() => {
+    if (!flashItemId) return undefined;
+    const id = window.setTimeout(() => setFlashItemId(""), 900);
+    return () => window.clearTimeout(id);
+  }, [flashItemId]);
 
   function smoothTo(ref, fallback) {
     const target = ref?.current || fallback?.current || null;
@@ -109,6 +145,8 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
       return;
     }
     runtime.addToCart?.(String(item.id));
+    setAddedItemId(String(item.id));
+    window.setTimeout(() => setAddedItemId(""), 550);
   }
 
   function handleSearchSelect(item) {
@@ -117,24 +155,41 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
       (c.items || []).some((it) => String(it.id) === String(item.id)),
     );
     if (cat) {
+      setBrowseAll(true);
       setActivePill("__all__");
+      setFlashItemId(String(item.id));
       setTimeout(() => scrollTo(String(cat.id)), 50);
     }
   }
 
-  // Surfaces switch with tone but layout stays identical.
   const rootBg = isDark ? "bg-zinc-950 text-zinc-50" : "bg-white text-zinc-900";
-  const hairline = isDark ? "border-white/10" : "border-zinc-200";
   const cardBg = isDark ? "bg-zinc-900 border border-white/10" : "bg-white border border-zinc-200";
   const mutedText = isDark ? "text-white/65" : "text-zinc-600";
   const labelText = isDark ? "text-white/55" : "text-zinc-500";
   const ctaBg = isDark ? "bg-white text-zinc-900" : "bg-zinc-950 text-white";
 
+  const heroContainer = reduceMotion
+    ? { hidden: {}, visible: { transition: { staggerChildren: 0 } } }
+    : { hidden: {}, visible: { transition: { staggerChildren: 0.09, delayChildren: 0.04 } } };
+
+  const heroItem = reduceMotion
+    ? { hidden: { opacity: 1, y: 0 }, visible: { opacity: 1, y: 0 } }
+    : { hidden: { opacity: 0, y: 22 }, visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE_OUT } } };
+
   function renderHeader() {
     return (
-      <header className={cn("flex items-center justify-between gap-3 pt-2", "ltr:pl-0 rtl:pr-0")}>
+      <motion.header
+        initial={reduceMotion ? false : { opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={reduceMotion ? { duration: 0 } : { duration: 0.45, ease: EASE_OUT }}
+        className={cn("flex items-center justify-between gap-3 pt-2", "ltr:pl-0 rtl:pr-0")}
+      >
         <div className="flex items-center gap-2">
-          <div className={cn("h-9 w-9 overflow-hidden rounded-full", isDark ? "bg-white/10" : "bg-zinc-100")}>
+          <motion.div
+            className={cn("h-9 w-9 overflow-hidden rounded-full", isDark ? "bg-white/10" : "bg-zinc-100")}
+            whileHover={reduceMotion ? undefined : { scale: 1.04 }}
+            whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+          >
             {settings?.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={String(settings.logo)} alt="" className="h-full w-full object-cover" />
@@ -143,8 +198,8 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
                 {String(menu?.name || "S").slice(0, 2).toUpperCase()}
               </div>
             )}
-          </div>
-          <div className="font-serif text-2xl leading-none tracking-tight">
+          </motion.div>
+          <div className="text-2xl font-semibold leading-none tracking-tight">
             {String(menu?.name || "Dish")}
           </div>
         </div>
@@ -152,10 +207,11 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
           {hasActiveOrder ? (
             <NotificationsBell tone={tone} hasActive onClick={() => setNotificationsOpen(true)} />
           ) : null}
-          <button
+          <motion.button
             type="button"
             onClick={() => setProfileOpen(true)}
-            aria-label="Open menu"
+            aria-label={t("dishEditorial.header.menu")}
+            whileTap={reduceMotion ? undefined : { scale: 0.94 }}
             className={cn(
               "grid h-10 w-10 place-items-center rounded-full",
               isDark ? "text-white hover:bg-white/10" : "text-zinc-900 hover:bg-zinc-100",
@@ -166,9 +222,9 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
               <path d="M4 12h16" />
               <path d="M4 17h16" />
             </svg>
-          </button>
+          </motion.button>
         </div>
-      </header>
+      </motion.header>
     );
   }
 
@@ -194,66 +250,116 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
 
     return (
       <div ref={homeRef} className="space-y-6 pt-6">
-        <div className="space-y-3 text-center">
-          <EditableText
-            enabled={builderEnabled}
-            value={title}
-            as="h1"
-            className="font-serif text-[40px] leading-[1.04] tracking-tight sm:text-[48px]"
-            onCommit={(v) => commit({ title: String(v || "") })}
-          />
-          {subtitle || builderEnabled ? (
-            <EditableText
-              enabled={builderEnabled}
-              value={subtitle}
-              className={cn("mx-auto max-w-md text-sm leading-relaxed", mutedText)}
-              onCommit={(v) => commit({ subtitle: String(v || "") })}
-            />
-          ) : null}
-        </div>
-        <button
-          type="button"
-          onClick={handlePrimaryCta}
-          className={cn(
-            "group flex h-14 w-full items-center justify-center rounded-2xl text-sm font-extrabold uppercase tracking-[0.18em] transition",
-            "active:scale-[0.99] motion-reduce:active:scale-100",
-            ctaBg,
-            "hover:opacity-95",
-          )}
-        >
-          {builderEnabled ? (
-            <EditableText
-              enabled={builderEnabled}
-              value={ctaLabel}
-              className="inline-block"
-              onCommit={(v) => commit({ ctaLabel: String(v || "") })}
-            />
-          ) : (
-            <span>{ctaLabel}</span>
-          )}
-        </button>
+        <motion.div className="space-y-6" variants={heroContainer} initial="hidden" animate="visible">
+          <div className="space-y-3 text-center">
+            <motion.div variants={heroItem}>
+              <EditableText
+                enabled={builderEnabled}
+                value={title}
+                as="h1"
+                className="mx-auto max-w-[18ch] text-[40px] font-semibold leading-[1.04] tracking-tight sm:max-w-none sm:text-[48px]"
+                onCommit={(v) => commit({ title: String(v || "") })}
+              />
+            </motion.div>
+            {subtitle || builderEnabled ? (
+              <motion.div variants={heroItem}>
+                <EditableText
+                  enabled={builderEnabled}
+                  value={subtitle}
+                  className={cn("mx-auto max-w-md text-sm leading-relaxed", mutedText)}
+                  onCommit={(v) => commit({ subtitle: String(v || "") })}
+                />
+              </motion.div>
+            ) : null}
+          </div>
+          <motion.div variants={heroItem}>
+            {builderEnabled ? (
+              <motion.div
+                role="button"
+                tabIndex={0}
+                onClick={handlePrimaryCta}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handlePrimaryCta();
+                  }
+                }}
+                whileHover={reduceMotion ? undefined : { scale: 1.01 }}
+                whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                transition={SPRING_SOFT}
+                className={cn(
+                  "group flex h-14 w-full cursor-pointer items-center justify-center rounded-2xl text-sm font-extrabold uppercase tracking-[0.18em]",
+                  "shadow-lg shadow-zinc-900/10 outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/25 focus-visible:ring-offset-2",
+                  isDark ? "focus-visible:ring-offset-zinc-950" : "focus-visible:ring-offset-white",
+                  ctaBg,
+                )}
+              >
+                <EditableText
+                  enabled={builderEnabled}
+                  value={ctaLabel}
+                  className="inline-block"
+                  onCommit={(v) => commit({ ctaLabel: String(v || "") })}
+                />
+              </motion.div>
+            ) : (
+              <motion.button
+                type="button"
+                onClick={handlePrimaryCta}
+                whileHover={reduceMotion ? undefined : { scale: 1.01 }}
+                whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                transition={SPRING_SOFT}
+                className={cn(
+                  "group flex h-14 w-full items-center justify-center rounded-2xl text-sm font-extrabold uppercase tracking-[0.18em]",
+                  "shadow-lg shadow-zinc-900/10 outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/25 focus-visible:ring-offset-2",
+                  isDark ? "focus-visible:ring-offset-zinc-950" : "focus-visible:ring-offset-white",
+                  ctaBg,
+                )}
+              >
+                <span>{ctaLabel}</span>
+              </motion.button>
+            )}
+          </motion.div>
+        </motion.div>
       </div>
     );
   }
 
   function renderPills() {
+    if (!showPills || pillCategories.length === 0) return null;
     return (
-      <div className={cn("flex snap-x snap-mandatory gap-2 overflow-x-auto py-2", "[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden")}>
+      <div
+        ref={pillScrollRef}
+        className={cn(
+          "flex snap-x snap-mandatory gap-2 overflow-x-auto py-2",
+          "[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        )}
+      >
         {pillCategories.map((p) => {
           const active = String(activePill) === String(p.id);
           return (
-            <button
+            <motion.button
               key={p.id}
+              ref={(el) => {
+                if (el) pillBtnRefs.current.set(String(p.id), el);
+                else pillBtnRefs.current.delete(String(p.id));
+              }}
               type="button"
+              layout
               onClick={() => {
-                setActivePill(String(p.id));
-                if (p.id !== "__all__") {
-                  setTimeout(() => scrollTo(String(p.id)), 30);
+                const id = String(p.id);
+                if (id === "__all__") {
+                  setBrowseAll(true);
+                  setActivePill("__all__");
+                } else {
+                  setBrowseAll(false);
+                  setActivePill(id);
+                  setTimeout(() => scrollTo(id), 30);
                 }
               }}
+              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
+              transition={SPRING_SOFT}
               className={cn(
-                "shrink-0 snap-start rounded-full border px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.16em] transition",
-                "active:scale-[0.98] motion-reduce:active:scale-100",
+                "shrink-0 snap-start rounded-full border px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.16em]",
                 active
                   ? isDark
                     ? "border-white bg-white text-zinc-900"
@@ -264,29 +370,45 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
               )}
             >
               {p.name}
-            </button>
+            </motion.button>
           );
         })}
       </div>
     );
   }
 
-  function renderCard(item, categoryName) {
+  function renderCard(item, categoryName, listIndex) {
     const orderingEnabled = Boolean(runtime?.orderingEnabled);
     const customizable = hasItemCustomization(item);
     const unavailable = !item?.available;
+    const isFlash = String(flashItemId) === String(item.id);
+    const isAdded = String(addedItemId) === String(item.id);
+
     return (
-      <div
+      <motion.div
         key={String(item.id)}
+        layout={!reduceMotion}
+        initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={
+          reduceMotion
+            ? { duration: 0 }
+            : { delay: Math.min(listIndex * 0.045, 0.35), duration: 0.45, ease: EASE_OUT }
+        }
+        whileHover={reduceMotion || unavailable ? undefined : { y: -2, transition: { duration: 0.2 } }}
         className={cn(
-          "flex items-center gap-3 rounded-2xl p-3 shadow-soft transition",
-          "hover:-translate-y-[1px] motion-reduce:hover:translate-y-0",
+          "flex items-center gap-3 rounded-2xl p-3 shadow-soft",
           cardBg,
           unavailable ? "opacity-60" : null,
+          isFlash ? "ring-2 ring-zinc-900/30 ring-offset-2 dark:ring-white/40 dark:ring-offset-zinc-950" : null,
         )}
       >
         {showImages ? (
-          <div className={cn("h-20 w-20 shrink-0 overflow-hidden rounded-xl", isDark ? "bg-white/5" : "bg-zinc-100")}>
+          <motion.div
+            className={cn("h-20 w-20 shrink-0 overflow-hidden rounded-xl", isDark ? "bg-white/5" : "bg-zinc-100")}
+            whileHover={reduceMotion ? undefined : { scale: 1.03 }}
+            transition={SPRING_SOFT}
+          >
             {item.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={String(item.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
@@ -295,10 +417,10 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
                 {initials(item.name)}
               </div>
             )}
-          </div>
+          </motion.div>
         ) : null}
         <div className="min-w-0 flex-1">
-          <div className="font-serif text-base leading-tight">{item.name}</div>
+          <div className="text-base font-semibold leading-tight">{item.name}</div>
           {item.description ? (
             <div className={cn("mt-0.5 line-clamp-2 text-xs leading-snug", mutedText)}>
               {item.description}
@@ -313,24 +435,48 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
           </div>
         </div>
         {orderingEnabled && !unavailable ? (
-          <button
+          <motion.button
             type="button"
             onClick={() => handleAddItem(item)}
             aria-label={customizable ? "Customize" : "Add"}
+            whileTap={reduceMotion ? undefined : { scale: 0.9 }}
             className={cn(
-              "grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-bold transition",
-              "active:scale-[0.95] motion-reduce:active:scale-100",
-              isDark ? "bg-white text-zinc-900 hover:opacity-95" : "bg-zinc-900 text-white hover:opacity-95",
+              "grid h-11 w-11 shrink-0 place-items-center rounded-full text-base font-bold",
+              isDark ? "bg-white text-zinc-900" : "bg-zinc-900 text-white",
             )}
           >
-            +
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              {isAdded && !customizable ? (
+                <motion.span
+                  key="check"
+                  initial={{ opacity: 0, scale: 0.5 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.5 }}
+                  transition={{ duration: 0.2 }}
+                  className="text-lg leading-none"
+                >
+                  ✓
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="plus"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  +
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
         ) : null}
-      </div>
+      </motion.div>
     );
   }
 
   function renderCategoriesBlock() {
+    let listIndex = 0;
     return (
       <div ref={categoriesRef} className="space-y-4 pt-2">
         {renderPills()}
@@ -348,13 +494,48 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
               ref={(el) => {
                 if (el && sectionRefs?.current) sectionRefs.current.set(String(cat.id), el);
               }}
-              className="space-y-3"
+              className={cn(
+                "space-y-3",
+                categoryMode === "nested" ? "border-s-2 border-zinc-200 ps-4 ms-1 dark:border-white/20" : null,
+              )}
             >
-              {activePill === "__all__" ? (
-                <div className={cn("pt-2 font-serif text-2xl tracking-tight")}>{cat.name}</div>
+              {activePill === "__all__" || categoryMode === "allonly" ? (
+                <motion.div
+                  initial={reduceMotion ? false : { opacity: 0, x: -8 }}
+                  whileInView={reduceMotion ? undefined : { opacity: 1, x: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ duration: 0.4, ease: EASE_OUT }}
+                  className={cn("pt-2 text-2xl font-semibold tracking-tight")}
+                >
+                  {cat.name}
+                </motion.div>
               ) : null}
-              <div className="space-y-3">
-                {(cat.items || []).map((it) => renderCard(it, cat.name))}
+              <div
+                className={cn(
+                  layoutSig.isHorizontalRails &&
+                    "flex flex-row flex-nowrap gap-[var(--safrah-space)] overflow-x-auto pb-1 snap-x snap-mandatory [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                  !layoutSig.isHorizontalRails &&
+                    layoutSig.effectiveLayout === "grid" &&
+                    (layoutSig.cols >= 3
+                      ? "grid grid-cols-1 gap-[var(--safrah-space)] sm:grid-cols-2 lg:grid-cols-3"
+                      : "grid grid-cols-1 gap-[var(--safrah-space)] md:grid-cols-2"),
+                  !layoutSig.isHorizontalRails &&
+                    layoutSig.effectiveLayout !== "grid" &&
+                    "flex flex-col gap-[var(--safrah-space)]",
+                )}
+              >
+                {(cat.items || []).map((it) => {
+                  const idx = listIndex;
+                  listIndex += 1;
+                  const card = renderCard(it, cat.name, idx);
+                  return layoutSig.isHorizontalRails ? (
+                    <div key={String(it.id)} className="snap-start shrink-0 w-[min(260px,82vw)]">
+                      {card}
+                    </div>
+                  ) : (
+                    <Fragment key={String(it.id)}>{card}</Fragment>
+                  );
+                })}
               </div>
             </section>
           ))}
@@ -384,53 +565,14 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
       flatItems: flat,
       bottomNavActiveKey: activeBottom,
       onBottomNavNavigate: ({ key }) => handleBottomNav(key),
+      bottomNavDisabled: true,
     });
-  }
-
-  // Bottom nav items with paired icons (outline + filled feel via stroke width).
-  const navItems = [
-    { key: "home", label: "Home" },
-    { key: "search", label: "Search" },
-    { key: "cart", label: "Cart" },
-    { key: "restaurant", label: "Restaurant" },
-  ];
-
-  function NavIcon({ name, active }) {
-    const stroke = active ? 2.2 : 1.7;
-    if (name === "home")
-      return (
-        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M3 10.5 12 4l9 6.5" />
-          <path d="M6.5 9.5V20h11V9.5" />
-        </svg>
-      );
-    if (name === "search")
-      return (
-        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-      );
-    if (name === "cart")
-      return (
-        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="9" cy="20" r="1.6" />
-          <circle cx="18" cy="20" r="1.6" />
-          <path d="M3 4h2l2.1 11h11.7l1.6-7H7" />
-        </svg>
-      );
-    return (
-      <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 21V10l8-6 8 6v11" />
-        <path d="M9 21v-7h6v7" />
-      </svg>
-    );
   }
 
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-md px-4 pb-32 pt-3 sm:max-w-lg sm:px-5 lg:max-w-xl",
+        "relative mx-auto w-full max-w-md px-4 pb-32 pt-3 sm:max-w-lg sm:px-5 lg:max-w-xl",
         rootBg,
       )}
     >
@@ -451,74 +593,24 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
         }
       />
 
-      <div className="fixed inset-x-0 bottom-0 z-30">
-        <div className={cn("mx-auto w-full max-w-md px-3 pb-3 sm:max-w-lg sm:px-4 lg:max-w-xl")}>
-          <div
-            className={cn(
-              "relative overflow-hidden rounded-2xl border shadow-card",
-              isDark ? "border-white/10 bg-zinc-950" : "border-zinc-200 bg-white",
-            )}
-          >
-            <div className={cn("flex items-stretch", isDark ? "text-white" : "text-zinc-900")}>
-              {navItems.map((item) => {
-                const active = String(activeBottom) === String(item.key);
-                const isCart = item.key === "cart";
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => handleBottomNav(item.key)}
-                    aria-label={item.label}
-                    className={cn(
-                      "relative flex min-h-[64px] flex-1 flex-col items-center justify-center gap-1 px-2 py-2",
-                      "transition duration-200 [transition-timing-function:cubic-bezier(0.2,0.9,0.2,1)]",
-                      "active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
-                      active ? "" : isDark ? "text-white/55" : "text-zinc-500",
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute top-1.5 h-1.5 w-1.5 rounded-full transition-opacity duration-200",
-                        active ? "opacity-100" : "opacity-0",
-                        isDark ? "bg-white" : "bg-zinc-900",
-                      )}
-                    />
-                    <span
-                      className={cn(
-                        "relative grid h-7 w-7 place-items-center transition-transform duration-200 [transition-timing-function:cubic-bezier(0.2,0.9,0.2,1)]",
-                        "motion-reduce:transition-none",
-                        active ? "-translate-y-[1px]" : "translate-y-0",
-                      )}
-                    >
-                      <NavIcon name={item.key} active={active} />
-                      {isCart && cartCount > 0 ? (
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            "absolute -right-2 -top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none",
-                            isDark ? "bg-white text-zinc-900" : "bg-zinc-900 text-white",
-                          )}
-                        >
-                          {cartCount > 9 ? "9+" : cartCount}
-                        </span>
-                      ) : null}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-[10px] font-extrabold uppercase tracking-[0.14em]",
-                        active ? "" : "opacity-80",
-                      )}
-                    >
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
+      {bottomNavCfg.enabled !== false ? (
+        <TemplateBottomNav
+          props={{
+            style: bottomNavCfg.style || "docked",
+            items: [
+              { id: "home", target: "home", icon: "home", label: t("dishEditorial.nav.home") },
+              { id: "search", target: "search", icon: "search", label: t("dishEditorial.nav.search") },
+              { id: "cart", target: "cart", icon: "cart", label: t("dishEditorial.nav.cart") },
+              { id: "restaurant", target: "restaurant", icon: "user", label: t("dishEditorial.nav.restaurant") },
+            ],
+          }}
+          activeKey={activeBottom}
+          onNavigate={({ key }) => handleBottomNav(key)}
+          cartCount={cartCount}
+          tone={tone}
+          contained={builderEnabled}
+        />
+      ) : null}
 
       <RestaurantProfileSheet
         open={profileOpen}
@@ -535,7 +627,10 @@ export default function DishEditorialTemplate({ menu, categories, settings, runt
       />
       <SearchSheet
         open={searchOpen}
-        onClose={() => setSearchOpen(false)}
+        onClose={() => {
+          setSearchOpen(false);
+          setActiveBottom("home");
+        }}
         flatItems={flat}
         settings={settings}
         runtime={runtime}

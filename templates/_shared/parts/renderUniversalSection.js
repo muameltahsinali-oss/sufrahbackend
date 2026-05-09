@@ -85,16 +85,16 @@ export function renderUniversalSection(section, ctx = {}) {
     );
   }
   if (type === "bottomdock") {
+    if (ctx.bottomNavDisabled) return null;
     if (section?.props?.enabled === false) return null;
     return (
       <TemplateBottomNav
         props={section.props}
-        sectionId={section.id}
-        builder={builder}
-        builderEnabled={builderEnabled}
         activeKey={ctx.bottomNavActiveKey}
         onNavigate={ctx.onBottomNavNavigate}
-        className="fixed inset-x-0 bottom-4 z-30 mx-auto w-full max-w-md px-3 sm:max-w-lg sm:px-4 lg:max-w-xl lg:px-5"
+        cartCount={Number(ctx.runtime?.cartCount || 0)}
+        tone={tone}
+        contained={builderEnabled}
       />
     );
   }
