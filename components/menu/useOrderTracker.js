@@ -101,7 +101,7 @@ export function useOrderTracker({ menuId, orderId, initialStatus, setOrderStatus
     setLoading(true);
     setError("");
     try {
-      const res = await menuApi.getPublicOrder(orderId);
+      const res = await menuApi.getPublicOrder(orderId, menuId);
       const raw = pickStatus(res);
       const mapped = normalizeStatus(raw, lastStatusRef.current || "sent");
       setLastCheckedAt(Date.now());
@@ -115,11 +115,16 @@ export function useOrderTracker({ menuId, orderId, initialStatus, setOrderStatus
         });
       }
     } catch (err) {
-      setError(err?.message || t("notifications.fetchFail"));
+      const raw = String(err?.message || "").trim();
+      const looksMissingRoute =
+        /could not be found|route .*not found|404/i.test(raw) || err?.status === 404;
+      setError(
+        looksMissingRoute ? t("notifications.orderLookupFail") : raw || t("notifications.fetchFail"),
+      );
     } finally {
       setLoading(false);
     }
-  }, [orderId, pushToast, setOrderStatus, t]);
+  }, [menuId, orderId, pushToast, setOrderStatus, t]);
 
   useEffect(() => {
     if (!orderId) return undefined;

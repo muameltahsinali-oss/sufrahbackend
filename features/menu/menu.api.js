@@ -74,9 +74,30 @@ export const menuApi = {
 
   /**
    * Public order lookup for guest tracking. Returns at least `{ id, status }`.
-   * Backend route is expected to be unauthenticated (`GET /orders/:id`).
+   * Tries menu-scoped `GET /menus/:menuId/orders/:id` first (common Laravel layout),
+   * then `GET /orders/:id`. Uses whichever responds with 2xx.
    */
-  getPublicOrder: (orderId) => publicJson(`/orders/${idSeg(orderId)}`),
+  getPublicOrder: async (orderId, menuId) => {
+    const id = idSeg(orderId);
+    const attempts = [];
+    if (menuId != null && String(menuId).trim() !== "") {
+      attempts.push(() => publicJson(`/menus/${idSeg(menuId)}/orders/${id}`));
+    }
+    attempts.push(() => publicJson(`/orders/${id}`));
+
+    let lastErr = null;
+    for (const run of attempts) {
+      try {
+        return await run();
+      } catch (e) {
+        lastErr = e;
+        const st = e?.status;
+        if (st === 404 || st === 405) continue;
+        throw e;
+      }
+    }
+    throw lastErr ?? new Error("Order lookup failed.");
+  },
 
   // —— Analytics ——
   getAnalytics: (menuId, days = 14) =>

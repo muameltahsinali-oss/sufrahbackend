@@ -165,7 +165,9 @@ export default function OrderStatusSheet({ open, onClose, menu, runtime }) {
 
           {tracker?.error ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">
-              {tracker.error}
+              <span dir="ltr" className="inline-block text-start">
+                {tracker.error}
+              </span>
             </div>
           ) : null}
 
