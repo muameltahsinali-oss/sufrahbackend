@@ -75,4 +75,11 @@ export const adminApi = {
   listErrors: (params = {}) => api.get(`/admin/errors${qs(params)}`),
 
   listScheduledReports: () => api.get("/admin/reports/scheduled"),
+
+  // —— Platform admin: sales reps ——
+  listSalesReps: () => api.get("/admin/sales-reps"),
+
+  createSalesRep: (body) => api.post("/admin/sales-reps", body),
+
+  updateSalesRep: (repId, body) => api.patch(`/admin/sales-reps/${idSeg(repId)}`, body),
 };
