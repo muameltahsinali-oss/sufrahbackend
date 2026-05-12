@@ -313,6 +313,12 @@ function DashboardLayoutInner({ children }) {
   const activeMenuName = activeMenu?.name || t("dash.switchMenu.placeholder");
   const isCashier = authUser?.role === "cashier";
   const isPlatformAdminUser = isPlatformAdmin(authUser);
+  const isSalesRepUser = authUser?.role === "sales_rep";
+
+  useEffect(() => {
+    if (!isSalesRepUser) return;
+    router.replace("/rep");
+  }, [isSalesRepUser, router]);
 
   useEffect(() => {
     if (!hasActiveMenu) return;

@@ -29,6 +29,8 @@ export const adminApi = {
 
   listClients: (params = {}) => api.get(`/admin/clients${qs(params)}`),
 
+  createClient: (body) => api.post("/admin/clients", body),
+
   getClient: (clientId) => api.get(`/admin/clients/${idSeg(clientId)}`),
 
   patchClient: (clientId, body) => api.patch(`/admin/clients/${idSeg(clientId)}`, body),

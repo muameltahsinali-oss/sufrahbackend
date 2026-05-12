@@ -124,6 +124,8 @@ export const menuApi = {
   // —— Sales reps ——
   getSalesRepPolicy: () => api.get("/rep/policy"),
   getSalesRepActivity: () => api.get("/rep/activity"),
+  getSalesRepPlans: () => api.get("/rep/plans"),
+  getSalesRepClients: () => api.get("/rep/clients"),
   repCreateOwner: (body) => api.post("/rep/owners", body),
   repActivateSubscription: (body) => api.post("/rep/subscriptions/activate", body),
   repIssueDiscountCode: (body) => api.post("/rep/discount-codes", body),

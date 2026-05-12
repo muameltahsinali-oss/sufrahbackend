@@ -28,7 +28,13 @@ function normalizePhone(value) {
 
 function normalizeNextPath(nextPathRaw) {
   const value = typeof nextPathRaw === "string" ? nextPathRaw : "";
-  if (value.startsWith("/dashboard") || value.startsWith("/admin")) return value;
+  if (
+    value.startsWith("/dashboard") ||
+    value.startsWith("/admin") ||
+    value.startsWith("/rep")
+  ) {
+    return value;
+  }
   return DEFAULT_DASHBOARD_PATH;
 }
 
@@ -36,6 +42,7 @@ function resolvePostLoginPath(userRole, nextPath) {
   const role = String(userRole || "").toLowerCase();
   if (role === "cashier") return "/dashboard/orders";
   if (role === "platform_admin") return nextPath.startsWith("/admin") ? nextPath : "/admin";
+  if (role === "sales_rep") return nextPath.startsWith("/rep") ? nextPath : "/rep";
   return nextPath.startsWith("/dashboard") ? nextPath : DEFAULT_DASHBOARD_PATH;
 }
 

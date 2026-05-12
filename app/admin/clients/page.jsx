@@ -6,10 +6,27 @@ import { adminApi } from "../../../features/admin/admin.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useAdminUxStore } from "../../../store/adminUxStore";
 import { Button } from "../../../components/ui/Button";
+import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
+import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { DataTable } from "../../../components/admin/DataTable";
 import { StatusBadge } from "../../../components/admin/StatusBadge";
 import { cn } from "../../../components/ui/cn";
 import { clientNeedsAttention, isNewClientRow } from "../../../lib/admin/clientListFilters";
+
+const PHONE_REGEX = /^\+[1-9][0-9]{7,14}$/;
+const EMPTY_DRAFT = {
+  name: "",
+  phone: "",
+  email: "",
+  activate_subscription: false,
+  plan_id: "",
+};
+
+function normalizePhone(value) {
+  const cleaned = String(value || "").trim().replace(/[^\d+]/g, "");
+  if (!cleaned) return "";
+  return cleaned.startsWith("+") ? cleaned : `+${cleaned}`;
+}
 
 export default function AdminClientsPage() {
   const { t, locale } = useI18n();
@@ -21,6 +38,12 @@ export default function AdminClientsPage() {
   const [savingId, setSavingId] = useState(null);
   /** @type {'all'|'attention'|'suspended'|'new'} */
   const [preset, setPreset] = useState("all");
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const [createSuccess, setCreateSuccess] = useState("");
+  const [plans, setPlans] = useState([]);
+  const [showForm, setShowForm] = useState(false);
 
   async function fetchClients() {
     setLoading(true);
@@ -39,8 +62,53 @@ export default function AdminClientsPage() {
 
   useEffect(() => {
     fetchClients();
+    (async () => {
+      try {
+        const planRes = await adminApi.listPlans();
+        const list = planRes?.data ?? [];
+        setPlans(Array.isArray(list) ? list.filter((p) => p?.is_active !== false) : []);
+      } catch {
+        setPlans([]);
+      }
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial
   }, []);
+
+  async function createClient(e) {
+    if (e?.preventDefault) e.preventDefault();
+    if (creating) return;
+    setCreating(true);
+    setCreateError("");
+    setCreateSuccess("");
+    try {
+      const phone = normalizePhone(draft.phone);
+      const payload = {
+        name: draft.name.trim(),
+        phone,
+        activate_subscription: Boolean(draft.activate_subscription),
+      };
+      const email = draft.email.trim();
+      if (email) payload.email = email;
+      if (draft.activate_subscription && draft.plan_id) {
+        payload.plan_id = Number(draft.plan_id);
+      }
+      await adminApi.createClient(payload);
+      setCreateSuccess(t("admin.clients.create.success"));
+      setDraft(EMPTY_DRAFT);
+      setShowForm(false);
+      await fetchClients();
+    } catch (err) {
+      setCreateError(err?.message || t("admin.clients.create.error"));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  const normalizedPhone = normalizePhone(draft.phone);
+  const formValid =
+    draft.name.trim().length >= 2 &&
+    PHONE_REGEX.test(normalizedPhone) &&
+    (!draft.activate_subscription || Boolean(draft.plan_id));
 
   const effectivePreset = taskMode ? "attention" : preset;
 
@@ -90,10 +158,98 @@ export default function AdminClientsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">{t("admin.clients.title")}</h1>
-        <p className="mt-1 text-sm text-graphite">{t("admin.clients.subtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-ink">{t("admin.clients.title")}</h1>
+          <p className="mt-1 text-sm text-graphite">{t("admin.clients.subtitle")}</p>
+        </div>
+        <Button
+          type="button"
+          onClick={() => {
+            setShowForm((s) => !s);
+            setCreateError("");
+            setCreateSuccess("");
+          }}
+        >
+          {showForm ? t("admin.clients.create.close") : t("admin.clients.create.open")}
+        </Button>
       </div>
+
+      {showForm ? (
+        <Card>
+          <CardHeader>
+            <h2 className="text-base font-semibold text-ink">{t("admin.clients.create.title")}</h2>
+            <p className="mt-1 text-xs text-graphite">{t("admin.clients.create.hint")}</p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <form onSubmit={createClient} className="grid gap-3 md:grid-cols-2">
+              <FloatingInput
+                id="new-client-name"
+                label={t("admin.clients.create.name")}
+                value={draft.name}
+                onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+              />
+              <FloatingInput
+                id="new-client-phone"
+                type="tel"
+                inputMode="tel"
+                label={t("admin.clients.create.phone")}
+                placeholder="+9647xxxxxxxxx"
+                value={draft.phone}
+                onChange={(e) => setDraft((d) => ({ ...d, phone: e.target.value }))}
+              />
+              <FloatingInput
+                id="new-client-email"
+                type="email"
+                label={t("admin.clients.create.email")}
+                value={draft.email}
+                onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))}
+              />
+              <div className="flex flex-col gap-2 rounded-xl border border-black/10 bg-white px-3 py-3">
+                <label className="inline-flex items-center gap-2 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    checked={draft.activate_subscription}
+                    onChange={(e) => setDraft((d) => ({ ...d, activate_subscription: e.target.checked }))}
+                  />
+                  {t("admin.clients.create.activate")}
+                </label>
+                {draft.activate_subscription ? (
+                  <select
+                    value={draft.plan_id}
+                    onChange={(e) => setDraft((d) => ({ ...d, plan_id: e.target.value }))}
+                    className="h-10 rounded-xl border border-black/10 bg-white px-3 text-sm"
+                  >
+                    <option value="">{t("admin.clients.create.selectPlan")}</option>
+                    {plans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.interval})
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+              </div>
+              <div className="md:col-span-2 flex flex-wrap items-center gap-2">
+                <Button type="submit" loading={creating} disabled={creating || !formValid}>
+                  {t("admin.clients.create.submit")}
+                </Button>
+                <span className="text-xs text-graphite">{t("admin.clients.create.phoneHint")}</span>
+              </div>
+            </form>
+
+            {createError ? (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-900">
+                {createError}
+              </div>
+            ) : null}
+            {createSuccess ? (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-900">
+                {createSuccess}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {taskMode ? (
         <p className="rounded-lg border border-amber-200/80 bg-amber-50/90 px-3 py-2 text-xs text-amber-950">{t("admin.taskMode.banner")}</p>
