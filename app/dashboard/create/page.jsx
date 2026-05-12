@@ -14,7 +14,7 @@ import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import ContextTip from "../../../components/dashboard/ContextTip";
 import { getAuthUser } from "../../../lib/authSession";
 import { useToastStore } from "../../../components/ui/toastStore";
-import { listTemplateIds } from "../../../templates/registry";
+import { listPublishedTemplateIds } from "../../../templates/registry";
 import MenuAssetUploadField from "../../../components/dashboard/MenuAssetUploadField";
 import { uploadMenuImage } from "../../../lib/api/menuAssetUpload";
 
@@ -24,7 +24,7 @@ const INITIAL_DRAFT = {
   name: "",
   phone: "",
   whatsapp: "",
-  template: "universal",
+  template: "",
   mode: "online",
   primaryColor: "#111827",
 };
@@ -118,7 +118,7 @@ function Slide({ stepKey, children }) {
   );
 }
 
-const TEMPLATE_IDS = listTemplateIds();
+const TEMPLATE_IDS = listPublishedTemplateIds();
 
 export default function CreateMenuWizardPage() {
   const router = useRouter();

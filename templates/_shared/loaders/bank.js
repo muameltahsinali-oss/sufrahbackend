@@ -36,11 +36,11 @@ export const LOADER_BANK = [
     tags: ["pastel", "sweet"],
   },
   {
-    id: "luxury-curtain",
+    id: "pizza-assemble",
     mount: "viewport",
-    labelKey: "loader.bank.luxuryCurtain.name",
-    descKey: "loader.bank.luxuryCurtain.desc",
-    tags: ["premium", "gold"],
+    labelKey: "loader.bank.pizzaAssemble.name",
+    descKey: "loader.bank.pizzaAssemble.desc",
+    tags: ["premium", "warm"],
   },
   {
     id: "neon-scan",
@@ -78,6 +78,34 @@ export const LOADER_BANK = [
     tags: ["minimal", "editorial"],
   },
   {
+    id: "dish-reveal",
+    mount: "viewport",
+    labelKey: "loader.bank.dishReveal.name",
+    descKey: "loader.bank.dishReveal.desc",
+    tags: ["premium", "reveal"],
+  },
+  {
+    id: "cutlery-tools",
+    mount: "viewport",
+    labelKey: "loader.bank.cutleryTools.name",
+    descKey: "loader.bank.cutleryTools.desc",
+    tags: ["clean", "warm"],
+  },
+  {
+    id: "pan",
+    mount: "viewport",
+    labelKey: "loader.bank.pan.name",
+    descKey: "loader.bank.pan.desc",
+    tags: ["playful", "warm"],
+  },
+  {
+    id: "coffee",
+    mount: "viewport",
+    labelKey: "loader.bank.coffee.name",
+    descKey: "loader.bank.coffee.desc",
+    tags: ["warm", "playful"],
+  },
+  {
     id: "cloche",
     mount: "viewport",
     labelKey: "loader.bank.cloche.name",
@@ -100,8 +128,8 @@ export const DEFAULT_LOADER_BY_TEMPLATE = {
   bakery: "bakery-dust",
   "kids-family": "kids-confetti",
   "steakhouse-grill": "grill-embers",
-  "fine-dining": "luxury-curtain",
-  "luxury-elite": "luxury-curtain",
+  "fine-dining": "pizza-assemble",
+  "luxury-elite": "pizza-assemble",
   futuristic: "neon-scan",
 };
 
@@ -180,6 +208,9 @@ export function resolvePageLoader(extras, templateId) {
       : {};
 
   let id = String(pl.id || "").trim();
+  if (id === "luxury-curtain" || id === "dot-lottie-premium") {
+    id = "pizza-assemble";
+  }
   if (!id || !BANK_BY_ID[id]) {
     id = fallbackId;
   }
@@ -218,10 +249,8 @@ export function resolvePageLoader(extras, templateId) {
   // Trigger is fixed to "always" globally (editor control removed).
   const trigger = "always";
 
-  const capRaw = Number(pl.frequencyCapSec);
-  const frequencyCapSec = Number.isFinite(capRaw)
-    ? Math.round(Math.max(0, Math.min(3600, capRaw)))
-    : 0;
+  // Cooldown is disabled globally so loaders can run on every refresh/return.
+  const frequencyCapSec = 0;
   const colorModeRaw = String(pl.colorMode || "auto").toLowerCase();
   const colorMode = colorModeRaw === "custom" ? "custom" : "auto";
   const customColorRaw = String(pl.customColor || "").trim();

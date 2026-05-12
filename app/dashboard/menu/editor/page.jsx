@@ -10,7 +10,6 @@ import {
   CATEGORY_MODE_OPTIONS,
   FONT_OPTIONS,
   LAYOUT_MODE_OPTIONS,
-  LAYOUT_OPTIONS,
   PRESETS,
   RADIUS_OPTIONS,
   SPACING_OPTIONS,
@@ -44,20 +43,24 @@ import {
 const LOADER_VARIANTS_BY_ID = {
   "fade-brand": ["default", "minimal", "bold"],
   "bakery-dust": ["default", "minimal", "bold"],
-  "luxury-curtain": ["default", "minimal", "bold"],
+  "pizza-assemble": ["default", "minimal", "bold"],
   "neon-scan": ["default", "minimal", "bold"],
   "grill-embers": ["default", "minimal", "bold"],
   "pizza-steam": ["default", "minimal", "bold"],
   "kids-confetti": ["default", "minimal", "bold"],
   "fine-line": ["default", "minimal", "bold"],
+  "dish-reveal": ["default", "minimal", "bold"],
+  "cutlery-tools": ["default", "minimal", "bold"],
+  pan: ["default", "minimal", "bold"],
+  coffee: ["default", "minimal", "bold"],
   cloche: ["default"],
 };
-const LOADER_TAG_ORDER = ["minimal", "premium", "playful", "warm", "dark", "neon", "creative", "pastel", "sweet", "rustic", "gold", "clean", "editorial", "reveal"];
+const LOADER_TAG_ORDER = ["minimal", "premium", "clay", "playful", "warm", "dark", "neon", "creative", "pastel", "sweet", "rustic", "gold", "clean", "editorial", "reveal"];
 const LOADER_PRESETS = [
   {
     id: "premiumWelcome",
     patch: {
-      id: "luxury-curtain",
+      id: "pizza-assemble",
       variant: "default",
       speed: "smooth",
       durationMs: 1300,
@@ -247,7 +250,6 @@ export default function MenuEditorPage() {
   const [loaderTagFilter, setLoaderTagFilter] = useState("all");
   const loadReqRef = useRef(0);
   const hasAdvancedAccess = canAccessFeature(planUser, "advanced_editor").allowed;
-  const mode = "advanced";
 
   const undo = useCallback(() => {
     const ok = useEditorStore.getState().undo();
@@ -457,6 +459,21 @@ export default function MenuEditorPage() {
 
   const isDirty = useEditorStore(selectIsDirty);
 
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [isDirty]);
+
+  const confirmNavigateAway = useCallback(() => {
+    if (!isDirty) return true;
+    return typeof window !== "undefined" ? window.confirm(t("editor.leaveConfirm")) : true;
+  }, [isDirty, t]);
+
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   function removeSection(sectionId) {
@@ -636,7 +653,15 @@ export default function MenuEditorPage() {
       {/* Sticky toolbar — Shopify / Elementor style */}
       <div className="sticky top-0 z-50 flex flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-white/95 px-4 py-3 shadow-sm backdrop-blur-md sm:flex-row sm:items-center sm:justify-between lg:-mx-6 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:px-6">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-          <Button type="button" variant="secondary" className="shrink-0" onClick={() => router.push("/dashboard/menu")}>
+          <Button
+            type="button"
+            variant="secondary"
+            className="shrink-0"
+            onClick={() => {
+              if (!confirmNavigateAway()) return;
+              router.push("/dashboard/menu");
+            }}
+          >
             {t("editor.back")}
           </Button>
           <Button
@@ -747,125 +772,7 @@ export default function MenuEditorPage() {
             "lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overflow-x-hidden lg:overscroll-y-contain lg:pr-1 lg:[scrollbar-gutter:stable]",
           )}
         >
-          <div
-            key={mode}
-            className="space-y-4 transition-opacity duration-200 ease-out motion-reduce:transition-none"
-          >
-          {mode === "basic" ? (
-            <>
-              <Card>
-                <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900">{t("editor.presets.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600">{t("editor.presets.sub")}</div>
-                </CardHeader>
-                <CardContent className="grid gap-2 sm:grid-cols-3">
-                  {PRESETS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => applyPreset(p)}
-                      className="rounded-xl border border-zinc-200/70 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 shadow-soft transition hover:-translate-y-[1px] hover:shadow-card"
-                    >
-                      {t(`editor.preset.${p.id}`)}
-                    </button>
-                  ))}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900">{t("editor.theme.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600">{t("editor.theme.sub")}</div>
-                </CardHeader>
-                <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {TEMPLATE_OPTIONS.map((o) => {
-                    const active = o.id === template;
-                    const allowed = isTemplateAllowed(planUser, o.id);
-                    return (
-                      <button
-                        key={o.id}
-                        type="button"
-                        onClick={() => {
-                          if (!allowed) {
-                            setUpgradeTemplateOpen(true);
-                            return;
-                          }
-                          setDraftTemplate(o.id);
-                        }}
-                        className={cn(
-                          "relative rounded-xl border px-3 py-2.5 text-sm font-semibold transition",
-                          active
-                            ? "border-zinc-900 bg-zinc-900 text-white"
-                            : "border-zinc-200/70 bg-white text-zinc-900 shadow-soft hover:-translate-y-[1px] hover:shadow-card",
-                          !allowed ? "opacity-80" : "",
-                        )}
-                      >
-                        {!allowed ? (
-                          <span className="absolute right-1.5 top-1 text-[9px] font-bold uppercase text-zinc-500">{t("common.pro")}</span>
-                        ) : null}
-                        {t(`editor.templateOpt.${o.id}`)}
-                      </button>
-                    );
-                  })}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900">{t("editor.simple.title")}</div>
-                  <div className="mt-1 text-sm text-zinc-600">{t("editor.simple.sub")}</div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.primary")}</div>
-                    <ColorPicker
-                      value={draft.primaryColor}
-                      onChange={(v) => patchDraft((s) => ({ ...s, primaryColor: v }))}
-                      ariaLabel={t("editor.colorAria")}
-                      label={t("editor.primaryFloating")}
-                    />
-                  </div>
-
-                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
-                    {t("editor.light")}
-                  </div>
-
-                  <label className="flex items-center gap-3 text-sm text-zinc-700">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(draft.showImages)}
-                      onChange={(e) => patchDraft((s) => ({ ...s, showImages: e.target.checked }))}
-                    />
-                    {t("editor.showImages")}
-                  </label>
-
-                  <div>
-                    <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.layout")}</div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {LAYOUT_OPTIONS.map((o) => {
-                        const active = draft.layout === o.id;
-                        return (
-                          <button
-                            key={o.id}
-                            type="button"
-                            onClick={() => patchDraft((s) => ({ ...s, layout: o.id }))}
-                            className={cn(
-                              "h-10 rounded-xl border px-3 text-sm font-semibold transition",
-                              active
-                                ? "border-zinc-900 bg-zinc-900 text-white"
-                                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50",
-                            )}
-                          >
-                            {t(`editor.layout.${o.id}`)}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </>
-          ) : (
+          <div className="space-y-4 transition-opacity duration-200 ease-out motion-reduce:transition-none">
             <>
               <div className="mb-3 flex flex-wrap gap-1 rounded-xl bg-zinc-100/90 p-1">
                 {(
@@ -1024,6 +931,7 @@ export default function MenuEditorPage() {
                                   patchPageLoader({
                                     id: entry.id,
                                     variant: "default",
+                                    enabled: true,
                                   })
                                 }
                                 className={cn(
@@ -1042,11 +950,36 @@ export default function MenuEditorPage() {
                                   {entry.id === "fade-brand" ? <div className="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--safrah-primary)] animate-pulse" /> : null}
                                   {entry.id === "fine-line" ? <div className="absolute left-4 right-4 top-1/2 h-px -translate-y-1/2 bg-current/60" /> : null}
                                   {entry.id === "neon-scan" ? <div className="absolute inset-x-0 top-0 h-1.5 bg-[var(--safrah-primary)]/90 shadow-[0_0_20px_var(--safrah-primary)] motion-safe:animate-[pulse_1s_ease-in-out_infinite]" /> : null}
-                                  {entry.id === "luxury-curtain" ? <div className="absolute inset-x-0 top-0 h-5 bg-gradient-to-b from-zinc-700 via-zinc-800 to-transparent" /> : null}
+                                  {entry.id === "pizza-assemble" ? (
+                                    <>
+                                      <div className="absolute inset-0 bg-zinc-900/85" />
+                                      <div className="absolute left-1/2 top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-400 border-l-transparent motion-safe:animate-spin" />
+                                    </>
+                                  ) : null}
                                   {entry.id === "bakery-dust" ? <div className="absolute inset-x-0 top-3 h-6 bg-[radial-gradient(circle_at_20%_20%,rgba(180,83,9,0.35)_2px,transparent_3px),radial-gradient(circle_at_55%_30%,rgba(180,83,9,0.28)_2px,transparent_3px),radial-gradient(circle_at_80%_45%,rgba(180,83,9,0.22)_2px,transparent_3px)]" /> : null}
                                   {entry.id === "grill-embers" ? <div className="absolute inset-x-3 bottom-2 h-2 rounded-full bg-orange-500/70 blur-[1px]" /> : null}
                                   {entry.id === "pizza-steam" ? <div className="absolute left-1/2 top-2 h-8 w-10 -translate-x-1/2 bg-[radial-gradient(ellipse_at_50%_90%,rgba(120,120,120,0.25),transparent_70%)]" /> : null}
                                   {entry.id === "kids-confetti" ? <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,#f97316_2px,transparent_3px),radial-gradient(circle_at_50%_50%,#22c55e_2px,transparent_3px),radial-gradient(circle_at_75%_25%,#3b82f6_2px,transparent_3px),radial-gradient(circle_at_35%_70%,#ec4899_2px,transparent_3px)]" /> : null}
+                                  {entry.id === "dish-reveal" ? <div className="absolute left-1/2 top-2 h-8 w-12 -translate-x-1/2 rounded-t-full border-2 border-amber-400 border-b-0 shadow-[0_0_18px_rgba(251,191,36,0.35)]" /> : null}
+                                  {entry.id === "cutlery-tools" ? (
+                                    <>
+                                      <span className="absolute left-1/2 top-1.5 h-9 w-1 -translate-x-[10px] rounded-full bg-[var(--safrah-primary)]" />
+                                      <span className="absolute left-1/2 top-1.5 h-9 w-1 translate-x-[6px] rounded-full bg-[var(--safrah-primary)]" />
+                                    </>
+                                  ) : null}
+                                  {entry.id === "pan" ? (
+                                    <>
+                                      <span className="absolute left-1/2 bottom-1 h-3 w-9 -translate-x-1/2 rounded-b-full bg-[var(--safrah-primary)]" />
+                                      <span className="absolute left-1/2 bottom-3 h-2 w-9 -translate-x-1/2 rounded-t-full bg-zinc-300" />
+                                    </>
+                                  ) : null}
+                                  {entry.id === "coffee" ? (
+                                    <>
+                                      <span className="absolute left-1/2 top-2 h-3 w-2 -translate-x-[10px] rounded-full bg-[#6a392a]" />
+                                      <span className="absolute left-1/2 top-3 h-3 w-2 translate-x-[6px] rounded-full bg-[#6a392a]" />
+                                      <span className="absolute left-1/2 top-5 h-3 w-2 -translate-x-1/2 rounded-full bg-[#6a392a]" />
+                                    </>
+                                  ) : null}
                                   {entry.id === "cloche" ? <div className="absolute left-1/2 top-2 h-8 w-12 -translate-x-1/2 rounded-t-full border-2 border-current/60 border-b-0" /> : null}
                                 </div>
                                 <div className="text-xs font-semibold">{t(entry.labelKey)}</div>
@@ -1336,15 +1269,22 @@ export default function MenuEditorPage() {
             <CardContent className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.layoutStyle")}</div>
+                  <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.layoutMode.label")}</div>
                   <select
-                    value={draft.layout}
-                    onChange={(e) => patchDraft((s) => ({ ...s, layout: e.target.value }))}
+                    value={String(draft.layoutMode || "grid")}
+                    onChange={(e) => {
+                      const layoutMode = e.target.value;
+                      patchDraft((s) => ({
+                        ...s,
+                        layoutMode,
+                        layout: layoutMode === "list" ? "list" : "grid",
+                      }));
+                    }}
                     className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
                   >
-                    {LAYOUT_OPTIONS.map((o) => (
+                    {LAYOUT_MODE_OPTIONS.map((o) => (
                       <option key={o.id} value={o.id}>
-                        {t(`editor.layout.${o.id}`)}
+                        {t(`editor.layoutModeOpt.${o.id}`)}
                       </option>
                     ))}
                   </select>
@@ -1375,41 +1315,25 @@ export default function MenuEditorPage() {
                 {t("editor.showItemImages")}
               </label>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <div className="mb-2 text-xs font-semibold text-zinc-500">Layout mode</div>
-                  <select
-                    value={String(draft.layoutMode || "grid")}
-                    onChange={(e) => patchDraft((s) => ({ ...s, layoutMode: e.target.value }))}
-                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
-                  >
-                    {LAYOUT_MODE_OPTIONS.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <div className="mb-2 text-xs font-semibold text-zinc-500">Category mode</div>
-                  <select
-                    value={String(draft.categoryMode || "tabs")}
-                    onChange={(e) => patchDraft((s) => ({ ...s, categoryMode: e.target.value }))}
-                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
-                  >
-                    {CATEGORY_MODE_OPTIONS.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.categoryMode.label")}</div>
+                <select
+                  value={String(draft.categoryMode || "tabs")}
+                  onChange={(e) => patchDraft((s) => ({ ...s, categoryMode: e.target.value }))}
+                  className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                >
+                  {CATEGORY_MODE_OPTIONS.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {t(`editor.categoryModeOpt.${o.id}`)}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="rounded-xl border border-zinc-200/70 bg-zinc-50 p-3">
-                <div className="mb-2 text-xs font-semibold text-zinc-500">Bottom nav (global fallback)</div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="flex items-center gap-2 text-sm text-zinc-700">
+                <div className="mb-3 text-xs font-semibold text-zinc-500">{t("editor.bottomNav.sectionTitle")}</div>
+                <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+                  <label className="flex items-center gap-2 pb-2 text-sm text-zinc-700 sm:pb-0">
                     <input
                       type="checkbox"
                       checked={Boolean(draft.bottomNav?.enabled)}
@@ -1423,27 +1347,30 @@ export default function MenuEditorPage() {
                         }))
                       }
                     />
-                    Enable bottom nav
+                    {t("editor.bottomNav.enable")}
                   </label>
-                  <select
-                    value={String(draft.bottomNav?.style || "floating")}
-                    onChange={(e) =>
-                      patchDraft((s) => ({
-                        ...s,
-                        bottomNav: {
-                          ...(s.bottomNav && typeof s.bottomNav === "object" ? s.bottomNav : {}),
-                          style: e.target.value,
-                        },
-                      }))
-                    }
-                    className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
-                  >
-                    {BOTTOM_NAV_STYLE_OPTIONS.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div>
+                    <div className="mb-2 text-xs font-semibold text-zinc-500">{t("editor.bottomNav.styleLabel")}</div>
+                    <select
+                      value={String(draft.bottomNav?.style || "floating")}
+                      onChange={(e) =>
+                        patchDraft((s) => ({
+                          ...s,
+                          bottomNav: {
+                            ...(s.bottomNav && typeof s.bottomNav === "object" ? s.bottomNav : {}),
+                            style: e.target.value,
+                          },
+                        }))
+                      }
+                      className="h-10 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm shadow-sm outline-none"
+                    >
+                      {BOTTOM_NAV_STYLE_OPTIONS.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {t(`editor.bottomNavStyle.${o.id}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -1478,7 +1405,6 @@ export default function MenuEditorPage() {
                 </Card>
               ) : null}
             </>
-          )}
           </div>
         </div>
 
@@ -1519,7 +1445,6 @@ export default function MenuEditorPage() {
                     }}
                   >
                     <div className="editor-phone-notch" aria-hidden />
-                  {mode === "advanced" ? (
                     <DndContext
                       sensors={sensors}
                       collisionDetection={closestCenter}
@@ -1562,14 +1487,6 @@ export default function MenuEditorPage() {
                         ) : null}
                       </DragOverlay>
                     </DndContext>
-                  ) : (
-                    <MenuRenderer
-                      data={menuData}
-                      previewTemplate={template}
-                      previewSettings={previewSettings}
-                      draftSettingsOnly
-                    />
-                  )}
                   </div>
                 </div>
               </div>
@@ -1583,7 +1500,7 @@ export default function MenuEditorPage() {
       </div>
 
       <AddSectionDrawer
-        open={mode === "advanced" && addOpen}
+        open={addOpen}
         onClose={() => setAddOpen(false)}
         sections={Array.isArray(draft.sections) ? draft.sections : []}
         onAdd={(type) => addSectionAt(type, addIndex)}

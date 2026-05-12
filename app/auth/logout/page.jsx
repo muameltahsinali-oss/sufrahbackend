@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "../../../lib/api";
-import { clearAuthSession } from "../../../lib/authSession";
+import { clearAuthSession, getAuthUser } from "../../../lib/authSession";
 import { useI18n } from "../../../lib/i18n/useI18n";
 
 export default function AuthLogoutPage() {
@@ -17,9 +17,11 @@ export default function AuthLogoutPage() {
     setLoading(true);
     setError("");
     try {
+      const authUser = getAuthUser();
+      const nextAfterLogout = authUser?.role === "platform_admin" ? "/auth/admin-login" : "/auth/login";
       await api.post("/auth/logout", {}, { skipAuth: false }).catch(() => null);
       clearAuthSession();
-      router.replace("/auth/login");
+      router.replace(nextAfterLogout);
       router.refresh();
     } catch (err) {
       setError(err?.message || t("auth.logout.fail"));
@@ -37,7 +39,7 @@ export default function AuthLogoutPage() {
           <button onClick={doLogout} disabled={loading} className="inline-flex h-11 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-zinc-900 transition hover:bg-zinc-100 disabled:opacity-60">
             {loading ? t("auth.logout.loading") : t("auth.logout.title")}
           </button>
-          <button onClick={() => router.push("/dashboard")} className="inline-flex h-11 items-center justify-center rounded-xl border border-white/20 px-4 text-sm font-semibold text-white/90 transition hover:bg-white/10">
+          <button onClick={() => router.push(getAuthUser()?.role === "platform_admin" ? "/admin" : "/dashboard")} className="inline-flex h-11 items-center justify-center rounded-xl border border-white/20 px-4 text-sm font-semibold text-white/90 transition hover:bg-white/10">
             {t("common.cancel")}
           </button>
         </div>

@@ -8,7 +8,7 @@ import { cn } from "../ui/cn";
 const VIEW_LOADERS = {
   "fade-brand": dynamic(() => import("../../templates/_shared/loaders/views/FadeBrand"), { ssr: false }),
   "bakery-dust": dynamic(() => import("../../templates/_shared/loaders/views/BakeryDust"), { ssr: false }),
-  "luxury-curtain": dynamic(() => import("../../templates/_shared/loaders/views/LuxuryCurtain"), {
+  "pizza-assemble": dynamic(() => import("../../templates/_shared/loaders/views/PizzaAssemble"), {
     ssr: false,
   }),
   "neon-scan": dynamic(() => import("../../templates/_shared/loaders/views/NeonScan"), { ssr: false }),
@@ -18,6 +18,10 @@ const VIEW_LOADERS = {
     ssr: false,
   }),
   "fine-line": dynamic(() => import("../../templates/_shared/loaders/views/FineLine"), { ssr: false }),
+  "dish-reveal": dynamic(() => import("../../templates/_shared/loaders/views/DishReveal"), { ssr: false }),
+  "cutlery-tools": dynamic(() => import("../../templates/_shared/loaders/views/CutleryTools"), { ssr: false }),
+  pan: dynamic(() => import("../../templates/_shared/loaders/views/Pan"), { ssr: false }),
+  coffee: dynamic(() => import("../../templates/_shared/loaders/views/Coffee"), { ssr: false }),
   cloche: dynamic(() => import("../../templates/_shared/loaders/views/Cloche"), { ssr: false }),
 };
 const ROUTE_MEMORY_KEY = "safrah:loader:last-path";
@@ -129,13 +133,37 @@ export default function PageLoaderHost({
     }
   }, [routePath]);
 
+  // Reset completion when scope changes (template/route/loader id).
+  useEffect(() => {
+    setDone(false);
+  }, [loaderScopeKey]);
+
+  // Editor/contained preview: allow re-running while tuning loader settings.
+  useEffect(() => {
+    if (!contained) return;
+    setDone(false);
+  }, [
+    contained,
+    resolved.id,
+    resolved.enabled,
+    resolved.speed,
+    resolved.durationMs,
+    resolved.intensity,
+    resolved.variant,
+    resolved.colorMode,
+    resolved.customColor,
+    resolved.showLogo,
+    resolved.text,
+  ]);
+
   const motionOff = settings?.motion === "off";
   const shouldRunByRules = useMemo(() => {
     if (!clientReady) return true;
     if (typeof window === "undefined") return true;
     try {
       const now = Date.now();
-      if (resolved.frequencyCapSec > 0) {
+      // Dashboard preview (phone mockup): always allow loader so designers aren’t blocked by cooldown.
+      if (!contained && resolved.frequencyCapSec > 0) {
         const lastRaw = window.localStorage.getItem(storageKeys.last);
         const lastTs = Number(lastRaw);
         if (Number.isFinite(lastTs) && now - lastTs < resolved.frequencyCapSec * 1000) {
@@ -154,11 +182,11 @@ export default function PageLoaderHost({
     } catch {
       return true;
     }
-  }, [clientReady, resolved.frequencyCapSec, resolved.trigger, routePath, storageKeys.last, storageKeys.seen]);
+  }, [clientReady, contained, resolved.frequencyCapSec, resolved.trigger, routePath, storageKeys.last, storageKeys.seen]);
   const skip =
     hideChrome ||
-    motionOff ||
-    !resolved.enabled ||
+    (!contained && motionOff) ||
+    (!contained && !resolved.enabled) ||
     resolved.mount !== "viewport" ||
     !shouldRunByRules ||
     done;

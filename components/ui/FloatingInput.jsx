@@ -8,9 +8,12 @@ export function FloatingInput({
   onChange,
   className,
   inputClassName,
+  /** When set, focus ring and label use brand red (e.g. auth screens). */
+  accent = "default",
   ...props
 }) {
   const hasValue = value !== undefined && value !== null && String(value).length > 0;
+  const brand = accent === "brand";
   return (
     <div className={cn("relative", className)}>
       <input
@@ -20,7 +23,10 @@ export function FloatingInput({
         onChange={onChange}
         className={cn(
           "peer h-12 w-full rounded-xl border border-zinc-200 bg-white px-3 pt-4 text-sm text-zinc-900 shadow-sm",
-          "outline-none transition focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
+          "outline-none transition",
+          brand
+            ? "focus:border-brand focus:ring-2 focus:ring-brand/25"
+            : "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
           inputClassName,
         )}
         placeholder=" "
@@ -30,8 +36,10 @@ export function FloatingInput({
         htmlFor={id}
         className={cn(
           "pointer-events-none absolute left-3 top-3 origin-left text-sm text-zinc-500 transition",
-          "peer-focus:-translate-y-2 peer-focus:scale-90 peer-focus:text-zinc-700",
-          hasValue ? "-translate-y-2 scale-90 text-zinc-700" : null,
+          brand
+            ? "peer-focus:-translate-y-2 peer-focus:scale-90 peer-focus:font-medium peer-focus:text-brand"
+            : "peer-focus:-translate-y-2 peer-focus:scale-90 peer-focus:text-zinc-700",
+          hasValue ? cn("-translate-y-2 scale-90", brand ? "font-medium text-zinc-800" : "text-zinc-700") : null,
         )}
       >
         {label}

@@ -120,4 +120,16 @@ export const menuApi = {
   createCashier: (body) => api.post("/staff/cashiers", body),
   updateCashierMenus: (cashierId, body) => api.put(`/staff/cashiers/${idSeg(cashierId)}/menus`, body),
   deleteCashier: (cashierId) => api.delete(`/staff/cashiers/${idSeg(cashierId)}`),
+
+  // —— Sales reps ——
+  getSalesRepPolicy: () => api.get("/rep/policy"),
+  getSalesRepActivity: () => api.get("/rep/activity"),
+  repCreateOwner: (body) => api.post("/rep/owners", body),
+  repActivateSubscription: (body) => api.post("/rep/subscriptions/activate", body),
+  repIssueDiscountCode: (body) => api.post("/rep/discount-codes", body),
+
+  // —— Platform admin: sales rep management ——
+  adminListSalesReps: () => api.get("/admin/sales-reps"),
+  adminCreateSalesRep: (body) => api.post("/admin/sales-reps", body),
+  adminUpdateSalesRep: (id, body) => api.patch(`/admin/sales-reps/${idSeg(id)}`, body),
 };

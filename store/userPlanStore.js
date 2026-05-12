@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { normalizeUser } from "../lib/permissions";
+import { isSubscriptionActive, normalizeUser } from "../lib/permissions";
 
 const STORAGE_KEY = "safrah_user_subscription_v1";
 
@@ -37,8 +37,15 @@ export const useUserPlanStore = create((set, get) => ({
   hydrate: () => {
     const stored = readStored();
     const base = stored && typeof stored === "object" ? stored : {};
+    let user = normalizeUser(base);
+    // Local billing demo: Pro in storage but a stale status (e.g. canceled) revokes template access
+    // while the billing page still shows Pro — repair to active so plan + entitlements match.
+    if (user.plan === "pro" && !isSubscriptionActive(user)) {
+      user = normalizeUser({ ...user, subscription_status: "active" });
+      writeStored(user);
+    }
     set({
-      user: normalizeUser(base),
+      user,
       hydrated: true,
     });
   },
@@ -54,7 +61,11 @@ export const useUserPlanStore = create((set, get) => ({
 
   /** Demo / billing UI until Stripe webhook exists */
   setPlan: (plan) => {
-    const next = normalizeUser({ ...get().user, plan });
+    const next = normalizeUser({
+      ...get().user,
+      plan,
+      subscription_status: "active",
+    });
     writeStored(next);
     set({ user: next });
   },

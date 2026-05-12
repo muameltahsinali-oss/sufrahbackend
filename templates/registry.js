@@ -459,7 +459,7 @@ export const TEMPLATE_REGISTRY = [
       extras: {
         heroBadge: "Chef's selection",
         heroSubtitle: "تجربة طعام راقية · أصناف موسمية",
-        pageLoader: { id: "luxury-curtain", speed: "smooth", enabled: true },
+        pageLoader: { id: "pizza-assemble", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
@@ -498,7 +498,7 @@ export const TEMPLATE_REGISTRY = [
       extras: {
         heroBadge: "Maison",
         heroSubtitle: "Curated by our chef · Redefining elegance",
-        pageLoader: { id: "luxury-curtain", speed: "smooth", enabled: true },
+        pageLoader: { id: "pizza-assemble", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
@@ -610,6 +610,16 @@ export function getTemplateEntry(id) {
  */
 export function listTemplateIds() {
   return TEMPLATE_REGISTRY.map((t) => t.id);
+}
+
+/**
+ * List of ids for templates that are publicly selectable (not drafts).
+ * Templates with `meta.hidden === true` are treated as drafts and excluded
+ * from the menu creation wizard, the catalog, and the editor preset list.
+ * @returns {string[]}
+ */
+export function listPublishedTemplateIds() {
+  return TEMPLATE_REGISTRY.filter((t) => !t?.meta?.hidden).map((t) => t.id);
 }
 
 /**

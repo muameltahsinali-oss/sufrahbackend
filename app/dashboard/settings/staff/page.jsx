@@ -13,6 +13,7 @@ export default function StaffManagementPage() {
   const { t } = useI18n();
   const authUser = getAuthUser();
   const isCashier = authUser?.role === "cashier";
+  const PHONE_REGEX = /^\+[1-9][0-9]{7,14}$/;
 
   const [menus, setMenus] = useState([]);
   const [cashiers, setCashiers] = useState([]);
@@ -21,7 +22,7 @@ export default function StaffManagementPage() {
   const [creating, setCreating] = useState(false);
   const [updatingCashierId, setUpdatingCashierId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [draft, setDraft] = useState({ name: "", email: "", password: "", menuIds: [] });
+  const [draft, setDraft] = useState({ name: "", phone: "", menuIds: [] });
 
   const menuOptions = useMemo(() => (menus ?? []).map((m) => ({ id: Number(m.id), name: m.name })), [menus]);
 
@@ -52,12 +53,11 @@ export default function StaffManagementPage() {
     try {
       await menuApi.createCashier({
         name: draft.name.trim(),
-        email: draft.email.trim().toLowerCase(),
-        password: draft.password,
+        phone: draft.phone.trim(),
         menu_ids: draft.menuIds,
       });
       setCreateOpen(false);
-      setDraft({ name: "", email: "", password: "", menuIds: [] });
+      setDraft({ name: "", phone: "", menuIds: [] });
       await loadData();
     } catch (e2) {
       setError(e2?.message || t("staff.err.createCashier"));
@@ -130,7 +130,7 @@ export default function StaffManagementPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="font-semibold">{cashier.name}</div>
-                    <div className="text-sm text-zinc-600">{cashier.email}</div>
+                    <div className="text-sm text-zinc-600">{cashier.phone || cashier.email}</div>
                   </div>
                   <span className="rounded-full border px-3 py-1 text-xs">{t("dash.role.cashier")}</span>
                 </div>
@@ -178,8 +178,7 @@ export default function StaffManagementPage() {
       >
         <form onSubmit={createCashier} className="space-y-3">
           <FloatingInput id="cashier-name" label={t("common.name")} value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
-          <FloatingInput id="cashier-email" label={t("login.email")} value={draft.email} onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))} />
-          <FloatingInput id="cashier-password" type="password" label={t("login.password")} value={draft.password} onChange={(e) => setDraft((d) => ({ ...d, password: e.target.value }))} />
+          <FloatingInput id="cashier-phone" label={t("common.phone")} value={draft.phone} onChange={(e) => setDraft((d) => ({ ...d, phone: e.target.value }))} />
 
           <div className="space-y-2">
             <div className="text-sm font-medium">{t("dash.nav.menus")}</div>
@@ -208,7 +207,11 @@ export default function StaffManagementPage() {
           </div>
 
           <div className="flex gap-2">
-            <Button type="submit" loading={creating} disabled={creating || !draft.name.trim() || !draft.email.trim() || !draft.password || draft.menuIds.length === 0}>
+            <Button
+              type="submit"
+              loading={creating}
+              disabled={creating || !draft.name.trim() || !PHONE_REGEX.test(draft.phone.trim()) || draft.menuIds.length === 0}
+            >
               {t("common.create")}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>

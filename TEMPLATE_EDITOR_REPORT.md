@@ -1,171 +1,95 @@
 # Sufrah — Template Editor Report
 
-> تاريخ: 2026-04-09
+> Updated: 2026-05-09 — aligned with `templates/registry.js` and dashboard editor implementation.
 
-## 1) الهدف (Product Goal)
-صفحة **Template editor** هي نواة “Mini Webflow” للمنيو:
-- تبديل القوالب **minimal / modern / luxury** فورياً
-- تخصيص التصميم عبر `menu.settings` (ألوان/خط/Radius/Spacing/Layout)
-- إدارة الأقسام (Sections): إظهار/إخفاء + ترتيب + إضافة أقسام جديدة
-- **Live Preview** بنفس renderer المستخدم للـ Public Menu
-- حفظ التغييرات على نفس المنيو (Active menu)
+## 1) Product goal
 
----
+The **Template editor** (`/dashboard/menu/editor`) is the visual control surface for the public menu:
 
-## 2) المسار (Route)
-- Dashboard: `/dashboard/menu/editor`
-
-الملف:
-- `app/dashboard/menu/editor/page.jsx`
+- Switch **templates** (from the central registry; Free vs Pro tiers).
+- Tune **`menu.settings`**: colors, typography, radius, spacing, layout modes, categories, bottom nav, motion, page loader (`extras.pageLoader`), etc.
+- Manage **sections**: visibility, order, drag-and-drop, banner / featured props (when Advanced mode is allowed by plan).
+- **Live preview** uses the same **`MenuRenderer`** stack as the public menu.
 
 ---
 
-## 3) الـ Architecture (High-level)
-### 3.1 مصدر البيانات (Data Sources)
-الصفحة تعتمد على:
-- **Active menu** من Zustand: `store/menuContext.js`
-- API (Authenticated):
-  - `GET /api/menus/{menuId}` لجلب `template` و `settings`
-  - `PUT /api/menus/{menuId}` لحفظ `template` و `settings`
-- API (Public Preview):
-  - `GET /api/menu/{slug}` لجلب:
-    - `menu`
-    - `categories`
-    - `items`
+## 2) Routes & files
 
-### 3.2 Rendering Stack
-يتم بناء الـ preview عبر:
-- `components/menu/MenuRenderer.jsx`
-  - Resolver: `templates/getTemplateComponent.js`
-  - Theme layer: `lib/menuSettings.js`
-  - Runtime ordering: `components/menu/useOrderRuntime.js` + `CheckoutModal` + `FloatingCartButton`
-- Templates:
-  - `templates/minimal/Template.jsx`
-  - `templates/modern/Template.jsx`
-  - `templates/luxury/Template.jsx`
+| Area | Path |
+|------|------|
+| Editor page | `app/dashboard/menu/editor/page.jsx` |
+| Editor state | `features/editor/editor.store.js` |
+| Save / preview payload | `features/editor/buildPreviewSettings.js` |
+| Constants & presets | `features/editor/constants.js` |
+| Template registry | `templates/registry.js` |
+| Preview | `components/menu/MenuRenderer.jsx` |
+| Client API | `features/menu/menu.api.js` (`GET/PUT /menus/:id`) |
+| Permissions (frontend) | `lib/permissions.js` |
 
-الهدف: **نفس renderer** يخدم:
-- Public menu
-- Editor live preview
+Backend:
+
+| Area | Path |
+|------|------|
+| Menu CRUD | `backend/app/Http/Controllers/Api/MenusController.php` |
+| Settings merge | `backend/app/Support/MenuSettingsMerge.php` (replaces whole `sections` / `bottomNav` when sent) |
+| Template + plan | `backend/app/Services/MenuTemplatePolicy.php` + `backend/config/menu_templates.php` |
+| User tier | `User::effectivePlan()` in `backend/app/Models/User.php` (subscription + plan slug) |
 
 ---
 
-## 4) Data Contract (Template Props Contract)
-كل Template يستلم نفس الـ props:
-- `menu`: بيانات المنيو
-- `categories`: قائمة الأقسام مع items
-- `settings`: settings normalized (موجودة داخل `themeStyleFromSettings`)
-- `runtime`: state + actions للطلبات (cart/checkout/place order)
+## 3) Data flow
 
-هذا يضمن switch سريع للقوالب بدون كسر data shape.
+1. **Load:** `GET /menus/:id` → hydrate editor store; `GET` categories + items (auth); optional fallback to `GET /menu/:slug` when draft data has no items.
+2. **Save:** `PUT /menus/:id` with `{ template, settings }` where `settings` is the output of **`buildPreviewSettings`** (normalized, safe caps).
+3. **Preview:** `MenuRenderer` merges live draft via `previewSettings` + `draftSettingsOnly`.
 
 ---
 
-## 5) Customization System (menu.settings)
-### 5.1 Settings الأساسية (Theme)
-مصدرها `menu.settings` ويتم تطبيعها في:
-- `lib/menuSettings.js` عبر `normalizeMenuSettings()`
+## 4) Template registry & plans
 
-المفاتيح:
-- `primaryColor`: لون رئيسي
-- `fontFamily`: `system | inter | serif | mono`
-- `radius`: `sm | md | lg | xl | 2xl`
-- `layout`: `grid | list`
-- `showImages`: `true/false`
-- `spacing`: `compact | normal | spacious`
+- **Single source of truth:** `TEMPLATE_REGISTRY` in `templates/registry.js` — each entry has `id`, `plan` (`free` \| `pro`), `defaultSettings`, optional **`aliases`** for legacy stored ids.
+- **Frontend gating:** `isTemplateAllowed()` / `templatesAllowedForPlan()` in `lib/permissions.js` and registry helpers.
+- **Backend gating:** `MenuTemplatePolicy` mirrors canonical ids, aliases, and minimum plan (`config/menu_templates.php`). Unknown template ids are rejected; Pro-only templates return **422** if the user’s effective plan is Free.
 
-### 5.2 تطبيق الثيم (No hardcoded styles)
-يتم توليد CSS Variables:
-- `--safrah-primary`
-- `--safrah-radius`
-- `--safrah-space`
-
-مع `fontFamily` inline style.
+**Important:** When adding a template in JS, update **`config/menu_templates.php`** so API checks stay aligned.
 
 ---
 
-## 6) Sections Pipeline (Future-ready)
-### 6.1 Schema
-داخل `menu.settings`:
-- `schemaVersion: 1`
-- `sections: Array<{ id, type, enabled, props? }>`
+## 5) Settings schema (high level)
 
-الأقسام الأساسية:
-- `hero`
-- `categories`
-- `footer`
+Normalized in **`lib/menuSettings.js`** (`normalizeMenuSettings`). Saved payload is shaped by **`buildPreviewSettings`**:
 
-أقسام إضافية حالياً:
-- `banner` (افتراضياً disabled)
-- `featuredItems` (افتراضياً disabled)
-
-### 6.2 Banner props
-داخل section `type: "banner"`:
-- `props.title`
-- `props.subtitle`
-- `props.ctaLabel`
-- `props.ctaHref`
-
-### 6.3 Featured Items props
-داخل section `type: "featuredItems"`:
-- `props.title`
-- `props.itemIds` (array of item ids)
-- `props.maxItems`
-
-### 6.4 سلوك التنفيذ
-الـ Templates تقرأ `settings.sections` وتقوم بـ:
-- filter: `enabled !== false`
-- render حسب ترتيب array
-- fallback: إذا `sections` غير موجودة → render default order
+- Theme: `primaryColor`, `secondaryColor`, `accentColor`, `fontFamily`, `radius`, `spacing`, `layout`, `layoutMode`, `categoryMode`, `showImages`, …
+- **`sections`:** ordered list `{ id, type, enabled, props? }` — **must replace entirely on save** (server merge strips stale indices via `MenuSettingsMerge`).
+- **`bottomNav`:** optional; whole object replaced when present in incoming settings.
+- **`extras`:** opaque bag (e.g. `pageLoader`) merged recursively otherwise.
 
 ---
 
-## 7) UI داخل Template Editor
-### 7.1 Split Screen
-- Left: Controls panel (Cards)
-- Right: Live Preview (scrollable)
+## 6) Backend merge behavior
 
-### 7.2 Controls الموجودة
-1) **Template**
-- minimal / modern / luxury
+Updates use **deep merge** with exceptions:
 
-2) **Brand**
-- Primary color (color picker)
-- Font selector
-- Radius selector
-
-3) **Layout**
-- Layout style: grid/list
-- Spacing: compact/normal/spacious
-- Toggle images
-
-4) **Sections**
-- Toggle لكل section (checkbox)
-- Reorder (↑ ↓)
-- Add section:
-  - `+ Banner`
-  - `+ Featured`
-- Props editor:
-  - Banner settings (title/subtitle/CTA)
-  - Featured picker (checkbox list من items)
+- `sections` and `bottomNav` from the client **replace** the stored value when provided (fixes PHP `array_replace_recursive` leaving stale numeric-array rows).
 
 ---
 
-## 8) Save Behavior
-زر Save يعمل:
-- `PUT /api/menus/{menuId}`
-- body:
-  - `template`
-  - `settings` (المفاتيح الأساسية + `schemaVersion` + `sections`)
+## 7) UX notes (editor)
 
-ملاحظة: الـ editor لا يحذف مفاتيح settings غير المعروفة، لكنه يركز على keys التي يديرها.
+- Sticky toolbar: save, undo/redo, shortcuts (Ctrl/Cmd+S, Z), unsaved indicator, live preview zoom.
+- **Leaving the page:** `beforeunload` when dirty; **Back** to menu confirms if unsaved (`editor.leaveConfirm`).
+- Advanced editor feature remains **Pro-gated** in the UI (`advanced_editor`); template choice is also enforced on the API.
 
 ---
 
-## 9) Future Roadmap (Next Step)
-النظام مُجهّز لدعم:
-- Drag & drop للـ sections (مستقبلاً)
-- Custom sections (offers, badges, collections)
-- Presets per template (saved blocks)
-- Per-section style overrides (مثل background/spacing داخل props)
+## 8) Production checklist
 
+- [ ] Keep `config/menu_templates.php` in sync when registry changes.
+- [ ] Ensure subscriptions + `plans.slug` (`pro` / `free`) populate **`User::effectivePlan()`** for server-side template rules.
+- [ ] Run Laravel tests / manual `PUT` checks after changing merge or policy code.
+
+---
+
+## 9) Historical note
+
+Earlier revisions of this document referred to legacy template ids (`minimal` / `modern` / `luxury`). Those map to **`universal`** and related aliases in the current registry only.

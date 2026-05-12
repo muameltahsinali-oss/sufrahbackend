@@ -85,7 +85,7 @@ export function AdminShell({ children }) {
   useEffect(() => {
     if (!mounted) return;
     if (!isAuthenticated()) {
-      router.replace(`/auth/login?next=${encodeURIComponent(pathname || "/admin")}`);
+      router.replace(`/auth/admin-login?next=${encodeURIComponent(pathname || "/admin")}`);
     }
   }, [mounted, pathname, router]);
 
