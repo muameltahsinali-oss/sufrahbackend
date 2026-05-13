@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "../../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
 import { cn } from "../../../components/ui/cn";
 import { useUserPlanStore } from "../../../store/userPlanStore";
@@ -11,12 +9,10 @@ import { useI18n } from "../../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../../lib/currencyFormat";
 
 export default function BillingPage() {
-  const router = useRouter();
   const { t, locale } = useI18n();
   const hydrated = useUserPlanStore((s) => s.hydrated);
   const hydrate = useUserPlanStore((s) => s.hydrate);
   const user = useUserPlanStore((s) => s.user);
-  const setPlan = useUserPlanStore((s) => s.setPlan);
 
   useEffect(() => {
     hydrate();
@@ -122,19 +118,9 @@ export default function BillingPage() {
                     </li>
                   ))}
                 </ul>
-                <Button
-                  type="button"
-                  className="min-h-11 w-full"
-                  variant={active ? "secondary" : "default"}
-                  disabled={active}
-                  onClick={() => {
-                    setPlan(p.id);
-                    router.refresh();
-                  }}
-                >
-                  {active ? t("billing.currentBtn") : t("billing.choose", { name: p.name })}
-                </Button>
-                <p className="text-center text-[11px] text-zinc-500">{t("billing.demo")}</p>
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs font-medium text-amber-900">
+                  {active ? t("billing.currentBtn") : t("billing.activationOnly")}
+                </p>
               </CardContent>
             </Card>
           );

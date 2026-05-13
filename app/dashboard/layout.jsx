@@ -198,6 +198,7 @@ function DashboardLayoutInner({ children }) {
 
   const planUser = useUserPlanStore((s) => s.user);
   const hydratePlan = useUserPlanStore((s) => s.hydrate);
+  const setPlanUser = useUserPlanStore((s) => s.setUser);
   const uxMode = useDashboardUxStore((s) => s.mode);
   const setUxMode = useDashboardUxStore((s) => s.setMode);
   const hydrateUx = useDashboardUxStore((s) => s.hydrate);
@@ -280,12 +281,21 @@ function DashboardLayoutInner({ children }) {
         if (nextUser) {
           setAuthUser(nextUser);
           setAuthUserState(nextUser);
+          const nextPlanPatch = {
+            ...(typeof nextUser?.plan === "string" ? { plan: nextUser.plan } : {}),
+            ...(typeof nextUser?.subscription_status === "string"
+              ? { subscription_status: nextUser.subscription_status }
+              : {}),
+          };
+          if (Object.keys(nextPlanPatch).length > 0) {
+            setPlanUser(nextPlanPatch);
+          }
         }
       } catch {
         // keep cached user if /auth/me is temporarily unavailable
       }
     })();
-  }, [authed]);
+  }, [authed, setPlanUser]);
 
   const loadMenus = useCallback(async () => {
     if (!authed) {

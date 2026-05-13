@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader } from "../ui/Card";
 import { FloatingInput } from "../ui/FloatingInput";
 import { LanguageToggle } from "../ui/LanguageToggle";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { useUserPlanStore } from "../../store/userPlanStore";
 
 const OTP_LENGTH = 6;
 const PHONE_REGEX = /^\+[1-9][0-9]{7,14}$/;
@@ -49,6 +50,7 @@ function resolvePostLoginPath(userRole, nextPath) {
 export default function PhoneOtpAuthCard({ mode = "login" }) {
   const router = useRouter();
   const { t, dir } = useI18n();
+  const setPlanUser = useUserPlanStore((s) => s.setUser);
   const errId = useId();
   const phoneInputId = useId();
   const nameInputId = useId();
@@ -177,6 +179,15 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       setToken(token);
       resetUnauthorizedHandled();
       setAuthUser(user);
+      const nextPlanPatch = {
+        ...(typeof user?.plan === "string" ? { plan: user.plan } : {}),
+        ...(typeof user?.subscription_status === "string"
+          ? { subscription_status: user.subscription_status }
+          : {}),
+      };
+      if (Object.keys(nextPlanPatch).length > 0) {
+        setPlanUser(nextPlanPatch);
+      }
       router.push(resolvePostLoginPath(user?.role, nextPath));
       router.refresh();
     } catch (err) {
