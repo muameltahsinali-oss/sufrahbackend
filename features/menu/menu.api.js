@@ -12,6 +12,22 @@ function idSeg(id) {
 export const menuApi = {
   getMe: () => api.get("/auth/me"),
   parseMenuWithAi: (payload) => api.post("/ai/menu/parse", payload),
+  parseMenuPhotoWithAi: async (formData) => {
+    const response = await fetch("/api/ai/menu-photo", {
+      method: "POST",
+      body: formData,
+      headers: { Accept: "application/json" },
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message =
+        payload && typeof payload === "object" && typeof payload.message === "string"
+          ? payload.message
+          : `Photo parsing failed (${response.status}).`;
+      throw new Error(message);
+    }
+    return payload;
+  },
 
   // —— Menus (authenticated) ——
   listMenus: () => api.get("/menus"),

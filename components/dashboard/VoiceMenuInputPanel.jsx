@@ -18,17 +18,21 @@ export default function VoiceMenuInputPanel({
   locale = "ar",
   copy,
   onSubmitTranscript,
+  onSubmitPhotos,
   onSkip,
 }) {
   const [mode, setMode] = useState("voice");
   const [transcript, setTranscript] = useState("");
+  const [photoHint, setPhotoHint] = useState("");
+  const [photoFiles, setPhotoFiles] = useState([]);
   const [listening, setListening] = useState(false);
   const [speechError, setSpeechError] = useState("");
   const [voiceSupported] = useState(
     () => typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
   );
   const recognitionRef = useRef(null);
-  const effectiveMode = voiceSupported ? mode : "text";
+  const supportsPhotoMode = typeof onSubmitPhotos === "function";
+  const effectiveMode = voiceSupported ? mode : mode === "voice" ? "text" : mode;
 
   useEffect(() => {
     return () => {
@@ -89,8 +93,14 @@ export default function VoiceMenuInputPanel({
   }
 
   async function submitIntent() {
+    if (busy) return;
+    if (effectiveMode === "photo") {
+      if (!photoFiles.length) return;
+      await onSubmitPhotos?.(photoFiles, photoHint.trim());
+      return;
+    }
     const clean = transcript.trim();
-    if (!clean || busy) return;
+    if (!clean) return;
     await onSubmitTranscript?.(clean);
   }
 
@@ -135,6 +145,16 @@ export default function VoiceMenuInputPanel({
         >
           {copy.modeText}
         </Button>
+        {supportsPhotoMode ? (
+          <Button
+            type="button"
+            variant={effectiveMode === "photo" ? "primary" : "secondary"}
+            onClick={() => setMode("photo")}
+            disabled={busy}
+          >
+            {copy.modePhoto}
+          </Button>
+        ) : null}
         {!voiceSupported ? (
           <span className="inline-flex items-center rounded-full border border-zinc-200 px-3 py-1 text-xs text-zinc-600">
             {copy.voiceNotSupported}
@@ -172,19 +192,58 @@ export default function VoiceMenuInputPanel({
         </div>
       ) : null}
 
-      <div className="space-y-2">
-        <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-500">
-          {copy.intentLabel}
-        </label>
-        <textarea
-          value={transcript}
-          onChange={(e) => setTranscript(e.target.value)}
-          rows={7}
-          className="w-full rounded-2xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 outline-none transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
-          placeholder={copy.intentPlaceholder}
-          disabled={busy}
-        />
-      </div>
+      {effectiveMode === "photo" ? (
+        <div className="space-y-3 rounded-2xl border border-zinc-200/70 bg-white p-3">
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              {copy.photoLabel}
+            </label>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              disabled={busy}
+              onChange={(event) => {
+                const selected = Array.from(event.target.files || []);
+                setPhotoFiles(selected.slice(0, 6));
+              }}
+            />
+          </div>
+          {photoFiles.length ? (
+            <div className="rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
+              {copy.photoSelected.replace("{count}", String(photoFiles.length))}
+            </div>
+          ) : null}
+          <div className="space-y-1">
+            <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              {copy.photoHintLabel}
+            </label>
+            <textarea
+              value={photoHint}
+              onChange={(event) => setPhotoHint(event.target.value)}
+              rows={4}
+              className="w-full rounded-2xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 outline-none transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
+              placeholder={copy.photoHintPlaceholder}
+              disabled={busy}
+            />
+          </div>
+          <p className="text-xs text-zinc-500">{copy.photoHint}</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <label className="block text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            {copy.intentLabel}
+          </label>
+          <textarea
+            value={transcript}
+            onChange={(e) => setTranscript(e.target.value)}
+            rows={7}
+            className="w-full rounded-2xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 outline-none transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-900/10"
+            placeholder={copy.intentPlaceholder}
+            disabled={busy}
+          />
+        </div>
+      )}
 
       <div className="flex flex-wrap justify-between gap-2">
         {onSkip ? (
@@ -192,8 +251,13 @@ export default function VoiceMenuInputPanel({
             {copy.skip}
           </Button>
         ) : <span />}
-        <Button type="button" onClick={submitIntent} loading={busy} disabled={busy || !transcript.trim()}>
-          {copy.submit}
+        <Button
+          type="button"
+          onClick={submitIntent}
+          loading={busy}
+          disabled={busy || (effectiveMode === "photo" ? photoFiles.length === 0 : !transcript.trim())}
+        >
+          {effectiveMode === "photo" ? copy.submitPhoto : copy.submit}
         </Button>
       </div>
     </div>

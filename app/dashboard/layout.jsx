@@ -22,10 +22,11 @@ import { Modal } from "../../components/ui/Modal";
 import { useDashboardUxStore } from "../../store/dashboardUxStore";
 import OnboardingTour from "../../components/dashboard/OnboardingTour";
 import AiMenuOnboardingModal from "../../components/dashboard/AiMenuOnboardingModal";
+import AiCatalogReviewModal from "../../components/dashboard/AiCatalogReviewModal";
 import DashboardQuickActions from "../../components/dashboard/DashboardQuickActions";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
 import { isPlatformAdmin } from "../../lib/admin/platformAdmin";
-import { normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseUtils";
+import { mergeAiIdentityIntoSettings, normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseUtils";
 
 function Icon({ name, className = "" }) {
   const common = { className: cn("h-4 w-4", className), fill: "none", "aria-hidden": true, viewBox: "0 0 24 24" };
@@ -220,6 +221,9 @@ function DashboardLayoutInner({ children }) {
   const [advancedConfirmOpen, setAdvancedConfirmOpen] = useState(false);
   const [authUser, setAuthUserState] = useState(null);
   const [aiOnboardingBusy, setAiOnboardingBusy] = useState(false);
+  const [aiReviewBusy, setAiReviewBusy] = useState(false);
+  const [aiReviewDraft, setAiReviewDraft] = useState(null);
+  const [aiReviewOpen, setAiReviewOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const needsActiveMenu =
@@ -430,31 +434,24 @@ function DashboardLayoutInner({ children }) {
     });
   }, [aiOnboardingBusy, currentUserId, markAiOnboardingDoneForUser, markOnboardingStepFor, pushToast, t]);
 
-  const handleAiOnboardingSubmit = useCallback(async (transcript) => {
-    if (!transcript || aiOnboardingBusy) return;
-    setAiOnboardingBusy(true);
+  const createMenuFromAiCatalog = useCallback(async (catalog, options = {}) => {
     let createdMenuId = null;
     try {
-      const parsedJson = await parseAiWithFallback(
-        (nextTranscript) =>
-          menuApi.parseMenuWithAi({
-            transcript: nextTranscript,
-            locale: isAr ? "ar" : "en",
-          }),
-        { transcript, locale: isAr ? "ar" : "en" },
-      );
-      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript });
-      const categories = normalized.categories;
+      const categories = Array.isArray(catalog?.categories) ? catalog.categories : [];
       if (!categories.length) {
         throw new Error(t("ai.onboarding.err.emptyCatalog"));
       }
 
-      const createMenuJson = await menuApi.createMenu({
-        name: String(normalized.menuNameSuggestion || t("ai.onboarding.defaultMenuName")).trim(),
-        settings: {
+      const identitySettings = mergeAiIdentityIntoSettings(
+        {
           aiGenerated: true,
-          aiSource: "gemini",
+          aiSource: options.source || "gemini",
         },
+        options.applyIdentity === false ? {} : catalog?.identity,
+      );
+      const createMenuJson = await menuApi.createMenu({
+        name: String(catalog?.menuNameSuggestion || t("ai.onboarding.defaultMenuName")).trim(),
+        settings: identitySettings,
       });
       const createdMenu = createMenuJson?.data;
       if (!createdMenu?.id) throw new Error(t("ai.onboarding.err.createMenu"));
@@ -489,10 +486,10 @@ function DashboardLayoutInner({ children }) {
       pushToast({
         title: t("ai.onboarding.successTitle"),
         message:
-          normalized.estimatedCount > 0
+          (Number(catalog?.estimatedCount) || 0) > 0
             ? t("ai.onboarding.successEstimatedMsg", {
                 name: createdMenu.name || t("common.menu"),
-                count: normalized.estimatedCount,
+                count: Number(catalog?.estimatedCount) || 0,
               })
             : createdMenu.name || t("common.menu"),
         variant: "success",
@@ -511,10 +508,69 @@ function DashboardLayoutInner({ children }) {
         message: e?.message || t("ai.onboarding.errorMsg"),
         variant: "danger",
       });
+    }
+  }, [currentUserId, markAiOnboardingDoneForUser, markOnboardingStepFor, pushToast, router, setActiveMenu, t]);
+
+  const handleAiOnboardingSubmit = useCallback(async (transcript) => {
+    if (!transcript || aiOnboardingBusy) return;
+    setAiOnboardingBusy(true);
+    try {
+      const parsedJson = await parseAiWithFallback(
+        (nextTranscript) =>
+          menuApi.parseMenuWithAi({
+            transcript: nextTranscript,
+            locale: isAr ? "ar" : "en",
+          }),
+        { transcript, locale: isAr ? "ar" : "en" },
+      );
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript });
+      await createMenuFromAiCatalog(normalized);
+    } catch (e) {
+      pushToast({
+        title: t("ai.onboarding.errorTitle"),
+        message: e?.message || t("ai.onboarding.errorMsg"),
+        variant: "danger",
+      });
     } finally {
       setAiOnboardingBusy(false);
     }
-  }, [aiOnboardingBusy, currentUserId, isAr, markAiOnboardingDoneForUser, markOnboardingStepFor, pushToast, router, setActiveMenu, t]);
+  }, [aiOnboardingBusy, createMenuFromAiCatalog, isAr, pushToast, t]);
+
+  const handleAiOnboardingPhotoSubmit = useCallback(async (files, hint = "") => {
+    if (!Array.isArray(files) || files.length === 0 || aiOnboardingBusy) return;
+    setAiOnboardingBusy(true);
+    try {
+      const form = new FormData();
+      for (const file of files.slice(0, 6)) form.append("images", file);
+      if (hint) form.set("hint", hint);
+      form.set("locale", isAr ? "ar" : "en");
+      const parsedJson = await menuApi.parseMenuPhotoWithAi(form);
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint });
+      if (!normalized.categories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
+      setAiReviewDraft(normalized);
+      setAiReviewOpen(true);
+    } catch (e) {
+      pushToast({
+        title: t("ai.onboarding.errorTitle"),
+        message: e?.message || t("ai.onboarding.errorMsg"),
+        variant: "danger",
+      });
+    } finally {
+      setAiOnboardingBusy(false);
+    }
+  }, [aiOnboardingBusy, isAr, pushToast, t]);
+
+  const submitAiReview = useCallback(async (reviewDraft) => {
+    if (aiReviewBusy) return;
+    setAiReviewBusy(true);
+    try {
+      await createMenuFromAiCatalog(reviewDraft, { source: "gemini-vision", applyIdentity: reviewDraft?.applyIdentity });
+      setAiReviewOpen(false);
+      setAiReviewDraft(null);
+    } finally {
+      setAiReviewBusy(false);
+    }
+  }, [aiReviewBusy, createMenuFromAiCatalog]);
 
   /** Once per session, if user has menus but none active, pick last-used or first. */
   useEffect(() => {
@@ -1182,7 +1238,36 @@ function DashboardLayoutInner({ children }) {
         busy={aiOnboardingBusy}
         onSkip={handleSkipAiOnboarding}
         onSubmitTranscript={handleAiOnboardingSubmit}
+        onSubmitPhotos={handleAiOnboardingPhotoSubmit}
       />
+      {aiReviewOpen ? (
+        <AiCatalogReviewModal
+          key={`onboarding-review-${String(aiReviewDraft?.menuNameSuggestion || "")}-${Number(aiReviewDraft?.categories?.length || 0)}`}
+          open={aiReviewOpen}
+          busy={aiReviewBusy}
+          catalog={aiReviewDraft}
+          title={t("ai.review.title")}
+          description={t("ai.review.desc")}
+          copy={{
+            menuName: t("ai.review.menuName"),
+            applyIdentity: t("ai.review.applyIdentity"),
+            primaryColor: t("ai.review.primaryColor"),
+            secondaryColor: t("ai.review.secondaryColor"),
+            accentColor: t("ai.review.accentColor"),
+            fontFamily: t("ai.review.fontFamily"),
+            removeCategory: t("ai.review.removeCategory"),
+            removeItem: t("ai.review.removeItem"),
+            cancel: t("common.cancel"),
+            confirm: t("ai.review.confirmCreate"),
+          }}
+          onClose={() => {
+            if (aiReviewBusy) return;
+            setAiReviewOpen(false);
+            setAiReviewDraft(null);
+          }}
+          onConfirm={submitAiReview}
+        />
+      ) : null}
       <OnboardingTour disabled={shouldRenderEntryChoice || shouldShowAiOnboarding || aiOnboardingBusy} />
     </div>
   );

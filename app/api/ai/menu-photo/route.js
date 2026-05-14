@@ -1,0 +1,148 @@
+import { NextResponse } from "next/server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const MAX_FILES = 6;
+const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024;
+const DEFAULT_MODEL = "gemini-2.0-flash";
+
+function cleanText(value) {
+  return String(value || "").replace(/\s+/g, " ").trim();
+}
+
+function normalizeLocale(value) {
+  const next = String(value || "").toLowerCase().trim();
+  return next === "ar" ? "ar" : "en";
+}
+
+function buildPrompt({ locale, hint }) {
+  const language = locale === "ar" ? "Arabic" : "English";
+  const optionalHint = cleanText(hint);
+  return [
+    `You are extracting a restaurant menu from one or more photos. Respond in ${language}.`,
+    "Return strict JSON only. No markdown. No code fences.",
+    "JSON shape:",
+    "{",
+    '  "menu_name_suggestion": "string",',
+    '  "categories": [',
+    '    { "name": "string", "items": [ { "name": "string", "price": 0 } ] }',
+    "  ],",
+    '  "identity": {',
+    '    "primaryColor": "#RRGGBB or empty string",',
+    '    "secondaryColor": "#RRGGBB or empty string",',
+    '    "accentColor": "#RRGGBB or empty string",',
+    '    "fontFamily": "system|inter|serif|mono or empty string"',
+    "  }",
+    "}",
+    "Rules:",
+    "- Preserve dish names as written when possible. Do not invent many items.",
+    "- Price must be a number only; if missing, estimate realistic IQD price.",
+    "- Keep categories concise and non-empty.",
+    "- If a color/font is unknown, return empty string.",
+    optionalHint ? `User hint: ${optionalHint}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function stripCodeFence(raw) {
+  const text = String(raw || "").trim();
+  if (!text.startsWith("```")) return text;
+  return text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+}
+
+function extractGeminiText(payload) {
+  const parts = payload?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts
+    .map((part) => (typeof part?.text === "string" ? part.text : ""))
+    .join("\n")
+    .trim();
+}
+
+function jsonError(message, status) {
+  return NextResponse.json({ message }, { status });
+}
+
+async function readImagePart(file) {
+  if (!(file instanceof File)) return null;
+  if (!String(file.type || "").startsWith("image/")) return null;
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > MAX_FILE_SIZE_BYTES) return null;
+  const bytes = await file.arrayBuffer();
+  return {
+    inlineData: {
+      mimeType: file.type,
+      data: Buffer.from(bytes).toString("base64"),
+    },
+  };
+}
+
+export async function POST(request) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return jsonError("Server is missing GEMINI_API_KEY.", 500);
+
+  try {
+    const form = await request.formData();
+    const locale = normalizeLocale(form.get("locale"));
+    const hint = cleanText(form.get("hint"));
+    const imagesFromArray = form.getAll("images");
+    const imageSingle = form.get("image");
+    const files = [...imagesFromArray, imageSingle].filter(Boolean).slice(0, MAX_FILES);
+    if (!files.length) return jsonError("At least one image is required.", 400);
+
+    const imageParts = [];
+    for (const file of files) {
+      const part = await readImagePart(file);
+      if (!part) continue;
+      imageParts.push(part);
+    }
+    if (!imageParts.length) return jsonError("No valid image files were provided.", 400);
+
+    const model = cleanText(process.env.GEMINI_MODEL) || DEFAULT_MODEL;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const payload = {
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: buildPrompt({ locale, hint }) }, ...imageParts],
+        },
+      ],
+      generationConfig: {
+        responseMimeType: "application/json",
+      },
+    };
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) {
+      const message = json?.error?.message || "Gemini request failed.";
+      return jsonError(message, res.status || 500);
+    }
+
+    const text = stripCodeFence(extractGeminiText(json));
+    if (!text) return jsonError("Gemini returned an empty response.", 502);
+
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return jsonError("Gemini did not return valid JSON.", 502);
+    }
+
+    return NextResponse.json({
+      data: parsed,
+      meta: {
+        model,
+        imageCount: imageParts.length,
+      },
+    });
+  } catch (error) {
+    return jsonError(error?.message || "Photo parsing failed.", 500);
+  }
+}

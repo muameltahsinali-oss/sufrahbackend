@@ -9,6 +9,7 @@ export default function AiMenuOnboardingModal({
   busy,
   onSkip,
   onSubmitTranscript,
+  onSubmitPhotos,
 }) {
   const { t, locale, isAr } = useI18n();
   const copy = {
@@ -18,6 +19,7 @@ export default function AiMenuOnboardingModal({
     stateIdle: t("ai.onboarding.state.idle"),
     modeVoice: t("ai.onboarding.mode.voice"),
     modeText: t("ai.onboarding.mode.text"),
+    modePhoto: t("ai.onboarding.mode.photo"),
     voiceNotSupported: t("ai.onboarding.voice.notSupported"),
     voiceStart: t("ai.onboarding.voice.start"),
     voiceStop: t("ai.onboarding.voice.stop"),
@@ -27,8 +29,14 @@ export default function AiMenuOnboardingModal({
     voiceErrGeneric: t("ai.onboarding.voice.errGeneric"),
     intentLabel: t("ai.onboarding.intentLabel"),
     intentPlaceholder: t("ai.onboarding.intentPlaceholder"),
+    photoLabel: t("ai.onboarding.photo.label"),
+    photoSelected: t("ai.onboarding.photo.selected"),
+    photoHintLabel: t("ai.onboarding.photo.hintLabel"),
+    photoHintPlaceholder: t("ai.onboarding.photo.hintPlaceholder"),
+    photoHint: t("ai.onboarding.photo.hint"),
     skip: t("ai.onboarding.skip"),
     submit: t("ai.onboarding.submit"),
+    submitPhoto: t("ai.onboarding.photo.submit"),
     clear: t("common.clear"),
   };
 
@@ -50,6 +58,7 @@ export default function AiMenuOnboardingModal({
           copy={copy}
           onSkip={onSkip}
           onSubmitTranscript={onSubmitTranscript}
+          onSubmitPhotos={onSubmitPhotos}
         />
       </div>
     </Modal>

@@ -23,7 +23,8 @@ import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import ContextTip from "../../../components/dashboard/ContextTip";
 import OptionGroupsBuilder from "../../../components/dashboard/OptionGroupsBuilder";
 import VoiceMenuInputPanel from "../../../components/dashboard/VoiceMenuInputPanel";
-import { normalizeAiCatalog, parseAiWithFallback } from "../../../lib/ai/menuParseUtils";
+import AiCatalogReviewModal from "../../../components/dashboard/AiCatalogReviewModal";
+import { mergeAiIdentityIntoSettings, normalizeAiCatalog, parseAiWithFallback } from "../../../lib/ai/menuParseUtils";
 
 function Toggle({ checked, onChange, label }) {
   return (
@@ -282,6 +283,9 @@ export default function ItemsTab({ embedded = false }) {
   const [voiceToggleBusy, setVoiceToggleBusy] = useState(false);
   const [voiceImportBusy, setVoiceImportBusy] = useState(false);
   const [voiceModalOpen, setVoiceModalOpen] = useState(false);
+  const [aiReviewBusy, setAiReviewBusy] = useState(false);
+  const [aiReviewOpen, setAiReviewOpen] = useState(false);
+  const [aiReviewDraft, setAiReviewDraft] = useState(null);
 
   useEffect(() => {
     ensureLoaded();
@@ -576,6 +580,103 @@ export default function ItemsTab({ embedded = false }) {
     }
   }
 
+  async function applyAiCatalogToCurrentMenu(catalog, { applyIdentity = true } = {}) {
+    if (!activeMenu?.id) return;
+    const aiCategories = Array.isArray(catalog?.categories) ? catalog.categories : [];
+    if (!aiCategories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
+
+    const existingCategoryByName = new Map(
+      categories.map((cat) => [String(cat?.name || "").trim().toLowerCase(), Number(cat.id)]),
+    );
+    const existingItemByCategoryName = new Map();
+    for (const item of items) {
+      const categoryName = String(categoryById.get(item.categoryId)?.name || "").trim().toLowerCase();
+      if (!categoryName) continue;
+      const itemName = String(item?.name || "").trim().toLowerCase();
+      if (!itemName) continue;
+      if (!existingItemByCategoryName.has(categoryName)) existingItemByCategoryName.set(categoryName, new Set());
+      existingItemByCategoryName.get(categoryName).add(itemName);
+    }
+
+    let createdCategories = 0;
+    let createdItems = 0;
+    let skippedItems = 0;
+
+    for (const category of aiCategories) {
+      const categoryName = String(category?.name || "").trim();
+      if (!categoryName) continue;
+      const key = categoryName.toLowerCase();
+      let categoryId = existingCategoryByName.get(key) ?? null;
+      if (!categoryId) {
+        const createdCategoryJson = await menuApi.createCategory(activeMenu.id, { name: categoryName });
+        const createdCategory = createdCategoryJson?.data;
+        if (!createdCategory?.id) continue;
+        categoryId = Number(createdCategory.id);
+        existingCategoryByName.set(key, categoryId);
+        createdCategories += 1;
+      }
+
+      if (!existingItemByCategoryName.has(key)) {
+        existingItemByCategoryName.set(key, new Set());
+      }
+      const seenItemNames = existingItemByCategoryName.get(key);
+      const aiItems = Array.isArray(category?.items) ? category.items : [];
+      for (const item of aiItems) {
+        const itemName = String(item?.name || "").trim();
+        const itemPrice = Number(item?.price);
+        if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
+        const itemKey = itemName.toLowerCase();
+        if (seenItemNames.has(itemKey)) {
+          skippedItems += 1;
+          continue;
+        }
+        await menuApi.createItem(activeMenu.id, {
+          category_id: categoryId,
+          name: itemName,
+          price: itemPrice,
+          available: true,
+        });
+        seenItemNames.add(itemKey);
+        createdItems += 1;
+      }
+    }
+
+    if (applyIdentity) {
+      const currentSettings =
+        activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {};
+      const mergedSettings = mergeAiIdentityIntoSettings(currentSettings, catalog?.identity);
+      const updatedMenuJson = await menuApi.updateMenu(activeMenu.id, { settings: mergedSettings });
+      const updatedMenu = updatedMenuJson?.data && typeof updatedMenuJson.data === "object"
+        ? { ...activeMenu, ...updatedMenuJson.data, settings: updatedMenuJson.data.settings ?? mergedSettings }
+        : { ...activeMenu, settings: mergedSettings };
+      setActiveMenu(updatedMenu);
+    }
+
+    await fetchMenu();
+    setVoiceModalOpen(false);
+    setAiReviewOpen(false);
+    setAiReviewDraft(null);
+    pushToast({
+      title: t("items.voice.importSuccessTitle"),
+      message:
+        (Number(catalog?.estimatedCount) || 0) > 0
+          ? t("items.voice.importEstimatedMsg", {
+              categories: createdCategories,
+              items: createdItems,
+              estimated: Number(catalog?.estimatedCount) || 0,
+            })
+          : t("items.voice.importSuccessMsg", { categories: createdCategories, items: createdItems }),
+      variant: "success",
+    });
+    if (skippedItems > 0) {
+      pushToast({
+        title: t("items.voice.duplicatesTitle"),
+        message: t("items.voice.duplicatesMsg", { count: skippedItems }),
+        variant: "default",
+      });
+    }
+  }
+
   async function submitVoiceIntent(transcript) {
     if (!activeMenu?.id || voiceImportBusy) return;
     setVoiceImportBusy(true);
@@ -589,58 +690,7 @@ export default function ItemsTab({ embedded = false }) {
         { transcript, locale: locale === "ar" ? "ar" : "en" },
       );
       const normalized = normalizeAiCatalog(parsedJson?.data, { transcript });
-      const aiCategories = normalized.categories;
-      if (!aiCategories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
-
-      const existingCategoryByName = new Map(
-        categories.map((cat) => [String(cat?.name || "").trim().toLowerCase(), Number(cat.id)]),
-      );
-      let createdCategories = 0;
-      let createdItems = 0;
-
-      for (const category of aiCategories) {
-        const categoryName = String(category?.name || "").trim();
-        if (!categoryName) continue;
-        const key = categoryName.toLowerCase();
-        let categoryId = existingCategoryByName.get(key) ?? null;
-        if (!categoryId) {
-          const createdCategoryJson = await menuApi.createCategory(activeMenu.id, { name: categoryName });
-          const createdCategory = createdCategoryJson?.data;
-          if (!createdCategory?.id) continue;
-          categoryId = Number(createdCategory.id);
-          existingCategoryByName.set(key, categoryId);
-          createdCategories += 1;
-        }
-
-        const aiItems = Array.isArray(category?.items) ? category.items : [];
-        for (const item of aiItems) {
-          const itemName = String(item?.name || "").trim();
-          const itemPrice = Number(item?.price);
-          if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
-          await menuApi.createItem(activeMenu.id, {
-            category_id: categoryId,
-            name: itemName,
-            price: itemPrice,
-            available: true,
-          });
-          createdItems += 1;
-        }
-      }
-
-      await fetchMenu();
-      setVoiceModalOpen(false);
-      pushToast({
-        title: t("items.voice.importSuccessTitle"),
-        message:
-          normalized.estimatedCount > 0
-            ? t("items.voice.importEstimatedMsg", {
-                categories: createdCategories,
-                items: createdItems,
-                estimated: normalized.estimatedCount,
-              })
-            : t("items.voice.importSuccessMsg", { categories: createdCategories, items: createdItems }),
-        variant: "success",
-      });
+      await applyAiCatalogToCurrentMenu(normalized, { applyIdentity: false });
     } catch (err) {
       pushToast({
         title: t("items.voice.importFailTitle"),
@@ -649,6 +699,40 @@ export default function ItemsTab({ embedded = false }) {
       });
     } finally {
       setVoiceImportBusy(false);
+    }
+  }
+
+  async function submitPhotoIntent(files, hint = "") {
+    if (!activeMenu?.id || voiceImportBusy) return;
+    setVoiceImportBusy(true);
+    try {
+      const form = new FormData();
+      for (const file of files.slice(0, 6)) form.append("images", file);
+      if (hint) form.set("hint", hint);
+      form.set("locale", locale === "ar" ? "ar" : "en");
+      const parsedJson = await menuApi.parseMenuPhotoWithAi(form);
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint });
+      if (!normalized.categories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
+      setAiReviewDraft(normalized);
+      setAiReviewOpen(true);
+    } catch (err) {
+      pushToast({
+        title: t("items.voice.importFailTitle"),
+        message: err?.message || t("ai.onboarding.errorMsg"),
+        variant: "danger",
+      });
+    } finally {
+      setVoiceImportBusy(false);
+    }
+  }
+
+  async function submitReviewImport(reviewDraft) {
+    if (aiReviewBusy) return;
+    setAiReviewBusy(true);
+    try {
+      await applyAiCatalogToCurrentMenu(reviewDraft, { applyIdentity: reviewDraft?.applyIdentity });
+    } finally {
+      setAiReviewBusy(false);
     }
   }
 
@@ -879,6 +963,7 @@ export default function ItemsTab({ embedded = false }) {
           busy={voiceImportBusy}
           locale={locale}
           onSubmitTranscript={submitVoiceIntent}
+          onSubmitPhotos={submitPhotoIntent}
           copy={{
             hero: t("items.voice.hero"),
             stateProcessing: t("ai.onboarding.state.processing"),
@@ -886,6 +971,7 @@ export default function ItemsTab({ embedded = false }) {
             stateIdle: t("ai.onboarding.state.idle"),
             modeVoice: t("ai.onboarding.mode.voice"),
             modeText: t("ai.onboarding.mode.text"),
+            modePhoto: t("ai.onboarding.mode.photo"),
             voiceNotSupported: t("ai.onboarding.voice.notSupported"),
             voiceStart: t("ai.onboarding.voice.start"),
             voiceStop: t("ai.onboarding.voice.stop"),
@@ -896,10 +982,44 @@ export default function ItemsTab({ embedded = false }) {
             intentLabel: t("items.voice.intentLabel"),
             intentPlaceholder: t("items.voice.intentPlaceholder"),
             submit: t("items.voice.submit"),
+            photoLabel: t("items.voice.photo.label"),
+            photoSelected: t("items.voice.photo.selected"),
+            photoHintLabel: t("items.voice.photo.hintLabel"),
+            photoHintPlaceholder: t("items.voice.photo.hintPlaceholder"),
+            photoHint: t("items.voice.photo.hint"),
+            submitPhoto: t("items.voice.photo.submit"),
             clear: t("common.clear"),
           }}
         />
       </Modal>
+      {aiReviewOpen ? (
+        <AiCatalogReviewModal
+          key={`items-review-${String(aiReviewDraft?.menuNameSuggestion || "")}-${Number(aiReviewDraft?.categories?.length || 0)}`}
+          open={aiReviewOpen}
+          busy={aiReviewBusy}
+          catalog={aiReviewDraft}
+          title={t("ai.review.title")}
+          description={t("ai.review.desc")}
+          copy={{
+            menuName: t("ai.review.menuName"),
+            applyIdentity: t("ai.review.applyIdentity"),
+            primaryColor: t("ai.review.primaryColor"),
+            secondaryColor: t("ai.review.secondaryColor"),
+            accentColor: t("ai.review.accentColor"),
+            fontFamily: t("ai.review.fontFamily"),
+            removeCategory: t("ai.review.removeCategory"),
+            removeItem: t("ai.review.removeItem"),
+            cancel: t("common.cancel"),
+            confirm: t("ai.review.confirmImport"),
+          }}
+          onClose={() => {
+            if (aiReviewBusy) return;
+            setAiReviewOpen(false);
+            setAiReviewDraft(null);
+          }}
+          onConfirm={submitReviewImport}
+        />
+      ) : null}
 
       <Modal
         open={modalOpen}
