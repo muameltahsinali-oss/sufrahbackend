@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { gsap, registerLandingGsap } from "../../lib/landing/gsapClient";
 import { isAuthenticated } from "../../lib/auth";
@@ -18,6 +18,8 @@ import {
   landingCtaSecondary,
   landingCtaSecondaryMuted,
 } from "./ctaStyles";
+import { formatMenuCurrency } from "../../lib/currencyFormat";
+import { getPlanCatalog } from "../../lib/saas/planCatalog";
 
 const heroHighlights = [
   { en: "Voice-first menu setup", ar: "إدخال صوتي سريع" },
@@ -97,38 +99,6 @@ const featureCards = [
   {
     title: { en: "Link + QR + mobile ready", ar: "رابط خاص + QR + موبايل" },
     body: { en: "Share one link, print QR, and manage updates anytime.", ar: "شارك رابطك، اطبع QR، وعدّل بأي وقت بسهولة." },
-  },
-];
-
-const landingPricingPlans = [
-  {
-    id: "starter",
-    badge: { en: "Starter", ar: "بداية" },
-    price: "$0",
-    period: { en: "/month", ar: "/شهرياً" },
-    summary: {
-      en: "For small branches testing digital ordering.",
-      ar: "للفروع الصغيرة التي تريد بدء الطلب الرقمي بسرعة.",
-    },
-    features: {
-      en: ["1 active menu", "QR + public link", "Up to 40 items"],
-      ar: ["قائمة واحدة فعالة", "QR + رابط عام", "حتى 40 صنف"],
-    },
-  },
-  {
-    id: "pro",
-    badge: { en: "Most popular", ar: "الأكثر طلباً" },
-    price: "$19",
-    period: { en: "/month", ar: "/شهرياً" },
-    summary: {
-      en: "For growing and multi-branch restaurants needing deeper operations.",
-      ar: "للمطاعم المتوسعة ومتعددة الفروع التي تحتاج تشغيل أعمق.",
-    },
-    features: {
-      en: ["Unlimited menus", "Advanced visual editor", "Realtime insights + priority support"],
-      ar: ["قوائم غير محدودة", "محرر مرئي متقدم", "تحليلات لحظية + دعم أولوية"],
-    },
-    highlight: true,
   },
 ];
 
@@ -392,6 +362,7 @@ function PreviewPanel({ tab, liveOrders, liveStatus, menuPrice, lastUpdated, isA
 
 export function LandingPage() {
   const { t, locale, dir, isAr } = useI18n();
+  const currencyLocale = locale === "ar" ? "ar" : "en";
   const year = new Date().getFullYear();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
@@ -410,6 +381,7 @@ export function LandingPage() {
   const heroImageRef = useRef(null);
   const previewPanelRef = useRef(null);
   const L = (v) => (typeof v === "string" ? v : v?.[locale] ?? v?.en ?? "");
+  const landingPricingPlans = useMemo(() => getPlanCatalog(), []);
   const activePreview = previewTabs.find((tab) => tab.id === activeTab) ?? previewTabs[0];
   const liveStatus = L(statusCycle[statusIndex % statusCycle.length]);
 
@@ -986,7 +958,9 @@ export function LandingPage() {
                     {L(plan.badge)}
                   </p>
                   <div className="mt-4 flex items-end gap-2">
-                    <h3 className={`text-3xl font-semibold tracking-tight ${plan.highlight ? "text-white" : "text-ink"}`}>{plan.price}</h3>
+                    <h3 className={`text-3xl font-semibold tracking-tight ${plan.highlight ? "text-white" : "text-ink"}`}>
+                      {formatMenuCurrency(plan.priceIqd, "IQD", currencyLocale)}
+                    </h3>
                     <span className={`pb-1 text-sm ${plan.highlight ? "text-white/85" : "text-ash"}`}>{L(plan.period)}</span>
                   </div>
                   <p className={`mt-3 text-sm leading-7 ${plan.highlight ? "text-white/90" : "text-ash"}`}>{L(plan.summary)}</p>

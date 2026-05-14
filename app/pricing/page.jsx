@@ -6,34 +6,14 @@ import { MarketingTopBar } from "../../components/landing/MarketingTopBar";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../../components/ui/cn";
 import { landingCtaPrimary, landingCtaPrimaryOnDark } from "../../components/landing/ctaStyles";
-
-const plans = [
-  {
-    id: "free",
-    price: "$0",
-    en: { name: "Starter", note: "Perfect for one menu", cta: "Start free" },
-    ar: { name: "بداية", note: "مناسب لقائمة واحدة", cta: "ابدأ مجاناً" },
-    features: {
-      en: ["1 active menu", "Minimal + Modern + Luxury templates", "QR + public menu link", "Up to 40 items"],
-      ar: ["قائمة واحدة فعالة", "قوالب Minimal + Modern + Luxury", "QR + رابط قائمة عام", "حتى 40 صنف"],
-    },
-  },
-  {
-    id: "pro",
-    price: "$19",
-    en: { name: "Pro", note: "For growing and multi-branch operations", cta: "Upgrade to Pro" },
-    ar: { name: "Pro", note: "للمطاعم المتوسعة ومتعددة الفروع", cta: "الترقية إلى Pro" },
-    features: {
-      en: ["Unlimited menus", "All templates unlocked", "Advanced visual editor", "Realtime insights + priority support"],
-      ar: ["قوائم غير محدودة", "كل القوالب متاحة", "محرر مرئي متقدم", "تحليلات لحظية + دعم أولوية"],
-    },
-    highlight: true,
-  },
-];
+import { formatMenuCurrency } from "../../lib/currencyFormat";
+import { getPlanCatalog } from "../../lib/saas/planCatalog";
 
 export default function PricingPage() {
-  const { dir, isAr } = useI18n();
+  const { dir, isAr, locale } = useI18n();
   const year = new Date().getFullYear();
+  const plans = getPlanCatalog();
+  const currencyLocale = locale === "ar" ? "ar" : "en";
 
   return (
     <div className="min-h-dvh bg-paper text-ink antialiased" dir={dir}>
@@ -68,17 +48,17 @@ export default function PricingPage() {
                 }`}
               >
                 <p className={`text-sm font-semibold ${plan.highlight ? "text-zinc-200" : "text-zinc-500"}`}>
-                  {isAr ? plan.ar.name : plan.en.name}
+                  {isAr ? plan.name.ar : plan.name.en}
                 </p>
                 <p className="mt-2 text-4xl font-semibold tracking-tight">
-                  {plan.price}
+                  {formatMenuCurrency(plan.priceIqd, "IQD", currencyLocale)}
                   <span className={`text-sm font-medium ${plan.highlight ? "text-zinc-300" : "text-zinc-500"}`}>
                     {" "}
-                    / {isAr ? "شهر" : "month"}
+                    {isAr ? plan.period.ar : plan.period.en}
                   </span>
                 </p>
                 <p className={`mt-2 text-sm ${plan.highlight ? "text-zinc-300" : "text-zinc-600"}`}>
-                  {isAr ? plan.ar.note : plan.en.note}
+                  {isAr ? plan.note.ar : plan.note.en}
                 </p>
 
                 <ul className="mt-6 space-y-2">
@@ -99,7 +79,7 @@ export default function PricingPage() {
                     plan.highlight ? landingCtaPrimaryOnDark : landingCtaPrimary,
                   )}
                 >
-                  {isAr ? plan.ar.cta : plan.en.cta}
+                  {isAr ? plan.cta.ar : plan.cta.en}
                 </Link>
               </article>
             ))}

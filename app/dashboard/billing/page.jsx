@@ -7,6 +7,7 @@ import { useUserPlanStore } from "../../../store/userPlanStore";
 import { planLabel, PLAN_LIMITS, effectivePlan } from "../../../lib/permissions";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../../lib/currencyFormat";
+import { getPlanCatalog } from "../../../lib/saas/planCatalog";
 
 export default function BillingPage() {
   const { t, locale } = useI18n();
@@ -22,33 +23,17 @@ export default function BillingPage() {
 
   const PLANS_UI = useMemo(() => {
     const loc = locale === "ar" ? "ar" : "en";
-    return [
-      {
-        id: "free",
-        name: "Free",
-        price: formatMenuCurrency(0, "IQD", loc),
-        period: t("billing.forever"),
-        highlight: false,
-        badge: null,
-        bullets: [t("billing.plan.free.b0"), t("billing.plan.free.b1"), t("billing.plan.free.b2"), t("billing.plan.free.b3")],
-      },
-      {
-        id: "pro",
-        name: "Pro",
-        price: formatMenuCurrency(25000, "IQD", loc),
-        period: t("billing.perMonth"),
-        highlight: true,
-        badge: t("billing.badge.popular"),
-        bullets: [
-          t("billing.plan.pro.b0"),
-          t("billing.plan.pro.b1"),
-          t("billing.plan.pro.b2"),
-          t("billing.plan.pro.b3"),
-          t("billing.plan.pro.b4"),
-        ],
-      },
-    ];
-  }, [t, locale]);
+    const isAr = locale === "ar";
+    return getPlanCatalog().map((plan) => ({
+      id: plan.id,
+      name: isAr ? plan.name.ar : plan.name.en,
+      price: formatMenuCurrency(plan.priceIqd, "IQD", loc),
+      period: plan.id === "free" ? t("billing.forever") : t("billing.perMonth"),
+      highlight: plan.highlight,
+      badge: plan.highlight ? t("billing.badge.popular") : null,
+      bullets: isAr ? plan.features.ar : plan.features.en,
+    }));
+  }, [locale, t]);
 
   const eff = effectivePlan(user);
   const limits = PLAN_LIMITS[eff];
