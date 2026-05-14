@@ -42,9 +42,15 @@ Use international E.164 format (example: `+14155238886`).
 In your backend `.env`:
 
 ```env
+# Option A — Account credentials (simplest)
 TWILIO_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 TWILIO_AUTH_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxx
 TWILIO_WHATSAPP_FROM=+14155238886
+
+# Option B — API Key (TWILIO_SID starts with SK…)
+# TWILIO_SID=SKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+# TWILIO_AUTH_TOKEN=<API Key Secret from Twilio Console>
+# TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   # required with SK
 ```
 
 Then reload config:
@@ -53,6 +59,20 @@ Then reload config:
 php artisan config:clear
 php artisan cache:clear
 ```
+
+### Railway (Laravel service)
+
+Add the same keys as **Variables** on the **API / sufrahlogic** service (not the Next.js app):
+
+| Variable | Notes |
+|----------|--------|
+| `TWILIO_SID` | Optional if you use **only** `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` (both from the same Twilio account). Use `AC…` here with Auth Token, **or** `SK…` (API Key) + Secret + `TWILIO_ACCOUNT_SID`. |
+| `TWILIO_ACCOUNT_SID` | **Required** when `TWILIO_SID` starts with `SK…`. May be set alone as `AC…` with `TWILIO_AUTH_TOKEN` if your backend supports the fallback (see repo `AppServiceProvider`). |
+| `TWILIO_AUTH_TOKEN` | Account **Auth Token**, or API Key **Secret** if `TWILIO_SID` is `SK…`. |
+| `TWILIO_WHATSAPP_FROM` | WhatsApp-enabled sender, E.164, e.g. `+14155238886` (sandbox). |
+| `TWILIO_VERIFY_SSL` | `true` in production; `false` only if you must work around SSL CA issues on the host. |
+
+Redeploy after changing variables (or run `php artisan config:clear` if you have shell access).
 
 ## 5) Test sending OTP
 
@@ -82,6 +102,9 @@ For production delivery:
 
 - **401/20003 Authentication Error**  
   SID/Auth token is wrong. Re-copy credentials from Twilio Console and clear Laravel config cache.
+
+- **401 with `/Accounts/SK…` in Twilio logs**  
+  You used an **API Key** (`SK…`) as `TWILIO_SID` without passing the main **Account SID** (`AC…`). Set `TWILIO_ACCOUNT_SID=AC…` or switch to `TWILIO_SID=AC…` with the account Auth Token.
 
 - **63015 / sandbox not joined**  
   Recipient has not joined sandbox. Send sandbox join keyword from that recipient number first.
