@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 const MAX_FILES = 6;
 const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024;
 const DEFAULT_MODEL = "gemini-2.0-flash";
+const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 
 function cleanText(value) {
   return String(value || "").replace(/\s+/g, " ").trim();
@@ -100,7 +101,9 @@ export async function POST(request) {
     if (!imageParts.length) return jsonError("No valid image files were provided.", 400);
 
     const model = cleanText(process.env.GEMINI_MODEL) || DEFAULT_MODEL;
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const baseUrl = cleanText(process.env.GEMINI_BASE_URL) || DEFAULT_BASE_URL;
+    const normalizedBaseUrl = baseUrl.replace(/\/+$/, "");
+    const url = `${normalizedBaseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const payload = {
       contents: [
         {
