@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { adminApi } from "../../../features/admin/admin.api";
+import { pickPreferredPaidPlanId } from "../../../lib/admin/planPicker";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useAdminUxStore } from "../../../store/adminUxStore";
 import { Button } from "../../../components/ui/Button";
@@ -44,6 +45,9 @@ export default function AdminClientsPage() {
   const [createSuccess, setCreateSuccess] = useState("");
   const [plans, setPlans] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [proSavingId, setProSavingId] = useState(null);
+
+  const proPlanId = useMemo(() => pickPreferredPaidPlanId(plans), [plans]);
 
   async function fetchClients() {
     setLoading(true);
@@ -119,6 +123,29 @@ export default function AdminClientsPage() {
     else if (effectivePreset === "new") r = r.filter((x) => isNewClientRow(x));
     return r;
   }, [rows, effectivePreset]);
+
+  async function quickActivatePro(row) {
+    const uid = row?.id;
+    if (!uid || !proPlanId) {
+      setError(t("admin.clients.quickPro.noPlan"));
+      return;
+    }
+    if (String(row?.status || "").toLowerCase() === "suspended") return;
+    setProSavingId(uid);
+    setError("");
+    try {
+      await adminApi.assignSubscription({
+        user_id: Number(uid),
+        plan_id: Number(proPlanId),
+        status: "active",
+      });
+      await fetchClients();
+    } catch (e) {
+      setError(e?.message || t("admin.clients.quickPro.error"));
+    } finally {
+      setProSavingId(null);
+    }
+  }
 
   async function toggleDisable(row) {
     const id = row?.id;
@@ -331,26 +358,47 @@ export default function AdminClientsPage() {
           {
             key: "actions",
             header: " ",
-            className: "w-[200px]",
-            cell: (r) => (
-              <div className="flex flex-wrap gap-1">
-                <Link
-                  href={`/admin/clients/${r.id}`}
-                  className="inline-flex min-h-8 items-center rounded-lg border border-black/10 bg-white px-2 text-xs font-medium text-ink hover:bg-mist"
-                >
-                  {t("admin.clients.view")}
-                </Link>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  loading={savingId === r.id}
-                  onClick={() => toggleDisable(r)}
-                >
-                  {r.status === "suspended" ? t("admin.clients.enable") : t("admin.clients.disable")}
-                </Button>
-              </div>
-            ),
+            className: "min-w-[220px] max-w-[320px]",
+            cell: (r) => {
+              const suspended = String(r?.status || "").toLowerCase() === "suspended";
+              return (
+                <div className="flex flex-wrap items-center gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    loading={proSavingId === r.id}
+                    disabled={suspended || !proPlanId || savingId === r.id}
+                    title={
+                      suspended
+                        ? t("admin.clients.quickPro.suspended")
+                        : !proPlanId
+                          ? t("admin.clients.quickPro.noPlan")
+                          : t("admin.clients.quickPro.hint")
+                    }
+                    onClick={() => quickActivatePro(r)}
+                  >
+                    {t("admin.clients.quickPro")}
+                  </Button>
+                  <Link
+                    href={`/admin/clients/${r.id}`}
+                    className="inline-flex min-h-8 items-center rounded-lg border border-black/10 bg-white px-2 text-xs font-medium text-ink hover:bg-mist"
+                  >
+                    {t("admin.clients.view")}
+                  </Link>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    loading={savingId === r.id}
+                    disabled={proSavingId === r.id}
+                    onClick={() => toggleDisable(r)}
+                  >
+                    {suspended ? t("admin.clients.enable") : t("admin.clients.disable")}
+                  </Button>
+                </div>
+              );
+            },
           },
         ]}
       />
