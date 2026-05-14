@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { menuApi } from "../../features/menu/menu.api";
+import { pickPreferredPaidPlanId } from "../../lib/admin/planPicker";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
@@ -54,7 +55,7 @@ export default function RepClientsPage() {
       const list = clientRes?.data ?? [];
       const planList = planRes?.data ?? [];
       setClients(Array.isArray(list) ? list : []);
-      setPlans(Array.isArray(planList) ? planList : []);
+      setPlans(Array.isArray(planList) ? planList.filter((p) => p?.is_active !== false) : []);
       setPolicy(polRes?.data || null);
     } catch (e) {
       setError(e?.message || t("rep.error.load"));
@@ -130,6 +131,7 @@ export default function RepClientsPage() {
         <div>
           <h1 className="text-xl font-semibold text-ink">{t("rep.clients.title")}</h1>
           <p className="mt-1 text-sm text-graphite">{t("rep.clients.subtitle")}</p>
+          <p className="mt-2 max-w-2xl text-xs text-graphite">{t("rep.clients.activateHint")}</p>
         </div>
         <Button
           type="button"
@@ -321,7 +323,14 @@ export default function RepClientsPage() {
                             size="sm"
                             variant={hasPlan ? "secondary" : "primary"}
                             onClick={() =>
-                              setActivating({ openFor: c.id, planId: hasPlan ? String(c.plan_id) : "", saving: false, error: "" })
+                              setActivating({
+                                openFor: c.id,
+                                planId: hasPlan
+                                  ? String(c.plan_id)
+                                  : pickPreferredPaidPlanId(plans) || "",
+                                saving: false,
+                                error: "",
+                              })
                             }
                           >
                             {hasPlan ? t("rep.activate.update") : t("rep.activate.start")}

@@ -12,6 +12,7 @@ import { Button } from "../../../../components/ui/Button";
 import { formatAdminMinorUnits } from "../../../../lib/currencyFormat";
 import { buildClientWarningFlags, getLastPayment } from "../../../../lib/admin/clientSignals";
 import { cn } from "../../../../components/ui/cn";
+import { pickPreferredPaidPlanId } from "../../../../lib/admin/planPicker";
 
 export default function AdminClientDetailPage() {
   const { t, locale } = useI18n();
@@ -30,15 +31,25 @@ export default function AdminClientDetailPage() {
       const [cRes, pRes] = await Promise.all([adminApi.getClient(id), adminApi.listPlans()]);
       setBundle(cRes?.data ?? cRes);
       const planList = pRes?.data;
-      setPlans(Array.isArray(planList) ? planList : []);
+      const raw = Array.isArray(planList) ? planList : [];
+      setPlans(raw.filter((p) => p?.is_active !== false));
     } catch (e) {
       setError(e?.message || "Error");
     }
   }, [id]);
 
   useEffect(() => {
+    setPlanId("");
+  }, [id]);
+
+  useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!plans.length) return;
+    setPlanId((prev) => prev || pickPreferredPaidPlanId(plans) || "");
+  }, [plans]);
 
   async function assignPlan(e) {
     e.preventDefault();
