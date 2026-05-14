@@ -1,6 +1,7 @@
 # Sufrah Deploy Checklist
 
-تاريخ: 2026-04-14
+تاريخ: 2026-04-14  
+آخر تحديث: 2026-05-14 (Gemini صور + خطط IQD)
 
 هذا الملف Checklist عملي قبل النشر على Production.
 
@@ -17,6 +18,23 @@
 - تفعيل مفاتيح Pusher (إن كنت تريد realtime).
 - التأكد من `APP_URL` و`ASSET_URL` في backend.
 - ربط storage public (`php artisan storage:link`) على السيرفر.
+
+### 1.1) Gemini — استخراج المنيو من الصور (Next.js فقط)
+
+مسار `POST /api/ai/menu-photo` يعمل على **سيرفر الفرونت** (Vercel / أي host لـ Next). بدون المتغيرات التالية سيرجع المسار خطأ واضح (مثلاً مفتاح ناقص).
+
+على **Vercel (Frontend project)** أضف:
+
+- `GEMINI_API_KEY` — مطلوب
+- `GEMINI_MODEL` — اختياري (افتراضي: `gemini-2.0-flash`)
+- `GEMINI_BASE_URL` — اختياري (افتراضي: `https://generativelanguage.googleapis.com/v1beta`)
+
+ملاحظة: مفاتيح `GEMINI_*` في **Laravel** تخص مسار النص `POST /ai/menu/parse` إن كان مفعّلاً هناك؛ **لا** تغني عن إعداد المفتاح على Vercel لمسار الصور.
+
+### 1.2) الخطط Free / Pro (عرض موحّد)
+
+- التحقق أن `/pricing` والصفحة الرئيسية تعرضان **IQD** وليس USD.
+- التحقق أن `/dashboard/billing` يعرض نفس سعر Pro (مصدر واحد: `lib/saas/planCatalog.js`).
 
 ---
 
@@ -70,6 +88,7 @@
 - CRUD كامل للفئات.
 - CRUD كامل للأصناف + تغيير التوافر.
 - استيراد CSV للأصناف.
+- **استيراد من صور المنيو الورقي (AI):** رفع صورة واحدة أو أكثر من لوحة الأصناف → مراجعة النتائج → تأكيد الإنشاء أو الاستيراد للمنيو الحالي → ظهور التصنيفات/الأصناف في الـ API.
 - زيارة `/{slug}` وعرض المنيو.
 - إتمام طلب حقيقي من الواجهة العامة.
 - إعادة إرسال نفس الطلب بنفس `Idempotency-Key` والتأكد من replay بدون إنشاء Order ثاني.

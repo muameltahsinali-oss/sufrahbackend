@@ -144,6 +144,12 @@ GET https://api.tawlah.rest/api/health
 
 ## 5.1 متغيرات البيئة (Vercel)
 - `NEXT_PUBLIC_API_BASE_URL=https://api.tawlah.rest/api`
+- **استخراج المنيو من الصور (مسار Next `/api/ai/menu-photo`):**
+  - `GEMINI_API_KEY=...` (مطلوب)
+  - `GEMINI_MODEL=gemini-2.0-flash` (اختياري)
+  - `GEMINI_BASE_URL=https://generativelanguage.googleapis.com/v1beta` (اختياري)
+
+> مفاتيح `GEMINI_*` على Railway (Laravel) لا تكفي لمسار الصور؛ يجب ضبطها على مشروع Vercel أيضًا.
 
 ## 5.2 التحقق
 - افتح: `https://tawlah.rest`
@@ -162,6 +168,8 @@ GET https://api.tawlah.rest/api/health
 - [ ] Admin login -> `/admin`
 - [ ] Rep scope enforcement (خارج النطاق = 403)
 - [ ] Guest order placement يعمل
+- [ ] **AI من صورة:** من لوحة المنيو رفع 1–3 صور → مراجعة النتائج → تأكيد → الأصناف تظهر في التحرير وتُحفظ عبر API
+- [ ] **الخطط:** `/pricing` و`/dashboard/billing` تعرض Free/Pro بسعر **IQD** متسق
 - [ ] لا يوجد 5xx spike في logs
 
 ---
