@@ -1,57 +1,47 @@
-# Twilio WhatsApp OTP Setup Guide
+# Twilio OTP Setup Guide (Verify + WhatsApp)
 
-This guide explains how to configure Twilio WhatsApp OTP delivery for the Laravel backend.
+This guide explains how to configure **Twilio Verify** for OTP on the Laravel backend (`sufrahlogic`).
 
-## 1) Create a Twilio account
+## Recommended: Twilio Verify Service (production)
 
-1. Go to [Twilio Console](https://console.twilio.com/) and create an account.
-2. Verify your email and phone number.
-3. Open your project dashboard in Console.
+Twilio generates and validates the code. You do **not** need WhatsApp Content Templates (`HX…`) when Verify is enabled.
 
-## 2) Enable WhatsApp (Sandbox or Production)
+### 1) Create a Verify Service
 
-### Sandbox (development/testing)
+1. Open [Twilio Console](https://console.twilio.com/) → **Verify** → **Services**.
+2. Create a service (e.g. `tawlah`) and copy the **Service SID** (`VA…`).
+3. Open the **WhatsApp** tab on that service and connect your WhatsApp sender / Messaging integration.
+4. Optional: set **Branded Sender ID** on the General tab (shown in the message header).
 
-1. In Twilio Console, open **Messaging > Try it out > Send a WhatsApp message**.
-2. Open the WhatsApp sandbox page.
-3. Copy the sandbox join message (example: `join <sandbox-code>`).
-4. From your personal WhatsApp number, send that join message to the sandbox WhatsApp number.
-5. Keep that number for `TWILIO_WHATSAPP_FROM`.
+### 2) Credentials
 
-### Production (real users)
+From Twilio Console (dashboard):
 
-1. Create a Twilio Messaging Service with WhatsApp sender.
-2. Connect an approved WhatsApp Business sender (WABA).
-3. Complete Meta business verification and display name approval.
-4. Use the approved sender in production after Twilio/Meta approval.
+- **Account SID** (`AC…`)
+- **Auth Token** (or API Key `SK…` + Secret + `TWILIO_ACCOUNT_SID`)
 
-## 3) Get required credentials
-
-From Twilio Console:
-
-- **Account SID**: Console dashboard.
-- **Auth Token**: Console dashboard (click reveal).
-- **WhatsApp sender**:
-  - Sandbox: the sandbox WhatsApp number.
-  - Production: approved WhatsApp sender number or Messaging Service sender.
-
-Use international E.164 format (example: `+14155238886`).
-
-## 4) Configure Laravel `.env`
-
-In your backend `.env`:
+### 3) Railway / `.env` (Laravel API)
 
 ```env
-# Option A — Account credentials (simplest)
 TWILIO_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 TWILIO_AUTH_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxx
-TWILIO_WHATSAPP_FROM=+14155238886
 
-# Option B — API Key (TWILIO_SID starts with SK…)
-# TWILIO_SID=SKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-# TWILIO_AUTH_TOKEN=<API Key Secret from Twilio Console>
-# TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   # required with SK
+# Twilio Verify (preferred)
+TWILIO_VERIFY_SERVICE_SID=VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_VERIFY_CHANNEL=whatsapp
+
+TWILIO_VERIFY_SSL=true
 ```
+
+| Variable | Notes |
+|----------|--------|
+| `TWILIO_VERIFY_SERVICE_SID` | **Required** for Verify mode. Service SID from Console (`VA…`). |
+| `TWILIO_VERIFY_CHANNEL` | `whatsapp` (default), `sms`, `call`, or `email`. |
+| `TWILIO_SID` / `TWILIO_AUTH_TOKEN` | Account credentials (or API Key — see below). |
+| `TWILIO_ACCOUNT_SID` | Required when `TWILIO_SID` is an API Key (`SK…`). |
+| `TWILIO_VERIFY_SSL` | `true` in production. |
+
+**Not needed with Verify:** `TWILIO_WHATSAPP_OTP_CONTENT_SID`, `TWILIO_WHATSAPP_FROM` (Verify manages delivery).
 
 Then reload config:
 
@@ -60,81 +50,60 @@ php artisan config:clear
 php artisan cache:clear
 ```
 
-### Railway (Laravel service)
+Redeploy the Railway service after changing variables.
 
-Add the same keys as **Variables** on the **API / sufrahlogic** service (not the Next.js app):
+### 4) API Key auth (`SK…`)
 
-| Variable | Notes |
-|----------|--------|
-| `TWILIO_SID` | Optional if you use **only** `TWILIO_ACCOUNT_SID` + `TWILIO_AUTH_TOKEN` (both from the same Twilio account). Use `AC…` here with Auth Token, **or** `SK…` (API Key) + Secret + `TWILIO_ACCOUNT_SID`. |
-| `TWILIO_ACCOUNT_SID` | **Required** when `TWILIO_SID` starts with `SK…`. May be set alone as `AC…` with `TWILIO_AUTH_TOKEN` if your backend supports the fallback (see repo `AppServiceProvider`). |
-| `TWILIO_AUTH_TOKEN` | Account **Auth Token**, or API Key **Secret** if `TWILIO_SID` is `SK…`. |
-| `TWILIO_WHATSAPP_FROM` | WhatsApp-enabled sender, E.164, e.g. `+14155238886` (sandbox). |
-| `TWILIO_WHATSAPP_OTP_CONTENT_SID` | **Required in production.** Approved Content Template SID (`HX…`) for OTP. |
-| `TWILIO_WHATSAPP_OTP_CONTENT_VARIABLE_KEY` | Usually `1` (maps OTP to template placeholder `{{1}}`). |
-| `TWILIO_VERIFY_SSL` | `true` in production; `false` only if you must work around SSL CA issues on the host. |
+```env
+TWILIO_SID=SKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_AUTH_TOKEN=<API Key Secret>
+TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_VERIFY_SERVICE_SID=VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_VERIFY_CHANNEL=whatsapp
+```
 
-Redeploy after changing variables (or run `php artisan config:clear` if you have shell access).
+## Legacy fallback: Messaging API + Content Template
 
-## 4.1) Create an OTP Content Template (production)
+If `TWILIO_VERIFY_SERVICE_SID` is **empty**, the backend falls back to **Messages API**:
 
-1. Twilio Console → **Messaging** → **Content Template Builder**.
-2. Create a template category **Authentication** (OTP / verification code).
-3. Example body: `Your verification code is {{1}}` (or Arabic equivalent).
-4. Submit for WhatsApp approval and wait until status is **Approved**.
-5. Copy the **Content SID** (`HX…`) into `TWILIO_WHATSAPP_OTP_CONTENT_SID`.
+- Sandbox: free-form body + `TWILIO_WHATSAPP_FROM` (recipient must join sandbox).
+- Production: set `TWILIO_WHATSAPP_OTP_CONTENT_SID=HX…` (approved Authentication template).
 
-Without this, production messages fail with **error 63016** (Undelivered).
+```env
+TWILIO_WHATSAPP_FROM=+14155238886
+TWILIO_WHATSAPP_OTP_CONTENT_SID=HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TWILIO_WHATSAPP_OTP_CONTENT_VARIABLE_KEY=1
+```
 
-## 5) Test sending OTP
-
-1. Make sure your test WhatsApp number joined the sandbox (for sandbox mode).
-2. Run backend server.
-3. Call endpoint:
+## Test OTP
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/auth/send-otp \
+curl -X POST https://YOUR-API/api/auth/send-otp \
   -H "Content-Type: application/json" \
   -d "{\"phone\":\"+9647701234567\"}"
 ```
 
-4. Confirm WhatsApp receives: `Your verification code is: 123456` (actual code is random).
-5. Complete login by calling `/api/auth/verify-otp` with the code.
+Then:
 
-## 6) WhatsApp Business approval requirements
+```bash
+curl -X POST https://YOUR-API/api/auth/verify-otp \
+  -H "Content-Type: application/json" \
+  -d "{\"phone\":\"+9647701234567\",\"code\":\"123456\",\"name\":\"Test Owner\"}"
+```
 
-For production delivery:
+(Use the code received on WhatsApp; for new owners include `name`.)
 
-- Meta Business verification is required.
-- WhatsApp display name must be approved.
-- Message templates may require approval depending on message type/window.
-- Sender provisioning can take time; plan for review delays.
+## Common errors
 
-## 7) Common errors and fixes
+| Symptom | Fix |
+|--------|-----|
+| **401 / 20003** | Wrong SID or Auth Token. Use `AC…` + token, or `SK…` + secret + `TWILIO_ACCOUNT_SID`. |
+| **401 with `/Accounts/SK…`** | Set `TWILIO_ACCOUNT_SID=AC…` when using API Key as `TWILIO_SID`. |
+| **502 Failed to send OTP** | Verify service missing WhatsApp channel, or number not allowed on trial. |
+| **Invalid verification code** | Wrong code, expired (>10 min Twilio / 5 min app record), or too many attempts. |
+| **429** | Rate limit: 1 send per phone per 60 seconds. |
+| **63016** (legacy only) | Use Verify (`VA…`) or an approved `HX…` template. |
 
-- **401/20003 Authentication Error**  
-  SID/Auth token is wrong. Re-copy credentials from Twilio Console and clear Laravel config cache.
+## Frontend
 
-- **401 with `/Accounts/SK…` in Twilio logs**  
-  You used an **API Key** (`SK…`) as `TWILIO_SID` without passing the main **Account SID** (`AC…`). Set `TWILIO_ACCOUNT_SID=AC…` or switch to `TWILIO_SID=AC…` with the account Auth Token.
-
-- **63015 / sandbox not joined**  
-  Recipient has not joined sandbox. Send sandbox join keyword from that recipient number first.
-
-- **Invalid `From` number**  
-  Ensure `TWILIO_WHATSAPP_FROM` is a valid WhatsApp-enabled sender and in E.164 format.
-
-- **21608 / permission to send is blocked**  
-  Trial account restrictions: verify destination number in Twilio, or upgrade account.
-
-- **429 Too Many Requests**  
-  OTP endpoint rate limiting is active (1 request/60s per phone). Wait and retry.
-
-- **63016 — Outside messaging window. Use a Message Template instead**  
-  Production WhatsApp cannot deliver free-form OTP text. Create an **Authentication** template in Twilio Console, wait for **Approved**, then set `TWILIO_WHATSAPP_OTP_CONTENT_SID=HX…` on Railway. The backend sends `contentSid` + `contentVariables` when this variable is set.
-
-- **OTP always invalid/expired**  
-  Verify server timezone and system clock, and ensure verification happens within 5 minutes.
-
-- **Network/SSL errors**  
-  Check firewall/proxy settings and outbound HTTPS connectivity to Twilio API.
+No changes required. The app uses `POST /api/auth/send-otp` and `POST /api/auth/verify-otp` as before.
