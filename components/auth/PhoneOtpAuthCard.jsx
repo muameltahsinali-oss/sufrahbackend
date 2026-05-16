@@ -150,7 +150,8 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
           return;
         }
       }
-      setError(err?.message || t("auth.otp.sendFail"));
+      const twilioHint = err?.payload?.data?.hint;
+      setError(typeof twilioHint === "string" && twilioHint.trim() ? twilioHint : err?.message || t("auth.otp.sendFail"));
     } finally {
       setLoadingSend(false);
     }
