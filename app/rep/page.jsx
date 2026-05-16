@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { menuApi } from "../../features/menu/menu.api";
-import { pickPreferredPaidPlanId } from "../../lib/admin/planPicker";
+import { filterAssignablePlans, pickPreferredPaidPlanId } from "../../lib/admin/planPicker";
+import { assignablePlanLabel } from "../../lib/saas/planTiers";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
@@ -60,7 +61,7 @@ export default function RepClientsPage() {
       const list = clientRes?.data ?? [];
       const planList = planRes?.data ?? [];
       setClients(Array.isArray(list) ? list : []);
-      setPlans(Array.isArray(planList) ? planList.filter((p) => p?.is_active !== false) : []);
+      setPlans(filterAssignablePlans(Array.isArray(planList) ? planList : []));
       setPolicy(polRes?.data || null);
     } catch (e) {
       setError(e?.message || t("rep.error.load"));
@@ -274,7 +275,7 @@ export default function RepClientsPage() {
                   <option value="">{t("rep.activate.selectPlan")}</option>
                   {plans.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
+                      {assignablePlanLabel(p, locale === "ar")}
                     </option>
                   ))}
                 </select>
@@ -349,7 +350,8 @@ export default function RepClientsPage() {
                     <option value="">{t("rep.create.selectPlan")}</option>
                     {plans.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} ({p.interval})
+                        {assignablePlanLabel(p, locale === "ar")}
+                        {p.interval ? ` (${p.interval})` : ""}
                       </option>
                     ))}
                   </select>
@@ -431,7 +433,7 @@ export default function RepClientsPage() {
                               <option value="">{t("rep.activate.selectPlan")}</option>
                               {plans.map((p) => (
                                 <option key={p.id} value={p.id}>
-                                  {p.name}
+                                  {assignablePlanLabel(p, locale === "ar")}
                                 </option>
                               ))}
                             </select>

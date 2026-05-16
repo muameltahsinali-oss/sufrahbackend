@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { adminApi } from "../../../features/admin/admin.api";
-import { pickPreferredPaidPlanId } from "../../../lib/admin/planPicker";
+import { filterAssignablePlans, pickPreferredPaidPlanId } from "../../../lib/admin/planPicker";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useAdminUxStore } from "../../../store/adminUxStore";
 import { Button } from "../../../components/ui/Button";
@@ -70,7 +70,7 @@ export default function AdminClientsPage() {
       try {
         const planRes = await adminApi.listPlans();
         const list = planRes?.data ?? [];
-        setPlans(Array.isArray(list) ? list.filter((p) => p?.is_active !== false) : []);
+        setPlans(filterAssignablePlans(Array.isArray(list) ? list : []));
       } catch {
         setPlans([]);
       }

@@ -9,7 +9,7 @@ import { Button } from "../../../components/ui/Button";
 import { DataTable } from "../../../components/admin/DataTable";
 import { StatusBadge } from "../../../components/admin/StatusBadge";
 import { subscriptionAtRisk } from "../../../lib/admin/subscriptionFilters";
-import { pickPreferredPaidPlanId } from "../../../lib/admin/planPicker";
+import { filterAssignablePlans, pickPreferredPaidPlanId } from "../../../lib/admin/planPicker";
 
 export default function AdminSubscriptionsListPage() {
   const { t } = useI18n();
@@ -35,7 +35,7 @@ export default function AdminSubscriptionsListPage() {
       const list = sRes?.data?.data ?? sRes?.data ?? [];
       setRows(Array.isArray(list) ? list : []);
       const raw = pRes?.data;
-      const plist = Array.isArray(raw) ? raw.filter((p) => p?.is_active !== false) : [];
+      const plist = filterAssignablePlans(Array.isArray(raw) ? raw : []);
       setPlans(plist);
       setPlanId((prev) => prev || pickPreferredPaidPlanId(plist) || "");
     } catch (e) {
