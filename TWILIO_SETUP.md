@@ -36,7 +36,7 @@ TWILIO_VERIFY_SSL=true
 | Variable | Notes |
 |----------|--------|
 | `TWILIO_VERIFY_SERVICE_SID` | **Required** for Verify mode. Service SID from Console (`VA…`). |
-| `TWILIO_VERIFY_CHANNEL` | `whatsapp` (default), `sms`, `call`, or `email`. |
+| `TWILIO_VERIFY_CHANNEL` | Keep `whatsapp` (app sends OTP via WhatsApp only). |
 | `TWILIO_SID` / `TWILIO_AUTH_TOKEN` | Account credentials (or API Key — see below). |
 | `TWILIO_ACCOUNT_SID` | Required when `TWILIO_SID` is an API Key (`SK…`). |
 | `TWILIO_VERIFY_SSL` | `true` in production. |
