@@ -103,6 +103,14 @@ curl -X POST https://YOUR-API/api/auth/verify-otp \
 | **Invalid verification code** | Wrong code, expired (>10 min Twilio / 5 min app record), or too many attempts. |
 | **429** | App rate limit (default: 1 OTP send per phone per 60s). Disable temporarily with `OTP_RATE_LIMIT_ENABLED=false` on Railway, then redeploy / `config:clear`. |
 | **63016** (legacy only) | Use Verify (`VA…`) or an approved `HX…` template. |
+| **60242** | WhatsApp Authentication template not approved for the locale. See checklist below. |
+
+## WhatsApp-only Verify checklist (fix 60242)
+
+1. **Verify → Services → your service → WhatsApp** — connect your WhatsApp Business sender ([BYO](https://www.twilio.com/docs/verify/whatsapp/byo)).
+2. **Messaging → Content Template Builder** — **Authentication** templates; submit English and Arabic; wait until **Approved**.
+3. Railway: `TWILIO_VERIFY_CHANNEL=whatsapp`, `TWILIO_VERIFY_SERVICE_SID=VA…`.
+4. Until Arabic is approved: `TWILIO_VERIFY_LOCALE=en` (still WhatsApp, English template).
 
 ## Frontend
 
