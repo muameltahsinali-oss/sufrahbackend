@@ -143,6 +143,9 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
           });
         }
         if (err.status === 429) {
+          const retryRaw = err?.payload?.data?.retry_after_seconds;
+          const retrySeconds = Number.isFinite(Number(retryRaw)) ? Math.max(1, Math.ceil(Number(retryRaw))) : 60;
+          setCooldown(retrySeconds);
           setError(t("auth.otp.tooManyRequests"));
           return;
         }
@@ -332,14 +335,21 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
                 <p className="mt-1.5 text-xs text-zinc-600">{t("auth.otp.phoneHint")}</p>
                 {fieldErrors.phone ? <p className="mt-1 text-xs text-red-600">{fieldErrors.phone}</p> : null}
               </div>
+              {isSendingCooldown ? (
+                <p className="text-center text-sm text-zinc-600">{t("auth.otp.resendIn", { seconds: cooldown })}</p>
+              ) : null}
               <Button
                 type="submit"
                 size="lg"
                 className="w-full shadow-md shadow-brand/30 hover:brightness-[0.95]"
                 loading={loadingSend}
-                disabled={loadingSend}
+                disabled={loadingSend || isSendingCooldown}
               >
-                {loadingSend ? t("auth.otp.sending") : t("auth.otp.sendButton")}
+                {loadingSend
+                  ? t("auth.otp.sending")
+                  : isSendingCooldown
+                    ? t("auth.otp.resendIn", { seconds: cooldown })
+                    : t("auth.otp.sendButton")}
               </Button>
             </form>
           ) : (
