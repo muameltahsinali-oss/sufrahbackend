@@ -101,7 +101,7 @@ curl -X POST https://YOUR-API/api/auth/verify-otp \
 | **401 with `/Accounts/SK…`** | Set `TWILIO_ACCOUNT_SID=AC…` when using API Key as `TWILIO_SID`. |
 | **502 Failed to send OTP** | Verify service missing WhatsApp channel, or number not allowed on trial. |
 | **Invalid verification code** | Wrong code, expired (>10 min Twilio / 5 min app record), or too many attempts. |
-| **429** | Rate limit: 1 send per phone per 60 seconds. |
+| **429** | App rate limit (default: 1 OTP send per phone per 60s). Disable temporarily with `OTP_RATE_LIMIT_ENABLED=false` on Railway, then redeploy / `config:clear`. |
 | **63016** (legacy only) | Use Verify (`VA…`) or an approved `HX…` template. |
 
 ## Frontend
