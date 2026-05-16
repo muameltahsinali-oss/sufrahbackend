@@ -283,6 +283,7 @@ export default function ItemsTab({ embedded = false }) {
   const [voiceToggleBusy, setVoiceToggleBusy] = useState(false);
   const [voiceImportBusy, setVoiceImportBusy] = useState(false);
   const [voiceModalOpen, setVoiceModalOpen] = useState(false);
+  const [voiceModalMode, setVoiceModalMode] = useState("voice");
   const [aiReviewBusy, setAiReviewBusy] = useState(false);
   const [aiReviewOpen, setAiReviewOpen] = useState(false);
   const [aiReviewDraft, setAiReviewDraft] = useState(null);
@@ -810,9 +811,23 @@ export default function ItemsTab({ embedded = false }) {
               type="button"
               variant="secondary"
               disabled={!voiceMenuInputEnabled || voiceToggleBusy || loading || (hydrated && !activeMenu)}
-              onClick={() => setVoiceModalOpen(true)}
+              onClick={() => {
+                setVoiceModalMode("voice");
+                setVoiceModalOpen(true);
+              }}
             >
               {t("items.voice.open")}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              disabled={loading || (hydrated && !activeMenu) || voiceImportBusy}
+              onClick={() => {
+                setVoiceModalMode("photo");
+                setVoiceModalOpen(true);
+              }}
+            >
+              {t("menu.photo.cta")}
             </Button>
           </div>
         </div>
@@ -960,8 +975,10 @@ export default function ItemsTab({ embedded = false }) {
         }}
       >
         <VoiceMenuInputPanel
+          key={voiceModalMode}
           busy={voiceImportBusy}
           locale={locale}
+          initialMode={voiceModalMode}
           onSubmitTranscript={submitVoiceIntent}
           onSubmitPhotos={submitPhotoIntent}
           copy={{

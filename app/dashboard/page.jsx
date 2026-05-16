@@ -16,6 +16,7 @@ import { isAuthenticated } from "../../lib/auth";
 import { isPlatformAdmin } from "../../lib/admin/platformAdmin";
 import { useSetupProgress } from "../../lib/dashboard/useSetupProgress";
 import GuidedSetupPanel from "../../components/dashboard/GuidedSetupPanel";
+import MenuPhotoAiLauncher from "../../components/dashboard/MenuPhotoAiLauncher";
 import { cn } from "../../components/ui/cn";
 
 function StatCard({ label, value, hint }) {
@@ -199,6 +200,7 @@ export default function DashboardHomePage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <MenuPhotoAiLauncher onCreated={() => void refreshOverview()} />
           <Button type="button" variant="secondary" onClick={() => void refreshOverview()} disabled={loading}>
             {t("common.refresh")}
           </Button>

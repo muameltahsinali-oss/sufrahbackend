@@ -26,7 +26,10 @@ import AiCatalogReviewModal from "../../components/dashboard/AiCatalogReviewModa
 import DashboardQuickActions from "../../components/dashboard/DashboardQuickActions";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
 import { isPlatformAdmin } from "../../lib/admin/platformAdmin";
-import { mergeAiIdentityIntoSettings, normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseUtils";
+import { normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseUtils";
+import { createMenuFromAiCatalog as persistAiCatalogAsMenu } from "../../features/menu/aiMenuCreate";
+import { pathRequiresActiveMenu } from "../../lib/dashboard/menuRouteGuard";
+import MenuPhotoAiLauncher from "../../components/dashboard/MenuPhotoAiLauncher";
 
 function Icon({ name, className = "" }) {
   const common = { className: cn("h-4 w-4", className), fill: "none", "aria-hidden": true, viewBox: "0 0 24 24" };
@@ -227,8 +230,7 @@ function DashboardLayoutInner({ children }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [aiOnboardingInitialMode, setAiOnboardingInitialMode] = useState("photo");
 
-  const needsActiveMenu =
-    (pathname?.startsWith("/dashboard/menu") || pathname?.startsWith("/dashboard/orders"));
+  const needsActiveMenu = pathRequiresActiveMenu(pathname);
 
   useEffect(() => {
     setMounted(true);
@@ -345,10 +347,27 @@ function DashboardLayoutInner({ children }) {
     setExpandedNavGroupId(next);
   }, [pathname, searchParams, isCashier, setExpandedNavGroupId]);
 
-  const taskNavSections = useMemo(
-    () => buildDashboardTaskNavSchema({ t, isCashier, uxMode }),
-    [t, isCashier, uxMode],
-  );
+  const taskNavSections = useMemo(() => {
+    const sections = buildDashboardTaskNavSchema({ t, isCashier, uxMode });
+    if (hasActiveMenu) return sections;
+    return sections
+      .map((section) => ({
+        ...section,
+        items: section.items.filter((it) => !it.requiresMenu),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [t, isCashier, uxMode, hasActiveMenu]);
+
+  useEffect(() => {
+    if (!needsActiveMenu || !menusLoaded) return;
+    if (menus.length > 0) return;
+    const allowed =
+      pathname === "/dashboard" ||
+      pathname === "/dashboard/create" ||
+      pathname === "/dashboard/menus";
+    if (allowed) return;
+    router.replace("/dashboard");
+  }, [needsActiveMenu, menusLoaded, menus.length, pathname, router]);
 
   const emphasizeMyMenu = Boolean(hasActiveMenu && menuItemCount === 0 && !isCashier);
   const dimOtherGroups = emphasizeMyMenu;
@@ -365,8 +384,7 @@ function DashboardLayoutInner({ children }) {
   };
   const onboardingDone = onboardingState.aiCompleted || onboardingState.wizardCompleted || onboardingState.published;
   const shouldShowEntryChoice = Boolean(mounted && hydrated && authed && currentUserId && !isCashier && !onboardingDone && !onboardingState.entryChosen);
-  const suppressEntryChoiceOnWizardRoute = pathname?.startsWith("/dashboard/create");
-  const shouldRenderEntryChoice = shouldShowEntryChoice && !suppressEntryChoiceOnWizardRoute;
+  const shouldRenderEntryChoice = shouldShowEntryChoice;
   const shouldShowAiOnboarding = Boolean(
     mounted &&
       hydrated &&
@@ -382,23 +400,6 @@ function DashboardLayoutInner({ children }) {
     : isCashier
       ? t("dash.role.cashier")
       : t("dash.role.owner");
-
-  useEffect(() => {
-    if (!currentUserId || isCashier) return;
-    if (onboardingDone) return;
-    if (onboardingState.entryChosen) return;
-    if (!pathname?.startsWith("/dashboard/create")) return;
-    setOnboardingEntryFor(currentUserId, "wizard");
-    markOnboardingStepFor(currentUserId, "wizardStarted", true);
-  }, [
-    currentUserId,
-    isCashier,
-    markOnboardingStepFor,
-    onboardingDone,
-    onboardingState.entryChosen,
-    pathname,
-    setOnboardingEntryFor,
-  ]);
 
   const menuOptions = useMemo(() => {
     return (menus ?? []).map((m) => ({
@@ -438,47 +439,11 @@ function DashboardLayoutInner({ children }) {
   const createMenuFromAiCatalog = useCallback(async (catalog, options = {}) => {
     let createdMenuId = null;
     try {
-      const categories = Array.isArray(catalog?.categories) ? catalog.categories : [];
-      if (!categories.length) {
-        throw new Error(t("ai.onboarding.err.emptyCatalog"));
-      }
-
-      const identitySettings = mergeAiIdentityIntoSettings(
-        {
-          aiGenerated: true,
-          aiSource: options.source || "gemini",
-        },
-        options.applyIdentity === false ? {} : catalog?.identity,
-      );
-      const createMenuJson = await menuApi.createMenu({
-        name: String(catalog?.menuNameSuggestion || t("ai.onboarding.defaultMenuName")).trim(),
-        settings: identitySettings,
+      const createdMenu = await persistAiCatalogAsMenu(catalog, {
+        ...options,
+        defaultMenuName: t("ai.onboarding.defaultMenuName"),
       });
-      const createdMenu = createMenuJson?.data;
-      if (!createdMenu?.id) throw new Error(t("ai.onboarding.err.createMenu"));
       createdMenuId = createdMenu.id;
-
-      for (const category of categories) {
-        const categoryName = String(category?.name || "").trim();
-        if (!categoryName) continue;
-        const createdCategoryJson = await menuApi.createCategory(createdMenu.id, { name: categoryName });
-        const createdCategory = createdCategoryJson?.data;
-        if (!createdCategory?.id) continue;
-
-        const items = Array.isArray(category?.items) ? category.items : [];
-        for (const item of items) {
-          const itemName = String(item?.name || "").trim();
-          const itemPrice = Number(item?.price);
-          if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
-          await menuApi.createItem(createdMenu.id, {
-            category_id: createdCategory.id,
-            name: itemName,
-            price: itemPrice,
-            available: true,
-          });
-        }
-      }
-
       markAiOnboardingDoneForUser();
       if (currentUserId) {
         markOnboardingStepFor(currentUserId, "aiCompleted", true);
@@ -1077,10 +1042,12 @@ function DashboardLayoutInner({ children }) {
                         <div className="mt-1 text-sm text-ash">
                           {t("gate.noMenus.desc")}
                         </div>
-                        <div className="mt-4">
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <MenuPhotoAiLauncher className="min-h-11" onCreated={() => loadMenus()} />
                           <Button
                             onClick={() => router.push("/dashboard/create")}
-                            className="min-h-11 w-full sm:w-auto"
+                            className="min-h-11"
+                            variant="secondary"
                           >
                             {t("gate.noMenus.cta")}
                           </Button>

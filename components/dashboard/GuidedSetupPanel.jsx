@@ -6,6 +6,7 @@ import { Button } from "../ui/Button";
 import { cn } from "../ui/cn";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useSetupProgress } from "../../lib/dashboard/useSetupProgress";
+import MenuPhotoAiLauncher from "./MenuPhotoAiLauncher";
 
 export default function GuidedSetupPanel({
   menusCount,
@@ -103,10 +104,13 @@ export default function GuidedSetupPanel({
         <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5">
           <h3 className="text-base font-semibold text-zinc-900">{title}</h3>
           <p className="mt-1 text-sm text-zinc-600">{desc}</p>
-          <div className="mt-4">
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <Button type="button" className="min-h-11 w-full sm:w-auto" onClick={() => router.push(href)}>
               {cta}
             </Button>
+            {currentStepId === "createMenu" ? (
+              <MenuPhotoAiLauncher className="w-full sm:w-auto" />
+            ) : null}
           </div>
         </div>
       </div>

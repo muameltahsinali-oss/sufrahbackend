@@ -9,6 +9,7 @@ import { Skeleton } from "../../../components/ui/Skeleton";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { menuApi } from "../../../features/menu/menu.api";
 import { isAuthenticated } from "../../../lib/auth";
+import MenuPhotoAiLauncher from "../../../components/dashboard/MenuPhotoAiLauncher";
 
 function StatPill({ label, value }) {
   return (
@@ -67,6 +68,7 @@ export default function DashboardMenusPage() {
           <p className="mt-1 text-sm text-zinc-600">{t("dash.home.subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <MenuPhotoAiLauncher onCreated={() => void loadMenus()} />
           <Button type="button" variant="secondary" onClick={() => void loadMenus()} disabled={loading}>
             {t("common.refresh")}
           </Button>
@@ -95,6 +97,7 @@ export default function DashboardMenusPage() {
             <div className="mt-1 text-sm text-zinc-600">{t("gate.noMenus.desc")}</div>
             <div className="mt-4">
               <Button onClick={() => router.push("/dashboard/create")}>{t("gate.noMenus.cta")}</Button>
+              <MenuPhotoAiLauncher className="mt-2" onCreated={() => void loadMenus()} />
             </div>
           </CardContent>
         </Card>

@@ -17,6 +17,7 @@ import { useToastStore } from "../../../components/ui/toastStore";
 import { listPublishedTemplateIds } from "../../../templates/registry";
 import MenuAssetUploadField from "../../../components/dashboard/MenuAssetUploadField";
 import { uploadMenuImage } from "../../../lib/api/menuAssetUpload";
+import MenuPhotoAiLauncher from "../../../components/dashboard/MenuPhotoAiLauncher";
 
 const DRAFT_KEY = "safrah_create_menu_wizard_v1";
 
@@ -354,8 +355,7 @@ export default function CreateMenuWizardPage() {
       if (authUserId) {
         markOnboardingStepFor(authUserId, "wizardCompleted", true);
       }
-      const onboardingEntry = authUserId ? onboardingByUser?.[String(authUserId)]?.entryChosen : null;
-      if (created?.id && onboardingEntry === "wizard") {
+      if (created?.id) {
         setFirstMenuStage("seedingDemo");
         try {
           await seedDemoCatalogForMenu(created.id);
@@ -397,7 +397,12 @@ export default function CreateMenuWizardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
+      <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4">
+        <p className="text-sm font-semibold text-zinc-900">{t("menu.photo.bannerTitle")}</p>
+        <p className="mt-1 text-sm text-zinc-600">{t("menu.photo.bannerDesc")}</p>
+        <div className="mt-3">
+          <MenuPhotoAiLauncher variant="primary" />
+        </div>
       </div>
       {savedDraft ? (
         <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
