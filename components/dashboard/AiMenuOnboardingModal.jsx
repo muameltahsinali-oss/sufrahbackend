@@ -7,6 +7,7 @@ import VoiceMenuInputPanel from "./VoiceMenuInputPanel";
 export default function AiMenuOnboardingModal({
   open,
   busy,
+  initialMode = "voice",
   onSkip,
   onSubmitTranscript,
   onSubmitPhotos,
@@ -53,8 +54,10 @@ export default function AiMenuOnboardingModal({
     >
       <div dir={isAr ? "rtl" : "ltr"}>
         <VoiceMenuInputPanel
+          key={initialMode}
           busy={busy}
           locale={locale}
+          initialMode={initialMode}
           copy={copy}
           onSkip={onSkip}
           onSubmitTranscript={onSubmitTranscript}

@@ -29,7 +29,7 @@
 - `GEMINI_MODEL` — اختياري (افتراضي: `gemini-2.0-flash`)
 - `GEMINI_BASE_URL` — اختياري (افتراضي: `https://generativelanguage.googleapis.com/v1beta`)
 
-ملاحظة: مفاتيح `GEMINI_*` في **Laravel** تخص مسار النص `POST /ai/menu/parse` إن كان مفعّلاً هناك؛ **لا** تغني عن إعداد المفتاح على Vercel لمسار الصور.
+ملاحظة: مفاتيح `GEMINI_`* في **Laravel** تخص مسار النص `POST /ai/menu/parse` إن كان مفعّلاً هناك؛ **لا** تغني عن إعداد المفتاح على Vercel لمسار الصور.
 
 ### 1.2) الخطط Free / Pro (عرض موحّد)
 

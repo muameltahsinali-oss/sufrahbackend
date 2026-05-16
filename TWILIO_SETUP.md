@@ -70,9 +70,21 @@ Add the same keys as **Variables** on the **API / sufrahlogic** service (not the
 | `TWILIO_ACCOUNT_SID` | **Required** when `TWILIO_SID` starts with `SK…`. May be set alone as `AC…` with `TWILIO_AUTH_TOKEN` if your backend supports the fallback (see repo `AppServiceProvider`). |
 | `TWILIO_AUTH_TOKEN` | Account **Auth Token**, or API Key **Secret** if `TWILIO_SID` is `SK…`. |
 | `TWILIO_WHATSAPP_FROM` | WhatsApp-enabled sender, E.164, e.g. `+14155238886` (sandbox). |
+| `TWILIO_WHATSAPP_OTP_CONTENT_SID` | **Required in production.** Approved Content Template SID (`HX…`) for OTP. |
+| `TWILIO_WHATSAPP_OTP_CONTENT_VARIABLE_KEY` | Usually `1` (maps OTP to template placeholder `{{1}}`). |
 | `TWILIO_VERIFY_SSL` | `true` in production; `false` only if you must work around SSL CA issues on the host. |
 
 Redeploy after changing variables (or run `php artisan config:clear` if you have shell access).
+
+## 4.1) Create an OTP Content Template (production)
+
+1. Twilio Console → **Messaging** → **Content Template Builder**.
+2. Create a template category **Authentication** (OTP / verification code).
+3. Example body: `Your verification code is {{1}}` (or Arabic equivalent).
+4. Submit for WhatsApp approval and wait until status is **Approved**.
+5. Copy the **Content SID** (`HX…`) into `TWILIO_WHATSAPP_OTP_CONTENT_SID`.
+
+Without this, production messages fail with **error 63016** (Undelivered).
 
 ## 5) Test sending OTP
 
@@ -117,6 +129,9 @@ For production delivery:
 
 - **429 Too Many Requests**  
   OTP endpoint rate limiting is active (1 request/60s per phone). Wait and retry.
+
+- **63016 — Outside messaging window. Use a Message Template instead**  
+  Production WhatsApp cannot deliver free-form OTP text. Create an **Authentication** template in Twilio Console, wait for **Approved**, then set `TWILIO_WHATSAPP_OTP_CONTENT_SID=HX…` on Railway. The backend sends `contentSid` + `contentVariables` when this variable is set.
 
 - **OTP always invalid/expired**  
   Verify server timezone and system clock, and ensure verification happens within 5 minutes.

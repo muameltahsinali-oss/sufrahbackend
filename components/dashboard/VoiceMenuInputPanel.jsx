@@ -13,25 +13,35 @@ function MicIcon({ className = "" }) {
   );
 }
 
+function resolveInitialMode(initialMode, voiceSupported, supportsPhotoMode) {
+  if (initialMode === "photo" && supportsPhotoMode) return "photo";
+  if (initialMode === "text") return "text";
+  if (initialMode === "voice" && voiceSupported) return "voice";
+  return "text";
+}
+
 export default function VoiceMenuInputPanel({
   busy = false,
   locale = "ar",
   copy,
+  initialMode = "voice",
   onSubmitTranscript,
   onSubmitPhotos,
   onSkip,
 }) {
-  const [mode, setMode] = useState("voice");
+  const supportsPhotoMode = typeof onSubmitPhotos === "function";
+  const [voiceSupported] = useState(
+    () => typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+  );
+  const [mode, setMode] = useState(() =>
+    resolveInitialMode(initialMode, voiceSupported, supportsPhotoMode),
+  );
   const [transcript, setTranscript] = useState("");
   const [photoHint, setPhotoHint] = useState("");
   const [photoFiles, setPhotoFiles] = useState([]);
   const [listening, setListening] = useState(false);
   const [speechError, setSpeechError] = useState("");
-  const [voiceSupported] = useState(
-    () => typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
-  );
   const recognitionRef = useRef(null);
-  const supportsPhotoMode = typeof onSubmitPhotos === "function";
   const effectiveMode = voiceSupported ? mode : mode === "voice" ? "text" : mode;
 
   useEffect(() => {

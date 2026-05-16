@@ -142,6 +142,12 @@ export const menuApi = {
   getSalesRepActivity: () => api.get("/rep/activity"),
   getSalesRepPlans: () => api.get("/rep/plans"),
   getSalesRepClients: () => api.get("/rep/clients"),
+  searchRepOwners: (params) => {
+    const q = params?.search != null ? String(params.search).trim() : "";
+    if (q.length < 2) return Promise.resolve({ ok: true, data: [] });
+    const qs = new URLSearchParams({ search: q });
+    return api.get(`/rep/owners/search?${qs.toString()}`);
+  },
   repCreateOwner: (body) => api.post("/rep/owners", body),
   repActivateSubscription: (body) => api.post("/rep/subscriptions/activate", body),
   repIssueDiscountCode: (body) => api.post("/rep/discount-codes", body),

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { menuApi } from "../../features/menu/menu.api";
 import { pickPreferredPaidPlanId } from "../../lib/admin/planPicker";
 import { useI18n } from "../../lib/i18n/useI18n";
@@ -42,6 +42,11 @@ export default function RepClientsPage() {
   const [createSuccess, setCreateSuccess] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [activating, setActivating] = useState({ openFor: null, planId: "", saving: false, error: "" });
+  const [platformQuery, setPlatformQuery] = useState("");
+  const [platformHits, setPlatformHits] = useState([]);
+  const [platformSearchBusy, setPlatformSearchBusy] = useState(false);
+  const [platformPickedOwner, setPlatformPickedOwner] = useState(null);
+  const platformSearchTimer = useRef(null);
 
   async function loadAll() {
     setLoading(true);
@@ -68,6 +73,33 @@ export default function RepClientsPage() {
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial
   }, []);
+
+  useEffect(() => {
+    const allowed = policy != null && policy.can_activate_subscriptions !== false;
+    if (!allowed) {
+      setPlatformHits([]);
+      return;
+    }
+    const q = platformQuery.trim();
+    if (q.length < 2) {
+      setPlatformHits([]);
+      return;
+    }
+    window.clearTimeout(platformSearchTimer.current);
+    platformSearchTimer.current = window.setTimeout(async () => {
+      setPlatformSearchBusy(true);
+      try {
+        const res = await menuApi.searchRepOwners({ search: q });
+        const list = res?.data ?? [];
+        setPlatformHits(Array.isArray(list) ? list : []);
+      } catch {
+        setPlatformHits([]);
+      } finally {
+        setPlatformSearchBusy(false);
+      }
+    }, 350);
+    return () => window.clearTimeout(platformSearchTimer.current);
+  }, [platformQuery, policy]);
 
   async function createClient(e) {
     if (e?.preventDefault) e.preventDefault();
@@ -111,6 +143,9 @@ export default function RepClientsPage() {
         status: "active",
       });
       setActivating({ openFor: null, planId: "", saving: false, error: "" });
+      setPlatformPickedOwner(null);
+      setPlatformQuery("");
+      setPlatformHits([]);
       await loadAll();
     } catch (e) {
       setActivating((s) => ({ ...s, saving: false, error: e?.message || t("rep.activate.error") }));
@@ -164,6 +199,109 @@ export default function RepClientsPage() {
             <p className="text-sm font-semibold text-ink">{policy.discount_limit_percent || 0}%</p>
           </div>
         </div>
+      ) : null}
+
+      {!loading && policy != null && policy.can_activate_subscriptions !== false ? (
+        <Card>
+          <CardHeader>
+            <h2 className="text-base font-semibold text-ink">{t("rep.search.title")}</h2>
+            <p className="mt-1 text-xs text-graphite">{t("rep.search.desc")}</p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <label className="block text-sm text-graphite" htmlFor="rep-platform-owner-search">
+                {t("rep.search.label")}
+              </label>
+              <input
+                id="rep-platform-owner-search"
+                type="search"
+                value={platformQuery}
+                onChange={(e) => setPlatformQuery(e.target.value)}
+                placeholder={t("rep.search.placeholder")}
+                className="mt-1 h-11 w-full rounded-xl border border-black/10 bg-white px-3 text-sm text-ink shadow-sm outline-none focus:border-silver focus:ring-2 focus:ring-ink/10"
+              />
+              {platformQuery.trim().length > 0 && platformQuery.trim().length < 2 ? (
+                <p className="mt-1 text-xs text-graphite">{t("rep.search.min")}</p>
+              ) : null}
+            </div>
+            {platformSearchBusy ? <p className="text-xs text-graphite">{t("common.loading")}</p> : null}
+            {!platformSearchBusy && platformHits.length > 0 ? (
+              <ul className="divide-y divide-black/5 overflow-hidden rounded-xl border border-black/10 bg-white text-sm">
+                {platformHits.map((h) => (
+                  <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+                    <div className="min-w-0">
+                      <div className="truncate font-medium text-ink">{h.name}</div>
+                      <div className="truncate text-xs text-graphite">
+                        {h.phone || "—"}
+                        {h.plan_name ? ` · ${h.plan_name}` : ` · ${t("rep.clients.status.noSubscription")}`}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={activating.openFor === h.id ? "secondary" : "primary"}
+                      onClick={() => {
+                        const hasPlan = Boolean(h.plan_id);
+                        setPlatformPickedOwner(h);
+                        setActivating({
+                          openFor: h.id,
+                          planId: hasPlan ? String(h.plan_id) : pickPreferredPaidPlanId(plans) || "",
+                          saving: false,
+                          error: "",
+                        });
+                      }}
+                    >
+                      {activating.openFor === h.id ? t("rep.search.selected") : t("rep.search.choose")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {!platformSearchBusy && platformQuery.trim().length >= 2 && platformHits.length === 0 ? (
+              <p className="text-xs text-graphite">{t("rep.search.empty")}</p>
+            ) : null}
+            {platformPickedOwner && activating.openFor === platformPickedOwner.id ? (
+              <div className="flex flex-wrap items-end gap-2 rounded-xl border border-black/10 bg-mist/30 p-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-xs font-medium text-graphite">{t("rep.search.activateFor")}</p>
+                  <p className="truncate text-sm font-semibold text-ink">{platformPickedOwner.name}</p>
+                </div>
+                <select
+                  value={activating.planId}
+                  onChange={(e) => setActivating((s) => ({ ...s, planId: e.target.value }))}
+                  className="h-9 min-w-[140px] rounded-xl border border-black/10 bg-white px-2 text-xs"
+                >
+                  <option value="">{t("rep.activate.selectPlan")}</option>
+                  {plans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  type="button"
+                  size="sm"
+                  loading={activating.saving}
+                  onClick={() => activateForExisting(platformPickedOwner.id)}
+                >
+                  {t("rep.activate.confirm")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setActivating({ openFor: null, planId: "", saving: false, error: "" });
+                    setPlatformPickedOwner(null);
+                  }}
+                >
+                  {t("common.cancel")}
+                </Button>
+                {activating.error ? <p className="basis-full text-xs text-rose-700">{activating.error}</p> : null}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
       ) : null}
 
       {showForm ? (
@@ -309,7 +447,10 @@ export default function RepClientsPage() {
                               type="button"
                               size="sm"
                               variant="ghost"
-                              onClick={() => setActivating({ openFor: null, planId: "", saving: false, error: "" })}
+                              onClick={() => {
+                                setActivating({ openFor: null, planId: "", saving: false, error: "" });
+                                setPlatformPickedOwner(null);
+                              }}
                             >
                               {t("common.cancel")}
                             </Button>
@@ -322,7 +463,8 @@ export default function RepClientsPage() {
                             type="button"
                             size="sm"
                             variant={hasPlan ? "secondary" : "primary"}
-                            onClick={() =>
+                            onClick={() => {
+                              setPlatformPickedOwner(null);
                               setActivating({
                                 openFor: c.id,
                                 planId: hasPlan
@@ -330,8 +472,8 @@ export default function RepClientsPage() {
                                   : pickPreferredPaidPlanId(plans) || "",
                                 saving: false,
                                 error: "",
-                              })
-                            }
+                              });
+                            }}
                           >
                             {hasPlan ? t("rep.activate.update") : t("rep.activate.start")}
                           </Button>

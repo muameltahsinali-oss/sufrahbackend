@@ -225,6 +225,7 @@ function DashboardLayoutInner({ children }) {
   const [aiReviewDraft, setAiReviewDraft] = useState(null);
   const [aiReviewOpen, setAiReviewOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [aiOnboardingInitialMode, setAiOnboardingInitialMode] = useState("photo");
 
   const needsActiveMenu =
     (pathname?.startsWith("/dashboard/menu") || pathname?.startsWith("/dashboard/orders"));
@@ -1200,19 +1201,37 @@ function DashboardLayoutInner({ children }) {
               type="button"
               onClick={() => {
                 if (!currentUserId) return;
+                setAiOnboardingInitialMode("photo");
                 setOnboardingEntryFor(currentUserId, "ai");
                 pushToast({
-                  title: t("onboarding.entry.ai.title"),
-                  message: t("onboarding.entry.ai.toast"),
+                  title: t("onboarding.entry.photo.title"),
+                  message: t("onboarding.entry.photo.toast"),
                   variant: "default",
                 });
               }}
             >
-              {t("onboarding.entry.ai.cta")}
+              {t("onboarding.entry.photo.cta")}
             </Button>
             <Button
               type="button"
               variant="secondary"
+              onClick={() => {
+                if (!currentUserId) return;
+                setAiOnboardingInitialMode("voice");
+                setOnboardingEntryFor(currentUserId, "ai");
+                pushToast({
+                  title: t("onboarding.entry.voiceText.title"),
+                  message: t("onboarding.entry.voiceText.toast"),
+                  variant: "default",
+                });
+              }}
+            >
+              {t("onboarding.entry.voiceText.cta")}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className="sm:col-span-2"
               onClick={() => {
                 if (!currentUserId) return;
                 setOnboardingEntryFor(currentUserId, "wizard");
@@ -1236,6 +1255,7 @@ function DashboardLayoutInner({ children }) {
       <AiMenuOnboardingModal
         open={shouldShowAiOnboarding}
         busy={aiOnboardingBusy}
+        initialMode={aiOnboardingInitialMode}
         onSkip={handleSkipAiOnboarding}
         onSubmitTranscript={handleAiOnboardingSubmit}
         onSubmitPhotos={handleAiOnboardingPhotoSubmit}
