@@ -38,7 +38,7 @@ export default function MenuHero({
       return {
         shell: "bg-gradient-to-br from-white via-amber-50 to-rose-100",
         glow: "from-rose-200/65 via-amber-200/50 to-transparent",
-        badge: "Quick bites",
+        badge: "وجبات سريعة",
         badgeTone: "border-rose-200 bg-white/80 text-rose-700",
         title: "text-[27px] tracking-tight",
         subtitle: "text-zinc-600",
@@ -52,7 +52,7 @@ export default function MenuHero({
       return {
         shell: "bg-gradient-to-br from-violet-50 via-white to-emerald-50",
         glow: "from-violet-200/60 via-cyan-100/45 to-transparent",
-        badge: "Creative reveal",
+        badge: "تجربة تفاعلية",
         badgeTone: "border-violet-200 bg-white/80 text-violet-700",
         title: "text-[26px] tracking-tight",
         subtitle: "text-zinc-600",
@@ -66,7 +66,7 @@ export default function MenuHero({
       return {
         shell: "bg-gradient-to-br from-white via-zinc-50 to-zinc-100",
         glow: "from-zinc-300/35 via-white to-transparent",
-        badge: "Editorial",
+        badge: "أبيض وأسود",
         badgeTone: "border-zinc-300 bg-white text-zinc-700",
         title: "text-[30px] font-serif tracking-[-0.01em]",
         subtitle: "font-serif text-zinc-600",
@@ -80,7 +80,7 @@ export default function MenuHero({
       return {
         shell: "bg-gradient-to-br from-amber-50 via-orange-50 to-amber-100",
         glow: "from-amber-200/65 via-orange-200/45 to-transparent",
-        badge: "Fresh baked",
+        badge: "مخبوزات طازجة",
         badgeTone: "border-amber-300 bg-white/80 text-amber-700",
         title: "text-[27px] tracking-tight",
         subtitle: "text-amber-900/75",
@@ -94,7 +94,7 @@ export default function MenuHero({
       return {
         shell: "bg-gradient-to-br from-zinc-950 via-zinc-900 to-black",
         glow: "from-amber-300/20 via-amber-200/10 to-transparent",
-        badge: "Elite selection",
+        badge: "مطعم فاخر",
         badgeTone: "border-amber-300/30 bg-amber-200/10 text-amber-200",
         title: "text-[27px] tracking-tight text-amber-50",
         subtitle: "text-amber-100/70",
@@ -177,7 +177,7 @@ export default function MenuHero({
                 {flavor.badge}
               </div>
             ) : null}
-            <h1 className={cn("truncate font-semibold", flavor.title)}>{name || "Menu"}</h1>
+            <h1 className={cn("truncate font-semibold", flavor.title)}>{name || "القائمة"}</h1>
             {subtitle || builderEnabled ? (
               <EditableText
                 enabled={builderEnabled}
@@ -218,7 +218,7 @@ export default function MenuHero({
             rel="noreferrer"
             className={cn("rounded-full px-3 py-1.5 text-xs font-semibold", flavor.wa)}
           >
-            WhatsApp
+            واتساب
           </a>
         ) : null}
       </div>

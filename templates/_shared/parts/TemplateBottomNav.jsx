@@ -38,10 +38,10 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
     items.length
       ? items
       : [
-          { id: "home", label: "Home", target: "home", icon: "home", enabled: true },
-          { id: "popular", label: "Popular", target: "popular", icon: "heart", enabled: true },
-          { id: "menu", label: "Menu", target: "menu", icon: "menu", enabled: true },
-          { id: "account", label: "Account", target: "account", icon: "user", enabled: true },
+          { id: "home", label: "الرئيسية", target: "home", icon: "home", enabled: true },
+          { id: "popular", label: "الأكثر طلبًا", target: "popular", icon: "heart", enabled: true },
+          { id: "menu", label: "القائمة", target: "menu", icon: "menu", enabled: true },
+          { id: "account", label: "الحساب", target: "account", icon: "user", enabled: true },
         ]
   )
     .map((it) => {
