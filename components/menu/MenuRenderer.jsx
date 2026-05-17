@@ -6,7 +6,7 @@ import { mergeWithTemplateDefaults, normalizeMenuSettings, themeStyleFromSetting
 import { useOrderRuntime } from "./useOrderRuntime";
 import CheckoutModal from "./CheckoutModal";
 import FloatingCartButton from "./FloatingCartButton";
-import ItemCustomizeSheet from "./ItemCustomizeSheet";
+import ItemDetailModal from "./ItemDetailModal";
 import { useLocaleStore } from "../../store/localeStore";
 import TemplateRatingCard from "./TemplateRatingCard";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
@@ -118,7 +118,7 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
       {!hideChrome ? <CheckoutModal runtime={runtime} /> : null}
       {!hideChrome ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
       {!hideChrome ? (
-        <ItemCustomizeSheet
+        <ItemDetailModal
           open={runtime.customizeOpen}
           item={runtime.customizingItem}
           runtime={runtime}

@@ -43,7 +43,7 @@ function normalizeWaPhone(s) {
  * - settings: TemplateProps.settings
  * - templateId?: string (used to skin the embedded rating form)
  */
-export default function RestaurantProfileSheet({ open, onClose, menu, settings, templateId }) {
+export default function RestaurantProfileSheet({ open, onClose, menu, settings, templateId, mode = "all" }) {
   const { t } = useI18n();
   const [summary, setSummary] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -62,13 +62,19 @@ export default function RestaurantProfileSheet({ open, onClose, menu, settings, 
     [menu?.name, t],
   );
 
+  const modeValue = String(mode || "all").toLowerCase();
+  const showAbout = modeValue === "all" || modeValue === "about";
+  const showReviews = modeValue === "all" || modeValue === "reviews";
+
   useEffect(() => {
     let cancelled = false;
-    if (!open || !menu?.id) {
+    if (!open || !menu?.id || !showReviews) {
       return undefined;
     }
-    setLoading(true);
-    setError("");
+    queueMicrotask(() => {
+      setLoading(true);
+      setError("");
+    });
     Promise.all([
       menuApi.getMenuRatingsSummary(menu.id).catch(() => null),
       menuApi.getMenuRatings(menu.id, { per_page: 10 }).catch(() => null),
@@ -93,7 +99,7 @@ export default function RestaurantProfileSheet({ open, onClose, menu, settings, 
     return () => {
       cancelled = true;
     };
-  }, [open, menu?.id, t]);
+  }, [open, menu?.id, t, showReviews]);
 
   if (!open) return null;
 
@@ -106,8 +112,8 @@ export default function RestaurantProfileSheet({ open, onClose, menu, settings, 
   return (
     <Modal open={open} onClose={onClose} title={aboutTitle} description={t("profile.subtitle")}>
       <div className="space-y-5">
-        {/* About card */}
-        <section className="rounded-2xl border border-zinc-200 bg-white p-4">
+        {showAbout ? (
+          <section className="rounded-2xl border border-zinc-200 bg-white p-4">
           <div className="flex items-start gap-3">
             <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-zinc-100">
               {settings?.logo ? (
@@ -173,10 +179,11 @@ export default function RestaurantProfileSheet({ open, onClose, menu, settings, 
               </a>
             ) : null}
           </div>
-        </section>
+          </section>
+        ) : null}
 
-        {/* Ratings summary */}
-        <section className="rounded-2xl border border-zinc-200 bg-white p-4">
+        {showReviews ? (
+          <section className="rounded-2xl border border-zinc-200 bg-white p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
@@ -201,10 +208,11 @@ export default function RestaurantProfileSheet({ open, onClose, menu, settings, 
               </div>
             </div>
           </div>
-        </section>
+          </section>
+        ) : null}
 
-        {/* Recent reviews */}
-        <section className="rounded-2xl border border-zinc-200 bg-white p-4">
+        {showReviews ? (
+          <section className="rounded-2xl border border-zinc-200 bg-white p-4">
           <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
             {t("profile.reviewsTitle")}
           </div>
@@ -236,10 +244,10 @@ export default function RestaurantProfileSheet({ open, onClose, menu, settings, 
               })}
             </ul>
           )}
-        </section>
+          </section>
+        ) : null}
 
-        {/* Leave a rating */}
-        <TemplateRatingCard menuId={menu?.id} variant={templateId} />
+        {showReviews ? <TemplateRatingCard menuId={menu?.id} variant={templateId} /> : null}
       </div>
     </Modal>
   );

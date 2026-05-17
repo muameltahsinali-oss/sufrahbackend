@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, useRef } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../../components/ui/cn";
 
@@ -17,7 +17,6 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
   ref,
 ) {
   const anchorRef = useRef(null);
-  const [portalTarget, setPortalTarget] = useState(null);
   const style = String(props?.style || "floating").toLowerCase();
   const items = Array.isArray(props?.items) ? props.items : [];
   const safeItems = (
@@ -31,28 +30,21 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
         ]
   ).filter((it) => it && it.enabled !== false);
 
-  if (safeItems.length === 0) return null;
-
   const activeIdx = Math.max(0, safeItems.findIndex((it) => String(it.id) === String(activeKey || "")));
   const slotPct = 100 / safeItems.length;
   const insetPx = style === "minimal" ? 4 : 6;
   const bubbleLeft = `calc(${activeIdx * slotPct}% + ${insetPx}px)`;
   const bubbleWidth = `calc(${slotPct}% - ${insetPx * 2}px)`;
   const darkTone = tone === "dark";
-  useLayoutEffect(() => {
-    if (contained) {
-      const target =
-        typeof document !== "undefined"
-          ? document.querySelector(".editor-phone-shell") ||
-            document.querySelector(".editor-phone-screen")
-          : null;
-      setPortalTarget(target || null);
-      return;
-    }
-    const mount =
-      typeof document !== "undefined" ? document.getElementById("safrah-bottom-nav-mount") : null;
-    setPortalTarget(mount || null);
-  }, [contained]);
+  const portalTarget =
+    typeof document === "undefined"
+      ? null
+      : contained
+        ? document.querySelector(".editor-phone-shell") ||
+          document.querySelector(".editor-phone-screen")
+        : document.getElementById("safrah-bottom-nav-mount");
+
+  if (safeItems.length === 0) return null;
 
   function iconNode(icon) {
     const name = String(icon || "").toLowerCase();
@@ -94,6 +86,22 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
           <path d="M4 7h16" />
           <path d="M4 12h16" />
           <path d="M4 17h16" />
+        </svg>
+      );
+    }
+    if (name === "info" || name === "about") {
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 10v6" />
+          <path d="M12 7h.01" />
+        </svg>
+      );
+    }
+    if (name === "star" || name === "reviews") {
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m12 3.6 2.58 5.24 5.79.84-4.18 4.08.99 5.77L12 16.8l-5.18 2.73.99-5.77L3.63 9.68l5.79-.84L12 3.6Z" />
         </svg>
       );
     }

@@ -164,9 +164,12 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
     grouped.get(categoryId).items.push({
       id: item.id,
       name: String(item?.name ?? ""),
+      description: String(item?.description ?? ""),
+      contents: String(item?.contents ?? ""),
       price: item?.price,
       image: item?.image ?? null,
       available: Boolean(item?.available),
+      option_groups: Array.isArray(item?.option_groups) ? item.option_groups : [],
     });
   }
 

@@ -22,8 +22,10 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
 
   useEffect(() => {
     if (!open || !item) {
-      setSelectedMap(new Map());
-      setPreferencesMap({});
+      queueMicrotask(() => {
+        setSelectedMap(new Map());
+        setPreferencesMap({});
+      });
       return;
     }
     const groups = Array.isArray(item?.optionGroups) ? item.optionGroups : [];
@@ -43,9 +45,11 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
         }
       }
     }
-    setSelectedMap(nextSelections);
-    setPreferencesMap(nextPreferences);
-  }, [open, itemId]);
+    queueMicrotask(() => {
+      setSelectedMap(nextSelections);
+      setPreferencesMap(nextPreferences);
+    });
+  }, [open, itemId, item]);
 
   const selectedOptionIds = useMemo(() => {
     const ids = [];
@@ -61,6 +65,14 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
   const optionsPrice = selectedOptions.reduce((sum, opt) => sum + Number(opt.price_delta || 0), 0);
   const itemPrice = Number(item?.price || 0);
   const finalPrice = itemPrice + optionsPrice;
+  const contentsLines = useMemo(
+    () =>
+      String(item?.contents ?? "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+    [item?.contents],
+  );
 
   function pick(group, optionId, checked) {
     const gid = String(group.id);
@@ -177,6 +189,36 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
     >
       {!item ? null : (
         <div className="space-y-5">
+          <div className="grid gap-3 rounded-2xl border border-zinc-200/80 bg-white p-3 sm:grid-cols-[120px_1fr]">
+            <div className="h-28 w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
+              {item?.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={String(item.image)} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <div className="grid h-full w-full place-items-center text-xs font-semibold text-zinc-500">
+                  {item?.name || "-"}
+                </div>
+              )}
+            </div>
+            <div className="space-y-2">
+              <div className="text-base font-semibold text-zinc-900">{item?.name}</div>
+              <div className="text-sm font-semibold text-zinc-700">{runtime?.formatMoney?.(itemPrice)}</div>
+              {item?.description ? (
+                <p className="text-sm leading-relaxed text-zinc-600">{String(item.description)}</p>
+              ) : null}
+              {contentsLines.length > 0 ? (
+                <div>
+                  <div className="text-xs font-semibold text-zinc-700">{t("item.modal.contents")}</div>
+                  <ul className="mt-1 list-inside list-disc space-y-0.5 text-xs text-zinc-600">
+                    {contentsLines.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
           <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs font-semibold text-zinc-700">
@@ -322,10 +364,7 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
               <div className="text-xs text-zinc-500">{t("customizeSheet.total")}</div>
               <div className="text-sm font-semibold text-zinc-900">{runtime?.formatMoney?.(finalPrice)}</div>
             </div>
-            <button
-              type="button"
-              onClick={submit}
-              disabled={!selectionValid}
+            <button type="button" onClick={submit} disabled={!selectionValid}
               className="inline-flex h-10 items-center justify-center rounded-xl bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:opacity-95"
             >
               {t("customizeSheet.addToCart")}

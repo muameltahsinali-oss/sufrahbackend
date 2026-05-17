@@ -444,12 +444,16 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     return { ok: true };
   }
 
-  function openCustomize(itemId) {
+  function openItemDetail(itemId) {
     const item = itemsFlat.get(String(itemId));
-    if (!item || !itemHasCustomization(item)) return false;
+    if (!item) return false;
     setCustomizingItemId(String(item.id));
     setCustomizeOpen(true);
     return true;
+  }
+
+  function openCustomize(itemId) {
+    return openItemDetail(itemId);
   }
 
   function closeCustomize() {
@@ -467,7 +471,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     const preferences = normalizePreferencesMap(config.preferences ?? {});
     const hasConfigInput = Array.isArray(config.optionIds) || typeof config.preferences === "object";
     if (itemHasCustomization(item) && !hasConfigInput) {
-      openCustomize(itemId);
+      openItemDetail(itemId);
       return false;
     }
     const valid = validateOptionSelection(item, optionIds);
@@ -692,6 +696,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     validatePreferenceSelection,
     resolveSelectedOptions,
     buildLineKey,
+    openItemDetail,
     openCustomize,
     closeCustomize,
     customizeOpen,

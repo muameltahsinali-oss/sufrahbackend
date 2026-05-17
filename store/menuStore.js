@@ -23,12 +23,14 @@ function normalizeCategoryName(name) {
 
 function normalizeItemInput(input) {
   const name = String(input?.name ?? "").trim();
+  const description = String(input?.description ?? "").trim();
+  const contents = String(input?.contents ?? "").trim();
   const priceNum = typeof input?.price === "number" ? input.price : Number(input?.price);
   const categoryId = String(input?.categoryId ?? "");
   const imageUrl = String(input?.imageUrl ?? "").trim();
   const available = Boolean(input?.available);
   const optionGroups = Array.isArray(input?.optionGroups) ? input.optionGroups : [];
-  return { name, price: priceNum, categoryId, imageUrl, available, optionGroups };
+  return { name, description, contents, price: priceNum, categoryId, imageUrl, available, optionGroups };
 }
 
 export const useMenuStore = create((set, get) => ({
@@ -65,6 +67,8 @@ export const useMenuStore = create((set, get) => ({
         id: String(it.id),
         categoryId: String(it.category_id),
         name: String(it.name),
+        description: String(it.description ?? ""),
+        contents: String(it.contents ?? ""),
         price: Number(it.price),
         imageUrl: resolveAssetUrl(it.image),
         available: Boolean(it.available),
@@ -137,7 +141,7 @@ export const useMenuStore = create((set, get) => ({
   },
 
   addItem: async (input) => {
-    const { name, price, categoryId, imageUrl, available, optionGroups } = normalizeItemInput(input);
+    const { name, description, contents, price, categoryId, imageUrl, available, optionGroups } = normalizeItemInput(input);
     if (!name) return null;
     if (!Number.isFinite(price) || price < 0) return null;
     if (!categoryId) return null;
@@ -149,6 +153,8 @@ export const useMenuStore = create((set, get) => ({
       const res = await menuApi.createItem(menuId, {
         category_id: Number(categoryId),
         name,
+        description: description || null,
+        contents: contents || null,
         price,
         image: imageUrl || null,
         available,
@@ -160,6 +166,8 @@ export const useMenuStore = create((set, get) => ({
         id: String(it.id),
         categoryId: String(it.category_id),
         name: String(it.name),
+        description: String(it.description ?? ""),
+        contents: String(it.contents ?? ""),
         price: Number(it.price),
         imageUrl: resolveAssetUrl(it.image),
         available: Boolean(it.available),
@@ -179,7 +187,7 @@ export const useMenuStore = create((set, get) => ({
     if (!current) return;
 
     const merged = { ...current, ...patch };
-    const { name, price, categoryId, imageUrl, available, optionGroups } = normalizeItemInput(merged);
+    const { name, description, contents, price, categoryId, imageUrl, available, optionGroups } = normalizeItemInput(merged);
     if (!name) return;
     if (!Number.isFinite(price) || price < 0) return;
     if (!categoryId) return;
@@ -191,6 +199,8 @@ export const useMenuStore = create((set, get) => ({
       await menuApi.updateItem(menuId, id, {
         category_id: Number(categoryId),
         name,
+        description: description || null,
+        contents: contents || null,
         price,
         image: imageUrl || null,
         available,
@@ -199,7 +209,7 @@ export const useMenuStore = create((set, get) => ({
 
       set((s) => ({
         items: s.items.map((it) =>
-          it.id === id ? { ...it, name, price, categoryId, imageUrl, available, optionGroups } : it,
+          it.id === id ? { ...it, name, description, contents, price, categoryId, imageUrl, available, optionGroups } : it,
         ),
       }));
     } catch (e) {

@@ -17,6 +17,8 @@
  * @typedef {Object} MenuItemShape
  * @property {string|number} id
  * @property {string}        name
+ * @property {string|null}   [description]
+ * @property {string|null}   [contents]
  * @property {number|string} price
  * @property {string|null}   [image]
  * @property {boolean}       [available]

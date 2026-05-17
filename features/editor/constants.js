@@ -85,7 +85,7 @@ function buildPresetFor(entry) {
             ? entry.defaultSettings.showImages
             : true,
       },
-      sections: ["hero", "banner", "featuredItems", "categories", "footer"],
+      sections: ["hero", "categories", "footer"],
       banner: {
         title: "Special offer",
         subtitle: "Limited time only",

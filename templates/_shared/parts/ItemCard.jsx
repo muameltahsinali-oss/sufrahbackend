@@ -32,6 +32,7 @@ export default function ItemCard({
   const customizable = hasItemCustomization(item);
   const orderingEnabled = Boolean(runtime?.orderingEnabled);
   const unavailable = !item?.available;
+  const handleOpenDetail = () => runtime?.openItemDetail?.(String(item.id));
 
   const surface = isDark
     ? "bg-zinc-950 border border-white/10"
@@ -46,7 +47,10 @@ export default function ItemCard({
   ) : orderingEnabled ? (
     <button
       type="button"
-      onClick={() => runtime?.addToCart(String(item.id))}
+      onClick={(e) => {
+        e.stopPropagation();
+        handleOpenDetail();
+      }}
       disabled={unavailable}
       className={cn(
         "shrink-0 rounded-full px-4 py-2 text-xs font-semibold text-white transition disabled:opacity-50",
@@ -61,6 +65,15 @@ export default function ItemCard({
   if (variant === "list") {
     return (
       <div
+        role="button"
+        tabIndex={0}
+        onClick={handleOpenDetail}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpenDetail();
+          }
+        }}
         className={cn(
           "flex items-center justify-between gap-4 rounded-[var(--safrah-radius)] p-4 shadow-soft transition hover:-translate-y-[1px] hover:shadow-card",
           surface,
@@ -94,6 +107,18 @@ export default function ItemCard({
   if (variant === "minimal") {
     return (
       <div className={cn("flex items-baseline justify-between gap-4 border-b py-4", isDark ? "border-white/10" : "border-zinc-200/70", unavailable ? "opacity-70" : null)}>
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={handleOpenDetail}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpenDetail();
+          }
+        }}
+        className={cn("flex flex-1 items-baseline justify-between gap-4")}
+      >
         <div className="min-w-0 flex-1">
           <div className={cn("truncate text-base font-semibold tracking-tight", text)}>{item.name}</div>
           {categoryName ? <div className={cn("mt-1 text-[11px] uppercase tracking-wider", muted)}>{categoryName}</div> : null}
@@ -103,12 +128,22 @@ export default function ItemCard({
           {action}
         </div>
       </div>
+      </div>
     );
   }
 
   if (variant === "poster") {
     return (
       <div
+        role="button"
+        tabIndex={0}
+        onClick={handleOpenDetail}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpenDetail();
+          }
+        }}
         className={cn(
           "group relative overflow-hidden rounded-[var(--safrah-radius)] shadow-soft transition hover:-translate-y-[2px] hover:shadow-card",
           surface,
@@ -151,6 +186,15 @@ export default function ItemCard({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onClick={handleOpenDetail}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleOpenDetail();
+        }
+      }}
       className={cn(
         "group flex flex-col overflow-hidden rounded-[var(--safrah-radius)] shadow-soft transition hover:-translate-y-[1px] hover:shadow-card",
         surface,

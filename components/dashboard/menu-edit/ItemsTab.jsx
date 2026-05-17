@@ -263,6 +263,8 @@ export default function ItemsTab({ embedded = false }) {
   const [pendingDelete, setPendingDelete] = useState(null);
 
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [contents, setContents] = useState("");
   const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [imageUrl, setImageUrl] = useState("");
@@ -309,6 +311,8 @@ export default function ItemsTab({ embedded = false }) {
 
   function resetForm(next = {}) {
     setName(next.name ?? "");
+    setDescription(next.description ?? "");
+    setContents(next.contents ?? "");
     setPrice(next.price ?? "");
     setCategoryId(next.categoryId ?? (categories[0]?.id ?? ""));
     setImageUrl(next.imageUrl ?? "");
@@ -324,7 +328,7 @@ export default function ItemsTab({ embedded = false }) {
       return;
     }
     setEditingId(null);
-    resetForm({ name: "", price: "", imageUrl: "", available: true });
+    resetForm({ name: "", description: "", contents: "", price: "", imageUrl: "", available: true });
     setModalOpen(true);
   }
 
@@ -332,6 +336,8 @@ export default function ItemsTab({ embedded = false }) {
     setEditingId(item.id);
     resetForm({
       name: item.name,
+      description: item.description ?? "",
+      contents: item.contents ?? "",
       price: String(item.price),
       categoryId: item.categoryId,
       imageUrl: item.imageUrl ?? "",
@@ -383,6 +389,8 @@ export default function ItemsTab({ embedded = false }) {
       if (editingId) {
         await editItemInStore(editingId, {
           name: trimmedName,
+          description: description.trim(),
+          contents: contents.trim(),
           price: numericPrice,
           categoryId,
           imageUrl: imageUrl.trim(),
@@ -398,6 +406,8 @@ export default function ItemsTab({ embedded = false }) {
         }
         await addItemToStore({
           name: trimmedName,
+          description: description.trim(),
+          contents: contents.trim(),
           price: numericPrice,
           categoryId,
           imageUrl: imageUrl.trim(),
@@ -471,10 +481,10 @@ export default function ItemsTab({ embedded = false }) {
 
   function downloadCsvTemplate() {
     const content = [
-      "category,name,price,image,available",
-      "Burgers,Classic Burger,8.5,,true",
-      "Burgers,Cheese Burger,9.0,https://example.com/cheese-burger.jpg,1",
-      "Drinks,Cola,1.5,,yes",
+      "category,name,description,contents,price,image,available",
+      "Burgers,Classic Burger,Flame grilled burger,\"Beef patty\\nCheddar\\nPickles\",8.5,,true",
+      "Burgers,Cheese Burger,Double cheese favorite,\"Beef patty\\nDouble cheese\\nSpecial sauce\",9.0,https://example.com/cheese-burger.jpg,1",
+      "Drinks,Cola,Refreshing soda,\"Carbonated water\\nSugar\",1.5,,yes",
     ].join("\n");
 
     const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
@@ -1054,6 +1064,34 @@ export default function ItemsTab({ embedded = false }) {
             autoComplete="off"
           />
 
+          <div className="space-y-1">
+            <label htmlFor={`${formId}-description`} className="text-xs font-semibold text-zinc-600">
+              {t("items.label.description")}
+            </label>
+            <textarea
+              id={`${formId}-description`}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm outline-none transition focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10"
+              placeholder={t("items.placeholder.description")}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor={`${formId}-contents`} className="text-xs font-semibold text-zinc-600">
+              {t("items.label.contents")}
+            </label>
+            <textarea
+              id={`${formId}-contents`}
+              value={contents}
+              onChange={(e) => setContents(e.target.value)}
+              rows={4}
+              className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm outline-none transition focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10"
+              placeholder={t("items.placeholder.contents")}
+            />
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <FloatingInput
@@ -1177,7 +1215,7 @@ export default function ItemsTab({ embedded = false }) {
             <div className="font-semibold text-zinc-900">{t("items.import.columnsTitle")}</div>
             <div className="mt-1">{t("items.import.columnsHint")}</div>
             <div className="mt-2 rounded-lg bg-zinc-100 px-2 py-1 font-mono text-[11px] text-zinc-800">
-              category,name,price,image,available
+              category,name,description,contents,price,image,available
             </div>
             <div className="mt-3">
               <Button type="button" variant="ghost" size="sm" onClick={downloadCsvTemplate}>

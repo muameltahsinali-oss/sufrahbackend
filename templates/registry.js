@@ -164,8 +164,19 @@ export const TEMPLATE_REGISTRY = [
       fontFamily: "inter",
       radius: "2xl",
       layout: "grid",
+      categoryMode: "tabswithall",
       spacing: "compact",
       showImages: true,
+      bottomNav: {
+        enabled: true,
+        style: "floating",
+        items: [
+          { id: "menu", label: "القائمة", target: "categories", icon: "menu", enabled: true },
+          { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
+          { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
+          { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
+        ],
+      },
       extras: {
         heroBadge: "Quick bites",
         heroTitle: "Fast Food Modern",
@@ -214,7 +225,16 @@ export const TEMPLATE_REGISTRY = [
       showImages: true,
       layoutMode: "appfeed",
       categoryMode: "tabswithall",
-      bottomNav: { enabled: true, style: "floating" },
+      bottomNav: {
+        enabled: true,
+        style: "floating",
+        items: [
+          { id: "menu", label: "القائمة", target: "categories", icon: "menu", enabled: true },
+          { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
+          { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
+          { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
+        ],
+      },
       extras: {
         heroTitle: "Uncover Delicious",
         searchEnabled: true,
@@ -261,7 +281,16 @@ export const TEMPLATE_REGISTRY = [
       categoryMode: "tabswithall",
       spacing: "spacious",
       showImages: true,
-      bottomNav: { enabled: true, style: "docked" },
+      bottomNav: {
+        enabled: true,
+        style: "docked",
+        items: [
+          { id: "menu", label: "القائمة", target: "categories", icon: "menu", enabled: true },
+          { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
+          { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
+          { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
+        ],
+      },
       extras: {
         heroTitle: "Delicious Food Is Waiting",
         heroSubtitle: "",
@@ -341,8 +370,19 @@ export const TEMPLATE_REGISTRY = [
       fontFamily: "serif",
       radius: "2xl",
       layout: "grid",
+      categoryMode: "tabswithall",
       spacing: "normal",
       showImages: true,
+      bottomNav: {
+        enabled: true,
+        style: "floating",
+        items: [
+          { id: "menu", label: "القائمة", target: "categories", icon: "menu", enabled: true },
+          { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
+          { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
+          { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
+        ],
+      },
       extras: {
         heroBadge: "Bakery",
         heroSubtitle: "خبز طازج كل صباح · حلويات بنكهات بيتية",
@@ -492,9 +532,19 @@ export const TEMPLATE_REGISTRY = [
       fontFamily: "serif",
       radius: "2xl",
       layout: "grid",
+      categoryMode: "tabswithall",
       spacing: "spacious",
       showImages: true,
-      bottomNav: { enabled: true, style: "docked" },
+      bottomNav: {
+        enabled: true,
+        style: "docked",
+        items: [
+          { id: "menu", label: "القائمة", target: "categories", icon: "menu", enabled: true },
+          { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
+          { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
+          { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
+        ],
+      },
       extras: {
         heroBadge: "Maison",
         heroSubtitle: "Curated by our chef · Redefining elegance",
