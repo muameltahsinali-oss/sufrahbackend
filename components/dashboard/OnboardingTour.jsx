@@ -14,7 +14,6 @@ export default function OnboardingTour({ disabled = false }) {
   const completeTour = useDashboardUxStore((s) => s.completeTour);
   const tourCompleted = useDashboardUxStore((s) => s.tourCompleted);
   const hydrated = useDashboardUxStore((s) => s.hydrated);
-  const mode = useDashboardUxStore((s) => s.mode);
   const onboardingByUser = useDashboardUxStore((s) => s.onboardingByUser);
   const [idx, setIdx] = useState(0);
   const [targetRect, setTargetRect] = useState(null);
@@ -23,7 +22,7 @@ export default function OnboardingTour({ disabled = false }) {
   const entryChosen = onboarding?.entryChosen || null;
   const onboardingDone = Boolean(onboarding?.aiCompleted || onboarding?.wizardCompleted || onboarding?.published);
 
-  const open = hydrated && !tourCompleted && mode === "basic" && !disabled && entryChosen && !onboardingDone;
+  const open = hydrated && !tourCompleted && !disabled && entryChosen && !onboardingDone;
   const TOUR_STEPS = useMemo(
     () => [
       {

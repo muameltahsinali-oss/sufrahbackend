@@ -50,7 +50,6 @@ export default function ShareTab({ embedded = false }) {
   const publishMenu = useMenuStore((s) => s.publishMenu);
   const [publishMsg, setPublishMsg] = useState("");
   const [publishing, setPublishing] = useState(false);
-  const uxMode = useDashboardUxStore((s) => s.mode);
   const markProgress = useDashboardUxStore((s) => s.markProgress);
   const markOnboardingStepFor = useDashboardUxStore((s) => s.markOnboardingStepFor);
   const markSetupShareCompleteFor = useDashboardUxStore((s) => s.markSetupShareCompleteFor);
@@ -219,7 +218,6 @@ export default function ShareTab({ embedded = false }) {
         </div>
       </div>
       <ContextTip>{t("preview.publish.hint")}</ContextTip>
-      {uxMode === "basic" ? <ContextTip>{t("ux.tip.preview.publish")}</ContextTip> : null}
 
       {liveMenuUrl ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">

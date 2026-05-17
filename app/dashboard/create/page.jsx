@@ -11,11 +11,11 @@ import { seedDemoCatalogForMenu } from "../../../features/menu/createDemoMenu";
 import UpgradeModal from "../../../components/saas/UpgradeModal";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
-import ContextTip from "../../../components/dashboard/ContextTip";
 import { getAuthUser } from "../../../lib/authSession";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { listPublishedTemplateIds } from "../../../templates/registry";
 import MenuAssetUploadField from "../../../components/dashboard/MenuAssetUploadField";
+import { TemplateStylePreview } from "../../../components/templates/TemplateStylePreview";
 import { uploadMenuImage } from "../../../lib/api/menuAssetUpload";
 import MenuPhotoAiLauncher from "../../../components/dashboard/MenuPhotoAiLauncher";
 
@@ -129,7 +129,6 @@ export default function CreateMenuWizardPage() {
   const selectedFromPicker = useTemplateSelectionStore((s) => s.selectedTemplateId);
   const planUser = useUserPlanStore((s) => s.user);
   const hydratePlan = useUserPlanStore((s) => s.hydrate);
-  const uxMode = useDashboardUxStore((s) => s.mode);
   const markProgress = useDashboardUxStore((s) => s.markProgress);
   const markOnboardingStepFor = useDashboardUxStore((s) => s.markOnboardingStepFor);
   const onboardingByUser = useDashboardUxStore((s) => s.onboardingByUser);
@@ -529,11 +528,6 @@ export default function CreateMenuWizardPage() {
                   />
                 </div>
               </div>
-              {uxMode === "basic" ? (
-                <ContextTip>
-                  {t("ux.tip.create.basics")}
-                </ContextTip>
-              ) : null}
             </div>
           </Slide>
         ) : null}
@@ -568,26 +562,19 @@ export default function CreateMenuWizardPage() {
                       ].join(" ")}
                     >
                       {!allowed ? (
-                        <span className="absolute right-3 top-3 text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+                        <span className="absolute end-3 top-3 text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
                           {t("common.pro")}
                         </span>
                       ) : null}
                       <div className="text-sm font-semibold text-zinc-900">{t(`create.template.${tid}.name`)}</div>
                       <div className="mt-1 text-xs text-zinc-600">{t(`create.template.${tid}.desc`)}</div>
-                      <div className="mt-3 flex h-10 items-center gap-2">
-                        <div className="h-2 w-2 rounded-full bg-zinc-300" />
-                        <div className="h-2 w-16 rounded bg-zinc-200" />
-                        <div className="h-2 w-10 rounded bg-zinc-100" />
+                      <div className="mt-3 overflow-hidden rounded-lg border border-zinc-200/80">
+                        <TemplateStylePreview templateId={tid} className="h-28 w-full" />
                       </div>
                     </button>
                   );
                 })}
               </div>
-              {uxMode === "basic" ? (
-                <ContextTip>
-                  {t("ux.tip.create.template")}
-                </ContextTip>
-              ) : null}
             </div>
           </Slide>
         ) : null}

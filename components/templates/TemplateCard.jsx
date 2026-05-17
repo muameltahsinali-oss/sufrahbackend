@@ -2,6 +2,7 @@
 
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
+import { TemplateStylePreview } from "./TemplateStylePreview";
 import { useI18n } from "../../lib/i18n/useI18n";
 
 function tagI18nKey(tag) {
@@ -30,9 +31,8 @@ function CheckIcon({ className }) {
  * @param {boolean} [props.lockPro]
  * @param {() => void} props.onSelect
  * @param {() => void} props.onPreview
- * @param {boolean} [props.priorityImage]
  */
-export function TemplateCard({ template, selected, lockPro, onSelect, onPreview, priorityImage }) {
+export function TemplateCard({ template, selected, lockPro, onSelect, onPreview }) {
   const { t } = useI18n();
   const name = t(`tmpl.catalog.${template.id}.name`);
   const displayName = name.startsWith("tmpl.catalog.") ? template.name : name;
@@ -55,14 +55,14 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview,
       data-selected={selected ? "true" : "false"}
     >
       {template.recommended ? (
-        <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-sm">
+        <div className="pointer-events-none absolute start-3 top-3 z-20 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-sm">
           {t("common.recommended")}
         </div>
       ) : null}
 
       {selected ? (
         <div
-          className="pointer-events-none absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-white shadow-md"
+          className="pointer-events-none absolute end-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-white shadow-md"
           aria-hidden="true"
         >
           <CheckIcon className="h-4 w-4" />
@@ -70,21 +70,15 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview,
       ) : null}
 
       {lockPro && !selected ? (
-        <div className="pointer-events-none absolute right-3 top-3 z-20 rounded-full bg-zinc-900/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur-sm">
+        <div className="pointer-events-none absolute end-3 top-3 z-20 rounded-full bg-zinc-900/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur-sm">
           {t("common.pro")}
         </div>
       ) : null}
 
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100">
-        {/* eslint-disable-next-line @next/next/no-img-element -- remote Unsplash URLs; avoids next.config remotePatterns */}
-        <img
-          src={template.previewSrc}
-          alt=""
-          width={800}
-          height={600}
-          loading={priorityImage ? "eager" : "lazy"}
-          decoding="async"
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+        <TemplateStylePreview
+          templateId={template.id}
+          className="h-full w-full transition duration-500 group-hover:scale-105"
         />
 
         {/* Desktop: overlay actions */}

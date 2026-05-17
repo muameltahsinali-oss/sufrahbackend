@@ -17,6 +17,7 @@ import { isPlatformAdmin } from "../../lib/admin/platformAdmin";
 import { useSetupProgress } from "../../lib/dashboard/useSetupProgress";
 import GuidedSetupPanel from "../../components/dashboard/GuidedSetupPanel";
 import MenuPhotoAiLauncher from "../../components/dashboard/MenuPhotoAiLauncher";
+import DashboardQuickActions from "../../components/dashboard/DashboardQuickActions";
 import { cn } from "../../components/ui/cn";
 
 function StatCard({ label, value, hint }) {
@@ -318,6 +319,8 @@ export default function DashboardHomePage() {
           )}
         </div>
       </div>
+
+      <DashboardQuickActions pathname="/dashboard" hasActiveMenu={Boolean(activeMenu?.id)} isCashier={isCashier} />
 
       {!activeMenu?.id ? (
         <Card>

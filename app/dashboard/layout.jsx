@@ -203,8 +203,6 @@ function DashboardLayoutInner({ children }) {
   const planUser = useUserPlanStore((s) => s.user);
   const hydratePlan = useUserPlanStore((s) => s.hydrate);
   const setPlanUser = useUserPlanStore((s) => s.setUser);
-  const uxMode = useDashboardUxStore((s) => s.mode);
-  const setUxMode = useDashboardUxStore((s) => s.setMode);
   const hydrateUx = useDashboardUxStore((s) => s.hydrate);
   const expandedNavGroupId = useDashboardUxStore((s) => s.expandedNavGroupId);
   const setExpandedNavGroupId = useDashboardUxStore((s) => s.setExpandedNavGroupId);
@@ -222,7 +220,6 @@ function DashboardLayoutInner({ children }) {
   const [mounted, setMounted] = useState(false);
   const [authResolved, setAuthResolved] = useState(false);
   const [authed, setAuthed] = useState(false);
-  const [advancedConfirmOpen, setAdvancedConfirmOpen] = useState(false);
   const [authUser, setAuthUserState] = useState(null);
   const [aiOnboardingBusy, setAiOnboardingBusy] = useState(false);
   const [aiReviewBusy, setAiReviewBusy] = useState(false);
@@ -349,7 +346,7 @@ function DashboardLayoutInner({ children }) {
   }, [pathname, searchParams, isCashier, setExpandedNavGroupId]);
 
   const taskNavSections = useMemo(() => {
-    const sections = buildDashboardTaskNavSchema({ t, isCashier, uxMode });
+    const sections = buildDashboardTaskNavSchema({ t, isCashier });
     if (hasActiveMenu) return sections;
     return sections
       .map((section) => ({
@@ -357,7 +354,7 @@ function DashboardLayoutInner({ children }) {
         items: section.items.filter((it) => !it.requiresMenu),
       }))
       .filter((section) => section.items.length > 0);
-  }, [t, isCashier, uxMode, hasActiveMenu]);
+  }, [t, isCashier, hasActiveMenu]);
 
   useEffect(() => {
     if (!needsActiveMenu || !menusLoaded) return;
@@ -575,9 +572,6 @@ function DashboardLayoutInner({ children }) {
     didAutoSelectRef.current = true;
   }, [menusLoaded, authed, hydrated, activeMenu?.id, menus?.length, menuOptions, setActiveMenu]);
 
-  const isAdvancedRoute =
-    pathname?.startsWith("/dashboard/menu/editor") ||
-    pathname?.startsWith("/dashboard/menu/qr");
   const isEditorFullscreen = pathname?.startsWith("/dashboard/menu/editor");
   const cashierAllowedPath =
     pathname?.startsWith("/dashboard/orders") ||
@@ -587,6 +581,7 @@ function DashboardLayoutInner({ children }) {
   const cashierBlocked = isCashier && !cashierAllowedPath;
 
   const showActiveMenuGate = Boolean(needsActiveMenu && hydrated && !activeMenu?.id);
+  const showLayoutQuickActions = pathname !== "/dashboard";
 
   if (!authResolved) {
     return (
@@ -840,38 +835,6 @@ function DashboardLayoutInner({ children }) {
                               </Link>
                             ) : null}
                             {!isCashier ? (
-                              <div className="rounded-xl border border-black/5 p-1">
-                                <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-ash">
-                                  {t("dash.header.mode")}
-                                </div>
-                                <div className="flex rounded-lg bg-mist/50 p-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => setUxMode("basic")}
-                                    className={cn(
-                                      "flex-1 rounded-md px-2 py-2 text-xs font-semibold",
-                                      uxMode === "basic" ? "bg-white text-brand shadow-sm" : "text-graphite",
-                                    )}
-                                  >
-                                    {t("editor.mode.basic")}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (uxMode === "advanced") return;
-                                      setAdvancedConfirmOpen(true);
-                                    }}
-                                    className={cn(
-                                      "flex-1 rounded-md px-2 py-2 text-xs font-semibold",
-                                      uxMode === "advanced" ? "bg-white text-brand shadow-sm" : "text-graphite",
-                                    )}
-                                  >
-                                    {t("editor.mode.advanced")}
-                                  </button>
-                                </div>
-                              </div>
-                            ) : null}
-                            {!isCashier ? (
                               <Link
                                 href="/dashboard/create"
                                 className="rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-mist"
@@ -907,33 +870,6 @@ function DashboardLayoutInner({ children }) {
                         >
                           {t("dash.platformAdmin.open")}
                         </Link>
-                      ) : null}
-                      {!isCashier ? (
-                        <div className="inline-flex shrink-0 overflow-hidden rounded-xl border border-black/5">
-                          <button
-                            type="button"
-                            onClick={() => setUxMode("basic")}
-                            className={cn(
-                              "px-3 py-2 text-xs font-semibold",
-                              uxMode === "basic" ? "bg-brand/10 text-brand" : "text-graphite",
-                            )}
-                          >
-                            {t("editor.mode.basic")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (uxMode === "advanced") return;
-                              setAdvancedConfirmOpen(true);
-                            }}
-                            className={cn(
-                              "px-3 py-2 text-xs font-semibold",
-                              uxMode === "advanced" ? "bg-brand/10 text-brand" : "text-graphite",
-                            )}
-                          >
-                            {t("editor.mode.advanced")}
-                          </button>
-                        </div>
                       ) : null}
                       {hasActiveMenu ? (
                         <Link
@@ -1123,26 +1059,11 @@ function DashboardLayoutInner({ children }) {
                     <Button onClick={() => router.push("/dashboard/orders")}>{t("dash.accessRestricted.cta")}</Button>
                   </CardContent>
                 </Card>
-              ) : uxMode === "basic" && isAdvancedRoute ? (
-                <Card className="border-none shadow-none">
-                  <CardHeader className="px-0 pt-0">
-                    <div className="text-base font-semibold tracking-tight text-ink">
-                      {t("ux.advancedGate.title")}
-                    </div>
-                    <div className="mt-1 text-sm text-ash">
-                      {t("ux.advancedGate.desc")}
-                    </div>
-                  </CardHeader>
-                  <CardContent className="px-0 pb-0">
-                    <div className="flex gap-2">
-                      <Button onClick={() => setAdvancedConfirmOpen(true)}>{t("ux.switchAdvanced")}</Button>
-                      <Button variant="ghost" onClick={() => router.push("/dashboard/menu")}>{t("ux.backToPreview")}</Button>
-                    </div>
-                  </CardContent>
-                </Card>
               ) : (
                 <>
-                  <DashboardQuickActions pathname={pathname} hasActiveMenu={hasActiveMenu} isCashier={isCashier} />
+                  {showLayoutQuickActions ? (
+                    <DashboardQuickActions pathname={pathname} hasActiveMenu={hasActiveMenu} isCashier={isCashier} />
+                  ) : null}
                   {children}
                 </>
               )}
@@ -1150,24 +1071,6 @@ function DashboardLayoutInner({ children }) {
           </main>
         </div>
       </div>
-      <Modal
-        open={advancedConfirmOpen}
-        onClose={() => setAdvancedConfirmOpen(false)}
-        title={t("ux.advancedConfirm.title")}
-        description={t("ux.advancedConfirm.desc")}
-      >
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setAdvancedConfirmOpen(false)}>{t("common.cancel")}</Button>
-          <Button
-            onClick={() => {
-              setUxMode("advanced");
-              setAdvancedConfirmOpen(false);
-            }}
-          >
-            {t("common.continue")}
-          </Button>
-        </div>
-      </Modal>
       <Modal
         open={shouldRenderEntryChoice}
         onClose={() => {}}

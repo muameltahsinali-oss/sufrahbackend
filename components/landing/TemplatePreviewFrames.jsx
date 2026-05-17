@@ -159,6 +159,128 @@ export function TemplatePreviewFuturistic({ className }) {
   );
 }
 
+export function TemplatePreviewClayReveal({ className }) {
+  return (
+    <div
+      className={cn(
+        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] bg-gradient-to-b from-[#1f1838] via-[#19142f] to-[#120f24] p-3 sm:p-3.5",
+        className,
+      )}
+    >
+      <div className="pointer-events-none absolute -top-10 start-1/2 h-28 w-28 -translate-x-1/2 rounded-full bg-violet-400/30 blur-2xl" />
+      <div className="relative flex items-center justify-between">
+        <div className="text-[8px] font-semibold uppercase tracking-[0.18em] text-violet-200/90">Reveal</div>
+        <span className="rounded-full bg-emerald-300/90 px-2 py-0.5 text-[8px] font-bold text-zinc-900">Pro</span>
+      </div>
+      <div className="relative mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+        <div className="mx-auto aspect-[3/2] w-full max-w-[7.8rem] rounded-lg bg-gradient-to-br from-violet-500/60 via-fuchsia-500/40 to-emerald-400/35 shadow-[0_10px_30px_-14px_rgba(34,197,94,0.55)]" />
+        <div className="mt-2 h-1.5 w-[68%] rounded-full bg-violet-200/25" />
+        <div className="mt-1 h-1 w-20 rounded-full bg-white/15" />
+      </div>
+      <div className="mt-2 grid flex-1 grid-cols-3 gap-1.5">
+        {[0, 1, 2].map((idx) => (
+          <div key={idx} className="rounded-md border border-white/10 bg-black/20 p-1.5">
+            <div className="aspect-square rounded bg-gradient-to-br from-violet-700/40 to-zinc-900/70" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function TemplatePreviewDishEditorial({ className }) {
+  return (
+    <div
+      className={cn(
+        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] bg-white p-3 sm:p-3.5",
+        className,
+      )}
+    >
+      <div className="relative border-b border-zinc-200 pb-2">
+        <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-zinc-500">Editorial</p>
+        <p className="mt-0.5 font-serif text-[13px] text-zinc-900">Chef Selection</p>
+      </div>
+      <div className="mt-3 space-y-2.5">
+        {[0, 1, 2].map((idx) => (
+          <div key={idx} className="flex items-center gap-2 border-b border-zinc-100 pb-2">
+            <div className="h-10 w-10 rounded-md bg-gradient-to-br from-zinc-300 to-zinc-100" />
+            <div className="flex-1">
+              <div className={cn("h-1.5 rounded-full bg-zinc-300", idx === 1 ? "w-[62%]" : "w-[74%]")} />
+              <div className="mt-1 h-1 w-14 rounded-full bg-zinc-200" />
+            </div>
+            <div className="text-[8px] font-medium tabular-nums text-zinc-500">IQD</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-auto flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1.5">
+        <div className="h-1.5 w-16 rounded-full bg-zinc-300" />
+        <div className="h-6 w-14 rounded-md bg-zinc-900/90" />
+      </div>
+    </div>
+  );
+}
+
+export function TemplatePreviewBakery({ className }) {
+  return (
+    <div
+      className={cn(
+        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] bg-gradient-to-b from-[#fff8ef] via-[#fff6e8] to-[#fef2df] p-3 sm:p-3.5",
+        className,
+      )}
+    >
+      <div className="pointer-events-none absolute -end-10 top-0 h-24 w-24 rounded-full bg-amber-200/60 blur-2xl" />
+      <div className="relative flex items-center justify-between">
+        <p className="text-[11px] font-semibold text-amber-900">Bakery</p>
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[8px] font-semibold text-amber-900">Fresh</span>
+      </div>
+      <div className="mt-3 grid flex-1 grid-cols-2 gap-2">
+        {[0, 1, 2, 3].map((idx) => (
+          <div key={idx} className="rounded-lg border border-amber-200/70 bg-white/70 p-1.5">
+            <div
+              className={cn(
+                "aspect-[4/3] rounded-md bg-gradient-to-br from-amber-300/80 to-orange-200/80",
+                idx % 2 === 0 ? "from-amber-300/80" : "from-rose-200/80",
+              )}
+            />
+            <div className="mt-1.5 h-1 w-10 rounded-full bg-amber-300/70" />
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 h-1.5 w-20 rounded-full bg-amber-300/75" />
+    </div>
+  );
+}
+
+export function TemplatePreviewLuxuryElite({ className }) {
+  return (
+    <div
+      className={cn(
+        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] bg-gradient-to-b from-[#0f0f10] via-[#121214] to-[#070708] p-3 sm:p-3.5",
+        className,
+      )}
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_45%_at_50%_0%,rgba(212,175,55,0.2),transparent)]" />
+      <div className="relative flex items-center justify-between text-[8px] uppercase tracking-[0.2em] text-amber-200/80">
+        <span>Elite</span>
+        <span>Signature</span>
+      </div>
+      <div className="relative mt-3 rounded-xl border border-amber-300/25 bg-black/35 p-2.5">
+        <div className="aspect-[16/9] rounded-lg bg-gradient-to-br from-amber-300/35 via-amber-500/20 to-zinc-900/80" />
+        <div className="mt-2 h-1.5 w-[56%] rounded-full bg-amber-200/45" />
+        <div className="mt-1 h-1 w-16 rounded-full bg-zinc-500/60" />
+      </div>
+      <div className="mt-2 grid flex-1 grid-cols-2 gap-2">
+        {[0, 1].map((idx) => (
+          <div key={idx} className="rounded-lg border border-white/10 bg-white/[0.03] p-2">
+            <div className="h-1.5 w-10 rounded-full bg-amber-200/40" />
+            <div className="mt-1 h-1 w-14 rounded-full bg-zinc-600/70" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Backwards-compat exports for any old imports referencing legacy names. */
 export const TemplatePreviewStreetFood = TemplatePreviewFastFood;
 export const TemplatePreviewCoffee = TemplatePreviewCafeModern;

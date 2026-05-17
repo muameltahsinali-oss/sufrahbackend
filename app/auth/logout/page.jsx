@@ -31,12 +31,12 @@ export default function AuthLogoutPage() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl items-center px-4 py-8 sm:px-6 lg:px-8">
-      <div className="w-full rounded-3xl border border-white/10 bg-white/[0.06] p-6 shadow-2xl backdrop-blur-xl sm:p-8">
-        <h1 className="text-2xl font-semibold text-white">{t("auth.logout.title")}</h1>
-        <p className="mt-2 text-sm text-zinc-300">{t("auth.logout.sub")}</p>
-        {error ? <div className="mt-4 rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-100">{error}</div> : null}
+      <div className="w-full rounded-3xl border border-zinc-200/80 bg-white/95 p-6 shadow-soft sm:p-8">
+        <h1 className="text-2xl font-semibold text-zinc-900">{t("auth.logout.title")}</h1>
+        <p className="mt-2 text-sm text-zinc-600">{t("auth.logout.sub")}</p>
+        {error ? <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div> : null}
         <div className="mt-6 flex gap-2">
-          <button onClick={doLogout} disabled={loading} className="inline-flex h-11 items-center justify-center rounded-xl bg-white px-4 text-sm font-semibold text-zinc-900 transition hover:bg-zinc-100 disabled:opacity-60">
+          <button onClick={doLogout} disabled={loading} className="inline-flex h-11 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white transition hover:bg-brand/90 disabled:opacity-60">
             {loading ? t("auth.logout.loading") : t("auth.logout.title")}
           </button>
           <button
@@ -46,7 +46,7 @@ export default function AuthLogoutPage() {
               if (role === "sales_rep") return router.push("/rep");
               return router.push("/dashboard");
             }}
-            className="inline-flex h-11 items-center justify-center rounded-xl border border-white/20 px-4 text-sm font-semibold text-white/90 transition hover:bg-white/10"
+            className="inline-flex h-11 items-center justify-center rounded-xl border border-zinc-200 px-4 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50"
           >
             {t("common.cancel")}
           </button>

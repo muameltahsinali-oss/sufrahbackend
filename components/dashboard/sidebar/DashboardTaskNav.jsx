@@ -6,7 +6,7 @@ import SidebarItem from "./SidebarItem";
 import MenuSwitcherDropdown from "./MenuSwitcherDropdown";
 import { navItemIsActive } from "./navUtils";
 
-export function buildDashboardTaskNavSchema({ t, isCashier, uxMode }) {
+export function buildDashboardTaskNavSchema({ t, isCashier }) {
   if (isCashier) {
     return [
       {
@@ -43,28 +43,24 @@ export function buildDashboardTaskNavSchema({ t, isCashier, uxMode }) {
   const homeItems = [
     { kind: "link", href: "/dashboard", icon: "home", label: t("dash.nav.controlPanel") },
     { kind: "menusDropdown", href: "/dashboard/menus", icon: "menu", label: t("dash.nav.menus") },
+    {
+      kind: "link",
+      href: "/dashboard/analytics",
+      icon: "chart",
+      label: t("dash.nav.analytics"),
+      requiresMenu: true,
+      feature: "analytics",
+      nested: true,
+    },
+    {
+      kind: "link",
+      href: "/dashboard/ratings",
+      icon: "star",
+      label: t("dash.nav.ratings"),
+      requiresMenu: true,
+      nested: true,
+    },
   ];
-  if (uxMode === "advanced") {
-    homeItems.push(
-      {
-        kind: "link",
-        href: "/dashboard/analytics",
-        icon: "chart",
-        label: t("dash.nav.analytics"),
-        requiresMenu: true,
-        feature: "analytics",
-        nested: true,
-      },
-      {
-        kind: "link",
-        href: "/dashboard/ratings",
-        icon: "star",
-        label: t("dash.nav.ratings"),
-        requiresMenu: true,
-        nested: true,
-      },
-    );
-  }
 
   const myMenuItems = [
     {
@@ -99,17 +95,15 @@ export function buildDashboardTaskNavSchema({ t, isCashier, uxMode }) {
       requiresMenu: true,
       nested: true,
     },
-  ];
-  if (uxMode === "advanced") {
-    myMenuItems.push({
+    {
       kind: "link",
       href: "/dashboard/menu/editor",
       icon: "layout",
       label: t("dash.nav.editor"),
       requiresMenu: true,
       nested: true,
-    });
-  }
+    },
+  ];
 
   const sharingItems = [
     {

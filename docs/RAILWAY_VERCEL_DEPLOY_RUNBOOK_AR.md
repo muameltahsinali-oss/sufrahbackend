@@ -100,7 +100,12 @@ php artisan key:generate --show
 
 ### OTP / Twilio
 - `TWILIO_SID=...`
+- `TWILIO_ACCOUNT_SID=...`
 - `TWILIO_AUTH_TOKEN=...`
+- `TWILIO_VERIFY_SERVICE_SID=VA8e53e8f10512dc4780cc0f0cab1d3771`
+- `TWILIO_VERIFY_CHANNEL=whatsapp` (أو `sms` إذا قوالب واتساب مرفوضة)
+- `TWILIO_VERIFY_SMS_FALLBACK=true` (إعادة المحاولة عبر SMS عند فشل واتساب)
+- `TWILIO_VERIFY_LOCALE=ar` (اختياري)
 - `TWILIO_WHATSAPP_FROM=...`
 - `TWILIO_VERIFY_SSL=true`
 

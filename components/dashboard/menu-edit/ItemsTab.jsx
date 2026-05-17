@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { Modal } from "../../../components/ui/Modal";
 import { Skeleton } from "../../../components/ui/Skeleton";
+import { Switch } from "../../../components/ui/Switch";
 import { cn } from "../../../components/ui/cn";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { menuApi } from "../../../features/menu/menu.api";
@@ -25,31 +26,6 @@ import OptionGroupsBuilder from "../../../components/dashboard/OptionGroupsBuild
 import VoiceMenuInputPanel from "../../../components/dashboard/VoiceMenuInputPanel";
 import AiCatalogReviewModal from "../../../components/dashboard/AiCatalogReviewModal";
 import { mergeAiIdentityIntoSettings, normalizeAiCatalog, parseAiWithFallback } from "../../../lib/ai/menuParseUtils";
-
-function Toggle({ checked, onChange, label }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative inline-flex h-6 w-11 items-center rounded-full border transition-colors",
-        checked
-          ? "border-zinc-900 bg-zinc-900"
-          : "border-zinc-200 bg-zinc-100",
-      )}
-    >
-      <span
-        className={cn(
-          "inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform",
-          checked ? "translate-x-5 bg-white" : "translate-x-0.5 bg-white",
-        )}
-      />
-    </button>
-  );
-}
 
 function normalizePriceInput(value) {
   const cleaned = value.replace(/[^\d.]/g, "");
@@ -147,13 +123,13 @@ function ItemCompactRow({ item, initials, formatPrice, t, toggleAvailability, op
           </div>
         </div>
       </div>
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-100 pt-2 sm:border-t-0 sm:pt-0">
-        <Toggle
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2 sm:w-auto sm:border-t-0 sm:pt-0">
+        <Switch
           checked={item.available}
           onChange={() => toggleAvailability(item)}
           label={t("items.toggleForName", { name: item.name })}
         />
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <Button type="button" variant="ghost" size="sm" onClick={() => openEdit(item)}>
             {t("common.edit")}
           </Button>
@@ -251,10 +227,7 @@ export default function ItemsTab({ embedded = false }) {
 
   const planUser = useUserPlanStore((s) => s.user);
   const hydratePlan = useUserPlanStore((s) => s.hydrate);
-  const uxMode = useDashboardUxStore((s) => s.mode);
   const markProgress = useDashboardUxStore((s) => s.markProgress);
-  const itemsVoicePanelExpanded = useDashboardUxStore((s) => s.itemsVoicePanelExpanded);
-  const toggleItemsVoicePanelExpanded = useDashboardUxStore((s) => s.toggleItemsVoicePanelExpanded);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -282,7 +255,6 @@ export default function ItemsTab({ embedded = false }) {
   const [categoryEditingName, setCategoryEditingName] = useState("");
   const [categoryDeleteOpen, setCategoryDeleteOpen] = useState(false);
   const [pendingCategoryDelete, setPendingCategoryDelete] = useState(null);
-  const [voiceToggleBusy, setVoiceToggleBusy] = useState(false);
   const [voiceImportBusy, setVoiceImportBusy] = useState(false);
   const [voiceModalOpen, setVoiceModalOpen] = useState(false);
   const [voiceModalMode, setVoiceModalMode] = useState("voice");
@@ -506,12 +478,6 @@ export default function ItemsTab({ embedded = false }) {
     Number(price) >= 0;
 
   const maxItems = PLAN_LIMITS[effectivePlan(planUser)].maxItems;
-  const resolvedSettings = useMemo(
-    () => normalizeMenuSettings(activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {}),
-    [activeMenu?.settings],
-  );
-  const voiceMenuInputEnabled = resolvedSettings.voiceMenuInputEnabled;
-
   const grouped = useMemo(() => {
     const groups = new Map();
     for (const c of categories) groups.set(c.id, []);
@@ -558,37 +524,6 @@ export default function ItemsTab({ embedded = false }) {
     pushToast({ title: t("dash.home.deleted"), message: pendingCategoryDelete.name, variant: "success" });
     setCategoryDeleteOpen(false);
     setPendingCategoryDelete(null);
-  }
-
-  async function toggleVoiceMenuInput(nextEnabled) {
-    if (!activeMenu?.id || voiceToggleBusy) return;
-    setVoiceToggleBusy(true);
-    try {
-      const currentSettings =
-        activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {};
-      const updatedSettings = {
-        ...currentSettings,
-        voiceMenuInputEnabled: Boolean(nextEnabled),
-      };
-      const json = await menuApi.updateMenu(activeMenu.id, { settings: updatedSettings });
-      const updatedMenu = json?.data && typeof json.data === "object"
-        ? { ...activeMenu, ...json.data, settings: json.data.settings ?? updatedSettings }
-        : { ...activeMenu, settings: updatedSettings };
-      setActiveMenu(updatedMenu);
-      pushToast({
-        title: t("items.voice.toggleSavedTitle"),
-        message: nextEnabled ? t("items.voice.toggleOnMsg") : t("items.voice.toggleOffMsg"),
-        variant: "success",
-      });
-    } catch (err) {
-      pushToast({
-        title: t("items.voice.toggleFailTitle"),
-        message: err?.message || t("dash.home.tryAgain"),
-        variant: "danger",
-      });
-    } finally {
-      setVoiceToggleBusy(false);
-    }
   }
 
   async function applyAiCatalogToCurrentMenu(catalog, { applyIdentity = true } = {}) {
@@ -789,59 +724,59 @@ export default function ItemsTab({ embedded = false }) {
         </div>
       </div>
       {activeMenu?.id ? <ContextTip>{t("ux.tip.items.csv")}</ContextTip> : null}
-      <div className="rounded-2xl border border-zinc-200/70 bg-white p-3 shadow-soft sm:p-4">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={toggleItemsVoicePanelExpanded}
-            className="flex min-w-0 flex-1 items-center gap-2 rounded-xl py-1 text-start text-zinc-900 transition hover:bg-zinc-50"
-            aria-expanded={itemsVoicePanelExpanded}
-            aria-label={itemsVoicePanelExpanded ? t("items.voice.collapseDetails") : t("items.voice.expandDetails")}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className={cn(
-                "h-4 w-4 shrink-0 text-zinc-500 transition-transform",
-                itemsVoicePanelExpanded ? "rotate-180" : "",
-              )}
-              fill="none"
-              aria-hidden="true"
-            >
-              <path d="M7 10l5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-            <span className="truncate text-sm font-semibold">{t("items.voice.title")}</span>
-          </button>
-          <div className="flex shrink-0 items-center gap-2">
-            <Toggle
-              checked={voiceMenuInputEnabled}
-              onChange={toggleVoiceMenuInput}
-              label={t("items.voice.toggleAria")}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!voiceMenuInputEnabled || voiceToggleBusy || loading || (hydrated && !activeMenu)}
-              onClick={() => {
-                setVoiceModalMode("voice");
-                setVoiceModalOpen(true);
-              }}
-            >
-              {t("items.voice.open")}
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              disabled={loading || (hydrated && !activeMenu) || voiceImportBusy}
-              onClick={() => {
-                setVoiceModalMode("photo");
-                setVoiceModalOpen(true);
-              }}
-            >
-              {t("menu.photo.cta")}
-            </Button>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft">
+          <div className="flex items-start gap-3">
+            <div className="rounded-xl bg-red-50 p-2 text-red-600">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold text-zinc-900">{t("items.voice.photo.label")}</div>
+              <p className="mt-1 text-xs text-zinc-600">{t("items.voice.photo.hint")}</p>
+            </div>
           </div>
+          <Button
+            type="button"
+            variant="primary"
+            className="mt-3 w-full"
+            disabled={loading || (hydrated && !activeMenu) || voiceImportBusy}
+            onClick={() => {
+              setVoiceModalMode("photo");
+              setVoiceModalOpen(true);
+            }}
+          >
+            {t("menu.photo.cta")}
+          </Button>
         </div>
-        {itemsVoicePanelExpanded ? <p className="mt-2 border-t border-zinc-100 pt-2 text-xs text-zinc-600">{t("items.voice.desc")}</p> : null}
+
+        <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft">
+          <div className="flex items-start gap-3">
+            <div className="rounded-xl bg-zinc-100 p-2 text-zinc-700">
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+                <path d="M12 5a3 3 0 0 1 3 3v4a3 3 0 1 1-6 0V8a3 3 0 0 1 3-3Z" stroke="currentColor" strokeWidth="2" />
+                <path d="M7 11v1a5 5 0 0 0 10 0v-1M12 17v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold text-zinc-900">{t("items.voice.title")}</div>
+              <p className="mt-1 text-xs text-zinc-600">{t("items.voice.desc")}</p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            className="mt-3 w-full"
+            disabled={loading || (hydrated && !activeMenu)}
+            onClick={() => {
+              setVoiceModalMode("voice");
+              setVoiceModalOpen(true);
+            }}
+          >
+            {t("items.voice.open")}
+          </Button>
+        </div>
       </div>
 
       {error ? (
@@ -1143,14 +1078,12 @@ export default function ItemsTab({ embedded = false }) {
               <input type="file" accept="image/*" onChange={onPickImageFile} disabled={uploadingImage || !activeMenu?.id} />
             </div>
           </div>
-          {uxMode === "basic" ? <ContextTip>{t("ux.tip.items.image")}</ContextTip> : null}
-
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/70 bg-white px-4 py-3">
             <div>
               <div className="text-sm font-semibold text-zinc-900">{t("items.availability")}</div>
               <div className="text-xs text-zinc-600">{t("items.availabilityHint")}</div>
             </div>
-            <Toggle checked={available} onChange={setAvailable} label={t("items.toggleAria")} />
+            <Switch checked={available} onChange={setAvailable} label={t("items.toggleAria")} />
           </div>
 
           <div className="space-y-1.5">

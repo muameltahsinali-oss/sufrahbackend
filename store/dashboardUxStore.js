@@ -106,7 +106,7 @@ function persist(next) {
 
 export const useDashboardUxStore = create((set, get) => ({
   hydrated: false,
-  mode: "basic", // basic | advanced
+  mode: "advanced", // advanced
   tourCompleted: false,
   aiOnboardingDoneByUser: {},
   onboardingByUser: {},
@@ -127,7 +127,7 @@ export const useDashboardUxStore = create((set, get) => ({
   hydrate: () => {
     const stored = readStored();
     const safe = {
-      mode: stored?.mode === "advanced" ? "advanced" : "basic",
+      mode: "advanced",
       tourCompleted: Boolean(stored?.tourCompleted),
       aiOnboardingDoneByUser:
         stored?.aiOnboardingDoneByUser && typeof stored.aiOnboardingDoneByUser === "object"
@@ -202,7 +202,7 @@ export const useDashboardUxStore = create((set, get) => ({
   },
 
   setMode: (mode) => {
-    const nextMode = mode === "advanced" ? "advanced" : "basic";
+    const nextMode = "advanced";
     const next = { ...get(), mode: nextMode };
     set({ mode: nextMode });
     persist(buildPersistPayload(next));
