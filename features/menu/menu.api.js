@@ -138,10 +138,27 @@ export const menuApi = {
   deleteCashier: (cashierId) => api.delete(`/staff/cashiers/${idSeg(cashierId)}`),
 
   // —— Sales reps ——
+  getSalesRepDashboard: () => api.get("/rep/dashboard"),
   getSalesRepPolicy: () => api.get("/rep/policy"),
   getSalesRepActivity: () => api.get("/rep/activity"),
   getSalesRepPlans: () => api.get("/rep/plans"),
   getSalesRepClients: () => api.get("/rep/clients"),
+  getSalesRepLeads: (params = {}) => {
+    const q = new URLSearchParams();
+    if (params?.status) q.set("status", String(params.status));
+    const s = q.toString();
+    return api.get(`/rep/leads${s ? `?${s}` : ""}`);
+  },
+  updateSalesRepLead: (id, body) => api.patch(`/rep/leads/${idSeg(id)}`, body),
+  convertSalesRepLead: (id, body) => api.post(`/rep/leads/${idSeg(id)}/convert`, body),
+  getSalesRepTasks: (params = {}) => {
+    const q = new URLSearchParams();
+    if (params?.status) q.set("status", String(params.status));
+    const s = q.toString();
+    return api.get(`/rep/tasks${s ? `?${s}` : ""}`);
+  },
+  updateSalesRepTask: (id, body) => api.patch(`/rep/tasks/${idSeg(id)}`, body),
+  getSalesRepOwnerMenuPreview: (ownerId) => api.get(`/rep/owners/${idSeg(ownerId)}/menu-preview`),
   searchRepOwners: (params) => {
     const q = params?.search != null ? String(params.search).trim() : "";
     if (q.length < 2) return Promise.resolve({ ok: true, data: [] });

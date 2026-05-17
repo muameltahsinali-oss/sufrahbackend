@@ -83,7 +83,10 @@ export default function RepLayout({ children }) {
   }
 
   const navItems = [
-    { href: "/rep", key: "rep.nav.clients" },
+    { href: "/rep", key: "rep.nav.dashboard" },
+    { href: "/rep/leads", key: "rep.nav.leads" },
+    { href: "/rep/tasks", key: "rep.nav.tasks" },
+    { href: "/rep/clients", key: "rep.nav.clients" },
     { href: "/rep/activity", key: "rep.nav.activity" },
   ];
 

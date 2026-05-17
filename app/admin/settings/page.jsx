@@ -17,6 +17,8 @@ export default function AdminSettingsPage() {
   const [draft, setDraft] = useState({
     name: "",
     phone: "",
+    role: "sales_rep",
+    manager_id: "",
     discount_limit_percent: "20",
     can_activate_subscriptions: true,
     can_issue_discounts: true,
@@ -52,6 +54,8 @@ export default function AdminSettingsPage() {
       await adminApi.createSalesRep({
         name: draft.name.trim(),
         phone: draft.phone.trim(),
+        role: draft.role,
+        manager_id: draft.role === "sales_rep" && draft.manager_id ? Number(draft.manager_id) : null,
         discount_limit_percent: Number(draft.discount_limit_percent || 20),
         can_activate_subscriptions: Boolean(draft.can_activate_subscriptions),
         can_issue_discounts: Boolean(draft.can_issue_discounts),
@@ -59,6 +63,8 @@ export default function AdminSettingsPage() {
       setDraft({
         name: "",
         phone: "",
+        role: "sales_rep",
+        manager_id: "",
         discount_limit_percent: "20",
         can_activate_subscriptions: true,
         can_issue_discounts: true,
@@ -137,6 +143,37 @@ export default function AdminSettingsPage() {
               min={1}
               max={100}
             />
+            <div className="grid gap-2 sm:grid-cols-2 md:col-span-2">
+              <label className="text-sm font-medium text-ink">
+                Role
+                <select
+                  className="mt-1 h-11 w-full rounded-xl border border-black/10 bg-white px-3 text-sm text-ink"
+                  value={draft.role}
+                  onChange={(e) => setDraft((d) => ({ ...d, role: e.target.value, manager_id: e.target.value === "sales_rep" ? d.manager_id : "" }))}
+                >
+                  <option value="sales_rep">sales_rep</option>
+                  <option value="sales_manager">sales_manager</option>
+                </select>
+              </label>
+              <label className="text-sm font-medium text-ink">
+                Manager (for sales_rep)
+                <select
+                  className="mt-1 h-11 w-full rounded-xl border border-black/10 bg-white px-3 text-sm text-ink"
+                  value={draft.manager_id}
+                  onChange={(e) => setDraft((d) => ({ ...d, manager_id: e.target.value }))}
+                  disabled={draft.role !== "sales_rep"}
+                >
+                  <option value="">None</option>
+                  {reps
+                    .filter((rep) => rep.role === "sales_manager")
+                    .map((mgr) => (
+                      <option key={mgr.id} value={String(mgr.id)}>
+                        {mgr.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </div>
             <div className="flex items-center gap-4 rounded-xl border border-black/10 bg-white px-3 py-3">
               <label className="inline-flex items-center gap-2 text-sm text-ink">
                 <input
@@ -194,7 +231,7 @@ export default function AdminSettingsPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="font-medium text-ink">{rep.name}</p>
-                        <p className="text-sm text-graphite">{rep.phone || "—"}</p>
+                        <p className="text-sm text-graphite">{rep.phone || "—"} · {rep.role}</p>
                       </div>
                       <span className="rounded-full border border-black/10 bg-mist px-2 py-1 text-xs text-ink">
                         {suspended ? t("admin.salesRep.status.suspended") : t("admin.salesRep.status.active")}

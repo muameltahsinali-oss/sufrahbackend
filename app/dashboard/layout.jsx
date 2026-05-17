@@ -329,11 +329,17 @@ function DashboardLayoutInner({ children }) {
   const isCashier = authUser?.role === "cashier";
   const isPlatformAdminUser = isPlatformAdmin(authUser);
   const isSalesRepUser = authUser?.role === "sales_rep";
+  const isSalesManagerUser = authUser?.role === "sales_manager";
 
   useEffect(() => {
     if (!isSalesRepUser) return;
     router.replace("/rep");
   }, [isSalesRepUser, router]);
+
+  useEffect(() => {
+    if (!isSalesManagerUser) return;
+    router.replace("/sales");
+  }, [isSalesManagerUser, router]);
 
   useEffect(() => {
     if (!hasActiveMenu) return;

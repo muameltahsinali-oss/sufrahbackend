@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { menuApi } from "../../features/menu/menu.api";
 import { filterAssignablePlans, pickPreferredPaidPlanId } from "../../lib/admin/planPicker";
@@ -33,6 +34,7 @@ function formatDate(iso, locale) {
 export default function RepClientsPage() {
   const { t, locale } = useI18n();
   const [clients, setClients] = useState([]);
+  const [dashboard, setDashboard] = useState(null);
   const [plans, setPlans] = useState([]);
   const [policy, setPolicy] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -58,11 +60,13 @@ export default function RepClientsPage() {
         menuApi.getSalesRepPlans(),
         menuApi.getSalesRepPolicy(),
       ]);
+      const dashboardRes = await menuApi.getSalesRepDashboard().catch(() => ({ data: null }));
       const list = clientRes?.data ?? [];
       const planList = planRes?.data ?? [];
       setClients(Array.isArray(list) ? list : []);
       setPlans(filterAssignablePlans(Array.isArray(planList) ? planList : []));
       setPolicy(polRes?.data || null);
+      setDashboard(dashboardRes?.data ?? null);
     } catch (e) {
       setError(e?.message || t("rep.error.load"));
     } finally {
@@ -165,8 +169,8 @@ export default function RepClientsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-ink">{t("rep.clients.title")}</h1>
-          <p className="mt-1 text-sm text-graphite">{t("rep.clients.subtitle")}</p>
+          <h1 className="text-xl font-semibold text-ink">{t("rep.dashboard.title")}</h1>
+          <p className="mt-1 text-sm text-graphite">{t("rep.dashboard.subtitle")}</p>
           <p className="mt-2 max-w-2xl text-xs text-graphite">{t("rep.clients.activateHint")}</p>
         </div>
         <Button
@@ -198,6 +202,33 @@ export default function RepClientsPage() {
           <div className="rounded-xl border border-black/10 bg-white px-3 py-2">
             <p className="text-xs text-graphite">{t("rep.policy.discountLimit")}</p>
             <p className="text-sm font-semibold text-ink">{policy.discount_limit_percent || 0}%</p>
+          </div>
+        </div>
+      ) : null}
+
+      {dashboard ? (
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-black/10 bg-white px-3 py-2">
+            <p className="text-xs text-graphite">{t("rep.kpi.clients")}</p>
+            <p className="text-sm font-semibold text-ink">{dashboard.clients_count ?? clients.length}</p>
+          </div>
+          <div className="rounded-xl border border-black/10 bg-white px-3 py-2">
+            <p className="text-xs text-graphite">{t("rep.kpi.tasksToday")}</p>
+            <p className="text-sm font-semibold text-ink">{dashboard.tasks_today ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-black/10 bg-white px-3 py-2">
+            <p className="text-xs text-graphite">{t("rep.kpi.tasksPending")}</p>
+            <p className="text-sm font-semibold text-ink">{dashboard.tasks_pending ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-black/10 bg-white px-3 py-2">
+            <p className="text-xs text-graphite">{t("rep.kpi.leadsByStatus")}</p>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {Object.entries(dashboard?.leads_by_status || {}).map(([status, count]) => (
+                <span key={status} className="rounded-full border border-black/10 bg-mist px-2 py-0.5 text-xs text-ink">
+                  {t(`sales.lead.status.${status}`)}: {count}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       ) : null}
@@ -422,6 +453,9 @@ export default function RepClientsPage() {
                     </td>
                     <td className="px-3 py-2 text-graphite">{formatDate(c.expiry_date, locale)}</td>
                     <td className="px-3 py-2 text-end">
+                      <Link href={`/rep/clients/${c.id}`} className="mr-2 inline-flex text-xs font-medium text-ink underline-offset-2 hover:underline">
+                        {t("common.view")}
+                      </Link>
                       {canActivate ? (
                         open ? (
                           <div className="flex flex-wrap items-center justify-end gap-2">

@@ -33,7 +33,8 @@ function normalizeNextPath(nextPathRaw) {
   if (
     value.startsWith("/dashboard") ||
     value.startsWith("/admin") ||
-    value.startsWith("/rep")
+    value.startsWith("/rep") ||
+    value.startsWith("/sales")
   ) {
     return value;
   }
@@ -44,6 +45,7 @@ function resolvePostLoginPath(userRole, nextPath) {
   const role = String(userRole || "").toLowerCase();
   if (role === "cashier") return "/dashboard/orders";
   if (role === "platform_admin") return nextPath.startsWith("/admin") ? nextPath : "/admin";
+  if (role === "sales_manager") return nextPath.startsWith("/sales") ? nextPath : "/sales";
   if (role === "sales_rep") return nextPath.startsWith("/rep") ? nextPath : "/rep";
   return nextPath.startsWith("/dashboard") ? nextPath : DEFAULT_DASHBOARD_PATH;
 }

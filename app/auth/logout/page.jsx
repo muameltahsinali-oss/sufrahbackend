@@ -43,6 +43,7 @@ export default function AuthLogoutPage() {
             onClick={() => {
               const role = getAuthUser()?.role;
               if (role === "platform_admin") return router.push("/admin");
+              if (role === "sales_manager") return router.push("/sales");
               if (role === "sales_rep") return router.push("/rep");
               return router.push("/dashboard");
             }}
