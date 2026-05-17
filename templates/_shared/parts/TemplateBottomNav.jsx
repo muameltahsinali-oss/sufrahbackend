@@ -19,6 +19,21 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
   const anchorRef = useRef(null);
   const style = String(props?.style || "floating").toLowerCase();
   const items = Array.isArray(props?.items) ? props.items : [];
+  function inferIconFromItem(item) {
+    const id = String(item?.id || "").toLowerCase();
+    const target = String(item?.target || "").toLowerCase();
+    const label = String(item?.label || "").toLowerCase();
+    const joined = `${id}|${target}|${label}`;
+    if (joined.includes("cart") || joined.includes("basket") || joined.includes("السلة")) return "cart";
+    if (joined.includes("about") || joined.includes("info") || joined.includes("عن المطعم")) return "info";
+    if (joined.includes("review") || joined.includes("rating") || joined.includes("التقييم")) return "star";
+    if (joined.includes("menu") || joined.includes("categories") || joined.includes("القائمة")) return "menu";
+    if (joined.includes("search") || joined.includes("بحث")) return "search";
+    if (joined.includes("popular")) return "heart";
+    if (joined.includes("home") || joined.includes("الرئيسية")) return "home";
+    if (joined.includes("account") || joined.includes("profile") || joined.includes("restaurant")) return "user";
+    return "";
+  }
   const safeItems = (
     items.length
       ? items
@@ -28,7 +43,16 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
           { id: "menu", label: "Menu", target: "menu", icon: "menu", enabled: true },
           { id: "account", label: "Account", target: "account", icon: "user", enabled: true },
         ]
-  ).filter((it) => it && it.enabled !== false);
+  )
+    .map((it) => {
+      if (!it || typeof it !== "object") return it;
+      const iconRaw = String(it.icon || "").trim();
+      return {
+        ...it,
+        icon: iconRaw || inferIconFromItem(it) || "menu",
+      };
+    })
+    .filter((it) => it && it.enabled !== false);
 
   const activeIdx = Math.max(0, safeItems.findIndex((it) => String(it.id) === String(activeKey || "")));
   const slotPct = 100 / safeItems.length;

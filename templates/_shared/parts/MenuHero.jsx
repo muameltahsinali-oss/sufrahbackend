@@ -20,6 +20,7 @@ export default function MenuHero({
   builder,
   builderEnabled = false,
   tone = "light",
+  templateId = "",
   slogan,
   onOpenReviews,
 }) {
@@ -31,6 +32,49 @@ export default function MenuHero({
   const phone = normalizePhone(menu?.phone);
   const wa = normalizeWa(menu?.whatsapp || menu?.phone);
   const [rating, setRating] = useState({ avg: 0, total: 0 });
+  const flavor = useMemo(() => {
+    const id = String(templateId || "").toLowerCase();
+    if (id === "fast-food-modern") {
+      return {
+        shell: "bg-gradient-to-br from-white via-amber-50 to-rose-50",
+        glow: "from-rose-100/70 via-amber-100/50 to-transparent",
+        badge: "Quick vibe",
+      };
+    }
+    if (id === "clay-reveal") {
+      return {
+        shell: "bg-gradient-to-br from-white via-violet-50 to-emerald-50",
+        glow: "from-violet-100/70 via-emerald-100/50 to-transparent",
+        badge: "Reveal mood",
+      };
+    }
+    if (id === "dish-editorial") {
+      return {
+        shell: "bg-gradient-to-br from-white via-zinc-50 to-stone-100",
+        glow: "from-zinc-200/40 via-white to-transparent",
+        badge: "Editorial",
+      };
+    }
+    if (id === "bakery") {
+      return {
+        shell: "bg-gradient-to-br from-white via-amber-50 to-orange-100",
+        glow: "from-amber-100/70 via-orange-100/60 to-transparent",
+        badge: "Fresh baked",
+      };
+    }
+    if (id === "luxury-elite") {
+      return {
+        shell: "bg-gradient-to-br from-zinc-950 via-zinc-900 to-black",
+        glow: "from-amber-200/20 via-amber-100/10 to-transparent",
+        badge: "Elite selection",
+      };
+    }
+    return {
+      shell: "bg-white",
+      glow: "from-zinc-100/50 to-transparent",
+      badge: "",
+    };
+  }, [templateId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,9 +102,17 @@ export default function MenuHero({
     <section
       className={cn(
         "rounded-[var(--safrah-radius)] border p-4 shadow-soft sm:p-5",
-        isDark ? "border-white/10 bg-zinc-950 text-white" : "border-zinc-200 bg-white text-zinc-900",
+        isDark ? "border-white/10 text-white" : "border-zinc-200 text-zinc-900",
+        flavor.shell,
       )}
     >
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-0 h-20 rounded-t-[var(--safrah-radius)] bg-gradient-to-r",
+          flavor.glow,
+        )}
+        aria-hidden
+      />
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <div
@@ -77,6 +129,11 @@ export default function MenuHero({
             )}
           </div>
           <div className="min-w-0">
+            {flavor.badge ? (
+              <div className={cn("mb-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold", isDark ? "border-white/20 bg-white/10 text-white/80" : "border-zinc-300 bg-white/70 text-zinc-700")}>
+                {flavor.badge}
+              </div>
+            ) : null}
             <h1 className="truncate text-2xl font-semibold">{name || "Menu"}</h1>
             {subtitle || builderEnabled ? (
               <EditableText

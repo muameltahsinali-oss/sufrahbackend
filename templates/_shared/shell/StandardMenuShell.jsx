@@ -128,6 +128,7 @@ export default function StandardMenuShell({
             builder={builder}
             builderEnabled={builderEnabled}
             tone={tone}
+            templateId={templateId}
             onOpenReviews={() => setReviewsOpen(true)}
           />
         </div>
@@ -170,6 +171,7 @@ export default function StandardMenuShell({
           builder={builder}
           builderEnabled={builderEnabled}
           tone={tone}
+          templateId={templateId}
           onOpenReviews={() => setReviewsOpen(true)}
         />
       </div>
