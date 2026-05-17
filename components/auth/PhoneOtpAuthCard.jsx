@@ -14,6 +14,7 @@ import { FloatingInput } from "../ui/FloatingInput";
 import { LanguageToggle } from "../ui/LanguageToggle";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useUserPlanStore } from "../../store/userPlanStore";
+import { useDashboardUxStore } from "../../store/dashboardUxStore";
 
 const OTP_LENGTH = 6;
 const PHONE_REGEX = /^\+[1-9][0-9]{7,14}$/;
@@ -51,6 +52,7 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
   const router = useRouter();
   const { t, dir } = useI18n();
   const setPlanUser = useUserPlanStore((s) => s.setUser);
+  const setAuthOnboardingCompletedFor = useDashboardUxStore((s) => s.setAuthOnboardingCompletedFor);
   const errId = useId();
   const phoneInputId = useId();
   const nameInputId = useId();
@@ -191,7 +193,30 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       if (Object.keys(nextPlanPatch).length > 0) {
         setPlanUser(nextPlanPatch);
       }
-      router.push(resolvePostLoginPath(user?.role, nextPath));
+      const userId = user?.id ? String(user.id) : "";
+      const role = String(user?.role || "").toLowerCase();
+      const eligibleForAuthOnboarding = role === "owner";
+      let targetPath = resolvePostLoginPath(user?.role, nextPath);
+
+      if (eligibleForAuthOnboarding && userId) {
+        let hasAnyMenus = false;
+        try {
+          const menusJson = await api.get("/menus");
+          hasAnyMenus = Array.isArray(menusJson?.data) && menusJson.data.length > 0;
+        } catch {
+          // If menus check fails, keep default dashboard route.
+        }
+        const shouldRouteToAuthOnboarding = !hasAnyMenus;
+        setAuthOnboardingCompletedFor(userId, !shouldRouteToAuthOnboarding);
+        if (shouldRouteToAuthOnboarding) {
+          targetPath = "/auth/onboarding";
+        }
+      } else if (userId) {
+        // Roles outside owner path bypass onboarding gate.
+        setAuthOnboardingCompletedFor(userId, true);
+      }
+
+      router.push(targetPath);
       router.refresh();
     } catch (err) {
       if (err instanceof ApiError) {

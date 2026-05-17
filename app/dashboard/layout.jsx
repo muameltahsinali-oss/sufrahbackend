@@ -212,6 +212,7 @@ function DashboardLayoutInner({ children }) {
   const aiOnboardingDoneByUser = useDashboardUxStore((s) => s.aiOnboardingDoneByUser);
   const completeAiOnboardingFor = useDashboardUxStore((s) => s.completeAiOnboardingFor);
   const onboardingByUser = useDashboardUxStore((s) => s.onboardingByUser);
+  const authOnboardingCompletedByUser = useDashboardUxStore((s) => s.authOnboardingCompletedByUser);
   const setOnboardingEntryFor = useDashboardUxStore((s) => s.setOnboardingEntryFor);
   const markOnboardingStepFor = useDashboardUxStore((s) => s.markOnboardingStepFor);
 
@@ -382,8 +383,18 @@ function DashboardLayoutInner({ children }) {
     wizardCompleted: Boolean(onboardingStateRaw?.wizardCompleted),
     published: Boolean(onboardingStateRaw?.published),
   };
+  const authOnboardingCompleted = currentUserId ? Boolean(authOnboardingCompletedByUser?.[currentUserId]) : false;
   const onboardingDone = onboardingState.aiCompleted || onboardingState.wizardCompleted || onboardingState.published;
-  const shouldShowEntryChoice = Boolean(mounted && hydrated && authed && currentUserId && !isCashier && !onboardingDone && !onboardingState.entryChosen);
+  const shouldShowEntryChoice = Boolean(
+    mounted &&
+      hydrated &&
+      authed &&
+      currentUserId &&
+      !isCashier &&
+      !authOnboardingCompleted &&
+      !onboardingDone &&
+      !onboardingState.entryChosen,
+  );
   const shouldRenderEntryChoice = shouldShowEntryChoice;
   const shouldShowAiOnboarding = Boolean(
     mounted &&
@@ -391,6 +402,7 @@ function DashboardLayoutInner({ children }) {
       authed &&
       currentUserId &&
       !isCashier &&
+      !authOnboardingCompleted &&
       !onboardingDone &&
       onboardingState.entryChosen === "ai" &&
       !onboardingState.aiCompleted,

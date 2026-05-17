@@ -70,6 +70,7 @@ function buildPersistPayload(state) {
     tourCompleted: state.tourCompleted,
     aiOnboardingDoneByUser: state.aiOnboardingDoneByUser,
     onboardingByUser: state.onboardingByUser,
+    authOnboardingCompletedByUser: state.authOnboardingCompletedByUser,
     progress: state.progress,
     itemsVoicePanelExpanded: state.itemsVoicePanelExpanded,
     expandedNavGroupId: state.expandedNavGroupId,
@@ -109,6 +110,7 @@ export const useDashboardUxStore = create((set, get) => ({
   tourCompleted: false,
   aiOnboardingDoneByUser: {},
   onboardingByUser: {},
+  authOnboardingCompletedByUser: {},
   progress: {
     restaurantInfo: false,
     templateChosen: false,
@@ -141,6 +143,14 @@ export const useDashboardUxStore = create((set, get) => ({
               Object.entries(stored.onboardingByUser)
                 .filter(([k]) => Boolean(k))
                 .map(([k, v]) => [String(k), sanitizeOnboarding(v)]),
+            )
+          : {},
+      authOnboardingCompletedByUser:
+        stored?.authOnboardingCompletedByUser && typeof stored.authOnboardingCompletedByUser === "object"
+          ? Object.fromEntries(
+              Object.entries(stored.authOnboardingCompletedByUser)
+                .filter(([k, v]) => Boolean(k) && Boolean(v))
+                .map(([k]) => [String(k), true]),
             )
           : {},
       progress: {
@@ -196,6 +206,24 @@ export const useDashboardUxStore = create((set, get) => ({
     const next = { ...get(), mode: nextMode };
     set({ mode: nextMode });
     persist(buildPersistPayload(next));
+  },
+
+  setAuthOnboardingCompletedFor: (userId, value = true) => {
+    const key = String(userId || "").trim();
+    if (!key) return;
+    const current = get().authOnboardingCompletedByUser || {};
+    const nextValue = Boolean(value);
+    if (current[key] === nextValue) return;
+    const nextMap = { ...current, [key]: nextValue };
+    const next = { ...get(), authOnboardingCompletedByUser: nextMap };
+    set({ authOnboardingCompletedByUser: nextMap });
+    persist(buildPersistPayload(next));
+  },
+
+  isAuthOnboardingCompletedFor: (userId) => {
+    const key = String(userId || "").trim();
+    if (!key) return false;
+    return Boolean(get().authOnboardingCompletedByUser?.[key]);
   },
 
   completeTour: () => {
