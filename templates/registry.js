@@ -104,7 +104,7 @@ export const TEMPLATE_REGISTRY = [
   {
     id: "fast-food",
     component: FastFoodTemplate,
-    plan: "free",
+    plan: "pro",
     meta: {
       hidden: true,
       nameKey: "tmpl.catalog.fast-food.name",
@@ -146,7 +146,7 @@ export const TEMPLATE_REGISTRY = [
   {
     id: "fast-food-modern",
     component: FastFoodModernTemplate,
-    plan: "pro",
+    plan: "free",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.fast-food-modern.name",
