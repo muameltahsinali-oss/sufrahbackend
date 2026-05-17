@@ -104,7 +104,7 @@ php artisan key:generate --show
 - `TWILIO_AUTH_TOKEN=...`
 - `TWILIO_VERIFY_SERVICE_SID=VA8e53e8f10512dc4780cc0f0cab1d3771`
 - `TWILIO_VERIFY_CHANNEL=whatsapp` (أو `sms` إذا قوالب واتساب مرفوضة)
-- `TWILIO_VERIFY_SMS_FALLBACK=true` (إعادة المحاولة عبر SMS عند فشل واتساب)
+- `TWILIO_VERIFY_EMAIL_FALLBACK=muameltahsinali@gmail.com` (اختبار: إرسال OTP على الإيميل عند فشل واتساب — فعّل Email في Verify)
 - `TWILIO_VERIFY_LOCALE=ar` (اختياري)
 - `TWILIO_WHATSAPP_FROM=...`
 - `TWILIO_VERIFY_SSL=true`

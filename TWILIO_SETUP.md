@@ -56,8 +56,8 @@ TWILIO_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 TWILIO_AUTH_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxx
 TWILIO_VERIFY_SERVICE_SID=VAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 TWILIO_VERIFY_CHANNEL=whatsapp
-# whatsapp | sms — use sms if WhatsApp templates are not approved yet
-TWILIO_VERIFY_SMS_FALLBACK=true
+# Test only: if WhatsApp fails, send OTP to this inbox via Verify email
+TWILIO_VERIFY_EMAIL_FALLBACK=muameltahsinali@gmail.com
 # Optional: ar or en. If empty, +964 numbers use ar then fallback to en.
 TWILIO_VERIFY_LOCALE=
 TWILIO_WHATSAPP_FROM=+14155238886
@@ -85,8 +85,8 @@ Add the same keys as **Variables** on the **API / sufrahlogic** service (not the
 | `TWILIO_ACCOUNT_SID` | **Required** when `TWILIO_SID` starts with `SK…`. May be set alone as `AC…` with `TWILIO_AUTH_TOKEN` if your backend supports the fallback (see repo `AppServiceProvider`). |
 | `TWILIO_AUTH_TOKEN` | Account **Auth Token**, or API Key **Secret** if `TWILIO_SID` is `SK…`. |
 | `TWILIO_VERIFY_SERVICE_SID` | Verify service SID `VA...` used for send and verification checks. |
-| `TWILIO_VERIFY_CHANNEL` | `whatsapp` or `sms`. Use `sms` when WhatsApp templates are rejected. |
-| `TWILIO_VERIFY_SMS_FALLBACK` | `true` (default): if WhatsApp fails (60242, etc.), retry via SMS automatically. |
+| `TWILIO_VERIFY_CHANNEL` | `whatsapp` (production). SMS auto-fallback is disabled. |
+| `TWILIO_VERIFY_EMAIL_FALLBACK` | Optional test inbox: if WhatsApp fails (60242, etc.), send the same OTP via Verify **email** to this address. Enable **Email** on the Verify service in Twilio Console. |
 | `TWILIO_VERIFY_LOCALE` | Optional: `ar` or `en`. If empty, backend auto-selects based on phone prefix. |
 | `TWILIO_WHATSAPP_FROM` | WhatsApp-enabled sender, E.164, e.g. `+14155238886` (sandbox). |
 | `TWILIO_VERIFY_SSL` | `true` in production; `false` only if you must work around SSL CA issues on the host. |
@@ -138,7 +138,7 @@ For production delivery:
   In Twilio Console open Verify service -> WhatsApp channel and complete sender setup.
 
 - **60242 missing WhatsApp template for selected locale**  
-  Add/approve Authentication templates in Twilio Content Template Builder, **or** set `TWILIO_VERIFY_CHANNEL=sms`, **or** keep `TWILIO_VERIFY_SMS_FALLBACK=true` so the backend retries via SMS automatically.
+  Add/approve Authentication templates in Twilio Content Template Builder, **or** set `TWILIO_VERIFY_EMAIL_FALLBACK` to a test inbox while WhatsApp templates are pending.
 
 - **SMS not received**  
   In Twilio Console open Verify → your service → **SMS** tab and ensure SMS is enabled. On trial accounts, verify the destination number in Twilio.
