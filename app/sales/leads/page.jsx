@@ -1,19 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { salesApi } from "../../../features/sales/sales.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { Button } from "../../../components/ui/Button";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
+import LeadsKanban from "../../../components/sales/LeadsKanban";
+import { useToastStore } from "../../../components/ui/toastStore";
 
 export default function SalesLeadsPage() {
   const { t } = useI18n();
+  const searchParams = useSearchParams();
+  const pushToast = useToastStore((s) => s.push);
   const [leads, setLeads] = useState([]);
   const [reps, setReps] = useState([]);
   const [zones, setZones] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [movingLeadId, setMovingLeadId] = useState(0);
   const [draft, setDraft] = useState({
     restaurant_name: "",
     contact_name: "",
@@ -21,14 +27,30 @@ export default function SalesLeadsPage() {
     assigned_rep_id: "",
     zone_id: "",
   });
-  const [bulk, setBulk] = useState({ lead_ids: "", assigned_rep_id: "" });
+  const [filters, setFilters] = useState({ status: "", assigned_rep_id: "", zone_id: "" });
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkRepId, setBulkRepId] = useState("");
+  const [bulkSaving, setBulkSaving] = useState(false);
+
+  const statuses = ["new", "contacted", "visit_scheduled", "demo_done", "won", "lost"];
+  const statusOptions = statuses.map((id) => ({ id, label: t(`sales.lead.status.${id}`) }));
+  const queryStatus = String(searchParams?.get("status") || "");
+
+  useEffect(() => {
+    setFilters((prev) => (prev.status === queryStatus ? prev : { ...prev, status: queryStatus }));
+    setSelectedIds([]);
+  }, [queryStatus]);
 
   async function load() {
     setLoading(true);
     setError("");
     try {
       const [leadRes, repRes, zoneRes] = await Promise.all([
-        salesApi.listLeads(),
+        salesApi.listLeads({
+          status: filters.status || undefined,
+          assigned_rep_id: filters.assigned_rep_id || undefined,
+          zone_id: filters.zone_id || undefined,
+        }),
         salesApi.listReps(),
         salesApi.listZones(),
       ]);
@@ -45,7 +67,7 @@ export default function SalesLeadsPage() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [filters.status, filters.assigned_rep_id, filters.zone_id]);
 
   async function createLead(e) {
     e.preventDefault();
@@ -61,23 +83,75 @@ export default function SalesLeadsPage() {
         zone_id: draft.zone_id ? Number(draft.zone_id) : null,
       });
       setDraft({ restaurant_name: "", contact_name: "", phone: "", assigned_rep_id: "", zone_id: "" });
+      pushToast({ variant: "success", message: t("sales.leads.toast.created") });
       await load();
     } catch (e) {
-      setError(e?.message || t("sales.error.save"));
+      const message = e?.message || t("sales.error.save");
+      setError(message);
+      pushToast({ variant: "danger", message });
     } finally {
       setSaving(false);
     }
   }
 
+  async function moveLeadToStatus(leadId, status) {
+    const lead = leads.find((it) => it.id === leadId);
+    if (!lead || lead.status === status) return;
+    setMovingLeadId(leadId);
+    setError("");
+    setLeads((prev) => prev.map((item) => (item.id === leadId ? { ...item, status } : item)));
+    try {
+      await salesApi.updateLead(leadId, { status });
+      pushToast({ variant: "success", message: t("sales.leads.toast.statusUpdated") });
+    } catch (e) {
+      const message = e?.message || t("sales.error.save");
+      setLeads((prev) => prev.map((item) => (item.id === leadId ? { ...item, status: lead.status } : item)));
+      setError(message);
+      pushToast({ variant: "danger", message });
+    } finally {
+      setMovingLeadId(0);
+    }
+  }
+
+  function toggleSelect(leadId, checked) {
+    setSelectedIds((prev) => {
+      if (checked) {
+        if (prev.includes(leadId)) return prev;
+        return [...prev, leadId];
+      }
+      return prev.filter((id) => id !== leadId);
+    });
+  }
+
+  function toggleSelectAllInStatus(status, checked) {
+    const ids = leads.filter((lead) => lead.status === status).map((lead) => lead.id);
+    setSelectedIds((prev) => {
+      if (checked) {
+        const next = new Set(prev);
+        ids.forEach((id) => next.add(id));
+        return [...next];
+      }
+      return prev.filter((id) => !ids.includes(id));
+    });
+  }
+
   async function runBulkAssign() {
-    const ids = String(bulk.lead_ids || "")
-      .split(",")
-      .map((v) => Number(v.trim()))
-      .filter((v) => Number.isFinite(v) && v > 0);
-    const repId = Number(bulk.assigned_rep_id || 0);
-    if (!ids.length || !repId) return;
-    await salesApi.bulkAssignLeads({ lead_ids: ids, assigned_rep_id: repId });
-    await load();
+    const repId = Number(bulkRepId || 0);
+    if (!selectedIds.length || !repId || bulkSaving) return;
+    setBulkSaving(true);
+    setError("");
+    try {
+      await salesApi.bulkAssignLeads({ lead_ids: selectedIds, assigned_rep_id: repId });
+      pushToast({ variant: "success", message: t("sales.leads.toast.bulkAssigned") });
+      setSelectedIds([]);
+      await load();
+    } catch (e) {
+      const message = e?.message || t("sales.error.save");
+      setError(message);
+      pushToast({ variant: "danger", message });
+    } finally {
+      setBulkSaving(false);
+    }
   }
 
   return (
@@ -115,8 +189,57 @@ export default function SalesLeadsPage() {
       </form>
 
       <div className="grid gap-3 rounded-xl border border-black/10 bg-paper p-3 md:grid-cols-3">
-        <FloatingInput id="bulk-ids" label={t("sales.leads.bulk.ids")} value={bulk.lead_ids} onChange={(e) => setBulk((v) => ({ ...v, lead_ids: e.target.value }))} />
-        <select value={bulk.assigned_rep_id} onChange={(e) => setBulk((v) => ({ ...v, assigned_rep_id: e.target.value }))} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink">
+        <select
+          value={filters.status}
+          onChange={(e) => {
+            setSelectedIds([]);
+            setFilters((v) => ({ ...v, status: e.target.value }));
+          }}
+          className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink"
+        >
+          <option value="">{t("sales.leads.filter.status")}</option>
+          {statusOptions.map((status) => (
+            <option key={status.id} value={status.id}>
+              {status.label}
+            </option>
+          ))}
+        </select>
+        <select
+          value={filters.assigned_rep_id}
+          onChange={(e) => {
+            setSelectedIds([]);
+            setFilters((v) => ({ ...v, assigned_rep_id: e.target.value }));
+          }}
+          className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink"
+        >
+          <option value="">{t("sales.leads.filter.rep")}</option>
+          {reps.map((rep) => (
+            <option key={rep.id} value={String(rep.id)}>
+              {rep.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={filters.zone_id}
+          onChange={(e) => {
+            setSelectedIds([]);
+            setFilters((v) => ({ ...v, zone_id: e.target.value }));
+          }}
+          className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink"
+        >
+          <option value="">{t("sales.leads.filter.zone")}</option>
+          {zones.map((zone) => (
+            <option key={zone.id} value={String(zone.id)}>
+              {zone.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {selectedIds.length > 0 ? (
+        <div className="grid gap-3 rounded-xl border border-black/10 bg-paper p-3 md:grid-cols-3">
+          <div className="flex items-center text-sm text-ink">{t("sales.leads.bulk.selected", { count: selectedIds.length })}</div>
+          <select value={bulkRepId} onChange={(e) => setBulkRepId(e.target.value)} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink">
           <option value="">{t("sales.leads.pickRep")}</option>
           {reps.map((rep) => (
             <option key={rep.id} value={String(rep.id)}>
@@ -125,32 +248,34 @@ export default function SalesLeadsPage() {
           ))}
         </select>
         <div className="flex items-end">
-          <Button type="button" variant="secondary" onClick={runBulkAssign}>
+          <Button type="button" variant="secondary" loading={bulkSaving} disabled={!bulkRepId || !selectedIds.length} onClick={runBulkAssign}>
             {t("sales.leads.bulk.assign")}
           </Button>
         </div>
-      </div>
+        </div>
+      ) : null}
 
       {error ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div> : null}
       {loading ? (
         <p className="text-sm text-graphite">{t("common.loading")}</p>
       ) : (
-        <div className="space-y-2">
-          {leads.map((lead) => (
-            <div key={lead.id} className="rounded-xl border border-black/10 bg-white px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-medium text-ink">{lead.restaurant_name}</p>
-                  <p className="text-sm text-graphite">{lead.contact_name || lead.phone || "—"}</p>
-                </div>
-                <span className="rounded-full border border-black/10 bg-mist px-2 py-1 text-xs text-ink">
-                  {t(`sales.lead.status.${lead.status}`)}
-                </span>
-              </div>
-            </div>
-          ))}
-          {!leads.length ? <p className="text-sm text-graphite">{t("sales.leads.empty")}</p> : null}
-        </div>
+        <>
+          {movingLeadId ? <p className="text-xs text-graphite">{t("sales.leads.updatingStatus")}</p> : null}
+          {leads.length ? (
+            <LeadsKanban
+              leads={leads}
+              statuses={statusOptions}
+              selectedIds={selectedIds}
+              onToggleSelect={toggleSelect}
+              onToggleSelectAll={toggleSelectAllInStatus}
+              onDropLead={moveLeadToStatus}
+              selectAllLabel={t("sales.leads.kanban.selectAll")}
+              dragLabel={t("sales.leads.kanban.drag")}
+            />
+          ) : (
+            <p className="text-sm text-graphite">{t("sales.leads.empty")}</p>
+          )}
+        </>
       )}
     </div>
   );

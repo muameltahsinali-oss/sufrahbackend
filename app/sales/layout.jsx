@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { isAuthenticated } from "../../lib/auth";
@@ -9,7 +8,9 @@ import { menuApi } from "../../features/menu/menu.api";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { BrandLogo } from "../../components/ui/BrandLogo";
 import { LanguageToggle } from "../../components/ui/LanguageToggle";
+import RouteErrorCard, { RouteErrorButton } from "../../components/ui/RouteErrorCard";
 import { cn } from "../../components/ui/cn";
+import Link from "next/link";
 
 export default function SalesLayout({ children }) {
   const router = useRouter();
@@ -17,14 +18,19 @@ export default function SalesLayout({ children }) {
   const { t, dir, isAr } = useI18n();
   const [gate, setGate] = useState("loading");
   const [user, setUser] = useState(null);
+  const [retryKey, setRetryKey] = useState(0);
+
+  const loginNext = encodeURIComponent(pathname || "/sales");
+  const loginHref = `/auth/login?next=${loginNext}`;
 
   useEffect(() => {
     if (!isAuthenticated()) {
-      router.replace(`/auth/login?next=${encodeURIComponent(pathname || "/sales")}`);
+      router.replace(loginHref);
       return;
     }
 
     let cancelled = false;
+
     (async () => {
       const cached = getAuthUser();
       if (!cancelled && cached) setUser(cached);
@@ -36,16 +42,16 @@ export default function SalesLayout({ children }) {
           setUser(nextUser);
         }
         const role = nextUser?.role || cached?.role;
-        setGate(role === "sales_manager" ? "ok" : "forbidden");
+        if (!cancelled) setGate(role === "sales_manager" ? "ok" : "forbidden");
       } catch {
-        if (!cancelled) setGate("forbidden");
+        if (!cancelled) setGate("error");
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [pathname, router]);
+  }, [loginHref, pathname, retryKey, router]);
 
   if (gate === "loading") {
     return (
@@ -55,18 +61,41 @@ export default function SalesLayout({ children }) {
     );
   }
 
+  if (gate === "error") {
+    return (
+      <RouteErrorCard
+        title={t("sales.gate.error.title")}
+        description={t("sales.gate.error.body")}
+        primaryAction={
+          <RouteErrorButton
+            onClick={() => {
+              setGate("loading");
+              setRetryKey((k) => k + 1);
+            }}
+          >
+            {t("sales.gate.error.retry")}
+          </RouteErrorButton>
+        }
+        secondaryAction={
+          <RouteErrorButton href={loginHref} variant="secondary">
+            {t("sales.forbidden.back")}
+          </RouteErrorButton>
+        }
+      />
+    );
+  }
+
   if (gate === "forbidden") {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-paper px-4 text-center">
-        <h1 className="text-xl font-semibold text-ink">{t("sales.forbidden.title")}</h1>
-        <p className="max-w-md text-sm text-graphite">{t("sales.forbidden.body")}</p>
-        <Link
-          href="/dashboard"
-          className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-4 text-sm font-semibold text-ink shadow-sm hover:bg-mist"
-        >
-          {t("sales.forbidden.back")}
-        </Link>
-      </div>
+      <RouteErrorCard
+        title={t("sales.forbidden.title")}
+        description={t("sales.forbidden.body")}
+        primaryAction={
+          <RouteErrorButton href={loginHref} variant="secondary">
+            {t("sales.forbidden.back")}
+          </RouteErrorButton>
+        }
+      />
     );
   }
 
@@ -106,7 +135,8 @@ export default function SalesLayout({ children }) {
         </div>
         <nav className="mx-auto flex max-w-[1280px] gap-1 overflow-x-auto px-2 pb-2 lg:px-4">
           {navItems.map((item) => {
-            const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+            const isRootNav = item.href === "/sales";
+            const active = isRootNav ? pathname === item.href : pathname === item.href || pathname?.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}

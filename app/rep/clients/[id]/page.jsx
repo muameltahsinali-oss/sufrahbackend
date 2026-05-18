@@ -6,9 +6,11 @@ import { menuApi } from "../../../../features/menu/menu.api";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import { Button } from "../../../../components/ui/Button";
 import { FloatingInput } from "../../../../components/ui/FloatingInput";
+import { useToastStore } from "../../../../components/ui/toastStore";
 
 export default function RepClientDetailsPage() {
   const { t } = useI18n();
+  const pushToast = useToastStore((s) => s.push);
   const params = useParams();
   const ownerId = useMemo(() => Number(params?.id || 0), [params]);
   const [clients, setClients] = useState([]);
@@ -53,6 +55,15 @@ export default function RepClientDetailsPage() {
     setIssuing(true);
     setError("");
     try {
+      const limitPercent = Number(policy?.discount_limit_percent || 0);
+      const requestedPercent = Number(discountDraft.value_percent || 0);
+      if (discountDraft.type === "percent" && limitPercent > 0 && requestedPercent > limitPercent) {
+        const message = t("rep.client.discount.limitWarning", { limit: limitPercent });
+        setError(message);
+        pushToast({ variant: "danger", message });
+        setIssuing(false);
+        return;
+      }
       const body = {
         owner_user_id: client.id,
         code: discountDraft.code.trim(),
@@ -64,9 +75,12 @@ export default function RepClientDetailsPage() {
         body.value_cents = Number(discountDraft.value_cents || 0);
       }
       await menuApi.repIssueDiscountCode(body);
+      pushToast({ variant: "success", message: t("rep.client.discount.success") });
       setDiscountDraft({ code: "", type: "percent", value_percent: "10", value_cents: "" });
     } catch (e) {
-      setError(e?.message || t("rep.create.error"));
+      const message = e?.message || t("rep.create.error");
+      setError(message);
+      pushToast({ variant: "danger", message });
     } finally {
       setIssuing(false);
     }
@@ -98,16 +112,19 @@ export default function RepClientDetailsPage() {
 
           {policy?.can_issue_discounts ? (
             <form onSubmit={issueDiscount} className="grid gap-3 rounded-xl border border-black/10 bg-paper p-3 md:grid-cols-2">
-              <FloatingInput id="discount-code" label="Code" value={discountDraft.code} onChange={(e) => setDiscountDraft((v) => ({ ...v, code: e.target.value }))} />
+              <FloatingInput id="discount-code" label={t("rep.client.discount.code")} value={discountDraft.code} onChange={(e) => setDiscountDraft((v) => ({ ...v, code: e.target.value }))} />
               <select value={discountDraft.type} onChange={(e) => setDiscountDraft((v) => ({ ...v, type: e.target.value }))} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink">
-                <option value="percent">Percent</option>
-                <option value="fixed">Fixed</option>
+                <option value="percent">{t("rep.client.discount.type.percent")}</option>
+                <option value="fixed">{t("rep.client.discount.type.fixed")}</option>
               </select>
               {discountDraft.type === "percent" ? (
-                <FloatingInput id="discount-percent" type="number" label="% value" value={discountDraft.value_percent} onChange={(e) => setDiscountDraft((v) => ({ ...v, value_percent: e.target.value }))} />
+                <FloatingInput id="discount-percent" type="number" label={t("rep.client.discount.valuePercent")} value={discountDraft.value_percent} onChange={(e) => setDiscountDraft((v) => ({ ...v, value_percent: e.target.value }))} />
               ) : (
-                <FloatingInput id="discount-fixed" type="number" label="Value (cents)" value={discountDraft.value_cents} onChange={(e) => setDiscountDraft((v) => ({ ...v, value_cents: e.target.value }))} />
+                <FloatingInput id="discount-fixed" type="number" label={t("rep.client.discount.valueCents")} value={discountDraft.value_cents} onChange={(e) => setDiscountDraft((v) => ({ ...v, value_cents: e.target.value }))} />
               )}
+              <p className="text-xs text-graphite md:col-span-2">
+                {t("rep.client.discount.limitHint", { limit: Number(policy?.discount_limit_percent || 0) })}
+              </p>
               <div className="md:col-span-2">
                 <Button type="submit" loading={issuing} disabled={!discountDraft.code.trim()}>
                   {t("rep.policy.discount")}

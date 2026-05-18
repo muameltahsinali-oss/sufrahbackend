@@ -1,22 +1,34 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { menuApi } from "../../../features/menu/menu.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { Button } from "../../../components/ui/Button";
+import { FloatingInput } from "../../../components/ui/FloatingInput";
+import { useToastStore } from "../../../components/ui/toastStore";
 
 export default function RepLeadsPage() {
   const { t } = useI18n();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const pushToast = useToastStore((s) => s.push);
   const [leads, setLeads] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [savingId, setSavingId] = useState(0);
+  const [convertLead, setConvertLead] = useState(null);
+  const [convertName, setConvertName] = useState("");
+  const [converting, setConverting] = useState(false);
+
+  const statuses = ["new", "contacted", "visit_scheduled", "demo_done", "won", "lost"];
+  const statusFilter = String(searchParams?.get("status") || "").trim();
 
   async function load() {
     setLoading(true);
     setError("");
     try {
-      const res = await menuApi.getSalesRepLeads();
+      const res = await menuApi.getSalesRepLeads(statusFilter ? { status: statusFilter } : {});
       setLeads(Array.isArray(res?.data) ? res.data : []);
     } catch (e) {
       setError(e?.message || t("rep.error.load"));
@@ -28,18 +40,51 @@ export default function RepLeadsPage() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [statusFilter]);
 
-  async function advanceStatus(lead) {
-    const order = ["new", "contacted", "visit_scheduled", "demo_done", "won"];
-    const idx = Math.max(0, order.indexOf(lead.status));
-    const next = order[Math.min(order.length - 1, idx + 1)];
+  async function updateStatus(lead, next) {
+    if (!next || lead.status === next) return;
     setSavingId(lead.id);
+    setError("");
     try {
       await menuApi.updateSalesRepLead(lead.id, { status: next });
+      pushToast({ variant: "success", message: t("rep.leads.toast.statusUpdated") });
       await load();
+      if (next === "won") {
+        setConvertLead(lead);
+        setConvertName(lead.restaurant_name || lead.contact_name || "");
+      }
+    } catch (e) {
+      const message = e?.message || t("rep.error.load");
+      setError(message);
+      pushToast({ variant: "danger", message });
     } finally {
       setSavingId(0);
+    }
+  }
+
+  async function convertNow(e) {
+    e.preventDefault();
+    if (!convertLead || converting) return;
+    setConverting(true);
+    setError("");
+    try {
+      const payload = {
+        name: (convertName || convertLead.restaurant_name || convertLead.contact_name || "").trim(),
+        phone: convertLead.phone || undefined,
+      };
+      await menuApi.convertSalesRepLead(convertLead.id, payload);
+      pushToast({ variant: "success", message: t("rep.leads.convert.success") });
+      setConvertLead(null);
+      setConvertName("");
+      await load();
+      router.push("/rep/clients");
+    } catch (e) {
+      const message = e?.message || t("rep.leads.convert.error");
+      setError(message);
+      pushToast({ variant: "danger", message });
+    } finally {
+      setConverting(false);
     }
   }
 
@@ -49,6 +94,29 @@ export default function RepLeadsPage() {
         <h1 className="text-xl font-semibold text-ink">{t("rep.leads.title")}</h1>
         <p className="mt-1 text-sm text-graphite">{t("rep.leads.subtitle")}</p>
       </div>
+
+      <div className="grid gap-2 rounded-xl border border-black/10 bg-paper p-3 sm:grid-cols-2 md:grid-cols-4">
+        <select
+          value={statusFilter}
+          onChange={(e) => {
+            const next = e.target.value;
+            const q = new URLSearchParams(searchParams?.toString() || "");
+            if (next) q.set("status", next);
+            else q.delete("status");
+            const href = q.toString() ? `/rep/leads?${q.toString()}` : "/rep/leads";
+            router.replace(href);
+          }}
+          className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink"
+        >
+          <option value="">{t("rep.leads.filter.status")}</option>
+          {statuses.map((status) => (
+            <option key={status} value={status}>
+              {t(`sales.lead.status.${status}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {error ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div> : null}
       {loading ? (
         <p className="text-sm text-graphite">{t("common.loading")}</p>
@@ -67,9 +135,34 @@ export default function RepLeadsPage() {
                   <span className="rounded-full border border-black/10 bg-mist px-2 py-1 text-xs text-ink">
                     {t(`sales.lead.status.${lead.status}`)}
                   </span>
-                  {lead.status !== "won" ? (
-                    <Button type="button" size="sm" variant="secondary" loading={savingId === lead.id} onClick={() => advanceStatus(lead)}>
-                      {t("common.next")}
+                  <select
+                    value={lead.status}
+                    onChange={(e) => updateStatus(lead, e.target.value)}
+                    disabled={savingId === lead.id}
+                    className="h-9 rounded-xl border border-black/10 bg-white px-2 text-xs text-ink"
+                  >
+                    {statuses.map((status) => (
+                      <option key={status} value={status}>
+                        {t(`sales.lead.status.${status}`)}
+                      </option>
+                    ))}
+                  </select>
+                  {lead.status !== "lost" ? (
+                    <Button type="button" size="sm" variant="danger" loading={savingId === lead.id} onClick={() => updateStatus(lead, "lost")}>
+                      {t("rep.leads.lost")}
+                    </Button>
+                  ) : null}
+                  {lead.status === "won" ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setConvertLead(lead);
+                        setConvertName(lead.restaurant_name || lead.contact_name || "");
+                      }}
+                    >
+                      {t("rep.leads.convert.open")}
                     </Button>
                   ) : null}
                 </div>
@@ -78,6 +171,33 @@ export default function RepLeadsPage() {
           ))}
         </div>
       )}
+
+      {convertLead ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <form onSubmit={convertNow} className="w-full max-w-md space-y-3 rounded-2xl border border-black/10 bg-white p-4 shadow-xl">
+            <div>
+              <h2 className="text-base font-semibold text-ink">{t("rep.leads.convert.title")}</h2>
+              <p className="mt-1 text-sm text-graphite">{t("rep.leads.convert.subtitle")}</p>
+            </div>
+            <FloatingInput id="convert-name" label={t("rep.leads.convert.name")} value={convertName} onChange={(e) => setConvertName(e.target.value)} />
+            <div className="flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setConvertLead(null);
+                  setConvertName("");
+                }}
+              >
+                {t("common.cancel")}
+              </Button>
+              <Button type="submit" loading={converting} disabled={!convertName.trim()}>
+                {t("rep.leads.convert.submit")}
+              </Button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </div>
   );
 }

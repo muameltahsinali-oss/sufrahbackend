@@ -26,7 +26,7 @@ export default function FloatingCartButton({ runtime, alwaysVisible = false, var
         type="button"
         onClick={onActivate}
         className={cn(
-          "safrah-space-cart-btn fixed bottom-4 right-4 z-40 flex h-16 w-16 items-center justify-center rounded-full transition hover:scale-[1.05] active:scale-[0.96] sm:bottom-6 sm:right-6",
+          "safrah-space-cart-btn fixed bottom-4 end-4 z-40 flex h-16 w-16 items-center justify-center rounded-full transition hover:scale-[1.05] active:scale-[0.96] sm:bottom-6 sm:end-6",
           alwaysVisible ? "z-50" : "sm:hidden",
         )}
         style={{
@@ -41,7 +41,7 @@ export default function FloatingCartButton({ runtime, alwaysVisible = false, var
           <circle cx="9" cy="20" r="1.5" fill="currentColor" stroke="none" />
           <circle cx="18" cy="20" r="1.5" fill="currentColor" stroke="none" />
         </svg>
-        <span className="absolute -right-1 -top-1 z-[2] grid min-h-[22px] min-w-[22px] place-items-center rounded-full bg-[#0B0F1A] px-1.5 text-[11px] font-bold text-cyan-300 ring-2 ring-cyan-400/50">
+        <span className="absolute -end-1 -top-1 z-[2] grid min-h-[22px] min-w-[22px] place-items-center rounded-full bg-[#0B0F1A] px-1.5 text-[11px] font-bold text-cyan-300 ring-2 ring-cyan-400/50">
           {runtime.cartCount}
         </span>
         {runtime.cartLines.length > 0 ? (
@@ -58,8 +58,8 @@ export default function FloatingCartButton({ runtime, alwaysVisible = false, var
       type="button"
       onClick={onActivate}
       className={cn(
-        "fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-white shadow-card transition hover:scale-[1.02] active:scale-[0.98]",
-        alwaysVisible ? "z-50 min-h-[52px] shadow-2xl sm:bottom-6 sm:right-6" : "sm:hidden",
+        "fixed bottom-4 end-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold text-white shadow-card transition hover:scale-[1.02] active:scale-[0.98]",
+        alwaysVisible ? "z-50 min-h-[52px] shadow-2xl sm:bottom-6 sm:end-6" : "sm:hidden",
       )}
       style={{ background: "var(--safrah-primary)" }}
       aria-label={runtime.cartLines.length === 0 ? t("checkout.browseMenu") : t("checkout.openCart")}

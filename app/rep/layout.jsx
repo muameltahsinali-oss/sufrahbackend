@@ -9,6 +9,7 @@ import { menuApi } from "../../features/menu/menu.api";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { BrandLogo } from "../../components/ui/BrandLogo";
 import { LanguageToggle } from "../../components/ui/LanguageToggle";
+import RouteErrorCard, { RouteErrorButton } from "../../components/ui/RouteErrorCard";
 import { cn } from "../../components/ui/cn";
 
 export default function RepLayout({ children }) {
@@ -18,6 +19,10 @@ export default function RepLayout({ children }) {
   const [gate, setGate] = useState("loading");
   const [mounted, setMounted] = useState(false);
   const [user, setUserState] = useState(null);
+  const [retryKey, setRetryKey] = useState(0);
+
+  const loginNext = encodeURIComponent(pathname || "/rep");
+  const loginHref = `/auth/login?next=${loginNext}`;
 
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
@@ -27,11 +32,12 @@ export default function RepLayout({ children }) {
   useEffect(() => {
     if (!mounted) return undefined;
     if (!isAuthenticated()) {
-      router.replace(`/auth/login?next=${encodeURIComponent(pathname || "/rep")}`);
+      router.replace(loginHref);
       return undefined;
     }
 
     let cancelled = false;
+
     (async () => {
       const cached = getAuthUser();
       if (!cancelled && cached) setUserState(cached);
@@ -44,20 +50,16 @@ export default function RepLayout({ children }) {
           setUserState(fresh);
         }
         const role = fresh?.role || cached?.role;
-        if (role === "sales_rep") {
-          setGate("ok");
-        } else {
-          setGate("forbidden");
-        }
+        setGate(role === "sales_rep" ? "ok" : "forbidden");
       } catch {
-        if (!cancelled) setGate("forbidden");
+        if (!cancelled) setGate("error");
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [mounted, pathname, router]);
+  }, [loginHref, mounted, pathname, retryKey, router]);
 
   if (!mounted || gate === "loading") {
     return (
@@ -67,18 +69,41 @@ export default function RepLayout({ children }) {
     );
   }
 
+  if (gate === "error") {
+    return (
+      <RouteErrorCard
+        title={t("rep.gate.error.title")}
+        description={t("rep.gate.error.body")}
+        primaryAction={
+          <RouteErrorButton
+            onClick={() => {
+              setGate("loading");
+              setRetryKey((k) => k + 1);
+            }}
+          >
+            {t("rep.gate.error.retry")}
+          </RouteErrorButton>
+        }
+        secondaryAction={
+          <RouteErrorButton href={loginHref} variant="secondary">
+            {t("rep.forbidden.back")}
+          </RouteErrorButton>
+        }
+      />
+    );
+  }
+
   if (gate === "forbidden") {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-paper px-4 text-center">
-        <h1 className="text-xl font-semibold text-ink">{t("rep.forbidden.title")}</h1>
-        <p className="max-w-md text-sm text-graphite">{t("rep.forbidden.body")}</p>
-        <Link
-          href="/dashboard"
-          className="inline-flex min-h-11 items-center rounded-xl border border-black/10 bg-white px-4 text-sm font-semibold text-ink shadow-sm hover:bg-mist"
-        >
-          {t("rep.forbidden.back")}
-        </Link>
-      </div>
+      <RouteErrorCard
+        title={t("rep.forbidden.title")}
+        description={t("rep.forbidden.body")}
+        primaryAction={
+          <RouteErrorButton href={loginHref} variant="secondary">
+            {t("rep.forbidden.back")}
+          </RouteErrorButton>
+        }
+      />
     );
   }
 
@@ -116,7 +141,8 @@ export default function RepLayout({ children }) {
         </div>
         <nav className="mx-auto flex max-w-[1200px] gap-1 overflow-x-auto px-2 pb-2 lg:px-4">
           {navItems.map((item) => {
-            const active = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+            const isRootNav = item.href === "/rep";
+            const active = isRootNav ? pathname === item.href : pathname === item.href || pathname?.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}

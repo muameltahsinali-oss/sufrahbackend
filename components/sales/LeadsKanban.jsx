@@ -1,0 +1,96 @@
+"use client";
+
+import { useMemo } from "react";
+import { DndContext, PointerSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import LeadKanbanCard from "./LeadKanbanCard";
+
+function KanbanColumn({ status, title, leads, selectedIds, onToggleSelect, onToggleSelectAll, selectAllLabel, dragLabel }) {
+  const { isOver, setNodeRef } = useDroppable({ id: status });
+  const allChecked = leads.length > 0 && leads.every((lead) => selectedIds.includes(lead.id));
+
+  return (
+    <section
+      ref={setNodeRef}
+      className={`w-[280px] shrink-0 rounded-2xl border border-black/10 bg-paper p-3 ${isOver ? "ring-2 ring-black/10" : ""}`}
+    >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-ink">{title}</h3>
+        <span className="rounded-full border border-black/10 bg-white px-2 py-0.5 text-xs text-graphite">{leads.length}</span>
+      </div>
+      {leads.length > 0 ? (
+        <label className="mb-2 inline-flex items-center gap-2 text-xs text-graphite">
+          <input type="checkbox" checked={allChecked} onChange={(e) => onToggleSelectAll(status, e.target.checked)} />
+          {selectAllLabel}
+        </label>
+      ) : null}
+      <div className="space-y-2">
+        {leads.map((lead) => (
+          <LeadKanbanCard
+            key={lead.id}
+            lead={lead}
+            checked={selectedIds.includes(lead.id)}
+            onToggle={onToggleSelect}
+            statusLabel={title}
+            dragLabel={dragLabel}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function LeadsKanban({
+  leads,
+  statuses,
+  selectedIds,
+  onToggleSelect,
+  onToggleSelectAll,
+  onDropLead,
+  selectAllLabel,
+  dragLabel,
+}) {
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const grouped = useMemo(() => {
+    const map = {};
+    statuses.forEach((status) => {
+      map[status.id] = [];
+    });
+    leads.forEach((lead) => {
+      if (!map[lead.status]) {
+        map[lead.status] = [];
+      }
+      map[lead.status].push(lead);
+    });
+    return map;
+  }, [leads, statuses]);
+
+  function handleDragEnd(event) {
+    const activeData = event?.active?.data?.current;
+    const targetStatus = String(event?.over?.id || "");
+    if (!activeData || activeData.type !== "lead" || !targetStatus) return;
+    if (activeData.status === targetStatus) return;
+    onDropLead(activeData.leadId, targetStatus);
+  }
+
+  return (
+    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+      <div className="overflow-x-auto pb-2">
+        <div className="flex min-w-max gap-3">
+          {statuses.map((status) => (
+            <KanbanColumn
+              key={status.id}
+              status={status.id}
+              title={status.label}
+              leads={grouped[status.id] || []}
+              selectedIds={selectedIds}
+              onToggleSelect={onToggleSelect}
+              onToggleSelectAll={onToggleSelectAll}
+              selectAllLabel={selectAllLabel}
+              dragLabel={dragLabel}
+            />
+          ))}
+        </div>
+      </div>
+    </DndContext>
+  );
+}

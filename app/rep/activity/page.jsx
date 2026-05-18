@@ -11,6 +11,17 @@ function formatDateTime(iso, locale) {
   return d.toLocaleString(locale === "ar" ? "ar-SA" : "en-SA", { dateStyle: "medium", timeStyle: "short" });
 }
 
+function describeMetadata(meta) {
+  if (!meta || typeof meta !== "object") return "";
+  const bits = [];
+  if (meta.lead_id) bits.push(`lead #${meta.lead_id}`);
+  if (meta.task_id) bits.push(`task #${meta.task_id}`);
+  if (meta.owner_user_id) bits.push(`client #${meta.owner_user_id}`);
+  if (meta.status) bits.push(`status: ${meta.status}`);
+  if (meta.plan_id) bits.push(`plan #${meta.plan_id}`);
+  return bits.join(" · ");
+}
+
 export default function RepActivityPage() {
   const { t, locale } = useI18n();
   const [items, setItems] = useState([]);
@@ -58,11 +69,7 @@ export default function RepActivityPage() {
                 <span className="font-medium text-ink">{t(`rep.audit.action.${it.action}`) || it.action}</span>
                 <span className="text-xs text-graphite">{formatDateTime(it.created_at, locale)}</span>
               </div>
-              {it.metadata ? (
-                <pre className="mt-2 overflow-x-auto rounded-lg bg-mist px-3 py-2 text-xs text-graphite">
-                  {JSON.stringify(it.metadata, null, 2)}
-                </pre>
-              ) : null}
+              {describeMetadata(it.metadata) ? <p className="mt-1 text-xs text-graphite">{describeMetadata(it.metadata)}</p> : null}
             </li>
           ))}
         </ul>

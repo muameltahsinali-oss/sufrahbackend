@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { menuApi } from "../../../features/menu/menu.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { Button } from "../../../components/ui/Button";
+import { useToastStore } from "../../../components/ui/toastStore";
 
 function formatDateTime(iso, locale) {
   if (!iso) return "—";
@@ -14,6 +15,7 @@ function formatDateTime(iso, locale) {
 
 export default function RepTasksPage() {
   const { t, locale } = useI18n();
+  const pushToast = useToastStore((s) => s.push);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -39,9 +41,15 @@ export default function RepTasksPage() {
 
   async function markDone(taskId) {
     setSavingId(taskId);
+    setError("");
     try {
       await menuApi.updateSalesRepTask(taskId, { status: "done" });
+      pushToast({ variant: "success", message: t("rep.tasks.toast.done") });
       await load();
+    } catch (e) {
+      const message = e?.message || t("rep.error.load");
+      setError(message);
+      pushToast({ variant: "danger", message });
     } finally {
       setSavingId(0);
     }

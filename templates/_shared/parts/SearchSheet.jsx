@@ -33,12 +33,14 @@ export default function SearchSheet({ open, onClose, flatItems, settings, runtim
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
 
+  function handleClose() {
+    setQuery("");
+    setDebounced("");
+    onClose?.();
+  }
+
   useEffect(() => {
-    if (!open) {
-      setQuery("");
-      setDebounced("");
-      return undefined;
-    }
+    if (!open) return undefined;
     const id = window.setTimeout(() => {
       inputRef.current?.focus();
     }, 50);
@@ -75,11 +77,11 @@ export default function SearchSheet({ open, onClose, flatItems, settings, runtim
 
   function handlePick(item) {
     onSelect?.(item);
-    onClose?.();
+    handleClose();
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={t("search.title")} description={t("search.subtitle")}>
+    <Modal open={open} onClose={handleClose} title={t("search.title")} description={t("search.subtitle")}>
       <div className="space-y-4">
         <div className="relative">
           <span className="pointer-events-none absolute inset-y-0 start-0 grid place-items-center ps-3 text-zinc-400">

@@ -1,4 +1,11 @@
 import { NextResponse } from "next/server";
+import {
+  checkRateLimit,
+  getMenuPhotoRateLimits,
+  getRequestClientIp,
+  rateLimitResponseHeaders,
+} from "../../../../lib/api/rateLimit";
+import { verifyBearerFromRequest } from "../../../../lib/api/serverAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,8 +69,8 @@ function extractGeminiText(payload) {
     .trim();
 }
 
-function jsonError(message, status) {
-  return NextResponse.json({ message }, { status });
+function jsonError(message, status, extraHeaders = {}) {
+  return NextResponse.json({ message }, { status, headers: extraHeaders });
 }
 
 async function readImagePart(file) {
@@ -80,6 +87,30 @@ async function readImagePart(file) {
 }
 
 export async function POST(request) {
+  const auth = await verifyBearerFromRequest(request);
+  if (!auth.ok) return jsonError(auth.message, auth.status);
+
+  const limits = getMenuPhotoRateLimits();
+  const ip = getRequestClientIp(request);
+  const ipCheck = checkRateLimit({
+    key: `menu-photo:ip:${ip}`,
+    limit: limits.perIp,
+    windowMs: limits.windowMs,
+  });
+  if (!ipCheck.allowed) {
+    return jsonError("Too many photo requests from this network. Try again later.", 429, rateLimitResponseHeaders(ipCheck, limits.perIp));
+  }
+
+  const userId = auth.user?.id ?? "unknown";
+  const userCheck = checkRateLimit({
+    key: `menu-photo:user:${userId}`,
+    limit: limits.perUser,
+    windowMs: limits.windowMs,
+  });
+  if (!userCheck.allowed) {
+    return jsonError("Too many photo requests for your account. Try again later.", 429, rateLimitResponseHeaders(userCheck, limits.perUser));
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return jsonError("Server is missing GEMINI_API_KEY.", 500);
 

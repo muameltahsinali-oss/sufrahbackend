@@ -31,6 +31,9 @@
 
 ملاحظة: مفاتيح `GEMINI_`* في **Laravel** تخص مسار النص `POST /ai/menu/parse` إن كان مفعّلاً هناك؛ **لا** تغني عن إعداد المفتاح على Vercel لمسار الصور.
 
+- المسار يتطلب **Bearer** (مالك أو مسؤول منصة) ويطبّق **rate limit** افتراضياً (12/مستخدم/ساعة، 30/IP/ساعة — قابلة للتعديل عبر `MENU_PHOTO_RATE_*` في `.env.example`).
+- **Middleware** يحمي `/dashboard` و`/sales` و`/rep` و`/admin` عبر cookie `safrah_session_v1` (يُضبط عند تسجيل الدخول مع التوكن في `localStorage`).
+
 ### 1.2) الخطط Free / Pro (عرض موحّد)
 
 - التحقق أن `/pricing` والصفحة الرئيسية تعرضان **IQD** وليس USD.
@@ -42,7 +45,10 @@
 
 - تشغيل Frontend lint: `npm run lint`.
 - تشغيل Frontend build: `npm run build`.
+- تشغيل E2E (mock API + طلب عام + لوحة الطلبات): `npx playwright test tests/e2e/order-flow.spec.js`.
 - تشغيل Backend tests: `php artisan test`.
+- فحص Staging (OTP / orders / uploads):  
+  `STAGING_API_URL=https://... STAGING_TEST_PHONE=+964... STAGING_OWNER_TOKEN=... STAGING_MENU_ID=... node scripts/staging-smoke.mjs`
 - التأكد من عدم وجود أخطاء في console/runtime للصفحات الأساسية.
 
 ---

@@ -1,17 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
 import { salesApi } from "../../features/sales/sales.api";
 import { useI18n } from "../../lib/i18n/useI18n";
 
-function StatCard({ label, value }) {
+function StatCard({ label, value, href }) {
+  const body = (
+    <CardContent className="p-4">
+      <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{label}</div>
+      <div className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900">{value}</div>
+    </CardContent>
+  );
   return (
     <Card>
-      <CardContent className="p-4">
-        <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{label}</div>
-        <div className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900">{value}</div>
-      </CardContent>
+      {href ? <Link href={href}>{body}</Link> : body}
     </Card>
   );
 }
@@ -51,10 +55,28 @@ export default function SalesDashboardPage() {
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div>
       ) : null}
 
+      {!loading && Number(data?.team_reps_count || 0) === 0 ? (
+        <div className="rounded-xl border border-dashed border-black/20 bg-paper px-4 py-3">
+          <p className="text-sm font-semibold text-ink">{t("sales.dashboard.onboarding.title")}</p>
+          <p className="mt-1 text-sm text-graphite">{t("sales.dashboard.onboarding.subtitle")}</p>
+          <div className="mt-3 flex flex-wrap gap-2 text-sm">
+            <Link className="rounded-lg border border-black/10 bg-white px-3 py-1.5 text-ink hover:bg-mist" href="/sales/reps">
+              {t("sales.dashboard.onboarding.reps")}
+            </Link>
+            <Link className="rounded-lg border border-black/10 bg-white px-3 py-1.5 text-ink hover:bg-mist" href="/sales/zones">
+              {t("sales.dashboard.onboarding.zones")}
+            </Link>
+            <Link className="rounded-lg border border-black/10 bg-white px-3 py-1.5 text-ink hover:bg-mist" href="/sales/leads">
+              {t("sales.dashboard.onboarding.leads")}
+            </Link>
+          </div>
+        </div>
+      ) : null}
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label={t("sales.kpi.teamReps")} value={String(data?.team_reps_count ?? 0)} />
-        <StatCard label={t("sales.kpi.tasksToday")} value={String(data?.tasks_today ?? 0)} />
-        <StatCard label={t("sales.kpi.tasksDoneToday")} value={String(data?.tasks_done_today ?? 0)} />
+        <StatCard label={t("sales.kpi.teamReps")} value={String(data?.team_reps_count ?? 0)} href="/sales/reps" />
+        <StatCard label={t("sales.kpi.tasksToday")} value={String(data?.tasks_today ?? 0)} href="/sales/tasks" />
+        <StatCard label={t("sales.kpi.tasksDoneToday")} value={String(data?.tasks_done_today ?? 0)} href="/sales/tasks" />
         <StatCard label={t("sales.kpi.targetsPeriod")} value={data?.targets_period || "—"} />
       </div>
 
@@ -68,10 +90,10 @@ export default function SalesDashboardPage() {
           ) : (
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {statuses.map((status) => (
-                <div key={status} className="rounded-xl border border-black/10 bg-paper px-3 py-2 text-sm">
+                <Link key={status} href={`/sales/leads?status=${encodeURIComponent(status)}`} className="rounded-xl border border-black/10 bg-paper px-3 py-2 text-sm hover:bg-mist/60">
                   <div className="text-graphite">{t(`sales.lead.status.${status}`)}</div>
                   <div className="font-semibold text-ink">{String(leadsByStatus?.[status] ?? 0)}</div>
-                </div>
+                </Link>
               ))}
             </div>
           )}

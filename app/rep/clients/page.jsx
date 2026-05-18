@@ -1,14 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import ClientsWorkspace from "./ClientsWorkspace";
 
-export default function RepClientsAliasPage() {
-  const router = useRouter();
-
-  useEffect(() => {
-    router.replace("/rep");
-  }, [router]);
-
-  return null;
+export default function RepClientsPage() {
+  return <ClientsWorkspace />;
 }

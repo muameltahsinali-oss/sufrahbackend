@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { resolvePageLoader } from "../../templates/_shared/loaders/bank";
 import { cn } from "../ui/cn";
 
@@ -25,6 +25,44 @@ const VIEW_LOADERS = {
   cloche: dynamic(() => import("../../templates/_shared/loaders/views/Cloche"), { ssr: false }),
 };
 const ROUTE_MEMORY_KEY = "safrah:loader:last-path";
+
+function subscribeClientReady() {
+  return () => {};
+}
+
+function getClientReadySnapshot() {
+  return true;
+}
+
+function getClientReadyServerSnapshot() {
+  return false;
+}
+
+function computeShouldRunByRules({ clientReady, contained, resolved, routePath, storageKeys }) {
+  if (!clientReady) return true;
+  if (typeof window === "undefined") return true;
+  try {
+    const now = Date.now();
+    if (!contained && resolved.frequencyCapSec > 0) {
+      const lastRaw = window.localStorage.getItem(storageKeys.last);
+      const lastTs = Number(lastRaw);
+      if (Number.isFinite(lastTs) && now - lastTs < resolved.frequencyCapSec * 1000) {
+        return false;
+      }
+    }
+    if (resolved.trigger === "always") return true;
+    if (resolved.trigger === "first-visit") {
+      return window.localStorage.getItem(storageKeys.seen) !== "1";
+    }
+    if (resolved.trigger === "route-change") {
+      const prevPath = window.sessionStorage.getItem(ROUTE_MEMORY_KEY);
+      return !prevPath || prevPath !== routePath;
+    }
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 function playLoaderTone(style, intensity) {
   if (typeof window === "undefined") return;
@@ -88,31 +126,22 @@ function LoaderChunkFallback({ contained = false }) {
 /**
  * Full-screen viewport loaders (including `cloche` / clay cover).
  */
-export default function PageLoaderHost({
+function PageLoaderHostRun({
   settings,
   templateId,
   hideChrome,
   contained = false,
+  resolved,
+  routePath,
+  storageKeys,
+  clientReady,
 }) {
-  const [clientReady, setClientReady] = useState(false);
   const [done, setDone] = useState(false);
   const soundPlayedRef = useRef(false);
   const [reduceMotion, setReduceMotion] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   });
-
-  const extras = settings?.extras;
-  const resolved = useMemo(() => resolvePageLoader(extras, templateId), [extras, templateId]);
-  const routePath = typeof window !== "undefined" ? window.location.pathname || "/" : "/";
-  const loaderScopeKey = `${templateId || "template"}::${resolved.id}::${routePath}`;
-  const storageKeys = useMemo(
-    () => ({
-      seen: `safrah:loader:seen:${loaderScopeKey}`,
-      last: `safrah:loader:last:${loaderScopeKey}`,
-    }),
-    [loaderScopeKey],
-  );
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -121,68 +150,15 @@ export default function PageLoaderHost({
     mq.addEventListener("change", fn);
     return () => mq.removeEventListener("change", fn);
   }, []);
-  useEffect(() => {
-    setClientReady(true);
-  }, []);
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      window.sessionStorage.setItem(ROUTE_MEMORY_KEY, routePath);
-    } catch {
-      // Ignore session storage errors.
-    }
-  }, [routePath]);
-
-  // Reset completion when scope changes (template/route/loader id).
-  useEffect(() => {
-    setDone(false);
-  }, [loaderScopeKey]);
-
-  // Editor/contained preview: allow re-running while tuning loader settings.
-  useEffect(() => {
-    if (!contained) return;
-    setDone(false);
-  }, [
-    contained,
-    resolved.id,
-    resolved.enabled,
-    resolved.speed,
-    resolved.durationMs,
-    resolved.intensity,
-    resolved.variant,
-    resolved.colorMode,
-    resolved.customColor,
-    resolved.showLogo,
-    resolved.text,
-  ]);
 
   const motionOff = settings?.motion === "off";
-  const shouldRunByRules = useMemo(() => {
-    if (!clientReady) return true;
-    if (typeof window === "undefined") return true;
-    try {
-      const now = Date.now();
-      // Dashboard preview (phone mockup): always allow loader so designers aren’t blocked by cooldown.
-      if (!contained && resolved.frequencyCapSec > 0) {
-        const lastRaw = window.localStorage.getItem(storageKeys.last);
-        const lastTs = Number(lastRaw);
-        if (Number.isFinite(lastTs) && now - lastTs < resolved.frequencyCapSec * 1000) {
-          return false;
-        }
-      }
-      if (resolved.trigger === "always") return true;
-      if (resolved.trigger === "first-visit") {
-        return window.localStorage.getItem(storageKeys.seen) !== "1";
-      }
-      if (resolved.trigger === "route-change") {
-        const prevPath = window.sessionStorage.getItem(ROUTE_MEMORY_KEY);
-        return !prevPath || prevPath !== routePath;
-      }
-      return true;
-    } catch {
-      return true;
-    }
-  }, [clientReady, contained, resolved.frequencyCapSec, resolved.trigger, routePath, storageKeys.last, storageKeys.seen]);
+  const shouldRunByRules = computeShouldRunByRules({
+    clientReady,
+    contained,
+    resolved,
+    routePath,
+    storageKeys,
+  });
   const skip =
     hideChrome ||
     (!contained && motionOff) ||
@@ -274,5 +250,64 @@ export default function PageLoaderHost({
         ) : null}
       </div>
     </Suspense>
+  );
+}
+
+/**
+ * Full-screen viewport loaders (including `cloche` / clay cover).
+ */
+export default function PageLoaderHost(props) {
+  const { settings, templateId, contained = false } = props;
+  const clientReady = useSyncExternalStore(
+    subscribeClientReady,
+    getClientReadySnapshot,
+    getClientReadyServerSnapshot,
+  );
+  const extras = settings?.extras;
+  const resolved = useMemo(() => resolvePageLoader(extras, templateId), [extras, templateId]);
+  const routePath = typeof window !== "undefined" ? window.location.pathname || "/" : "/";
+  const loaderScopeKey = `${templateId || "template"}::${resolved.id}::${routePath}`;
+  const storageKeys = useMemo(
+    () => ({
+      seen: `safrah:loader:seen:${loaderScopeKey}`,
+      last: `safrah:loader:last:${loaderScopeKey}`,
+    }),
+    [loaderScopeKey],
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(ROUTE_MEMORY_KEY, routePath);
+    } catch {
+      // Ignore session storage errors.
+    }
+  }, [routePath]);
+
+  const runKey = contained
+    ? [
+        loaderScopeKey,
+        resolved.id,
+        resolved.enabled,
+        resolved.speed,
+        resolved.durationMs,
+        resolved.intensity,
+        resolved.variant,
+        resolved.colorMode,
+        resolved.customColor,
+        resolved.showLogo,
+        resolved.text,
+      ].join("|")
+    : loaderScopeKey;
+
+  return (
+    <PageLoaderHostRun
+      key={runKey}
+      {...props}
+      resolved={resolved}
+      routePath={routePath}
+      storageKeys={storageKeys}
+      clientReady={clientReady}
+    />
   );
 }

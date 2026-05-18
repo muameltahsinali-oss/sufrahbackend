@@ -1,13 +1,12 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useMemo } from "react";
 import { getTemplateEntry, resolveTemplateId } from "../../templates/registry";
 import { mergeWithTemplateDefaults, normalizeMenuSettings, themeStyleFromSettings } from "../../lib/menuSettings";
 import { useOrderRuntime } from "./useOrderRuntime";
 import CheckoutModal from "./CheckoutModal";
 import FloatingCartButton from "./FloatingCartButton";
 import ItemDetailModal from "./ItemDetailModal";
-import { useLocaleStore } from "../../store/localeStore";
 import TemplateRatingCard from "./TemplateRatingCard";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import PageLoaderHost from "./PageLoaderHost";
@@ -58,8 +57,6 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
 
   const theme = themeStyleFromSettings(merged);
   const runtime = useOrderRuntime({ menu, categories, lightweight: Boolean(previewMode) });
-  const setLocale = useLocaleStore((s) => s.setLocale);
-  const previousLocaleRef = useRef(null);
 
   const motionOff = theme?.settings?.motion === "off";
   const tplTransition = String(theme?.settings?.templateTransition || "fade").toLowerCase();
@@ -67,15 +64,6 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
   const dur = speed === "fast" ? 160 : speed === "slow" ? 320 : 220;
   const colorScheme = String(theme?.settings?.colorScheme || "");
   const transitionKey = `${resolvedId}:${colorScheme}`;
-
-  useEffect(() => {
-    if (builder || hideChrome) return undefined;
-    previousLocaleRef.current = useLocaleStore.getState().locale === "ar" ? "ar" : "en";
-    setLocale("ar");
-    return () => {
-      setLocale(previousLocaleRef.current === "ar" ? "ar" : "en");
-    };
-  }, [builder, hideChrome, setLocale]);
 
   if (!menu) return null;
 

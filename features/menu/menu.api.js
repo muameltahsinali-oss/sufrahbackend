@@ -3,6 +3,7 @@
  * Built on {@link import("../../lib/api/apiClient.js").api}.
  */
 
+import { getToken } from "../../lib/auth";
 import { api, publicJson, uploadForm } from "../../lib/api/apiClient";
 
 function idSeg(id) {
@@ -13,10 +14,13 @@ export const menuApi = {
   getMe: () => api.get("/auth/me"),
   parseMenuWithAi: (payload) => api.post("/ai/menu/parse", payload),
   parseMenuPhotoWithAi: async (formData) => {
+    const headers = { Accept: "application/json" };
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
     const response = await fetch("/api/ai/menu-photo", {
       method: "POST",
       body: formData,
-      headers: { Accept: "application/json" },
+      headers,
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {

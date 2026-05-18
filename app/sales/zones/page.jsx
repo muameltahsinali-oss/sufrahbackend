@@ -5,9 +5,11 @@ import { salesApi } from "../../../features/sales/sales.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { Button } from "../../../components/ui/Button";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
+import { useToastStore } from "../../../components/ui/toastStore";
 
 export default function SalesZonesPage() {
   const { t } = useI18n();
+  const pushToast = useToastStore((s) => s.push);
   const [zones, setZones] = useState([]);
   const [reps, setReps] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,8 +58,16 @@ export default function SalesZonesPage() {
   async function assignRep(zoneId) {
     const repId = Number(assignRepByZone?.[zoneId] || 0);
     if (!repId) return;
-    await salesApi.assignZoneReps(zoneId, { rep_user_ids: [repId] });
-    await load();
+    setError("");
+    try {
+      await salesApi.assignZoneReps(zoneId, { rep_user_ids: [repId] });
+      pushToast({ variant: "success", message: t("sales.zones.toast.assigned") });
+      await load();
+    } catch (e) {
+      const message = e?.message || t("sales.error.save");
+      setError(message);
+      pushToast({ variant: "danger", message });
+    }
   }
 
   return (

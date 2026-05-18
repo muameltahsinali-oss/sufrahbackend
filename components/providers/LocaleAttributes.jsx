@@ -1,27 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useLocaleStore } from "../../store/localeStore";
+
+function subscribeLocaleHydration(onStoreChange) {
+  const persistApi = useLocaleStore.persist;
+  if (persistApi?.hasHydrated?.()) return () => {};
+  if (!persistApi?.onFinishHydration) return () => {};
+  return persistApi.onFinishHydration(onStoreChange);
+}
+
+function getLocaleHydratedSnapshot() {
+  return useLocaleStore.persist?.hasHydrated?.() ?? true;
+}
+
+function getLocaleHydratedServerSnapshot() {
+  return false;
+}
 
 /** Sets <html lang> and dir for accessibility + RTL layout. */
 export function LocaleAttributes() {
   const locale = useLocaleStore((s) => s.locale);
-  const persistApi = useLocaleStore.persist;
-  const [hydrated, setHydrated] = useState(() =>
-    persistApi?.hasHydrated?.() ?? true,
+  const hydrated = useSyncExternalStore(
+    subscribeLocaleHydration,
+    getLocaleHydratedSnapshot,
+    getLocaleHydratedServerSnapshot,
   );
-
-  useEffect(() => {
-    if (hydrated) return;
-    if (!persistApi?.onFinishHydration) {
-      setHydrated(true);
-      return;
-    }
-    const unsub = persistApi.onFinishHydration(() => {
-      setHydrated(true);
-    });
-    return unsub;
-  }, [hydrated, persistApi]);
 
   useEffect(() => {
     if (!hydrated) return;

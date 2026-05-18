@@ -205,6 +205,11 @@ export default function OrdersPage() {
     return sortedOrders.filter((o) => orderMatchesFilter(o.status, filterId));
   }, [sortedOrders, filterId]);
 
+  const hasOrders = orders.length > 0;
+  const showBlockingError = Boolean(error) && !hasOrders;
+  const showInlineError = Boolean(error) && hasOrders;
+  const showInitialLoading = loading && !hasOrders && !error;
+
   async function setStatus(orderId, nextStatus) {
     setError("");
     const prev = orders;
@@ -266,7 +271,7 @@ export default function OrdersPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <RealtimeStatusIndicator />
-          <Button type="button" variant="secondary" size="sm" onClick={() => fetchOrders()} disabled={loading}>
+          <Button type="button" variant="secondary" size="sm" onClick={() => fetchOrders()} disabled={loading && !hasOrders}>
             {t("common.refresh")}
           </Button>
         </div>
@@ -290,23 +295,36 @@ export default function OrdersPage() {
         ))}
       </div>
 
-      {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
+      {showInlineError ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <span>{error}</span>
+          <Button type="button" variant="secondary" size="sm" onClick={() => fetchOrders()} disabled={loading}>
+            {t("site.error.retry")}
+          </Button>
         </div>
       ) : null}
 
-      {loading ? (
+      {showBlockingError ? (
+        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center">
+          <p className="text-sm text-red-700">{error}</p>
+          <Button type="button" variant="secondary" size="sm" className="mt-4" onClick={() => fetchOrders()} disabled={loading}>
+            {t("site.error.retry")}
+          </Button>
+        </div>
+      ) : null}
+
+      {showInitialLoading ? (
         <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700">
           {t("orders.loading")}
         </div>
       ) : null}
 
-      {!loading && visibleOrders.length === 0 ? (
-        <div className="rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600">
-          {t("orders.emptyFilter")}
-        </div>
-      ) : (
+      {!showBlockingError ? (
+        showInitialLoading ? null : visibleOrders.length === 0 ? (
+          <div className="rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600">
+            {t("orders.emptyFilter")}
+          </div>
+        ) : (
         <div className="space-y-3">
           {visibleOrders.map((order) => {
             const st = String(order.status || "").toLowerCase();
@@ -399,7 +417,8 @@ export default function OrdersPage() {
             );
           })}
         </div>
-      )}
+        )
+      ) : null}
 
       <OrderDetailDrawer
         open={selectedOrder != null}
