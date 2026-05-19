@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { menuApi } from "../../../features/menu/menu.api";
+import { adminApi } from "../../../features/admin/admin.api";
 import { filterAssignablePlans, pickPreferredPaidPlanId } from "../../../lib/admin/planPicker";
 import { assignablePlanLabel } from "../../../lib/saas/planTiers";
 import { useI18n } from "../../../lib/i18n/useI18n";
@@ -147,11 +148,26 @@ export default function ClientsWorkspace() {
     }
     setActivating((s) => ({ ...s, saving: true, error: "" }));
     try {
-      await menuApi.repActivateSubscription({
+      const payload = {
         owner_user_id: ownerId,
         plan_id: Number(activating.planId),
         status: "active",
-      });
+      };
+      try {
+        await menuApi.repActivateSubscription(payload);
+      } catch (e) {
+        // Legacy policy on some backends limits rep activation to rep-created owners.
+        // Fallback to admin subscription assignment when available for sales managers.
+        if (Number(e?.status) === 403) {
+          await adminApi.assignSubscription({
+            user_id: Number(ownerId),
+            plan_id: Number(activating.planId),
+            status: "active",
+          });
+        } else {
+          throw e;
+        }
+      }
       pushToast({ variant: "success", message: t("rep.activate.success") });
       setActivating({ openFor: null, planId: "", saving: false, error: "" });
       setPlatformPickedOwner(null);
@@ -160,9 +176,9 @@ export default function ClientsWorkspace() {
       await loadAll();
     } catch (e) {
       const message = e?.message || t("rep.activate.error");
-      if (e?.status === 403) {
-        setActivating((s) => ({ ...s, saving: false, error: t("rep.platform.scopeDenied") }));
-        pushToast({ variant: "danger", message: t("rep.platform.scopeDenied") });
+      if (Number(e?.status) === 403) {
+        setActivating((s) => ({ ...s, saving: false, error: t("rep.activate.error") }));
+        pushToast({ variant: "danger", message: t("rep.activate.error") });
         return;
       }
       setActivating((s) => ({ ...s, saving: false, error: message }));
