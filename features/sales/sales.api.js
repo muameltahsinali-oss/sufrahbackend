@@ -48,6 +48,18 @@ export const salesApi = {
   createTask: (body) => api.post("/sales/tasks", body),
   updateTask: (id, body) => api.patch(`/sales/tasks/${idSeg(id)}`, body),
 
+  activateOwnerSubscription: async (body) => {
+    try {
+      return await api.post("/sales/subscriptions/activate", body);
+    } catch (e) {
+      // Backward-compat fallback for deployments using a generic subscriptions path.
+      if (Number(e?.status) === 404 || Number(e?.status) === 405) {
+        return api.post("/sales/subscriptions", body);
+      }
+      throw e;
+    }
+  },
+
   listTargets: (params = {}) => api.get(`/sales/targets${qs(params)}`),
   upsertTarget: (body) => api.post("/sales/targets", body),
   deleteTarget: (id) => api.delete(`/sales/targets/${idSeg(id)}`),

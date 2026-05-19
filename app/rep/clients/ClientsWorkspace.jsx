@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { menuApi } from "../../../features/menu/menu.api";
 import { adminApi } from "../../../features/admin/admin.api";
+import { salesApi } from "../../../features/sales/sales.api";
 import { filterAssignablePlans, pickPreferredPaidPlanId } from "../../../lib/admin/planPicker";
 import { assignablePlanLabel } from "../../../lib/saas/planTiers";
 import { useI18n } from "../../../lib/i18n/useI18n";
@@ -156,16 +157,18 @@ export default function ClientsWorkspace() {
       try {
         await menuApi.repActivateSubscription(payload);
       } catch (e) {
-        // Legacy policy on some backends limits rep activation to rep-created owners.
-        // Fallback to admin subscription assignment when available for sales managers.
-        if (Number(e?.status) === 403) {
+        if (Number(e?.status) !== 403) throw e;
+        // When rep scope blocks cross-owner activation, escalate to sales-manager routes.
+        try {
+          await salesApi.activateOwnerSubscription(payload);
+        } catch (salesErr) {
+          if (Number(salesErr?.status) !== 403) throw salesErr;
+          // Final fallback for deployments that expose only admin subscriptions.
           await adminApi.assignSubscription({
             user_id: Number(ownerId),
             plan_id: Number(activating.planId),
             status: "active",
           });
-        } else {
-          throw e;
         }
       }
       pushToast({ variant: "success", message: t("rep.activate.success") });
