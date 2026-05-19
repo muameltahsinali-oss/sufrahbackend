@@ -16,3 +16,15 @@ export const STANDARD_BOTTOM_NAV = {
     { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
   ],
 };
+
+/** Dish editorial bottom bar: home, search, cart, restaurant. */
+export const DISH_EDITORIAL_BOTTOM_NAV = {
+  enabled: true,
+  style: "editorial",
+  items: [
+    { id: "home", label: "الرئيسية", target: "hero", icon: "home", enabled: true },
+    { id: "search", label: "بحث", target: "search", icon: "search", enabled: true },
+    { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
+    { id: "restaurant", label: "المطعم", target: "about", icon: "store", enabled: true },
+  ],
+};

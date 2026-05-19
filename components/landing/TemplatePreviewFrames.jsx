@@ -192,31 +192,36 @@ export function TemplatePreviewDishEditorial({ className }) {
   return (
     <div
       className={cn(
-        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] bg-zinc-950 p-3 sm:p-3.5",
+        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] border border-zinc-200 bg-white p-3 sm:p-3.5",
         className,
       )}
     >
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_40%_at_20%_10%,rgba(255,255,255,0.16),transparent_55%)]" />
-      <div className="relative border-b border-white/15 pb-2">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-zinc-300">Editorial</p>
-        <p className="mt-0.5 font-serif text-[13px] text-white">Chef Selection</p>
+      <div className="pointer-events-none absolute inset-0 top-0 h-[42%] bg-gradient-to-t from-black/80 via-black/55 to-black/30" />
+      <div className="relative border-b border-zinc-200 pb-2">
+        <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-zinc-500">Editorial</p>
+        <p className="mt-0.5 font-serif text-[13px] text-zinc-950">Chef Selection</p>
       </div>
       <div className="relative mt-3 space-y-2.5">
         {[0, 1, 2].map((idx) => (
-          <div key={idx} className="flex items-center gap-2 border-b border-white/10 pb-2">
-            <div className="h-11 w-14 rounded-md bg-gradient-to-br from-zinc-400/70 to-zinc-100/30" />
+          <div key={idx} className="flex items-center gap-2 border-b border-zinc-200 pb-2">
+            <div className="h-11 w-14 rounded-[2px] bg-gradient-to-br from-zinc-300/90 to-zinc-100" />
             <div className="flex-1">
-              <div className={cn("h-1.5 rounded-full bg-zinc-100/80", idx === 1 ? "w-[62%]" : "w-[74%]")} />
-              <div className="mt-1 h-1 w-14 rounded-full bg-zinc-300/50" />
+              <div className={cn("h-1.5 rounded-[2px] bg-zinc-900/90", idx === 1 ? "w-[62%]" : "w-[74%]")} />
+              <div className="mt-1 h-1 w-14 rounded-[2px] bg-zinc-400/60" />
             </div>
-            <div className="text-[8px] font-medium tabular-nums text-zinc-300">IQD</div>
+            <div className="text-[8px] font-medium tabular-nums text-zinc-500">IQD</div>
           </div>
         ))}
       </div>
-      <div className="relative mt-auto flex items-center justify-between rounded-lg border border-white/15 bg-white/10 px-2 py-1.5">
-        <div className="h-1.5 w-16 rounded-full bg-zinc-100/75" />
-        <div className="h-6 w-14 rounded-md bg-white/90" />
+      <div className="relative mt-auto border-t border-zinc-200 pt-1.5">
+        <div className="grid grid-cols-4 gap-1 text-[7px] font-semibold uppercase tracking-[0.08em] text-zinc-500">
+          {["Home", "Search", "Cart", "Restaurant"].map((label, idx) => (
+            <div key={label} className={cn("grid place-items-center gap-0.5 py-1", idx === 0 ? "text-zinc-900" : "")}>
+              <span className={cn("h-2 w-2 rounded-full border", idx === 0 ? "border-zinc-900 bg-zinc-900" : "border-zinc-500")} />
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

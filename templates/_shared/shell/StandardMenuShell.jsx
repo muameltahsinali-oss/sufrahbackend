@@ -14,6 +14,7 @@ import SectionsPipe from "../parts/SectionsPipe";
 import TemplateBottomNav from "../parts/TemplateBottomNav";
 import AboutRestaurantSheet from "../parts/AboutRestaurantSheet";
 import ReviewsSheet from "../parts/ReviewsSheet";
+import SearchSheet from "../parts/SearchSheet";
 import { renderUniversalSection } from "../parts/renderUniversalSection";
 
 const DEFAULT_BOTTOM_ITEMS = [
@@ -21,6 +22,12 @@ const DEFAULT_BOTTOM_ITEMS = [
   { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
   { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
   { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
+];
+const DISH_EDITORIAL_BOTTOM_ITEMS = [
+  { id: "home", label: "الرئيسية", target: "hero", icon: "home", enabled: true },
+  { id: "search", label: "بحث", target: "search", icon: "search", enabled: true },
+  { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
+  { id: "restaurant", label: "المطعم", target: "about", icon: "store", enabled: true },
 ];
 
 export default function StandardMenuShell({
@@ -50,9 +57,10 @@ export default function StandardMenuShell({
     ? cn("text-base font-semibold tracking-tight", tone === "dark" ? "font-serif text-white" : "font-serif text-zinc-900")
     : cn("text-base font-semibold", tone === "dark" ? "text-white" : "text-zinc-900");
 
-  const [activeBottom, setActiveBottom] = useState("menu");
+  const [activeBottom, setActiveBottom] = useState(isDishEditorial ? "home" : "menu");
   const [aboutOpen, setAboutOpen] = useState(false);
   const [reviewsOpen, setReviewsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const homeRef = useRef(null);
   const categoriesRef = useRef(null);
   const footerRef = useRef(null);
@@ -64,7 +72,9 @@ export default function StandardMenuShell({
 
   function handleBottomNav({ key, target }) {
     const t = String(target || key || "").toLowerCase();
-    if (t === "menu" || t === "categories") smoothTo(categoriesRef, homeRef);
+    if (t === "home" || t === "hero") smoothTo(homeRef);
+    else if (t === "menu" || t === "categories") smoothTo(categoriesRef, homeRef);
+    else if (t === "search") setSearchOpen(true);
     else if (t === "about") setAboutOpen(true);
     else if (t === "reviews") setReviewsOpen(true);
     else if (t === "cart") {
@@ -89,7 +99,7 @@ export default function StandardMenuShell({
               scrollTo(id);
             }}
             tone={tone}
-            variant={isDishEditorial ? "editorial" : "default"}
+            variant={isDishEditorial ? "editorialPills" : "default"}
             className="sticky top-2 z-20"
           />
         ) : null}
@@ -213,7 +223,9 @@ export default function StandardMenuShell({
             items:
               Array.isArray(bottomNavCfg.items) && bottomNavCfg.items.length > 0
                 ? bottomNavCfg.items
-                : DEFAULT_BOTTOM_ITEMS,
+                : isDishEditorial
+                  ? DISH_EDITORIAL_BOTTOM_ITEMS
+                  : DEFAULT_BOTTOM_ITEMS,
           }}
           activeKey={activeBottom}
           onNavigate={handleBottomNav}
@@ -236,6 +248,16 @@ export default function StandardMenuShell({
         menu={menu}
         settings={settings}
         templateId={templateId}
+      />
+      <SearchSheet
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        flatItems={flat}
+        settings={settings}
+        runtime={runtime}
+        onSelect={(item) => {
+          if (item?.id && runtime?.openItemDetail) runtime.openItemDetail(String(item.id));
+        }}
       />
     </div>
   );

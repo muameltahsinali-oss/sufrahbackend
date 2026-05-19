@@ -13,6 +13,7 @@ export const FONT_OPTIONS = [
 ];
 
 export const RADIUS_OPTIONS = [
+  { id: "none", label: "Sharp" },
   { id: "sm", label: "Small" },
   { id: "md", label: "Medium" },
   { id: "lg", label: "Large" },
@@ -50,6 +51,7 @@ export const BOTTOM_NAV_STYLE_OPTIONS = [
   { id: "floating", label: "Floating" },
   { id: "docked", label: "Docked" },
   { id: "minimal", label: "Minimal" },
+  { id: "editorial", label: "Editorial" },
 ];
 
 export const SECTION_CATALOG = [

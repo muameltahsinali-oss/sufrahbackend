@@ -17,11 +17,17 @@ export default function DishEditorialHero(props) {
     ? "border-white/15 bg-zinc-950"
     : "border-zinc-300 bg-gradient-to-br from-white via-zinc-50 to-zinc-100";
   const logoClass = isDark
-    ? "rounded-md border-white/20 bg-black/35 text-zinc-100"
-    : "rounded-md border-zinc-300 bg-white/90 text-zinc-700";
-  const badgeClass = isDark ? "border-white/20 bg-black/35" : "border-zinc-300 bg-white/90";
-  const contactBtnClass = isDark ? "border-white/20 bg-black/35 hover:bg-black/45" : "border-zinc-300 bg-white/90 hover:bg-zinc-50";
-  const ratingClass = isDark ? "border-white/20 bg-black/40" : "border-zinc-300 bg-white/90";
+    ? "!rounded-[var(--safrah-radius)] border-white/20 bg-black/35 text-zinc-100"
+    : "!rounded-[var(--safrah-radius)] border-zinc-300 bg-white/90 text-zinc-700";
+  const badgeClass = isDark
+    ? "!rounded-[var(--safrah-radius)] border-white/20 bg-black/35"
+    : "!rounded-[var(--safrah-radius)] border-zinc-300 bg-white/90";
+  const contactBtnClass = isDark
+    ? "!rounded-[var(--safrah-radius)] border-white/20 bg-black/35 hover:bg-black/45"
+    : "!rounded-[var(--safrah-radius)] border-zinc-300 bg-white/90 hover:bg-zinc-50";
+  const ratingClass = isDark
+    ? "!rounded-[var(--safrah-radius)] border-white/20 bg-black/40"
+    : "!rounded-[var(--safrah-radius)] border-zinc-300 bg-white/90";
   const waClass = isDark ? "bg-zinc-100 text-zinc-900 hover:bg-white" : "bg-zinc-900 text-white hover:bg-black";
 
   return (
@@ -70,7 +76,7 @@ export default function DishEditorialHero(props) {
             <HeroCtaButton
               label={hero.ctaLabel || "تصفح القائمة"}
               onClick={() => onOpenMenu?.()}
-              className="bg-[var(--safrah-primary)] shadow-sm hover:opacity-95"
+              className="!rounded-[var(--safrah-radius)] bg-[var(--safrah-primary)] text-[11px] uppercase tracking-[0.12em] shadow-sm hover:opacity-95"
               style={{ color: colors.cta }}
             />
           </div>

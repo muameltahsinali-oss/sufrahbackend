@@ -31,7 +31,8 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
     if (joined.includes("search") || joined.includes("بحث")) return "search";
     if (joined.includes("popular")) return "heart";
     if (joined.includes("home") || joined.includes("الرئيسية")) return "home";
-    if (joined.includes("account") || joined.includes("profile") || joined.includes("restaurant")) return "user";
+    if (joined.includes("restaurant") || joined.includes("مطعم")) return "store";
+    if (joined.includes("account") || joined.includes("profile")) return "user";
     return "";
   }
   const safeItems = (
@@ -59,7 +60,7 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
   const insetPx = style === "minimal" ? 4 : 6;
   const bubbleLeft = `calc(${activeIdx * slotPct}% + ${insetPx}px)`;
   const bubbleWidth = `calc(${slotPct}% - ${insetPx * 2}px)`;
-  const darkTone = tone === "dark";
+  const darkTone = tone === "dark" || tone === "neon";
   const portalTarget =
     typeof document === "undefined"
       ? null
@@ -129,6 +130,15 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
         </svg>
       );
     }
+    if (name === "store" || name === "building" || name === "restaurant") {
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 8.5h16v11h-16z" />
+          <path d="M7 8.5V5h10v3.5" />
+          <path d="M9 19v-4h6v4" />
+        </svg>
+      );
+    }
     return (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="12" cy="8" r="4" />
@@ -137,7 +147,72 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
     );
   }
 
-  const navShell = (
+  const editorialShell = (
+    <div
+      ref={ref}
+      className={cn(
+        contained
+          ? "absolute inset-x-0 bottom-0 z-[220] mx-auto w-full"
+          : "fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md sm:max-w-lg lg:max-w-xl",
+        className,
+      )}
+    >
+      <div
+        className={cn(
+          "w-full border-t px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))]",
+          darkTone ? "border-white/10 bg-zinc-950 text-zinc-100" : "border-zinc-200 bg-white text-zinc-900",
+        )}
+      >
+        <div
+          className="grid gap-1"
+          style={{ gridTemplateColumns: `repeat(${Math.max(1, Math.min(4, safeItems.length))}, minmax(0, 1fr))` }}
+        >
+          {safeItems.slice(0, 4).map((item, idx) => {
+            const key = String(item.id || `item-${idx + 1}`);
+            const label = String(item.label || key);
+            const target = String(item.target || key);
+            const active = key === String(activeKey || "");
+            const isCart = String(item.icon || "").toLowerCase() === "cart" || target === "cart";
+            return (
+              <button
+                key={key}
+                type="button"
+                className={cn(
+                  "relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-[var(--safrah-radius)] px-1 py-1.5 transition",
+                  active
+                    ? darkTone
+                      ? "text-white"
+                      : "text-zinc-950"
+                    : darkTone
+                      ? "text-zinc-400 hover:text-zinc-200"
+                      : "text-zinc-500 hover:text-zinc-800",
+                )}
+                onClick={() => onNavigate?.({ key, target })}
+                aria-label={label}
+              >
+                <span className="relative grid place-items-center" aria-hidden="true">
+                  {iconNode(item.icon)}
+                  {isCart && Number(cartCount || 0) > 0 ? (
+                    <span
+                      className={cn(
+                        "absolute -right-2 -top-2 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none",
+                        darkTone ? "bg-white text-zinc-950" : "bg-zinc-950 text-white",
+                      )}
+                    >
+                      {Number(cartCount) > 9 ? "9+" : Number(cartCount)}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.11em]">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  const classicShell = (
     <div
       ref={ref}
       className={cn(
@@ -220,6 +295,8 @@ const TemplateBottomNav = forwardRef(function TemplateBottomNav(
       </div>
     </div>
   );
+
+  const navShell = style === "editorial" ? editorialShell : classicShell;
 
   if (contained) {
     return (

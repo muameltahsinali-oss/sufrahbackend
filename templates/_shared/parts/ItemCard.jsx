@@ -63,6 +63,35 @@ export default function ItemCard({
     </button>
   ) : null;
 
+  const editorialAction = unavailable ? (
+    <span
+      className={cn(
+        "grid h-10 min-w-[40px] place-items-center border text-[11px] font-semibold",
+        isDark ? "border-white/20 bg-zinc-900 text-zinc-200" : "border-zinc-900 bg-white text-zinc-900",
+      )}
+    >
+      {unavailableLabel}
+    </span>
+  ) : orderingEnabled ? (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        handleOpenDetail();
+      }}
+      disabled={unavailable}
+      aria-label={customizable ? customizeLabel : addLabel}
+      className={cn(
+        "grid h-10 min-w-[40px] place-items-center border text-xl font-semibold leading-none transition disabled:opacity-50",
+        isDark
+          ? "border-white/25 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
+          : "border-zinc-900 bg-white text-zinc-900 hover:bg-zinc-100",
+      )}
+    >
+      +
+    </button>
+  ) : null;
+
   if (variant === "list") {
     return (
       <div
@@ -153,7 +182,7 @@ export default function ItemCard({
       >
         <div className="flex items-stretch gap-3 p-3 sm:p-3.5">
           {showImages ? (
-            <div className={cn("h-24 w-28 shrink-0 overflow-hidden rounded-md border sm:h-28 sm:w-36", isDark ? "border-white/15 bg-black/25" : "border-zinc-200 bg-zinc-50")}>
+            <div className={cn("h-24 w-28 shrink-0 overflow-hidden rounded-[var(--safrah-radius)] border sm:h-28 sm:w-36", isDark ? "border-white/15 bg-black/25" : "border-zinc-200 bg-zinc-50")}>
               {item.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={String(item.image)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
@@ -172,7 +201,7 @@ export default function ItemCard({
             </div>
             <div className="flex items-center justify-between gap-3 border-t pt-2.5" style={{ borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(39,39,42,0.14)" }}>
               <div className={cn("text-sm font-semibold tabular-nums", text)}>{formatPrice(item.price, settings, locale)}</div>
-              {action}
+              {editorialAction}
             </div>
           </div>
         </div>

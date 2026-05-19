@@ -19,15 +19,18 @@ export default function CategoryTabs({
   if (!Array.isArray(categories) || categories.length === 0) return null;
 
   const isDark = tone === "dark" || tone === "neon";
-  const isEditorial = variant === "editorial";
+  const isEditorialUnderline = variant === "editorial";
+  const isEditorialPills = variant === "editorialPills";
   const wrapBg = isDark
     ? "bg-zinc-950/80 border border-white/10"
     : "bg-white/85 border border-zinc-200/70";
   const wrapClass = cn(
-    isEditorial
+    isEditorialUnderline
       ? "border-b px-0 py-1 backdrop-blur"
+      : isEditorialPills
+        ? "px-0 py-0"
       : "rounded-[var(--safrah-radius)] px-2 py-2 shadow-soft backdrop-blur",
-    isEditorial ? (isDark ? "border-white/15" : "border-zinc-200/80") : wrapBg,
+    isEditorialUnderline ? (isDark ? "border-white/15" : "border-zinc-200/80") : isEditorialPills ? "" : wrapBg,
   );
 
   return (
@@ -44,7 +47,7 @@ export default function CategoryTabs({
                 onClick={() => onSelect?.(id)}
                 className={cn(
                   "shrink-0 snap-start text-sm font-medium transition",
-                  isEditorial
+                  isEditorialUnderline
                     ? cn(
                         "rounded-none border-b-2 px-1 py-1.5 font-serif tracking-tight",
                         active
@@ -55,6 +58,17 @@ export default function CategoryTabs({
                             ? "border-transparent text-white/70 hover:text-white"
                             : "border-transparent text-zinc-600 hover:text-zinc-900",
                       )
+                    : isEditorialPills
+                      ? cn(
+                          "rounded-[var(--safrah-radius)] px-3 py-1.5",
+                          active
+                            ? isDark
+                              ? "bg-zinc-100 text-zinc-950"
+                              : "bg-zinc-900 text-white"
+                            : isDark
+                              ? "bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
+                              : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900",
+                        )
                     : cn(
                         "rounded-full px-3 py-1.5",
                         active
@@ -64,7 +78,7 @@ export default function CategoryTabs({
                             : "text-zinc-700 hover:bg-zinc-100",
                       ),
                 )}
-                style={!isEditorial && active ? { background: "var(--safrah-primary)" } : undefined}
+                style={!isEditorialUnderline && !isEditorialPills && active ? { background: "var(--safrah-primary)" } : undefined}
               >
                 {c.name}
               </button>

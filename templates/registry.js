@@ -23,7 +23,7 @@ import SteakhouseGrillTemplate from "./steakhouse-grill/Template";
 import FineDiningTemplate from "./fine-dining/Template";
 import LuxuryEliteTemplate from "./luxury-elite/Template";
 import FuturisticTemplate from "./futuristic/Template";
-import { SOLID_SECTIONS, STANDARD_BOTTOM_NAV } from "./_shared/solidDefaults.js";
+import { DISH_EDITORIAL_BOTTOM_NAV, SOLID_SECTIONS, STANDARD_BOTTOM_NAV } from "./_shared/solidDefaults.js";
 
 /** Editable hero text colors (shown in hero section of the template editor). */
 const HERO_TEXT_COLOR_FIELDS = [
@@ -304,14 +304,14 @@ export const TEMPLATE_REGISTRY = [
     defaultSettings: {
       primaryColor: "#0A0A0A",
       fontFamily: "serif",
-      radius: "lg",
+      radius: "none",
       layout: "grid",
       layoutMode: "grid",
       categoryMode: "tabswithall",
       spacing: "spacious",
       showImages: true,
       sections: SOLID_SECTIONS,
-      bottomNav: STANDARD_BOTTOM_NAV,
+      bottomNav: DISH_EDITORIAL_BOTTOM_NAV,
       extras: {
         heroBadge: "اختيار الشيف",
         heroTitle: "ألذ المأكولات بانتظارك",
