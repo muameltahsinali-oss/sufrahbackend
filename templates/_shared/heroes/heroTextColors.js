@@ -4,6 +4,22 @@ const HEX_COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/;
 
 /** Defaults per published template (matches prior hero layouts). */
 const PUBLISHED_DEFAULTS = /** @type {Record<string, HeroTextColors>} */ ({
+  universal: {
+    title: "#18181b",
+    subtitle: "#52525b",
+    badge: "#3f3f46",
+    cta: "#ffffff",
+    contact: "#3f3f46",
+    rating: "#111827",
+  },
+  "pizza-italian": {
+    title: "#450a0a",
+    subtitle: "#7f1d1d",
+    badge: "#b91c1c",
+    cta: "#ffffff",
+    contact: "#7f1d1d",
+    rating: "#b91c1c",
+  },
   "fast-food-modern": {
     title: "#18181b",
     subtitle: "#52525b",

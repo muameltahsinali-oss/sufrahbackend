@@ -23,6 +23,7 @@ import SteakhouseGrillTemplate from "./steakhouse-grill/Template";
 import FineDiningTemplate from "./fine-dining/Template";
 import LuxuryEliteTemplate from "./luxury-elite/Template";
 import FuturisticTemplate from "./futuristic/Template";
+import { SOLID_SECTIONS, STANDARD_BOTTOM_NAV } from "./_shared/solidDefaults.js";
 
 /** Editable hero text colors (shown in hero section of the template editor). */
 const HERO_TEXT_COLOR_FIELDS = [
@@ -41,7 +42,7 @@ export const TEMPLATE_REGISTRY = [
     component: UniversalTemplate,
     plan: "free",
     meta: {
-      hidden: true,
+      hidden: false,
       nameKey: "tmpl.catalog.universal.name",
       descKey: "tmpl.catalog.universal.desc",
       tags: ["Clean", "Versatile", "Default"],
@@ -59,13 +60,30 @@ export const TEMPLATE_REGISTRY = [
       fontFamily: "system",
       radius: "xl",
       layout: "grid",
+      layoutMode: "horizontalrails",
+      categoryMode: "tabswithall",
       spacing: "normal",
       showImages: true,
+      sections: SOLID_SECTIONS,
+      bottomNav: STANDARD_BOTTOM_NAV,
       extras: {
+        heroSubtitle: "نكهات مختارة · خدمة سريعة",
+        heroCtaLabel: "تصفح القائمة",
+        heroTitleColor: "#18181b",
+        heroSubtitleColor: "#52525b",
+        heroBadgeColor: "#3f3f46",
+        heroCtaTextColor: "#ffffff",
+        heroContactTextColor: "#3f3f46",
+        heroRatingTextColor: "#111827",
         pageLoader: { id: "fade-brand", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero slogan", section: "hero" },
+      { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
+      ...HERO_TEXT_COLOR_FIELDS,
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
     ],
@@ -180,16 +198,8 @@ export const TEMPLATE_REGISTRY = [
       categoryMode: "tabswithall",
       spacing: "compact",
       showImages: true,
-      bottomNav: {
-        enabled: true,
-        style: "floating",
-        items: [
-          { id: "menu", label: "القائمة", target: "categories", icon: "menu", enabled: true },
-          { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
-          { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
-          { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
-        ],
-      },
+      sections: SOLID_SECTIONS,
+      bottomNav: STANDARD_BOTTOM_NAV,
       extras: {
         heroBadge: "وجبات سريعة",
         heroTitle: "الوجبات السريعة العصرية",
@@ -245,16 +255,8 @@ export const TEMPLATE_REGISTRY = [
       showImages: true,
       layoutMode: "horizontalrails",
       categoryMode: "tabswithall",
-      bottomNav: {
-        enabled: true,
-        style: "floating",
-        items: [
-          { id: "menu", label: "القائمة", target: "categories", icon: "menu", enabled: true },
-          { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
-          { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
-          { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
-        ],
-      },
+      sections: SOLID_SECTIONS,
+      bottomNav: STANDARD_BOTTOM_NAV,
       extras: {
         heroTitle: "اكتشف النكهات",
         heroTitleColor: "#18181b",
@@ -308,16 +310,8 @@ export const TEMPLATE_REGISTRY = [
       categoryMode: "tabswithall",
       spacing: "spacious",
       showImages: true,
-      bottomNav: {
-        enabled: true,
-        style: "docked",
-        items: [
-          { id: "menu", label: "القائمة", target: "categories", icon: "menu", enabled: true },
-          { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
-          { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
-          { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
-        ],
-      },
+      sections: SOLID_SECTIONS,
+      bottomNav: STANDARD_BOTTOM_NAV,
       extras: {
         heroTitle: "ألذ المأكولات بانتظارك",
         heroSubtitle: "",
@@ -348,7 +342,7 @@ export const TEMPLATE_REGISTRY = [
     component: PizzaItalianTemplate,
     plan: "pro",
     meta: {
-      hidden: true,
+      hidden: false,
       nameKey: "tmpl.catalog.pizza-italian.name",
       descKey: "tmpl.catalog.pizza-italian.desc",
       tags: ["Rustic", "Italian", "Classic"],
@@ -367,18 +361,30 @@ export const TEMPLATE_REGISTRY = [
       radius: "lg",
       layout: "grid",
       layoutMode: "horizontalrails",
+      categoryMode: "tabswithall",
       spacing: "normal",
       showImages: true,
-      bottomNav: { enabled: true, style: "floating" },
+      sections: SOLID_SECTIONS,
+      bottomNav: STANDARD_BOTTOM_NAV,
       extras: {
         heroBadge: "تراتوريا",
         heroSubtitle: "بيتزا تقليدية بنكهة إيطالية أصيلة",
+        heroCtaLabel: "اطلب الآن",
+        heroTitleColor: "#450a0a",
+        heroSubtitleColor: "#7f1d1d",
+        heroBadgeColor: "#b91c1c",
+        heroCtaTextColor: "#ffffff",
+        heroContactTextColor: "#7f1d1d",
+        heroRatingTextColor: "#b91c1c",
         pageLoader: { id: "pizza-steam", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
-      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero slogan", section: "hero" },
+      { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
+      ...HERO_TEXT_COLOR_FIELDS,
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
     ],
@@ -410,16 +416,8 @@ export const TEMPLATE_REGISTRY = [
       categoryMode: "tabswithall",
       spacing: "normal",
       showImages: true,
-      bottomNav: {
-        enabled: true,
-        style: "floating",
-        items: [
-          { id: "menu", label: "القائمة", target: "categories", icon: "menu", enabled: true },
-          { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
-          { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
-          { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
-        ],
-      },
+      sections: SOLID_SECTIONS,
+      bottomNav: STANDARD_BOTTOM_NAV,
       extras: {
         heroBadge: "مخبز",
         heroSubtitle: "خبز طازج كل صباح · حلويات بنكهات بيتية",
@@ -583,16 +581,8 @@ export const TEMPLATE_REGISTRY = [
       categoryMode: "tabswithall",
       spacing: "spacious",
       showImages: true,
-      bottomNav: {
-        enabled: true,
-        style: "docked",
-        items: [
-          { id: "menu", label: "القائمة", target: "categories", icon: "menu", enabled: true },
-          { id: "about", label: "عن المطعم", target: "about", icon: "info", enabled: true },
-          { id: "reviews", label: "التقييمات", target: "reviews", icon: "star", enabled: true },
-          { id: "cart", label: "السلة", target: "cart", icon: "cart", enabled: true },
-        ],
-      },
+      sections: SOLID_SECTIONS,
+      bottomNav: { ...STANDARD_BOTTOM_NAV, style: "docked" },
       extras: {
         heroBadge: "ميزون",
         heroSubtitle: "مختارة بعناية من الشيف · تجربة تعيد تعريف الأناقة",
