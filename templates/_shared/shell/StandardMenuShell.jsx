@@ -33,6 +33,8 @@ export default function StandardMenuShell({
   builder,
   renderExtraSection,
 }) {
+  const templateKey = String(templateId || "").toLowerCase();
+  const isDishEditorial = templateKey === "dish-editorial";
   const builderEnabled = Boolean(builder?.enabled);
   const showImages = Boolean(settings?.showImages);
   const categoryMode = String(settings?.categoryMode || "tabswithall").toLowerCase();
@@ -43,6 +45,10 @@ export default function StandardMenuShell({
   const ids = (categories || []).map((c) => String(c.id));
   const { sectionRefs, activeId, scrollTo } = useScrollSpy(ids);
   const { tabsCategories, showTabs } = useTabsCategories(categories, categoryMode, "الكل");
+  const categoryItemVariant = isDishEditorial ? "editorial" : undefined;
+  const categoryTitleClass = isDishEditorial
+    ? cn("text-base font-semibold tracking-tight", tone === "dark" ? "font-serif text-white" : "font-serif text-zinc-900")
+    : cn("text-base font-semibold", tone === "dark" ? "text-white" : "text-zinc-900");
 
   const [activeBottom, setActiveBottom] = useState("menu");
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -83,6 +89,7 @@ export default function StandardMenuShell({
               scrollTo(id);
             }}
             tone={tone}
+            variant={isDishEditorial ? "editorial" : "default"}
             className="sticky top-2 z-20"
           />
         ) : null}
@@ -95,7 +102,7 @@ export default function StandardMenuShell({
               }}
               className="space-y-3"
             >
-              <h3 className={cn("text-base font-semibold", tone === "dark" ? "text-white" : "text-zinc-900")}>
+              <h3 className={categoryTitleClass}>
                 {cat.name}
               </h3>
               <CategoryItemsByLayout
@@ -105,6 +112,7 @@ export default function StandardMenuShell({
                 runtime={runtime}
                 showImages={showImages}
                 tone={tone}
+                itemVariant={categoryItemVariant}
                 effectiveLayout={layoutSig.effectiveLayout}
                 cols={layoutSig.cols}
                 isHorizontalRails={layoutSig.isHorizontalRails}

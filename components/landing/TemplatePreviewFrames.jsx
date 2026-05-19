@@ -192,29 +192,31 @@ export function TemplatePreviewDishEditorial({ className }) {
   return (
     <div
       className={cn(
-        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] bg-white p-3 sm:p-3.5",
+        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] bg-zinc-950 p-3 sm:p-3.5",
         className,
       )}
     >
-      <div className="relative border-b border-zinc-200 pb-2">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-zinc-500">Editorial</p>
-        <p className="mt-0.5 font-serif text-[13px] text-zinc-900">Chef Selection</p>
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_40%_at_20%_10%,rgba(255,255,255,0.16),transparent_55%)]" />
+      <div className="relative border-b border-white/15 pb-2">
+        <p className="text-[9px] font-semibold uppercase tracking-[0.28em] text-zinc-300">Editorial</p>
+        <p className="mt-0.5 font-serif text-[13px] text-white">Chef Selection</p>
       </div>
-      <div className="mt-3 space-y-2.5">
+      <div className="relative mt-3 space-y-2.5">
         {[0, 1, 2].map((idx) => (
-          <div key={idx} className="flex items-center gap-2 border-b border-zinc-100 pb-2">
-            <div className="h-10 w-10 rounded-md bg-gradient-to-br from-zinc-300 to-zinc-100" />
+          <div key={idx} className="flex items-center gap-2 border-b border-white/10 pb-2">
+            <div className="h-11 w-14 rounded-md bg-gradient-to-br from-zinc-400/70 to-zinc-100/30" />
             <div className="flex-1">
-              <div className={cn("h-1.5 rounded-full bg-zinc-300", idx === 1 ? "w-[62%]" : "w-[74%]")} />
-              <div className="mt-1 h-1 w-14 rounded-full bg-zinc-200" />
+              <div className={cn("h-1.5 rounded-full bg-zinc-100/80", idx === 1 ? "w-[62%]" : "w-[74%]")} />
+              <div className="mt-1 h-1 w-14 rounded-full bg-zinc-300/50" />
             </div>
-            <div className="text-[8px] font-medium tabular-nums text-zinc-500">IQD</div>
+            <div className="text-[8px] font-medium tabular-nums text-zinc-300">IQD</div>
           </div>
         ))}
       </div>
-      <div className="mt-auto flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1.5">
-        <div className="h-1.5 w-16 rounded-full bg-zinc-300" />
-        <div className="h-6 w-14 rounded-md bg-zinc-900/90" />
+      <div className="relative mt-auto flex items-center justify-between rounded-lg border border-white/15 bg-white/10 px-2 py-1.5">
+        <div className="h-1.5 w-16 rounded-full bg-zinc-100/75" />
+        <div className="h-6 w-14 rounded-md bg-white/90" />
       </div>
     </div>
   );

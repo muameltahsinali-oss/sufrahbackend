@@ -1,62 +1,93 @@
 "use client";
 
-import { HeroBadge, HeroContactRow, HeroCoverBackdrop, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
+import { HeroBadge, HeroContactRow, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
 import { useHeroContent } from "../useHeroContent";
 
 export default function DishEditorialHero(props) {
-  const { builderEnabled, onOpenReviews } = props;
+  const { builderEnabled, onOpenReviews, onOpenMenu, tone = "light" } = props;
   const hero = useHeroContent(props);
   const colors = hero.textColors;
+  const isDark = tone === "dark" || tone === "neon";
+  const overlayMode = String(hero.extras?.heroOverlay || "strong").toLowerCase() === "soft" ? "soft" : "strong";
+  const overlayClass =
+    overlayMode === "soft"
+      ? "bg-gradient-to-t from-black/55 via-black/20 to-transparent"
+      : "bg-gradient-to-t from-black/85 via-black/45 to-black/10";
+  const shellClass = isDark
+    ? "border-white/15 bg-zinc-950"
+    : "border-zinc-300 bg-gradient-to-br from-white via-zinc-50 to-zinc-100";
+  const logoClass = isDark
+    ? "rounded-md border-white/20 bg-black/35 text-zinc-100"
+    : "rounded-md border-zinc-300 bg-white/90 text-zinc-700";
+  const badgeClass = isDark ? "border-white/20 bg-black/35" : "border-zinc-300 bg-white/90";
+  const contactBtnClass = isDark ? "border-white/20 bg-black/35 hover:bg-black/45" : "border-zinc-300 bg-white/90 hover:bg-zinc-50";
+  const ratingClass = isDark ? "border-white/20 bg-black/40" : "border-zinc-300 bg-white/90";
+  const waClass = isDark ? "bg-zinc-100 text-zinc-900 hover:bg-white" : "bg-zinc-900 text-white hover:bg-black";
 
   return (
-    <section className="relative overflow-hidden rounded-[var(--safrah-radius)] border border-zinc-300 bg-gradient-to-br from-white via-zinc-50 to-zinc-100 p-4 shadow-soft sm:p-6">
-      <HeroCoverBackdrop cover={hero.cover} overlayClassName="bg-white/80" />
-      <div className="relative z-[1] grid gap-4 sm:grid-cols-[1.1fr_0.9fr] sm:items-stretch">
+    <section className={`relative min-h-[52vh] overflow-hidden rounded-[var(--safrah-radius)] border p-4 shadow-soft sm:min-h-[44vh] sm:p-6 ${shellClass}`}>
+      {hero.cover ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={hero.cover}
+            alt=""
+            className={`absolute inset-0 h-full w-full object-cover ${hero.motionOff ? "" : "transition duration-700 hover:scale-[1.02]"}`}
+            loading="eager"
+          />
+          <div className={`absolute inset-0 ${overlayClass}`} />
+        </>
+      ) : (
+        <div
+          className={`absolute inset-0 ${
+            isDark
+              ? "bg-[radial-gradient(circle_at_30%_15%,rgba(255,255,255,0.08),rgba(10,10,10,0.95)_55%)]"
+              : "bg-[radial-gradient(circle_at_25%_20%,rgba(10,10,10,0.1),rgba(255,255,255,0.94)_55%)]"
+          }`}
+        />
+      )}
+
+      <div className="relative z-[1] flex min-h-[44vh] flex-col justify-end gap-4 sm:min-h-[36vh]">
         <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <HeroLogoChip
-              logo={hero.logo}
-              menuName={hero.menuName}
-              className="rounded-md border-zinc-300 bg-white text-zinc-700"
-            />
-            <HeroBadge badge={hero.badge} className="border-zinc-300 bg-white" style={{ color: colors.badge }} />
+            <HeroLogoChip logo={hero.logo} menuName={hero.menuName} className={logoClass} />
+            <HeroBadge badge={hero.badge} className={badgeClass} style={{ color: colors.badge }} />
           </div>
+
           <HeroTitleBlock
             title={hero.title}
             subtitle={hero.subtitle}
             builderEnabled={builderEnabled}
-            titleClassName="font-serif text-[31px] tracking-[-0.01em]"
-            subtitleClassName="font-serif"
+            titleClassName="font-serif text-[30px] leading-tight tracking-[-0.02em] sm:text-[34px]"
+            subtitleClassName="max-w-[42ch] font-serif text-sm leading-relaxed sm:text-base"
             titleStyle={{ color: colors.title }}
             subtitleStyle={{ color: colors.subtitle }}
             onCommitTitle={(value) => hero.commitExtra("heroTitle", String(value || ""))}
             onCommitSubtitle={(value) => hero.commitExtra("heroSubtitle", String(value || ""))}
           />
+
+          <div className="flex flex-wrap items-center gap-2">
+            <HeroCtaButton
+              label={hero.ctaLabel || "تصفح القائمة"}
+              onClick={() => onOpenMenu?.()}
+              className="bg-[var(--safrah-primary)] shadow-sm hover:opacity-95"
+              style={{ color: colors.cta }}
+            />
+          </div>
+        </div>
+
+        <div className="max-w-full overflow-x-auto">
           <HeroContactRow
             phone={hero.phone}
             wa={hero.wa}
             ratingText={hero.ratingText}
             onOpenReviews={onOpenReviews}
-            buttonClassName="border-zinc-300 bg-white hover:bg-zinc-50"
-            ratingClassName="border-zinc-300 bg-white"
+            buttonClassName={contactBtnClass}
+            ratingClassName={ratingClass}
             contactTextColor={colors.contact}
             ratingTextColor={colors.rating}
-            waClassName="bg-zinc-900 text-white hover:bg-black"
+            waClassName={waClass}
           />
-        </div>
-
-        <div className="relative min-h-40 overflow-hidden rounded-xl border border-zinc-300 bg-white sm:min-h-full">
-          {hero.cover ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={hero.cover} alt="" className="h-full w-full object-cover" loading="eager" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-            </>
-          ) : (
-            <div className="grid h-full min-h-40 place-items-center bg-[repeating-linear-gradient(135deg,#fff,#fff_12px,#f4f4f5_12px,#f4f4f5_24px)] text-xs text-zinc-500">
-              لا توجد صورة غلاف
-            </div>
-          )}
         </div>
       </div>
     </section>

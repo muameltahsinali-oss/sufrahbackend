@@ -37,12 +37,12 @@ const PUBLISHED_DEFAULTS = /** @type {Record<string, HeroTextColors>} */ ({
     rating: "#6d28d9",
   },
   "dish-editorial": {
-    title: "#18181b",
-    subtitle: "#52525b",
-    badge: "#3f3f46",
+    title: "#fafafa",
+    subtitle: "#e4e4e7",
+    badge: "#e5e7eb",
     cta: "#ffffff",
-    contact: "#3f3f46",
-    rating: "#3f3f46",
+    contact: "#f4f4f5",
+    rating: "#e4e4e7",
   },
   bakery: {
     title: "#451a03",
@@ -77,7 +77,19 @@ function normalizeHex(value, fallback) {
  */
 export function resolveHeroTextColors(templateId, extras = {}) {
   const id = String(templateId || "").toLowerCase();
-  const base = PUBLISHED_DEFAULTS[id] || FALLBACK;
+  const tone = String(extras?.tone || "").toLowerCase();
+  const dishBase =
+    tone === "light"
+      ? {
+          title: "#18181b",
+          subtitle: "#52525b",
+          badge: "#3f3f46",
+          cta: "#ffffff",
+          contact: "#3f3f46",
+          rating: "#3f3f46",
+        }
+      : PUBLISHED_DEFAULTS["dish-editorial"];
+  const base = id === "dish-editorial" ? dishBase : PUBLISHED_DEFAULTS[id] || FALLBACK;
 
   return {
     title: normalizeHex(extras.heroTitleColor, base.title),

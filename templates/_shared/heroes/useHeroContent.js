@@ -64,7 +64,7 @@ export function useHeroContent({ menu, settings, builder, builderEnabled = false
     if (id === "pizza-italian") return "تراتوريا";
     if (id === "fast-food-modern") return "وجبات سريعة";
     if (id === "clay-reveal") return "تجربة تفاعلية";
-    if (id === "dish-editorial") return "أبيض وأسود";
+    if (id === "dish-editorial") return "اختيار الشيف";
     if (id === "bakery") return "مخبز";
     if (id === "luxury-elite") return "مطعم فاخر";
     return "";

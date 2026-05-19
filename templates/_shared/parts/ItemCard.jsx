@@ -12,6 +12,7 @@ import { useHydrationSafeLocale } from "../../../lib/hooks/useHydrationSafeLocal
  *  - card    : photo on top, info below (grid)
  *  - list    : photo left small, info middle, action right
  *  - minimal : no image, typography-focused (fine-dining)
+ *  - editorial: wide media + serif typography (dish-editorial)
  *  - poster  : large square photo, overlay text (bakery / kids)
  */
 export default function ItemCard({
@@ -128,6 +129,53 @@ export default function ItemCard({
           {action}
         </div>
       </div>
+      </div>
+    );
+  }
+
+  if (variant === "editorial") {
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={handleOpenDetail}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpenDetail();
+          }
+        }}
+        className={cn(
+          "group overflow-hidden rounded-[var(--safrah-radius)] border transition hover:-translate-y-[1px] hover:shadow-card",
+          isDark ? "border-white/15 bg-zinc-900/70" : "border-zinc-200 bg-white/90",
+          unavailable ? "opacity-70" : null,
+        )}
+      >
+        <div className="flex items-stretch gap-3 p-3 sm:p-3.5">
+          {showImages ? (
+            <div className={cn("h-24 w-28 shrink-0 overflow-hidden rounded-md border sm:h-28 sm:w-36", isDark ? "border-white/15 bg-black/25" : "border-zinc-200 bg-zinc-50")}>
+              {item.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={String(item.image)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
+              ) : (
+                <div className={cn("grid h-full w-full place-items-center text-sm font-semibold", muted)}>
+                  {initials(item.name)}
+                </div>
+              )}
+            </div>
+          ) : null}
+          <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+            <div className="min-w-0">
+              {categoryName ? <div className={cn("mb-1 text-[11px] uppercase tracking-[0.14em]", muted)}>{categoryName}</div> : null}
+              <div className={cn("truncate font-serif text-base font-semibold tracking-tight sm:text-lg", text)}>{item.name}</div>
+              <div className={cn("mt-1 text-sm leading-relaxed", muted)}>{item.description || " "}</div>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t pt-2.5" style={{ borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(39,39,42,0.14)" }}>
+              <div className={cn("text-sm font-semibold tabular-nums", text)}>{formatPrice(item.price, settings, locale)}</div>
+              {action}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

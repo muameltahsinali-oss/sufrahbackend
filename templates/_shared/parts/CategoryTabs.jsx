@@ -13,17 +13,21 @@ export default function CategoryTabs({
   activeId,
   onSelect,
   tone = "light",
+  variant = "default",
   className,
 }) {
   if (!Array.isArray(categories) || categories.length === 0) return null;
 
   const isDark = tone === "dark" || tone === "neon";
+  const isEditorial = variant === "editorial";
   const wrapBg = isDark
     ? "bg-zinc-950/80 border border-white/10"
     : "bg-white/85 border border-zinc-200/70";
   const wrapClass = cn(
-    "rounded-[var(--safrah-radius)] px-2 py-2 shadow-soft backdrop-blur",
-    wrapBg,
+    isEditorial
+      ? "border-b px-0 py-1 backdrop-blur"
+      : "rounded-[var(--safrah-radius)] px-2 py-2 shadow-soft backdrop-blur",
+    isEditorial ? (isDark ? "border-white/15" : "border-zinc-200/80") : wrapBg,
   );
 
   return (
@@ -39,14 +43,28 @@ export default function CategoryTabs({
                 type="button"
                 onClick={() => onSelect?.(id)}
                 className={cn(
-                  "shrink-0 snap-start rounded-full px-3 py-1.5 text-sm font-medium transition",
-                  active
-                    ? "text-white shadow-sm"
-                    : isDark
-                      ? "text-white/80 hover:bg-white/10"
-                      : "text-zinc-700 hover:bg-zinc-100",
+                  "shrink-0 snap-start text-sm font-medium transition",
+                  isEditorial
+                    ? cn(
+                        "rounded-none border-b-2 px-1 py-1.5 font-serif tracking-tight",
+                        active
+                          ? isDark
+                            ? "border-white text-white"
+                            : "border-zinc-900 text-zinc-900"
+                          : isDark
+                            ? "border-transparent text-white/70 hover:text-white"
+                            : "border-transparent text-zinc-600 hover:text-zinc-900",
+                      )
+                    : cn(
+                        "rounded-full px-3 py-1.5",
+                        active
+                          ? "text-white shadow-sm"
+                          : isDark
+                            ? "text-white/80 hover:bg-white/10"
+                            : "text-zinc-700 hover:bg-zinc-100",
+                      ),
                 )}
-                style={active ? { background: "var(--safrah-primary)" } : undefined}
+                style={!isEditorial && active ? { background: "var(--safrah-primary)" } : undefined}
               >
                 {c.name}
               </button>

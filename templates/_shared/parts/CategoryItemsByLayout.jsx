@@ -14,11 +14,32 @@ export default function CategoryItemsByLayout({
   runtime,
   showImages = true,
   tone = "light",
+  itemVariant,
   effectiveLayout,
   cols,
   isHorizontalRails,
   isAppFeed,
 }) {
+  const forcedVariant = typeof itemVariant === "string" ? itemVariant : "";
+  if (forcedVariant) {
+    return (
+      <div className="flex flex-col gap-[var(--safrah-space)]">
+        {(items || []).map((it) => (
+          <ItemCard
+            key={String(it.id)}
+            item={it}
+            settings={settings}
+            runtime={runtime}
+            variant={forcedVariant}
+            tone={tone}
+            showImages={showImages}
+            categoryName={categoryName}
+          />
+        ))}
+      </div>
+    );
+  }
+
   const railRowClass = cn(
     "flex flex-row flex-nowrap gap-[var(--safrah-space)] overflow-x-auto pb-1 snap-x snap-mandatory",
     "[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
