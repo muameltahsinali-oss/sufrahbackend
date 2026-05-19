@@ -162,7 +162,7 @@ export default function ClientsWorkspace() {
         try {
           await salesApi.activateOwnerSubscription(payload);
         } catch (salesErr) {
-          if (Number(salesErr?.status) !== 403) throw salesErr;
+          if (![403, 404, 405].includes(Number(salesErr?.status))) throw salesErr;
           // Final fallback for deployments that expose only admin subscriptions.
           await adminApi.assignSubscription({
             user_id: Number(ownerId),
