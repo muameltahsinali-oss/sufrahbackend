@@ -28,9 +28,13 @@ export function HeroLogoChip({ logo, menuName, className = "" }) {
   );
 }
 
-export function HeroBadge({ badge, className = "" }) {
+export function HeroBadge({ badge, className = "", style }) {
   if (!badge) return null;
-  return <div className={cn("inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold", className)}>{badge}</div>;
+  return (
+    <div className={cn("inline-flex rounded-full border px-2.5 py-1 text-[11px] font-semibold", className)} style={style}>
+      {badge}
+    </div>
+  );
 }
 
 export function HeroTitleBlock({
@@ -39,6 +43,8 @@ export function HeroTitleBlock({
   builderEnabled = false,
   titleClassName = "",
   subtitleClassName = "",
+  titleStyle,
+  subtitleStyle,
   onCommitTitle,
   onCommitSubtitle,
 }) {
@@ -48,6 +54,7 @@ export function HeroTitleBlock({
         enabled={builderEnabled}
         value={title}
         className={cn("truncate font-semibold", titleClassName)}
+        style={titleStyle}
         as="h1"
         onCommit={onCommitTitle}
       />
@@ -56,6 +63,7 @@ export function HeroTitleBlock({
           enabled={builderEnabled}
           value={subtitle}
           className={cn("mt-1 text-sm", subtitleClassName)}
+          style={subtitleStyle}
           as="p"
           onCommit={onCommitSubtitle}
         />
@@ -73,6 +81,8 @@ export function HeroContactRow({
   buttonClassName = "",
   waClassName = "",
   ratingClassName = "",
+  contactTextColor,
+  ratingTextColor,
 }) {
   return (
     <div className={cn("mt-3 flex flex-wrap items-center gap-2", className)}>
@@ -80,11 +90,16 @@ export function HeroContactRow({
         type="button"
         onClick={onOpenReviews}
         className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", ratingClassName)}
+        style={ratingTextColor ? { color: ratingTextColor } : undefined}
       >
         ★ {ratingText}
       </button>
       {phone ? (
-        <a href={`tel:${phone}`} className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", buttonClassName)}>
+        <a
+          href={`tel:${phone}`}
+          className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold", buttonClassName)}
+          style={contactTextColor ? { color: contactTextColor } : undefined}
+        >
           {phone}
         </a>
       ) : null}
@@ -102,10 +117,15 @@ export function HeroContactRow({
   );
 }
 
-export function HeroCtaButton({ label, onClick, className = "" }) {
+export function HeroCtaButton({ label, onClick, className = "", style }) {
   if (!label) return null;
   return (
-    <button type="button" onClick={onClick} className={cn("rounded-full px-4 py-2 text-xs font-semibold transition", className)}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn("rounded-full px-4 py-2 text-xs font-semibold transition", className)}
+      style={style}
+    >
       {label}
     </button>
   );

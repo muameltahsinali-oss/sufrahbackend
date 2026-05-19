@@ -6,6 +6,7 @@ import { useHeroContent } from "../useHeroContent";
 export default function DishEditorialHero(props) {
   const { builderEnabled, onOpenReviews } = props;
   const hero = useHeroContent(props);
+  const colors = hero.textColors;
 
   return (
     <section className="relative overflow-hidden rounded-[var(--safrah-radius)] border border-zinc-300 bg-gradient-to-br from-white via-zinc-50 to-zinc-100 p-4 shadow-soft sm:p-6">
@@ -18,14 +19,16 @@ export default function DishEditorialHero(props) {
               menuName={hero.menuName}
               className="rounded-md border-zinc-300 bg-white text-zinc-700"
             />
-            <HeroBadge badge={hero.badge} className="border-zinc-300 bg-white text-zinc-700" />
+            <HeroBadge badge={hero.badge} className="border-zinc-300 bg-white" style={{ color: colors.badge }} />
           </div>
           <HeroTitleBlock
             title={hero.title}
             subtitle={hero.subtitle}
             builderEnabled={builderEnabled}
-            titleClassName="font-serif text-[31px] tracking-[-0.01em] text-zinc-900"
-            subtitleClassName="font-serif text-zinc-600"
+            titleClassName="font-serif text-[31px] tracking-[-0.01em]"
+            subtitleClassName="font-serif"
+            titleStyle={{ color: colors.title }}
+            subtitleStyle={{ color: colors.subtitle }}
             onCommitTitle={(value) => hero.commitExtra("heroTitle", String(value || ""))}
             onCommitSubtitle={(value) => hero.commitExtra("heroSubtitle", String(value || ""))}
           />
@@ -34,8 +37,10 @@ export default function DishEditorialHero(props) {
             wa={hero.wa}
             ratingText={hero.ratingText}
             onOpenReviews={onOpenReviews}
-            buttonClassName="border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
-            ratingClassName="border-zinc-300 bg-white text-zinc-700"
+            buttonClassName="border-zinc-300 bg-white hover:bg-zinc-50"
+            ratingClassName="border-zinc-300 bg-white"
+            contactTextColor={colors.contact}
+            ratingTextColor={colors.rating}
             waClassName="bg-zinc-900 text-white hover:bg-black"
           />
         </div>

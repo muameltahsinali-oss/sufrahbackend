@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { menuApi } from "../../../features/menu/menu.api";
 import { normalizePhone, normalizeWaNumber } from "../utils/hasItemCustomization";
+import { resolveHeroTextColors } from "./heroTextColors";
 
 export function useHeroContent({ menu, settings, builder, builderEnabled = false, templateId = "", tone = "light" }) {
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
@@ -69,6 +70,7 @@ export function useHeroContent({ menu, settings, builder, builderEnabled = false
 
   const badge = String(extras.heroBadge || defaultBadgeByTemplate);
   const ratingText = `${rating.avg.toFixed(1)} (${rating.total})`;
+  const textColors = resolveHeroTextColors(templateId, extras);
 
   return {
     extras,
@@ -85,6 +87,7 @@ export function useHeroContent({ menu, settings, builder, builderEnabled = false
     wa,
     ratingText,
     motionOff,
+    textColors,
     commitExtra,
   };
 }

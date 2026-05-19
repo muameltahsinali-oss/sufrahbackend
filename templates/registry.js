@@ -24,6 +24,16 @@ import FineDiningTemplate from "./fine-dining/Template";
 import LuxuryEliteTemplate from "./luxury-elite/Template";
 import FuturisticTemplate from "./futuristic/Template";
 
+/** Editable hero text colors (shown in hero section of the template editor). */
+const HERO_TEXT_COLOR_FIELDS = [
+  { kind: "color", path: "extras.heroTitleColor", label: "Hero title color", section: "hero" },
+  { kind: "color", path: "extras.heroSubtitleColor", label: "Hero subtitle color", section: "hero" },
+  { kind: "color", path: "extras.heroBadgeColor", label: "Hero badge color", section: "hero" },
+  { kind: "color", path: "extras.heroCtaTextColor", label: "Hero CTA text color", section: "hero" },
+  { kind: "color", path: "extras.heroContactTextColor", label: "Hero contact text color", section: "hero" },
+  { kind: "color", path: "extras.heroRatingTextColor", label: "Hero rating text color", section: "hero" },
+];
+
 /** @type {import('./_shared/propsContract').TemplateRegistryEntry[]} */
 export const TEMPLATE_REGISTRY = [
   {
@@ -186,6 +196,12 @@ export const TEMPLATE_REGISTRY = [
         heroSubtitle: "اختر بنقرة واستمتع.",
         heroCtaLabel: "اطلب الآن",
         heroCtaHref: "",
+        heroTitleColor: "#18181b",
+        heroSubtitleColor: "#52525b",
+        heroBadgeColor: "#be123c",
+        heroCtaTextColor: "#ffffff",
+        heroContactTextColor: "#3f3f46",
+        heroRatingTextColor: "#be123c",
         searchEnabled: true,
         pageLoader: { id: "fade-brand", speed: "smooth", enabled: true },
       },
@@ -196,6 +212,7 @@ export const TEMPLATE_REGISTRY = [
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
       { kind: "text", path: "extras.heroCtaHref", label: "Hero CTA link", section: "hero" },
+      ...HERO_TEXT_COLOR_FIELDS,
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
     ],
@@ -240,6 +257,12 @@ export const TEMPLATE_REGISTRY = [
       },
       extras: {
         heroTitle: "اكتشف النكهات",
+        heroTitleColor: "#18181b",
+        heroSubtitleColor: "#52525b",
+        heroBadgeColor: "#6d28d9",
+        heroCtaTextColor: "#ffffff",
+        heroContactTextColor: "#3f3f46",
+        heroRatingTextColor: "#6d28d9",
         searchEnabled: true,
         heroReveal: true,
         revealStyle: "cloche",
@@ -253,6 +276,7 @@ export const TEMPLATE_REGISTRY = [
       { kind: "select", path: "extras.heroReveal", label: "Hero reveal", section: "hero", options: [{ value: "true", label: "Enabled" }, { value: "false", label: "Disabled" }] },
       { kind: "select", path: "extras.revealStyle", label: "Reveal style", section: "hero", options: [{ value: "cloche", label: "Cloche" }, { value: "off", label: "Off" }] },
       { kind: "select", path: "extras.revealSpeed", label: "Reveal speed", section: "hero", options: [{ value: "snappy", label: "Snappy" }, { value: "smooth", label: "Smooth" }, { value: "slow", label: "Slow" }] },
+      ...HERO_TEXT_COLOR_FIELDS,
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
     ],
@@ -298,6 +322,12 @@ export const TEMPLATE_REGISTRY = [
         heroTitle: "ألذ المأكولات بانتظارك",
         heroSubtitle: "",
         heroCtaLabel: "اطلب الآن",
+        heroTitleColor: "#18181b",
+        heroSubtitleColor: "#52525b",
+        heroBadgeColor: "#3f3f46",
+        heroCtaTextColor: "#ffffff",
+        heroContactTextColor: "#3f3f46",
+        heroRatingTextColor: "#3f3f46",
         tone: "light",
         pageLoader: { id: "fine-line", speed: "smooth", enabled: true },
       },
@@ -307,6 +337,7 @@ export const TEMPLATE_REGISTRY = [
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
       { kind: "select", path: "extras.tone", label: "Tone", options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }] },
+      ...HERO_TEXT_COLOR_FIELDS,
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
     ],
@@ -392,12 +423,19 @@ export const TEMPLATE_REGISTRY = [
       extras: {
         heroBadge: "مخبز",
         heroSubtitle: "خبز طازج كل صباح · حلويات بنكهات بيتية",
+        heroTitleColor: "#451a03",
+        heroSubtitleColor: "#78350f",
+        heroBadgeColor: "#b45309",
+        heroCtaTextColor: "#ffffff",
+        heroContactTextColor: "#78350f",
+        heroRatingTextColor: "#92400e",
         pageLoader: { id: "bakery-dust", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      ...HERO_TEXT_COLOR_FIELDS,
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
     ],
@@ -558,12 +596,19 @@ export const TEMPLATE_REGISTRY = [
       extras: {
         heroBadge: "ميزون",
         heroSubtitle: "مختارة بعناية من الشيف · تجربة تعيد تعريف الأناقة",
+        heroTitleColor: "#fffbeb",
+        heroSubtitleColor: "#fde68a",
+        heroBadgeColor: "#fde68a",
+        heroCtaTextColor: "#18181b",
+        heroContactTextColor: "#fef3c7",
+        heroRatingTextColor: "#fde68a",
         pageLoader: { id: "pizza-assemble", speed: "smooth", enabled: true },
       },
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      ...HERO_TEXT_COLOR_FIELDS,
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
     ],

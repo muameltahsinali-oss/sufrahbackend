@@ -17,7 +17,7 @@
 - التأكد من إعداد Sanctum للدومين/الكوكيز حسب بيئة الإنتاج.
 - تفعيل مفاتيح Pusher (إن كنت تريد realtime).
 - التأكد من `APP_URL` و`ASSET_URL` في backend.
-- ربط storage public (`php artisan storage:link`) على السيرفر.
+- ربط storage public (`php artisan storage:link`) على السيرفر — بدون Shell: استخدم `backend/railway.toml` (build) أو Railway CLI `railway run php artisan storage:link --force` أو أضف الأمر في **Settings → Deploy → Start Command** قبل أمر التشغيل الحالي.
 
 ### 1.1) Gemini — استخراج المنيو من الصور (Next.js فقط)
 

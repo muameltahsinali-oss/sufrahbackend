@@ -8,6 +8,7 @@ import HeroClocheReveal from "./HeroClocheReveal";
 export default function ClayRevealHero(props) {
   const { builderEnabled, onOpenMenu, onOpenReviews } = props;
   const hero = useHeroContent(props);
+  const colors = hero.textColors;
   const [revealDone, setRevealDone] = useState(hero.motionOff);
 
   return (
@@ -30,13 +31,15 @@ export default function ClayRevealHero(props) {
             className="rounded-[20px] border-violet-200 bg-white/85 text-zinc-700"
           />
           <div className="min-w-0 flex-1">
-            <HeroBadge badge={hero.badge} className="mb-1 border-violet-200 bg-white/85 text-violet-700" />
+            <HeroBadge badge={hero.badge} className="mb-1 border-violet-200 bg-white/85" style={{ color: colors.badge }} />
             <HeroTitleBlock
               title={hero.title}
               subtitle={hero.subtitle}
               builderEnabled={builderEnabled}
-              titleClassName="text-[27px] tracking-tight text-zinc-900"
-              subtitleClassName="text-zinc-600"
+              titleClassName="text-[27px] tracking-tight"
+              subtitleClassName=""
+              titleStyle={{ color: colors.title }}
+              subtitleStyle={{ color: colors.subtitle }}
               onCommitTitle={(value) => hero.commitExtra("heroTitle", String(value || ""))}
               onCommitSubtitle={(value) => hero.commitExtra("heroSubtitle", String(value || ""))}
             />
@@ -47,12 +50,14 @@ export default function ClayRevealHero(props) {
           <HeroCtaButton
             label={hero.ctaLabel || "اكتشف القائمة"}
             onClick={() => onOpenMenu?.()}
-            className="bg-violet-600 text-white hover:bg-violet-700"
+            className="bg-violet-600 hover:bg-violet-700"
+            style={{ color: colors.cta }}
           />
           <HeroCtaButton
             label="التقييمات"
             onClick={() => onOpenReviews?.()}
-            className="border border-violet-200 bg-white/85 text-violet-700 hover:bg-white"
+            className="border border-violet-200 bg-white/85 hover:bg-white"
+            style={{ color: colors.badge }}
           />
         </div>
 
@@ -61,8 +66,10 @@ export default function ClayRevealHero(props) {
           wa={hero.wa}
           ratingText={hero.ratingText}
           onOpenReviews={onOpenReviews}
-          buttonClassName="border-violet-200 bg-white/80 text-zinc-700 hover:bg-white"
-          ratingClassName="border-violet-200 bg-white/85 text-violet-700"
+          buttonClassName="border-violet-200 bg-white/80 hover:bg-white"
+          ratingClassName="border-violet-200 bg-white/85"
+          contactTextColor={colors.contact}
+          ratingTextColor={colors.rating}
           waClassName="bg-emerald-500 text-white hover:opacity-95"
         />
       </div>

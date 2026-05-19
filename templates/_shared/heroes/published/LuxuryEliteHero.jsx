@@ -6,6 +6,7 @@ import { useHeroContent } from "../useHeroContent";
 export default function LuxuryEliteHero(props) {
   const { builderEnabled, onOpenMenu, onOpenReviews } = props;
   const hero = useHeroContent(props);
+  const colors = hero.textColors;
 
   return (
     <section className="relative overflow-hidden rounded-[var(--safrah-radius)] border border-amber-300/35 bg-zinc-950 p-4 text-amber-50 shadow-soft sm:p-5">
@@ -22,13 +23,15 @@ export default function LuxuryEliteHero(props) {
             className="rounded-xl border-amber-300/40 bg-white/5 text-amber-100"
           />
           <div className="min-w-0 flex-1">
-            <HeroBadge badge={hero.badge} className="mb-1 border-amber-300/35 bg-amber-100/10 text-amber-200" />
+            <HeroBadge badge={hero.badge} className="mb-1 border-amber-300/35 bg-amber-100/10" style={{ color: colors.badge }} />
             <HeroTitleBlock
               title={hero.title}
               subtitle={hero.subtitle}
               builderEnabled={builderEnabled}
-              titleClassName="text-[28px] tracking-tight text-amber-50"
-              subtitleClassName="text-amber-100/70"
+              titleClassName="text-[28px] tracking-tight"
+              subtitleClassName=""
+              titleStyle={{ color: colors.title }}
+              subtitleStyle={{ color: colors.subtitle }}
               onCommitTitle={(value) => hero.commitExtra("heroTitle", String(value || ""))}
               onCommitSubtitle={(value) => hero.commitExtra("heroSubtitle", String(value || ""))}
             />
@@ -39,12 +42,14 @@ export default function LuxuryEliteHero(props) {
           <HeroCtaButton
             label={hero.ctaLabel || "ابدأ الطلب"}
             onClick={() => onOpenMenu?.()}
-            className="bg-amber-300 text-zinc-950 hover:bg-amber-200"
+            className="bg-amber-300 hover:bg-amber-200"
+            style={{ color: colors.cta }}
           />
           <HeroCtaButton
             label="معرض الأصناف"
             onClick={() => onOpenMenu?.()}
-            className="border border-amber-300/35 bg-white/5 text-amber-100 hover:bg-white/10"
+            className="border border-amber-300/35 bg-white/5 hover:bg-white/10"
+            style={{ color: colors.title }}
           />
         </div>
 
@@ -53,8 +58,10 @@ export default function LuxuryEliteHero(props) {
           wa={hero.wa}
           ratingText={hero.ratingText}
           onOpenReviews={onOpenReviews}
-          buttonClassName="border-amber-300/35 bg-white/5 text-amber-100 hover:bg-white/10"
-          ratingClassName="border-amber-300/35 bg-amber-100/10 text-amber-100"
+          buttonClassName="border-amber-300/35 bg-white/5 hover:bg-white/10"
+          ratingClassName="border-amber-300/35 bg-amber-100/10"
+          contactTextColor={colors.contact}
+          ratingTextColor={colors.rating}
           waClassName="bg-amber-300 text-zinc-950 hover:bg-amber-200"
         />
       </div>
