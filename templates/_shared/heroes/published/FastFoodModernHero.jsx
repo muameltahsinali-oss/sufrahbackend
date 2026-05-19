@@ -1,0 +1,64 @@
+"use client";
+
+import { cn } from "../../../../components/ui/cn";
+import { HeroBadge, HeroContactRow, HeroCoverBackdrop, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
+import { useHeroContent } from "../useHeroContent";
+
+export default function FastFoodModernHero(props) {
+  const {
+    menu,
+    builderEnabled,
+    onOpenReviews,
+    onOpenMenu,
+  } = props;
+  const hero = useHeroContent(props);
+
+  return (
+    <section className="relative overflow-hidden rounded-[var(--safrah-radius)] border border-rose-200 bg-gradient-to-br from-white via-rose-50 to-amber-100 p-4 shadow-soft sm:p-5">
+      <HeroCoverBackdrop cover={hero.cover} overlayClassName="bg-gradient-to-t from-white/92 via-white/55 to-transparent" />
+      <div className="relative z-[1] space-y-3">
+        <div className="flex items-start gap-3">
+          <HeroLogoChip
+            logo={hero.logo}
+            menuName={hero.menuName}
+            className="rounded-2xl border-rose-200 bg-white/85 text-zinc-700 shadow-sm"
+          />
+          <div className="min-w-0 flex-1">
+            <HeroBadge badge={hero.badge} className="mb-1 border-rose-200 bg-white/85 text-rose-700" />
+            <HeroTitleBlock
+              title={hero.title}
+              subtitle={hero.subtitle}
+              builderEnabled={builderEnabled}
+              titleClassName="text-[28px] tracking-tight text-zinc-900"
+              subtitleClassName="text-zinc-600"
+              onCommitTitle={(value) => hero.commitExtra("heroTitle", String(value || ""))}
+              onCommitSubtitle={(value) => hero.commitExtra("heroSubtitle", String(value || ""))}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <HeroCtaButton
+            label={hero.ctaLabel || "اطلب الآن"}
+            onClick={() => onOpenMenu?.()}
+            className={cn(
+              "bg-[var(--safrah-primary)] text-white shadow-sm hover:opacity-95",
+              !hero.motionOff ? "animate-[pulse_2.8s_ease-in-out_infinite]" : null,
+            )}
+          />
+          {menu?.city ? <span className="rounded-full border border-rose-200 bg-white/80 px-3 py-1 text-xs text-zinc-700">{menu.city}</span> : null}
+        </div>
+
+        <HeroContactRow
+          phone={hero.phone}
+          wa={hero.wa}
+          ratingText={hero.ratingText}
+          onOpenReviews={onOpenReviews}
+          buttonClassName="border-rose-200 bg-white/75 text-zinc-700 hover:bg-white"
+          ratingClassName="border-rose-200 bg-white/85 text-rose-700"
+          waClassName="bg-emerald-500 text-white hover:opacity-95"
+        />
+      </div>
+    </section>
+  );
+}

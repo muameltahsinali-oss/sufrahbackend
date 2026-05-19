@@ -1,0 +1,55 @@
+"use client";
+
+import { HeroBadge, HeroContactRow, HeroCoverBackdrop, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
+import { useHeroContent } from "../useHeroContent";
+
+export default function BakeryHero(props) {
+  const { builderEnabled, onOpenMenu, onOpenReviews } = props;
+  const hero = useHeroContent(props);
+
+  return (
+    <section className="relative overflow-hidden rounded-[calc(var(--safrah-radius)+8px)] border border-amber-300 bg-gradient-to-br from-amber-50 via-orange-50 to-amber-100 p-4 shadow-soft sm:p-5">
+      <HeroCoverBackdrop cover={hero.cover} overlayClassName="bg-gradient-to-t from-amber-50/95 via-amber-50/55 to-transparent" />
+      <div className="relative z-[1] space-y-3">
+        <div className="flex items-start gap-3">
+          <HeroLogoChip
+            logo={hero.logo}
+            menuName={hero.menuName}
+            className="rounded-2xl border-amber-300 bg-white/85 text-amber-800"
+          />
+          <div className="min-w-0 flex-1">
+            <HeroBadge badge={hero.badge} className="mb-1 border-amber-300 bg-white/80 text-amber-700" />
+            <HeroTitleBlock
+              title={hero.title}
+              subtitle={hero.subtitle}
+              builderEnabled={builderEnabled}
+              titleClassName="text-[28px] tracking-tight text-amber-950"
+              subtitleClassName="text-amber-900/75"
+              onCommitTitle={(value) => hero.commitExtra("heroTitle", String(value || ""))}
+              onCommitSubtitle={(value) => hero.commitExtra("heroSubtitle", String(value || ""))}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <HeroCtaButton
+            label={hero.ctaLabel || "اطلب الآن"}
+            onClick={() => onOpenMenu?.()}
+            className="bg-amber-600 text-white hover:bg-amber-700"
+          />
+          <span className="rounded-full border border-amber-300 bg-white/75 px-3 py-1 text-xs text-amber-800">خبز يومي طازج</span>
+        </div>
+
+        <HeroContactRow
+          phone={hero.phone}
+          wa={hero.wa}
+          ratingText={hero.ratingText}
+          onOpenReviews={onOpenReviews}
+          buttonClassName="border-amber-300 bg-white/75 text-amber-900 hover:bg-white"
+          ratingClassName="border-amber-300 bg-white/85 text-amber-800"
+          waClassName="bg-emerald-500 text-white hover:opacity-95"
+        />
+      </div>
+    </section>
+  );
+}

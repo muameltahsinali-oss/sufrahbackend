@@ -207,6 +207,11 @@
 
 كل قالب يدعم أقسامًا مشتركة (Hero، Banner، Featured، Categories، Footer، إلخ) مع محمّلات دخول مخصصة.
 
+بالنسبة للقوالب الظاهرة حاليًا للمستخدم (`fast-food-modern`, `clay-reveal`, `dish-editorial`, `bakery`, `luxury-elite`):
+- تم اعتماد **Hero Layout مميز لكل قالب** بدل بطاقة موحدة.
+- الهيرو يتفاعل مباشرة مع الهوية البصرية (الألوان + `logo` + `cover` عند توفره).
+- نصوص الهيرو (`heroBadge`, `heroTitle`, `heroSubtitle`, `heroCtaLabel`) أصبحت قابلة للتخصيص من إعدادات القالب.
+
 ---
 
 ## 7) خطط الاشتراك والحدود (SaaS)

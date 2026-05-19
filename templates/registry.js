@@ -307,6 +307,7 @@ export const TEMPLATE_REGISTRY = [
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
       { kind: "select", path: "extras.tone", label: "Tone", options: [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }] },
+      { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
     ],
     aliases: ["editorial", "dish", "minimal-editorial"],

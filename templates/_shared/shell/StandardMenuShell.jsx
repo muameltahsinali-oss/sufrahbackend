@@ -6,7 +6,7 @@ import { useFlatItems } from "../hooks/useFlatItems";
 import { useScrollSpy } from "../hooks/useScrollSpy";
 import { useTabsCategories } from "../hooks/useTabsCategories";
 import { layoutFromSettings } from "../layoutFromSettings";
-import MenuHero from "../parts/MenuHero";
+import PublishedHeroRouter from "../heroes/PublishedHeroRouter";
 import CategoryTabs from "../parts/CategoryTabs";
 import CategoryItemsByLayout from "../parts/CategoryItemsByLayout";
 import Footer from "../parts/Footer";
@@ -122,7 +122,7 @@ export default function StandardMenuShell({
     if (s.type === "hero") {
       return (
         <div ref={homeRef}>
-          <MenuHero
+          <PublishedHeroRouter
             menu={menu}
             settings={settings}
             builder={builder}
@@ -130,6 +130,7 @@ export default function StandardMenuShell({
             tone={tone}
             templateId={templateId}
             onOpenReviews={() => setReviewsOpen(true)}
+            onOpenMenu={() => smoothTo(categoriesRef, homeRef)}
           />
         </div>
       );
@@ -165,7 +166,7 @@ export default function StandardMenuShell({
   const fallbackSections = (
     <>
       <div ref={homeRef}>
-        <MenuHero
+        <PublishedHeroRouter
           menu={menu}
           settings={settings}
           builder={builder}
@@ -173,6 +174,7 @@ export default function StandardMenuShell({
           tone={tone}
           templateId={templateId}
           onOpenReviews={() => setReviewsOpen(true)}
+          onOpenMenu={() => smoothTo(categoriesRef, homeRef)}
         />
       </div>
       {renderCategoriesSection()}
