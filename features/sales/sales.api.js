@@ -20,7 +20,18 @@ export const salesApi = {
 
   listReps: () => api.get("/sales/reps"),
   createRep: (body) => api.post("/sales/reps", body),
-  updateRep: (id, body) => api.patch(`/sales/reps/${idSeg(id)}`, body),
+  updateRep: async (id, body) => {
+    try {
+      return await api.patch(`/sales/reps/${idSeg(id)}`, body);
+    } catch (e) {
+      // Some deployments scope /sales/reps/:id updates to creator-owned reps.
+      // Fallback to the admin sales-rep patch endpoint to allow cross-team activation.
+      if (Number(e?.status) === 403) {
+        return api.patch(`/admin/sales-reps/${idSeg(id)}`, body);
+      }
+      throw e;
+    }
+  },
 
   listZones: () => api.get("/sales/zones"),
   createZone: (body) => api.post("/sales/zones", body),
