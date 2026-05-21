@@ -30,26 +30,8 @@ function readRegistryText() {
   const ids = [];
   const aliases = {};
   const plans = {};
-  const idRe = /\bid:\s*"([^"]+)"/g;
-  const planRe = /\bplan:\s*"([^"]+)"/g;
-  const aliasRe = /\baliases:\s*\[([^\]]*)\]/g;
-  // Walk through entries by counting brace depth would be overkill — we simply
-  // align idRe matches with planRe + aliasRe matches by section order.
-  const idMatches = [...text.matchAll(idRe)].map((m) => m[1]);
-  const planMatches = [...text.matchAll(planRe)].map((m) => m[1]);
-  const aliasMatches = [...text.matchAll(aliasRe)].map((m) => m[1]);
 
-  // Skip the first match if the file has 'id:' in some other context — here
-  // every `id:` belongs to a registry entry.
-  for (let i = 0; i < idMatches.length; i += 1) {
-    const id = idMatches[i];
-    ids.push(id);
-    plans[id] = planMatches[i] || "free";
-    aliases[id] = [];
-  }
-  // The aliasMatches are fewer than ids since not all entries declare aliases;
-  // we cannot perfectly align without a proper parser, so we fall back to
-  // scanning per-entry blocks.
+  // Parse per-entry blocks to avoid matching nested `id` keys in settings bags.
   const blocks = text.split(/\n\s*\{\s*\n\s*id:\s*"/g);
   // First chunk is preamble; subsequent ones each start after `id: "`
   for (let i = 1; i < blocks.length; i += 1) {
@@ -57,6 +39,10 @@ function readRegistryText() {
     const idEnd = block.indexOf('"');
     if (idEnd < 0) continue;
     const id = block.slice(0, idEnd);
+    ids.push(id);
+    aliases[id] = [];
+    const planMatch = block.match(/\bplan:\s*"([^"]+)"/);
+    plans[id] = (planMatch && planMatch[1]) || "free";
     const aliasMatch = block.match(/aliases:\s*\[([^\]]*)\]/);
     if (aliasMatch && aliases[id]) {
       const list = aliasMatch[1]
@@ -72,10 +58,10 @@ function readRegistryText() {
 const { ids, aliases, plans } = readRegistryText();
 
 // 1. Required count + presence
-if (ids.length !== 13) {
-  fail(`expected 13 templates, got ${ids.length}`);
+if (ids.length !== 14) {
+  fail(`expected 14 templates, got ${ids.length}`);
 } else {
-  pass(`registry has 13 templates: ${ids.join(", ")}`);
+  pass(`registry has 14 templates: ${ids.join(", ")}`);
 }
 
 const expected = [
@@ -87,6 +73,7 @@ const expected = [
   "dish-editorial",
   "pizza-italian",
   "bakery",
+  "paper-flip-lite",
   "kids-family",
   "steakhouse-grill",
   "fine-dining",
@@ -96,7 +83,7 @@ const expected = [
 for (const id of expected) {
   if (!ids.includes(id)) fail(`missing template id: ${id}`);
 }
-if (process.exitCode !== 1) pass("all 13 expected ids present");
+if (process.exitCode !== 1) pass("all 14 expected ids present");
 
 // 2. Files exist
 for (const id of ids) {

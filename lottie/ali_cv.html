@@ -1,0 +1,285 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Source+Sans+3:wght@300;400;500;600&display=swap');
+  
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  .cv {
+    font-family: 'Source Sans 3', sans-serif;
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    max-width: 680px;
+    margin: 0 auto;
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+  }
+
+  .cv-header {
+    padding: 2rem 2rem 1.5rem;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .cv-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    line-height: 1.2;
+    color: var(--color-text-primary);
+  }
+
+  .cv-title {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+    margin-top: 5px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .cv-contact {
+    text-align: right;
+    font-size: 12.5px;
+    color: var(--color-text-secondary);
+    line-height: 1.8;
+  }
+
+  .cv-contact a { color: var(--color-text-secondary); text-decoration: none; }
+
+  .cv-body {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+  }
+
+  .cv-sidebar {
+    padding: 1.5rem 1.25rem;
+    border-right: 0.5px solid var(--color-border-tertiary);
+    background: var(--color-background-secondary);
+  }
+
+  .cv-main {
+    padding: 1.5rem 1.5rem;
+  }
+
+  .section { margin-bottom: 1.5rem; }
+  .section:last-child { margin-bottom: 0; }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--color-text-secondary);
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+  }
+
+  .skill-item {
+    font-size: 13px;
+    color: var(--color-text-primary);
+    padding: 4px 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    line-height: 1.5;
+  }
+
+  .skill-item::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--color-text-secondary);
+    flex-shrink: 0;
+  }
+
+  .lang-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    padding: 3px 0;
+  }
+
+  .lang-level {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+  }
+
+  .entry { margin-bottom: 1.1rem; }
+  .entry:last-child { margin-bottom: 0; }
+
+  .entry-title {
+    font-size: 14.5px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    line-height: 1.3;
+  }
+
+  .entry-sub {
+    font-size: 12.5px;
+    color: var(--color-text-secondary);
+    margin-top: 2px;
+  }
+
+  .entry-date {
+    font-size: 11.5px;
+    color: var(--color-text-secondary);
+    margin-top: 2px;
+  }
+
+  .entry-desc {
+    font-size: 13px;
+    color: var(--color-text-primary);
+    margin-top: 5px;
+    line-height: 1.6;
+  }
+
+  .objective-text {
+    font-size: 13px;
+    color: var(--color-text-primary);
+    line-height: 1.7;
+  }
+
+  .print-note {
+    text-align: center;
+    padding: 12px;
+    border-top: 0.5px solid var(--color-border-tertiary);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+
+  .print-btn {
+    background: none;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    padding: 4px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--color-text-secondary);
+    margin-left: 8px;
+  }
+  .print-btn:hover { background: var(--color-background-secondary); }
+
+  @media print {
+    .cv { border: none; border-radius: 0; }
+    .print-note { display: none; }
+  }
+</style>
+
+<h2 class="sr-only">Professional CV for Ali Tahsin Ali — Medical Devices Engineering student applying for cashier position</h2>
+
+<div class="cv">
+  <div class="cv-header">
+    <div>
+      <div class="cv-name">Ali Tahsin Ali</div>
+      <div class="cv-title">Medical Devices Engineering Student</div>
+    </div>
+    <div class="cv-contact">
+      <div>Baghdad, Iraq</div>
+      <div>Date of Birth: 2005</div>
+    </div>
+  </div>
+
+  <div class="cv-body">
+    <div class="cv-sidebar">
+
+      <div class="section">
+        <div class="section-label">Education</div>
+        <div class="entry">
+          <div class="entry-title">B.Tech — Medical Devices Engineering</div>
+          <div class="entry-sub">Northern Technical College</div>
+          <div class="entry-date">4th Year · 2022 – Present</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Technical Skills</div>
+        <div class="skill-item">MS Word, Excel, PowerPoint</div>
+        <div class="skill-item">Al-Bayan administrative system</div>
+        <div class="skill-item">Data entry & file management</div>
+        <div class="skill-item">Internet & email proficiency</div>
+        <div class="skill-item">Basic hardware troubleshooting</div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Languages</div>
+        <div class="lang-row">
+          <span>Arabic</span>
+          <span class="lang-level">Native</span>
+        </div>
+        <div class="lang-row">
+          <span>English</span>
+          <span class="lang-level">Intermediate</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Soft Skills</div>
+        <div class="skill-item">Attention to detail</div>
+        <div class="skill-item">Customer service mindset</div>
+        <div class="skill-item">Reliability & punctuality</div>
+        <div class="skill-item">Quick learner</div>
+        <div class="skill-item">Teamwork & communication</div>
+      </div>
+
+    </div>
+
+    <div class="cv-main">
+
+      <div class="section">
+        <div class="section-label">Professional Summary</div>
+        <div class="objective-text">
+          Motivated and detail-oriented 4th-year Medical Devices Engineering student at Northern Technical College, seeking a cashier position to develop practical work experience while contributing positively to team performance. Proficient in computer applications and administrative software, with strong organizational skills and a commitment to accuracy and customer satisfaction.
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Relevant Capabilities for Cashier Role</div>
+
+        <div class="entry">
+          <div class="entry-title">Numerical Accuracy & Record Keeping</div>
+          <div class="entry-desc">Engineering coursework has built strong habits of precision and systematic record-keeping, directly applicable to cash handling and transaction management.</div>
+        </div>
+
+        <div class="entry">
+          <div class="entry-title">Administrative Software Proficiency</div>
+          <div class="entry-desc">Experienced with Al-Bayan (widely used in Iraqi institutions) and the full Microsoft Office suite, enabling quick adaptation to point-of-sale and inventory systems.</div>
+        </div>
+
+        <div class="entry">
+          <div class="entry-title">Computer & Technology Literacy</div>
+          <div class="entry-desc">Comfortable operating computers and digital tools in fast-paced environments, supporting efficient checkout and customer service workflows.</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Academic Background</div>
+        <div class="entry">
+          <div class="entry-title">Medical Devices Engineering Program</div>
+          <div class="entry-sub">Northern Technical College · 4th Year</div>
+          <div class="entry-desc">Coursework covering electronics, biomedical instrumentation, technical documentation, and computer-aided tools — building discipline, analytical thinking, and technical problem-solving skills.</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Personal Attributes</div>
+        <div class="entry">
+          <div class="entry-desc">Punctual, responsible, and eager to take on new responsibilities. Able to work both independently and as part of a team. Committed to maintaining a professional and helpful attitude toward customers and colleagues at all times.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="print-note">
+    <span>Ready to print or save as PDF</span>
+    <button class="print-btn" onclick="window.print()"><i class="ti ti-printer" aria-hidden="true"></i> Print / Save PDF</button>
+  </div>
+</div>

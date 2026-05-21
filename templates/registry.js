@@ -23,6 +23,7 @@ import SteakhouseGrillTemplate from "./steakhouse-grill/Template";
 import FineDiningTemplate from "./fine-dining/Template";
 import LuxuryEliteTemplate from "./luxury-elite/Template";
 import FuturisticTemplate from "./futuristic/Template";
+import PaperFlipLiteTemplate from "./paper-flip-lite/Template";
 import { DISH_EDITORIAL_BOTTOM_NAV, SOLID_SECTIONS, STANDARD_BOTTOM_NAV } from "./_shared/solidDefaults.js";
 
 /** Editable hero text colors (shown in hero section of the template editor). */
@@ -441,6 +442,122 @@ export const TEMPLATE_REGISTRY = [
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
     ],
+  },
+  {
+    id: "paper-flip-lite",
+    component: PaperFlipLiteTemplate,
+    plan: "pro",
+    meta: {
+      hidden: false,
+      nameKey: "tmpl.catalog.paper-flip-lite.name",
+      descKey: "tmpl.catalog.paper-flip-lite.desc",
+      tags: ["Cinematic", "Paper", "Story"],
+      categories: ["all", "cafe", "creative", "premium"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Specialty coffee paper menu with cinematic warm light",
+      targeting: "Specialty cafés and premium coffee brands seeking a paper-menu feel",
+      paletteHint: ["#C8A86B", "#111111"],
+      tone: "dark",
+    },
+    defaultSettings: {
+      primaryColor: "#C8A86B",
+      secondaryColor: "#111111",
+      accentColor: "#E7D3A5",
+      fontFamily: "serif",
+      radius: "xl",
+      layout: "list",
+      layoutMode: "horizontalrails",
+      categoryMode: "tabswithall",
+      spacing: "normal",
+      showImages: true,
+      sections: SOLID_SECTIONS,
+      bottomNav: { ...STANDARD_BOTTOM_NAV, enabled: false, style: "minimal" },
+      extras: {
+        heroBadge: "Noir Brew",
+        heroTitle: "A Cinematic Coffee Story",
+        heroSubtitle: "From bean to cup · slow-crafted moments",
+        heroCtaLabel: "Open menu",
+        heroTitleColor: "#fef3c7",
+        heroSubtitleColor: "#fde68a",
+        heroBadgeColor: "#fcd34d",
+        heroCtaTextColor: "#111827",
+        heroContactTextColor: "#fde68a",
+        heroRatingTextColor: "#fcd34d",
+        pageLoader: { id: "fine-line", speed: "smooth", enabled: true },
+        pageFlip: {
+          enabled: true,
+          mode: "section",
+          speed: "smooth",
+          shadow: "medium",
+          paperTexture: "subtle",
+          swipeEnabled: true,
+        },
+        paper: {
+          grain: 0.45,
+          edgeDarkness: 0.28,
+          pagePadding: 16,
+        },
+      },
+    },
+    editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
+      { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
+      { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
+      ...HERO_TEXT_COLOR_FIELDS,
+      {
+        kind: "select",
+        path: "extras.pageFlip.enabled",
+        label: "Page flip",
+        options: [
+          { value: "true", label: "Enabled" },
+          { value: "false", label: "Disabled" },
+        ],
+      },
+      {
+        kind: "select",
+        path: "extras.pageFlip.speed",
+        label: "Flip speed",
+        options: [
+          { value: "snappy", label: "Snappy" },
+          { value: "smooth", label: "Smooth" },
+          { value: "slow", label: "Slow" },
+        ],
+      },
+      {
+        kind: "select",
+        path: "extras.pageFlip.shadow",
+        label: "Page shadow",
+        options: [
+          { value: "soft", label: "Soft" },
+          { value: "medium", label: "Medium" },
+          { value: "deep", label: "Deep" },
+        ],
+      },
+      {
+        kind: "select",
+        path: "extras.pageFlip.paperTexture",
+        label: "Paper texture",
+        options: [
+          { value: "off", label: "Off" },
+          { value: "subtle", label: "Subtle" },
+          { value: "warm", label: "Warm" },
+        ],
+      },
+      {
+        kind: "select",
+        path: "extras.pageFlip.swipeEnabled",
+        label: "Swipe navigation",
+        options: [
+          { value: "true", label: "Enabled" },
+          { value: "false", label: "Disabled" },
+        ],
+      },
+      { kind: "image", path: "cover", label: "Cover image" },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+    aliases: ["paper-menu", "paperflip", "flip-book", "noir-brew"],
   },
   {
     id: "kids-family",

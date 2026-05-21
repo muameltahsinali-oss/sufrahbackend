@@ -131,6 +131,7 @@ export const DEFAULT_LOADER_BY_TEMPLATE = {
   "fine-dining": "pizza-assemble",
   "luxury-elite": "pizza-assemble",
   futuristic: "neon-scan",
+  "paper-flip-lite": "fine-line",
 };
 
 export function getLoaderEntry(id) {

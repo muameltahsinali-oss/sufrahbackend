@@ -13,6 +13,7 @@ const TEMPLATE_PREVIEW_BY_ID = {
   "fast-food-modern": TemplatePreviewFastFood,
   "clay-reveal": TemplatePreviewClayReveal,
   "dish-editorial": TemplatePreviewDishEditorial,
+  "paper-flip-lite": TemplatePreviewDishEditorial,
   bakery: TemplatePreviewBakery,
   "luxury-elite": TemplatePreviewLuxuryElite,
 };
