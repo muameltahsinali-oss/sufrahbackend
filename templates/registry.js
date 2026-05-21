@@ -462,7 +462,7 @@ export const TEMPLATE_REGISTRY = [
     },
     defaultSettings: {
       primaryColor: "#C8A86B",
-      secondaryColor: "#111111",
+      secondaryColor: "#0F0F12",
       accentColor: "#E7D3A5",
       fontFamily: "serif",
       radius: "xl",
@@ -487,15 +487,16 @@ export const TEMPLATE_REGISTRY = [
         pageLoader: { id: "fine-line", speed: "smooth", enabled: true },
         pageFlip: {
           enabled: true,
-          mode: "section",
+          mode: "scroll-cinematic",
           speed: "smooth",
           shadow: "medium",
           paperTexture: "subtle",
           swipeEnabled: true,
+          intensity: 1,
         },
         paper: {
-          grain: 0.45,
-          edgeDarkness: 0.28,
+          grain: 0.52,
+          edgeDarkness: 0.34,
           pagePadding: 16,
         },
       },
@@ -513,6 +514,15 @@ export const TEMPLATE_REGISTRY = [
         options: [
           { value: "true", label: "Enabled" },
           { value: "false", label: "Disabled" },
+        ],
+      },
+      {
+        kind: "select",
+        path: "extras.pageFlip.mode",
+        label: "Flip mode",
+        options: [
+          { value: "section", label: "Section" },
+          { value: "scroll-cinematic", label: "Scroll cinematic" },
         ],
       },
       {
@@ -554,6 +564,9 @@ export const TEMPLATE_REGISTRY = [
           { value: "false", label: "Disabled" },
         ],
       },
+      { kind: "number", path: "extras.pageFlip.intensity", label: "Flip intensity" },
+      { kind: "number", path: "extras.paper.grain", label: "Paper grain" },
+      { kind: "number", path: "extras.paper.edgeDarkness", label: "Edge darkness" },
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
     ],
