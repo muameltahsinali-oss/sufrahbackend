@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "../../../../components/ui/cn";
-import { HeroBadge, HeroContactRow, HeroCoverBackdrop, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
+import { HeroBadgeArea, HeroContactRow, HeroCoverBackdrop, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
 import { useHeroContent } from "../useHeroContent";
 
 export default function UniversalHero(props) {
@@ -24,9 +24,17 @@ export default function UniversalHero(props) {
             className="rounded-xl border-zinc-200 bg-white/90 text-zinc-700 shadow-sm transition-transform duration-300 group-hover:scale-[1.02]"
           />
           <div className="min-w-0 flex-1 space-y-2">
-            {hero.badge ? (
-              <HeroBadge badge={hero.badge} className="border-zinc-200 bg-white/90" style={{ color: colors.badge }} />
-            ) : null}
+            <HeroBadgeArea
+              badge={hero.badge}
+              location={hero.location}
+              badgeClassName="border-zinc-200 bg-white/90"
+              locationClassName="border-zinc-200 bg-white/90"
+              badgeStyle={{ color: colors.badge }}
+              locationStyle={{ color: colors.location }}
+              builderEnabled={builderEnabled}
+              onCommitBadge={(value) => hero.commitExtra("heroBadge", value)}
+              onCommitLocation={(value) => hero.commitExtra("heroLocation", value)}
+            />
             <HeroTitleBlock
               title={hero.title}
               subtitle={hero.subtitle}

@@ -1,6 +1,6 @@
 "use client";
 
-import { HeroBadge, HeroContactRow, HeroCoverBackdrop, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
+import { HeroBadgeArea, HeroContactRow, HeroCoverBackdrop, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
 import { useHeroContent } from "../useHeroContent";
 
 export default function LuxuryEliteHero(props) {
@@ -23,7 +23,18 @@ export default function LuxuryEliteHero(props) {
             className="rounded-xl border-amber-300/40 bg-white/5 text-amber-100"
           />
           <div className="min-w-0 flex-1">
-            <HeroBadge badge={hero.badge} className="mb-1 border-amber-300/35 bg-amber-100/10" style={{ color: colors.badge }} />
+            <HeroBadgeArea
+              badge={hero.badge}
+              location={hero.location}
+              className="mb-1"
+              badgeClassName="border-amber-300/35 bg-amber-100/10"
+              locationClassName="border-amber-300/35 bg-amber-100/10"
+              badgeStyle={{ color: colors.badge }}
+              locationStyle={{ color: colors.location }}
+              builderEnabled={builderEnabled}
+              onCommitBadge={(value) => hero.commitExtra("heroBadge", value)}
+              onCommitLocation={(value) => hero.commitExtra("heroLocation", value)}
+            />
             <HeroTitleBlock
               title={hero.title}
               subtitle={hero.subtitle}

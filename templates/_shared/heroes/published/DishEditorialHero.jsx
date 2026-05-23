@@ -1,6 +1,6 @@
 "use client";
 
-import { HeroBadge, HeroContactRow, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
+import { HeroBadgeArea, HeroContactRow, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
 import { useHeroContent } from "../useHeroContent";
 
 export default function DishEditorialHero(props) {
@@ -55,9 +55,19 @@ export default function DishEditorialHero(props) {
 
       <div className="relative z-[1] flex min-h-[44vh] flex-col justify-end gap-4 sm:min-h-[36vh]">
         <div className="space-y-3">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <HeroLogoChip logo={hero.logo} menuName={hero.menuName} className={logoClass} />
-            <HeroBadge badge={hero.badge} className={badgeClass} style={{ color: colors.badge }} />
+            <HeroBadgeArea
+              badge={hero.badge}
+              location={hero.location}
+              badgeClassName={badgeClass}
+              locationClassName={badgeClass}
+              badgeStyle={{ color: colors.badge }}
+              locationStyle={{ color: colors.location }}
+              builderEnabled={builderEnabled}
+              onCommitBadge={(value) => hero.commitExtra("heroBadge", value)}
+              onCommitLocation={(value) => hero.commitExtra("heroLocation", value)}
+            />
           </div>
 
           <HeroTitleBlock

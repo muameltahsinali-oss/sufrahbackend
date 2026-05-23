@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "../../../../components/ui/cn";
-import { HeroBadge, HeroContactRow, HeroCoverBackdrop, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
+import { HeroBadgeArea, HeroContactRow, HeroCoverBackdrop, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
 import { useHeroContent } from "../useHeroContent";
 
 export default function PizzaItalianHero(props) {
@@ -30,7 +30,17 @@ export default function PizzaItalianHero(props) {
             className="rounded-lg border-red-200/80 bg-white text-red-900 shadow-sm ring-2 ring-lime-600/15 transition-transform duration-300 group-hover:-rotate-1"
           />
           <div className="min-w-0 flex-1 space-y-2">
-            <HeroBadge badge={hero.badge} className="border-red-200 bg-white/90" style={{ color: colors.badge }} />
+            <HeroBadgeArea
+              badge={hero.badge}
+              location={hero.location}
+              badgeClassName="border-red-200 bg-white/90"
+              locationClassName="border-red-200 bg-white/90"
+              badgeStyle={{ color: colors.badge }}
+              locationStyle={{ color: colors.location }}
+              builderEnabled={builderEnabled}
+              onCommitBadge={(value) => hero.commitExtra("heroBadge", value)}
+              onCommitLocation={(value) => hero.commitExtra("heroLocation", value)}
+            />
             <HeroTitleBlock
               title={hero.title}
               subtitle={hero.subtitle}

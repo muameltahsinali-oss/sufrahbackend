@@ -2,6 +2,7 @@
 
 import { cn } from "../../../components/ui/cn";
 import EditableText from "../../../components/menu/builder/EditableText";
+import { HeroBadgeArea } from "../heroes/heroPrimitives";
 import { initials } from "../utils/initials";
 import { normalizePhone, normalizeWaNumber } from "../utils/hasItemCustomization";
 
@@ -24,10 +25,13 @@ export default function Hero({
   title,
   subtitle,
   badge,
+  location,
   builder,
   builderEnabled,
   onCommitTitle,
   onCommitSubtitle,
+  onCommitBadge,
+  onCommitLocation,
 }) {
   const cover = String(settings?.cover || "");
   const logo = String(settings?.logo || "");
@@ -58,11 +62,15 @@ export default function Hero({
           aria-hidden
         />
         <div className="relative flex flex-col items-center justify-center px-6 py-10 text-center sm:py-14">
-          {badge ? (
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur">
-              {badge}
-            </div>
-          ) : null}
+          <HeroBadgeArea
+            badge={badge}
+            location={location}
+            badgeClassName="rounded-full bg-white/15 text-xs font-semibold text-white backdrop-blur"
+            locationClassName="rounded-full bg-white/15 text-xs font-medium text-white/90 backdrop-blur"
+            builderEnabled={builderEnabled}
+            onCommitBadge={onCommitBadge}
+            onCommitLocation={onCommitLocation}
+          />
           <EditableText
             enabled={builderEnabled}
             value={heroTitle}
@@ -106,17 +114,21 @@ export default function Hero({
                   </div>
                 )}
               </div>
-              {badge ? (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold",
-                    isDark ? "border border-white/15 bg-white/5 text-white/85" : "border border-zinc-200 bg-zinc-50 text-zinc-700",
-                  )}
-                >
-                  <span className="inline-block h-2 w-2 rounded-full" style={{ background: "var(--safrah-primary)" }} />
-                  {badge}
-                </span>
-              ) : null}
+              <HeroBadgeArea
+                badge={badge}
+                location={location}
+                badgeClassName={cn(
+                  "gap-2 rounded-full px-3 py-1 text-xs font-semibold",
+                  isDark ? "border border-white/15 bg-white/5 text-white/85" : "border border-zinc-200 bg-zinc-50 text-zinc-700",
+                )}
+                locationClassName={cn(
+                  "rounded-full px-3 py-1 text-xs font-medium",
+                  isDark ? "border border-white/15 bg-white/5 text-white/75" : "border border-zinc-200 bg-zinc-50 text-zinc-600",
+                )}
+                builderEnabled={builderEnabled}
+                onCommitBadge={onCommitBadge}
+                onCommitLocation={onCommitLocation}
+              />
             </div>
             <EditableText
               enabled={builderEnabled}
@@ -204,11 +216,15 @@ export default function Hero({
                 )}
               </div>
               <div className="min-w-0">
-                {badge ? (
-                  <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur">
-                    {badge}
-                  </div>
-                ) : null}
+                <HeroBadgeArea
+                  badge={badge}
+                  location={location}
+                  badgeClassName="rounded-full bg-white/15 text-[11px] font-semibold text-white backdrop-blur"
+                  locationClassName="rounded-full bg-white/15 text-[11px] font-medium text-white/85 backdrop-blur"
+                  builderEnabled={builderEnabled}
+                  onCommitBadge={onCommitBadge}
+                  onCommitLocation={onCommitLocation}
+                />
                 <EditableText
                   enabled={builderEnabled}
                   value={heroTitle}

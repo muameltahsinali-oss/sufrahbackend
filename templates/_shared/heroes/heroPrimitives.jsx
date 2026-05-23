@@ -37,6 +37,69 @@ export function HeroBadge({ badge, className = "", style }) {
   );
 }
 
+/** Badge row: optional category badge + location chip (menu settings: extras.heroBadge, extras.heroLocation). */
+export function HeroBadgeArea({
+  badge,
+  location,
+  className = "",
+  badgeClassName = "",
+  locationClassName = "",
+  badgeStyle,
+  locationStyle,
+  builderEnabled = false,
+  onCommitBadge,
+  onCommitLocation,
+}) {
+  const hasBadge = Boolean(badge && String(badge).trim());
+  const hasLocation = Boolean(location && String(location).trim());
+  if (!hasBadge && !hasLocation) return null;
+
+  return (
+    <div className={cn("flex flex-wrap items-center gap-2", className)}>
+      {hasBadge ? (
+        builderEnabled && onCommitBadge ? (
+          <EditableText
+            enabled
+            value={String(badge)}
+            onCommit={(v) => onCommitBadge(String(v || ""))}
+            className={cn(
+              "inline-flex min-h-[26px] rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+              badgeClassName,
+            )}
+            style={badgeStyle}
+          />
+        ) : (
+          <HeroBadge badge={badge} className={badgeClassName} style={badgeStyle} />
+        )
+      ) : null}
+      {hasLocation ? (
+        builderEnabled && onCommitLocation ? (
+          <EditableText
+            enabled
+            value={String(location)}
+            onCommit={(v) => onCommitLocation(String(v || ""))}
+            className={cn(
+              "inline-flex min-h-[26px] max-w-[min(100%,220px)] rounded-[var(--safrah-radius)] border px-2.5 py-1 text-[11px] font-medium tracking-wide",
+              locationClassName,
+            )}
+            style={locationStyle}
+          />
+        ) : (
+          <span
+            className={cn(
+              "inline-flex items-center rounded-[var(--safrah-radius)] border px-2.5 py-1 text-[11px] font-medium tracking-wide",
+              locationClassName,
+            )}
+            style={locationStyle}
+          >
+            {location}
+          </span>
+        )
+      ) : null}
+    </div>
+  );
+}
+
 export function HeroTitleBlock({
   title,
   subtitle,

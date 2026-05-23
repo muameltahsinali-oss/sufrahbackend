@@ -26,11 +26,15 @@ import FuturisticTemplate from "./futuristic/Template";
 import PaperFlipLiteTemplate from "./paper-flip-lite/Template";
 import { DISH_EDITORIAL_BOTTOM_NAV, SOLID_SECTIONS, STANDARD_BOTTOM_NAV } from "./_shared/solidDefaults.js";
 
+/** Optional location chip beside hero badge (menu settings → hero section). */
+const HERO_LOCATION_FIELD = { kind: "text", path: "extras.heroLocation", label: "موقع الفرع", section: "hero" };
+
 /** Editable hero text colors (shown in hero section of the template editor). */
 const HERO_TEXT_COLOR_FIELDS = [
   { kind: "color", path: "extras.heroTitleColor", label: "Hero title color", section: "hero" },
   { kind: "color", path: "extras.heroSubtitleColor", label: "Hero subtitle color", section: "hero" },
   { kind: "color", path: "extras.heroBadgeColor", label: "Hero badge color", section: "hero" },
+  { kind: "color", path: "extras.heroLocationColor", label: "Hero location color", section: "hero" },
   { kind: "color", path: "extras.heroCtaTextColor", label: "Hero CTA text color", section: "hero" },
   { kind: "color", path: "extras.heroContactTextColor", label: "Hero contact text color", section: "hero" },
   { kind: "color", path: "extras.heroRatingTextColor", label: "Hero rating text color", section: "hero" },
@@ -81,6 +85,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero slogan", section: "hero" },
       { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
@@ -124,6 +129,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroQuote", label: "Hero quote", section: "hero" },
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
@@ -166,6 +172,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "image", path: "cover", label: "Cover image" },
@@ -219,6 +226,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
@@ -274,6 +282,8 @@ export const TEMPLATE_REGISTRY = [
       },
     },
     editableFields: [
+      { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
       { kind: "select", path: "extras.searchEnabled", label: "Enable search", section: "hero", options: [{ value: "true", label: "Enabled" }, { value: "false", label: "Disabled" }] },
       { kind: "select", path: "extras.heroReveal", label: "Hero reveal", section: "hero", options: [{ value: "true", label: "Enabled" }, { value: "false", label: "Disabled" }] },
@@ -331,6 +341,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
@@ -386,6 +397,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero slogan", section: "hero" },
       { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
@@ -437,6 +449,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       ...HERO_TEXT_COLOR_FIELDS,
       { kind: "image", path: "cover", label: "Cover image" },
@@ -503,6 +516,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "text", path: "extras.heroCtaLabel", label: "Hero CTA label", section: "hero" },
@@ -606,6 +620,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "image", path: "cover", label: "Cover image" },
     ],
@@ -644,6 +659,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
@@ -683,6 +699,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "image", path: "cover", label: "Cover image" },
     ],
@@ -731,6 +748,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       ...HERO_TEXT_COLOR_FIELDS,
       { kind: "image", path: "cover", label: "Cover image" },
@@ -774,6 +792,7 @@ export const TEMPLATE_REGISTRY = [
     },
     editableFields: [
       { kind: "text", path: "extras.heroBadge", label: "Hero badge", section: "hero" },
+      HERO_LOCATION_FIELD,
       { kind: "text", path: "extras.heroTitle", label: "Hero title", section: "hero" },
       { kind: "text", path: "extras.heroSubtitle", label: "Hero subtitle", section: "hero" },
       { kind: "image", path: "cover", label: "Cover image" },

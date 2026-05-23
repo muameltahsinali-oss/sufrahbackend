@@ -71,6 +71,7 @@ export function useHeroContent({ menu, settings, builder, builderEnabled = false
   }, [templateId]);
 
   const badge = String(extras.heroBadge || defaultBadgeByTemplate);
+  const location = String(extras.heroLocation || "").trim();
   const ratingText = `${rating.avg.toFixed(1)} (${rating.total})`;
   const textColors = resolveHeroTextColors(templateId, extras);
 
@@ -83,6 +84,7 @@ export function useHeroContent({ menu, settings, builder, builderEnabled = false
     title,
     subtitle,
     badge,
+    location,
     ctaLabel,
     ctaHref,
     phone,

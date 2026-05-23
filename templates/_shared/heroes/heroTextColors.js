@@ -1,6 +1,6 @@
 const HEX_COLOR = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/;
 
-/** @typedef {{ title: string; subtitle: string; badge: string; cta: string; contact: string; rating: string }} HeroTextColors */
+/** @typedef {{ title: string; subtitle: string; badge: string; location: string; cta: string; contact: string; rating: string }} HeroTextColors */
 
 /** Defaults per published template (matches prior hero layouts). */
 const PUBLISHED_DEFAULTS = /** @type {Record<string, HeroTextColors>} */ ({
@@ -95,6 +95,7 @@ export function resolveHeroTextColors(templateId, extras = {}) {
     title: normalizeHex(extras.heroTitleColor, base.title),
     subtitle: normalizeHex(extras.heroSubtitleColor, base.subtitle),
     badge: normalizeHex(extras.heroBadgeColor, base.badge),
+    location: normalizeHex(extras.heroLocationColor, base.subtitle),
     cta: normalizeHex(extras.heroCtaTextColor, base.cta),
     contact: normalizeHex(extras.heroContactTextColor, base.contact),
     rating: normalizeHex(extras.heroRatingTextColor, base.rating),

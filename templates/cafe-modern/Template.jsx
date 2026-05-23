@@ -29,6 +29,10 @@ export default function CafeModernTemplate({ menu, categories, settings, runtime
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
   const heroQuote = String(extras.heroQuote || "Slow mornings, warm cups.");
   const heroBadge = String(extras.heroBadge || "مقهى");
+  const heroLocation = String(extras.heroLocation || "").trim();
+  function patchExtras(patch) {
+    builder?.updateSettings?.({ extras: { ...extras, ...patch } });
+  }
   const layoutSig = useMemo(() => layoutFromSettings(settings), [settings]);
   const { tabsCategories, showTabs } = useTabsCategories(categories, categoryMode);
   const categoriesWrapRef = useRef(null);
@@ -46,9 +50,12 @@ export default function CafeModernTemplate({ menu, categories, settings, runtime
             variant="split"
             tone="light"
             badge={heroBadge}
+            location={heroLocation}
             builder={builder}
             builderEnabled={builderEnabled}
             subtitle={heroQuote}
+            onCommitBadge={(v) => patchExtras({ heroBadge: String(v || "") })}
+            onCommitLocation={(v) => patchExtras({ heroLocation: String(v || "") })}
           />
         </div>
       );

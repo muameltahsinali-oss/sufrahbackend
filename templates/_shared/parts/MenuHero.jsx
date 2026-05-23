@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { cn } from "../../../components/ui/cn";
 import EditableText from "../../../components/menu/builder/EditableText";
 import { menuApi } from "../../../features/menu/menu.api";
+import { HeroBadgeArea } from "../heroes/heroPrimitives";
 import { initials } from "../utils/initials";
 
 function normalizePhone(value) {
@@ -118,6 +119,14 @@ export default function MenuHero({
     };
   }, [templateId, isDark]);
 
+  const heroBadge = String(extras.heroBadge || flavor.badge || "").trim();
+  const heroLocation = String(extras.heroLocation || "").trim();
+
+  function commitExtra(path, value) {
+    if (!builderEnabled || !path) return;
+    builder?.updateSettings?.({ extras: { ...extras, [path]: value } });
+  }
+
   useEffect(() => {
     let cancelled = false;
     if (!menu?.id) return undefined;
@@ -172,11 +181,16 @@ export default function MenuHero({
             )}
           </div>
           <div className="min-w-0">
-            {flavor.badge ? (
-              <div className={cn("mb-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold", flavor.badgeTone)}>
-                {flavor.badge}
-              </div>
-            ) : null}
+            <HeroBadgeArea
+              badge={heroBadge}
+              location={heroLocation}
+              className="mb-1"
+              badgeClassName={cn("text-[10px]", flavor.badgeTone)}
+              locationClassName={cn("text-[10px]", flavor.badgeTone)}
+              builderEnabled={builderEnabled}
+              onCommitBadge={(value) => commitExtra("heroBadge", value)}
+              onCommitLocation={(value) => commitExtra("heroLocation", value)}
+            />
             <h1 className={cn("truncate font-semibold", flavor.title)}>{name || "القائمة"}</h1>
             {subtitle || builderEnabled ? (
               <EditableText

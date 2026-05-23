@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "../../../../components/ui/cn";
-import { HeroBadge, HeroContactRow, HeroCoverBackdrop, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
+import { HeroBadgeArea, HeroContactRow, HeroCoverBackdrop, HeroCtaButton, HeroLogoChip, HeroTitleBlock } from "../heroPrimitives";
 import { useHeroContent } from "../useHeroContent";
 
 export default function FastFoodModernHero(props) {
@@ -25,7 +25,18 @@ export default function FastFoodModernHero(props) {
             className="rounded-2xl border-rose-200 bg-white/85 text-zinc-700 shadow-sm"
           />
           <div className="min-w-0 flex-1">
-            <HeroBadge badge={hero.badge} className="mb-1 border-rose-200 bg-white/85" style={{ color: colors.badge }} />
+            <HeroBadgeArea
+              badge={hero.badge}
+              location={hero.location}
+              className="mb-1"
+              badgeClassName="border-rose-200 bg-white/85"
+              locationClassName="border-rose-200 bg-white/85"
+              badgeStyle={{ color: colors.badge }}
+              locationStyle={{ color: colors.location }}
+              builderEnabled={builderEnabled}
+              onCommitBadge={(value) => hero.commitExtra("heroBadge", value)}
+              onCommitLocation={(value) => hero.commitExtra("heroLocation", value)}
+            />
             <HeroTitleBlock
               title={hero.title}
               subtitle={hero.subtitle}

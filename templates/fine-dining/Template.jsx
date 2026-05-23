@@ -29,6 +29,10 @@ export default function FineDiningTemplate({ menu, categories, settings, runtime
   const extras = settings?.extras && typeof settings.extras === "object" ? settings.extras : {};
   const heroSubtitle = String(extras.heroSubtitle || "تجربة طعام راقية · أصناف موسمية");
   const heroBadge = String(extras.heroBadge || "Chef's selection");
+  const heroLocation = String(extras.heroLocation || "").trim();
+  function patchExtras(patch) {
+    builder?.updateSettings?.({ extras: { ...extras, ...patch } });
+  }
   const layoutSig = useMemo(() => layoutFromSettings(settings), [settings]);
   const { tabsCategories, showTabs } = useTabsCategories(categories, categoryMode);
   const categoriesWrapRef = useRef(null);
@@ -45,9 +49,12 @@ export default function FineDiningTemplate({ menu, categories, settings, runtime
           variant="split"
           tone="light"
           badge={heroBadge}
+          location={heroLocation}
           subtitle={heroSubtitle}
           builder={builder}
           builderEnabled={builderEnabled}
+          onCommitBadge={(v) => patchExtras({ heroBadge: String(v || "") })}
+          onCommitLocation={(v) => patchExtras({ heroLocation: String(v || "") })}
         />
       );
     }
