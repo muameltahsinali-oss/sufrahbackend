@@ -3,5 +3,5 @@
 import ClientsWorkspace from "./ClientsWorkspace";
 
 export default function RepClientsPage() {
-  return <ClientsWorkspace />;
+  return <ClientsWorkspace mode="rep" />;
 }

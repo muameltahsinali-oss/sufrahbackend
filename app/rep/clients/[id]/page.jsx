@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { menuApi } from "../../../../features/menu/menu.api";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import { Button } from "../../../../components/ui/Button";
 import { FloatingInput } from "../../../../components/ui/FloatingInput";
 import { useToastStore } from "../../../../components/ui/toastStore";
+import { setActingOwnerId } from "../../../../lib/actingOwner";
 
 export default function RepClientDetailsPage() {
   const { t } = useI18n();
@@ -104,6 +106,13 @@ export default function RepClientDetailsPage() {
                 <a href={preview.preview_url} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-ink shadow-sm hover:bg-mist">
                   {t("rep.client.openMenu")}
                 </a>
+                <Link
+                  href={`/dashboard/menu?ownerId=${encodeURIComponent(String(client.id))}`}
+                  className="inline-flex min-h-10 items-center rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-ink shadow-sm hover:bg-mist"
+                  onClick={() => setActingOwnerId(String(client.id))}
+                >
+                  Dashboard
+                </Link>
               </div>
             ) : (
               <p className="mt-2 text-sm text-graphite">{t("rep.client.noMenu")}</p>

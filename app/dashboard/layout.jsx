@@ -30,6 +30,7 @@ import { normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseU
 import { createMenuFromAiCatalog as persistAiCatalogAsMenu } from "../../features/menu/aiMenuCreate";
 import { pathRequiresActiveMenu } from "../../lib/dashboard/menuRouteGuard";
 import MenuPhotoAiLauncher from "../../components/dashboard/MenuPhotoAiLauncher";
+import { clearActingOwnerId, setActingOwnerId } from "../../lib/actingOwner";
 
 function Icon({ name, className = "" }) {
   const common = { className: cn("h-4 w-4", className), fill: "none", "aria-hidden": true, viewBox: "0 0 24 24" };
@@ -328,18 +329,18 @@ function DashboardLayoutInner({ children }) {
   const activeMenuName = activeMenu?.name || t("dash.switchMenu.placeholder");
   const isCashier = authUser?.role === "cashier";
   const isPlatformAdminUser = isPlatformAdmin(authUser);
-  const isSalesRepUser = authUser?.role === "sales_rep";
-  const isSalesManagerUser = authUser?.role === "sales_manager";
+  const isSalesUser = authUser?.role === "sales_rep" || authUser?.role === "sales_manager";
 
   useEffect(() => {
-    if (!isSalesRepUser) return;
-    router.replace("/rep");
-  }, [isSalesRepUser, router]);
-
-  useEffect(() => {
-    if (!isSalesManagerUser) return;
-    router.replace("/sales");
-  }, [isSalesManagerUser, router]);
+    if (!isSalesUser) return;
+    const fromQuery = String(searchParams?.get("ownerId") || "").trim();
+    if (!fromQuery) return;
+    if (fromQuery === "clear") {
+      clearActingOwnerId();
+      return;
+    }
+    if (/^\d+$/.test(fromQuery)) setActingOwnerId(fromQuery);
+  }, [isSalesUser, searchParams]);
 
   useEffect(() => {
     if (!hasActiveMenu) return;

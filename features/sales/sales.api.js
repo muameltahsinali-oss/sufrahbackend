@@ -48,6 +48,17 @@ export const salesApi = {
   createTask: (body) => api.post("/sales/tasks", body),
   updateTask: (id, body) => api.patch(`/sales/tasks/${idSeg(id)}`, body),
 
+  listPlans: () => api.get("/sales/plans"),
+  listOwners: () => api.get("/sales/owners"),
+  createOwner: (body) => api.post("/sales/owners", body),
+  getOwnerMenuPreview: (ownerId) => api.get(`/sales/owners/${idSeg(ownerId)}/menu-preview`),
+  searchOwners: (params) => {
+    const q = params?.search != null ? String(params.search).trim() : "";
+    if (q.length < 2) return Promise.resolve({ ok: true, data: [] });
+    const query = new URLSearchParams({ search: q });
+    return api.get(`/sales/owners/search?${query.toString()}`);
+  },
+
   activateOwnerSubscription: async (body) => {
     try {
       return await api.post("/sales/subscriptions/activate", body);

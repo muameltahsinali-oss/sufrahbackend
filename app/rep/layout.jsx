@@ -113,6 +113,7 @@ export default function RepLayout({ children }) {
     { href: "/rep/tasks", key: "rep.nav.tasks" },
     { href: "/rep/clients", key: "rep.nav.clients" },
     { href: "/rep/activity", key: "rep.nav.activity" },
+    { href: "/dashboard/menu", label: "Dashboard" },
   ];
 
   return (
@@ -152,7 +153,7 @@ export default function RepLayout({ children }) {
                   active ? "bg-mist text-ink shadow-sm" : "text-graphite hover:bg-mist/70",
                 )}
               >
-                {t(item.key)}
+                {item.label || t(item.key)}
               </Link>
             );
           })}

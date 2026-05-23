@@ -12,6 +12,7 @@ import { Button } from "../../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { useToastStore } from "../../../components/ui/toastStore";
+import { setActingOwnerId } from "../../../lib/actingOwner";
 
 const PHONE_REGEX = /^\+[1-9][0-9]{7,14}$/;
 const EMPTY_DRAFT = {
@@ -34,7 +35,9 @@ function formatDate(iso, locale) {
   return d.toLocaleDateString(locale === "ar" ? "ar-SA" : "en-SA", { dateStyle: "medium" });
 }
 
-export default function ClientsWorkspace() {
+export default function ClientsWorkspace({ mode = "rep" }) {
+  const isManagerMode = String(mode || "").toLowerCase() === "manager";
+  const detailsBasePath = isManagerMode ? "/sales/clients" : "/rep/clients";
   const { t, locale } = useI18n();
   const pushToast = useToastStore((s) => s.push);
   const [clients, setClients] = useState([]);
@@ -60,11 +63,13 @@ export default function ClientsWorkspace() {
     setError("");
     try {
       const [clientRes, planRes, polRes] = await Promise.all([
-        menuApi.getSalesRepClients(),
-        menuApi.getSalesRepPlans(),
-        menuApi.getSalesRepPolicy(),
+        isManagerMode ? salesApi.listOwners() : menuApi.getSalesRepClients(),
+        isManagerMode ? salesApi.listPlans() : menuApi.getSalesRepPlans(),
+        isManagerMode ? Promise.resolve({ data: { can_activate_subscriptions: true, can_issue_discounts: true, discount_limit_percent: 100 } }) : menuApi.getSalesRepPolicy(),
       ]);
-      const dashboardRes = await menuApi.getSalesRepDashboard().catch(() => ({ data: null }));
+      const dashboardRes = isManagerMode
+        ? { data: null }
+        : await menuApi.getSalesRepDashboard().catch(() => ({ data: null }));
       const list = clientRes?.data ?? [];
       const planList = planRes?.data ?? [];
       setClients(Array.isArray(list) ? list : []);
@@ -81,7 +86,7 @@ export default function ClientsWorkspace() {
   useEffect(() => {
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial
-  }, []);
+  }, [isManagerMode]);
 
   useEffect(() => {
     const allowed = policy != null && policy.can_activate_subscriptions !== false;
@@ -98,7 +103,9 @@ export default function ClientsWorkspace() {
     platformSearchTimer.current = window.setTimeout(async () => {
       setPlatformSearchBusy(true);
       try {
-        const res = await menuApi.searchRepOwners({ search: q });
+        const res = isManagerMode
+          ? await salesApi.searchOwners({ search: q })
+          : await menuApi.searchRepOwners({ search: q });
         const list = res?.data ?? [];
         setPlatformHits(Array.isArray(list) ? list : []);
       } catch {
@@ -108,7 +115,7 @@ export default function ClientsWorkspace() {
       }
     }, 350);
     return () => window.clearTimeout(platformSearchTimer.current);
-  }, [platformQuery, policy]);
+  }, [platformQuery, policy, isManagerMode]);
 
   async function createClient(e) {
     if (e?.preventDefault) e.preventDefault();
@@ -126,7 +133,7 @@ export default function ClientsWorkspace() {
       if (draft.activate_subscription && draft.plan_id) {
         payload.plan_id = Number(draft.plan_id);
       }
-      await menuApi.repCreateOwner(payload);
+      await (isManagerMode ? salesApi.createOwner(payload) : menuApi.repCreateOwner(payload));
       pushToast({ variant: "success", message: t("rep.create.success") });
       setCreateSuccess(t("rep.create.success"));
       setDraft(EMPTY_DRAFT);
@@ -154,21 +161,25 @@ export default function ClientsWorkspace() {
         plan_id: Number(activating.planId),
         status: "active",
       };
-      try {
-        await menuApi.repActivateSubscription(payload);
-      } catch (e) {
-        if (Number(e?.status) !== 403) throw e;
-        // When rep scope blocks cross-owner activation, escalate to sales-manager routes.
+      if (isManagerMode) {
+        await salesApi.activateOwnerSubscription(payload);
+      } else {
         try {
-          await salesApi.activateOwnerSubscription(payload);
-        } catch (salesErr) {
-          if (![403, 404, 405].includes(Number(salesErr?.status))) throw salesErr;
-          // Final fallback for deployments that expose only admin subscriptions.
-          await adminApi.assignSubscription({
-            user_id: Number(ownerId),
-            plan_id: Number(activating.planId),
-            status: "active",
-          });
+          await menuApi.repActivateSubscription(payload);
+        } catch (e) {
+          if (Number(e?.status) !== 403) throw e;
+          // When rep scope blocks cross-owner activation, escalate to sales-manager routes.
+          try {
+            await salesApi.activateOwnerSubscription(payload);
+          } catch (salesErr) {
+            if (![403, 404, 405].includes(Number(salesErr?.status))) throw salesErr;
+            // Final fallback for deployments that expose only admin subscriptions.
+            await adminApi.assignSubscription({
+              user_id: Number(ownerId),
+              plan_id: Number(activating.planId),
+              status: "active",
+            });
+          }
         }
       }
       pushToast({ variant: "success", message: t("rep.activate.success") });
@@ -195,7 +206,7 @@ export default function ClientsWorkspace() {
     PHONE_REGEX.test(normalizedPhone) &&
     (!draft.activate_subscription || Boolean(draft.plan_id));
 
-  const canActivate = policy?.can_activate_subscriptions !== false;
+  const canActivate = isManagerMode ? true : policy?.can_activate_subscriptions !== false;
 
   return (
     <div className="space-y-5">
@@ -486,8 +497,15 @@ export default function ClientsWorkspace() {
                     </td>
                     <td className="px-3 py-2 text-graphite">{formatDate(c.expiry_date, locale)}</td>
                     <td className="px-3 py-2 text-end">
-                      <Link href={`/rep/clients/${c.id}`} className="mr-2 inline-flex text-xs font-medium text-ink underline-offset-2 hover:underline">
+                      <Link href={`${detailsBasePath}/${c.id}`} className="mr-2 inline-flex text-xs font-medium text-ink underline-offset-2 hover:underline">
                         {t("common.view")}
+                      </Link>
+                      <Link
+                        href={`/dashboard/menu?ownerId=${encodeURIComponent(String(c.id))}`}
+                        className="mr-2 inline-flex text-xs font-medium text-ink underline-offset-2 hover:underline"
+                        onClick={() => setActingOwnerId(String(c.id))}
+                      >
+                        {t("rep.client.openMenu")}
                       </Link>
                       {canActivate ? (
                         open ? (
