@@ -9,9 +9,7 @@ import { resetUnauthorizedHandled } from "../../lib/api/handleUnauthorized";
 import { isAuthenticated, setToken } from "../../lib/auth";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
 import { Button } from "../ui/Button";
-import { Card, CardContent, CardHeader } from "../ui/Card";
-import { FloatingInput } from "../ui/FloatingInput";
-import { LanguageToggle } from "../ui/LanguageToggle";
+import { BrandLogo } from "../ui/BrandLogo";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useUserPlanStore } from "../../store/userPlanStore";
 import { useDashboardUxStore } from "../../store/dashboardUxStore";
@@ -68,7 +66,7 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
   const isRegister = mode === "register";
 
   const [displayName, setDisplayName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState("+964");
   const [otpDigits, setOtpDigits] = useState(Array.from({ length: OTP_LENGTH }, () => ""));
   const [step, setStep] = useState("phone");
   const [loadingSend, setLoadingSend] = useState(false);
@@ -110,6 +108,37 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
     if (step !== "otp") return;
     otpRefs.current[0]?.focus();
   }, [step]);
+
+  function handlePhoneChange(e) {
+    let val = e.target.value;
+    // Strip non-digits except +
+    let cleaned = val.replace(/[^\d+]/g, "");
+
+    const prefixSubstrings = ["+964", "+96", "+9", "+", "", "964", "96", "9"];
+
+    if (prefixSubstrings.includes(cleaned)) {
+      cleaned = "+964";
+    } else if (!cleaned.startsWith("+964")) {
+      const digits = cleaned.replace(/\D/g, "");
+      if (digits.startsWith("964")) {
+        cleaned = "+" + digits;
+      } else if (digits.startsWith("0")) {
+        cleaned = "+964" + digits.slice(1);
+      } else {
+        cleaned = "+964" + digits;
+      }
+    } else {
+      // Check if user typed leading 0 right after +964 and strip it
+      const afterPrefix = cleaned.slice(4);
+      if (afterPrefix.startsWith("0")) {
+        cleaned = "+964" + afterPrefix.slice(1);
+      }
+    }
+
+    const prefix = "+964";
+    const restDigits = cleaned.slice(prefix.length).replace(/\D/g, "");
+    setPhone(prefix + restDigits);
+  }
 
   async function sendOtp(e) {
     if (e?.preventDefault) e.preventDefault();
@@ -285,188 +314,191 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
   }
 
   return (
-    <div className="flex w-full flex-1 flex-col justify-center px-4 py-8 sm:px-6 lg:px-10 xl:px-14" dir={dir}>
-      <Card className="mx-auto w-full max-w-md border border-brand/15 border-t-4 border-t-brand bg-white/95 shadow-[0_20px_50px_-12px_rgba(220,37,33,0.22),0_0_0_1px_rgba(220,37,33,0.06)] backdrop-blur-sm lg:max-w-lg">
-        <CardHeader className="space-y-4 pb-0 sm:px-6 sm:pt-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1">
-              <h1 className="font-display text-2xl font-semibold tracking-tight text-zinc-900 sm:text-[1.75rem]">
-                {isRegister ? t("auth.otp.registerTitle") : t("auth.otp.loginTitle")}
-              </h1>
-              <p className="text-sm leading-relaxed text-zinc-600">
-                {isRegister ? t("auth.otp.registerSub") : t("auth.otp.loginSub")}
-              </p>
-            </div>
-            <LanguageToggle />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div
-              className={`rounded-xl border px-3 py-2 text-center text-xs font-semibold transition ${
-                step === "phone"
-                  ? "border-brand bg-brand text-white shadow-md shadow-brand/25"
-                  : "border-brand/20 bg-brand/[0.06] text-zinc-700"
-              }`}
-            >
-              {t("auth.otp.phoneLabel")}
-            </div>
-            <div
-              className={`rounded-xl border px-3 py-2 text-center text-xs font-semibold transition ${
-                step === "otp"
-                  ? "border-brand bg-brand text-white shadow-md shadow-brand/25"
-                  : "border-brand/20 bg-brand/[0.06] text-zinc-700"
-              }`}
-            >
-              {t("auth.otp.verifyButton")}
-            </div>
-          </div>
-        </CardHeader>
+    <div className="w-full max-w-md mx-auto space-y-6" dir={dir}>
+      {/* Header Info */}
+      <div className="space-y-4">
+        {/* Brand Logo */}
+        <div>
+          <BrandLogo isAr={dir === "rtl"} onDark={false} className="max-h-8" />
+        </div>
 
-        <CardContent className="space-y-4 sm:px-6 sm:pb-6">
-          {error ? (
-            <div
-              id={errId}
-              role="alert"
-              className="rounded-xl border border-brand/25 bg-[color-mix(in_srgb,var(--brand-red)_10%,white)] px-4 py-3 text-sm font-medium text-[#7a1512]"
-            >
-              {error}
+        <div className="space-y-1.5">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-900">
+            {isRegister ? t("auth.otp.registerTitle") : t("auth.otp.loginTitle")}
+          </h1>
+          <p className="text-sm leading-relaxed text-zinc-500">
+            {isRegister ? t("auth.otp.registerSub") : t("auth.otp.loginSub")}
+          </p>
+        </div>
+      </div>
+
+      {/* Steps indicator */}
+      <div className="flex items-center gap-4 border-b border-zinc-100 pb-4 select-none">
+        <span className={`text-xs font-semibold uppercase tracking-wider transition ${step === "phone" ? "text-brand" : "text-zinc-400"}`}>
+          {t("auth.otp.phoneLabel")}
+        </span>
+        <span className="text-zinc-300 text-xs">/</span>
+        <span className={`text-xs font-semibold uppercase tracking-wider transition ${step === "otp" ? "text-brand" : "text-zinc-400"}`}>
+          {t("auth.otp.verifyButton")}
+        </span>
+      </div>
+
+      {/* Main Error */}
+      {error ? (
+        <div
+          id={errId}
+          role="alert"
+          className="rounded-xl border border-red-100 bg-red-50/50 px-4 py-3 text-sm font-medium text-red-800 transition animate-in fade-in-50"
+        >
+          {error}
+        </div>
+      ) : null}
+
+      {/* Forms */}
+      {step === "phone" ? (
+        <form onSubmit={sendOtp} className="space-y-4" noValidate>
+          {isRegister ? (
+            <div>
+              <label htmlFor={nameInputId} className="block text-sm font-semibold text-zinc-700 mb-1.5">
+                {t("auth.register.ownerNameLabel")}
+              </label>
+              <input
+                id={nameInputId}
+                type="text"
+                autoComplete="name"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white text-zinc-900 placeholder-zinc-400 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none transition shadow-sm"
+                placeholder={t("auth.register.ownerNamePlaceholder")}
+              />
+              {fieldErrors.name ? <p className="mt-1.5 text-xs text-red-600 font-medium">{fieldErrors.name}</p> : null}
             </div>
           ) : null}
 
-          {step === "phone" ? (
-            <form onSubmit={sendOtp} className="space-y-4" noValidate>
-              {isRegister ? (
-                <div>
-                  <FloatingInput
-                    id={nameInputId}
-                    type="text"
-                    autoComplete="name"
-                    accent="brand"
-                    label={t("auth.register.ownerNameLabel")}
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    className="w-full"
-                    inputClassName="border-brand/20"
-                    placeholder={t("auth.register.ownerNamePlaceholder")}
-                  />
-                  {fieldErrors.name ? <p className="mt-1 text-xs text-red-600">{fieldErrors.name}</p> : null}
-                </div>
-              ) : null}
-              <div>
-                <FloatingInput
-                  id={phoneInputId}
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  accent="brand"
-                  label={t("auth.otp.phoneLabel")}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full"
-                  inputClassName="border-brand/20"
-                  placeholder={t("auth.otp.phonePlaceholder")}
-                />
-                <p className="mt-1.5 text-xs text-zinc-600">{t("auth.otp.phoneHint")}</p>
-                {fieldErrors.phone ? <p className="mt-1 text-xs text-red-600">{fieldErrors.phone}</p> : null}
-              </div>
-              {isSendingCooldown ? (
-                <p className="text-center text-sm text-zinc-600">{t("auth.otp.resendIn", { seconds: cooldown })}</p>
-              ) : null}
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full shadow-md shadow-brand/30 hover:brightness-[0.95]"
-                loading={loadingSend}
-                disabled={loadingSend || isSendingCooldown}
-              >
-                {loadingSend
-                  ? t("auth.otp.sending")
-                  : isSendingCooldown
-                    ? t("auth.otp.resendIn", { seconds: cooldown })
-                    : t("auth.otp.sendButton")}
-              </Button>
-            </form>
-          ) : (
-            <form onSubmit={verifyOtp} className="space-y-4" noValidate>
-              <div className="space-y-2">
-                <p className="text-sm text-zinc-700">
-                  {t("auth.otp.sentTo")}{" "}
-                  <span className="font-semibold text-brand">{verifiedPhone || normalizedPhone}</span>
-                </p>
-                <div className="grid grid-cols-6 gap-2 sm:gap-3">
-                  {otpDigits.map((digit, idx) => (
-                    <input
-                      key={`otp-${idx}`}
-                      ref={(el) => {
-                        otpRefs.current[idx] = el;
-                      }}
-                      value={digit}
-                      onChange={(e) => handleOtpChange(idx, e.target.value)}
-                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                      onPaste={handleOtpPaste}
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={1}
-                      className="h-12 min-w-0 rounded-xl border-2 border-brand/30 bg-white text-center text-lg font-semibold text-zinc-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/25 sm:h-14"
-                    />
-                  ))}
-                </div>
-                {fieldErrors.code ? <p className="text-xs text-red-600">{fieldErrors.code}</p> : null}
-              </div>
+          <div>
+            <label htmlFor={phoneInputId} className="block text-sm font-semibold text-zinc-700 mb-1.5">
+              {t("auth.otp.phoneLabel")}
+            </label>
+            <div className="relative flex items-center" dir="ltr">
+              <span className="absolute left-4 text-base pointer-events-none select-none">
+                🇮🇶
+              </span>
+              <input
+                id={phoneInputId}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={handlePhoneChange}
+                className="w-full h-12 pl-11 pr-4 rounded-xl border border-zinc-200 bg-white text-zinc-900 placeholder-zinc-400 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none transition shadow-sm font-mono text-left"
+                placeholder="+964 770 123 4567"
+              />
+            </div>
 
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full shadow-md shadow-brand/30 hover:brightness-[0.95]"
-                loading={loadingVerify}
-                disabled={loadingVerify || !canVerify}
-              >
-                {loadingVerify ? t("auth.otp.verifying") : t("auth.otp.verifyButton")}
-              </Button>
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="lg"
-                  onClick={sendOtp}
-                  disabled={loadingSend || isSendingCooldown}
-                  className="w-full border-2 border-brand/25 text-brand hover:border-brand/40 hover:bg-brand/[0.07]"
-                >
-                  {t("auth.otp.resend")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="lg"
-                  onClick={() => {
-                    setStep("phone");
-                    setOtpDigits(Array.from({ length: OTP_LENGTH }, () => ""));
-                    setFieldErrors({ phone: "", code: "", name: "" });
-                    setError("");
-                  }}
-                  className="w-full text-brand hover:bg-brand/[0.06]"
-                >
-                  {t("auth.otp.changePhone")}
-                </Button>
-              </div>
-              <p aria-live="polite" className="text-xs text-zinc-500">
-                {isSendingCooldown ? t("auth.otp.resendIn", { seconds: cooldown }) : t("auth.otp.resendReady")}
-              </p>
-            </form>
-          )}
-
-          <div className="pt-1 text-sm text-zinc-600">
-            {isRegister ? t("auth.register.hasAccount") : t("auth.login.noAccount")}{" "}
-            <Link
-              href={isRegister ? "/auth/login" : "/auth/register"}
-              className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 transition hover:decoration-brand"
-            >
-              {isRegister ? t("login.submit") : t("login.switchRegister")}
-            </Link>
+            {fieldErrors.phone ? <p className="mt-1.5 text-xs text-red-600 font-medium">{fieldErrors.phone}</p> : null}
           </div>
-        </CardContent>
-      </Card>
+
+          {isSendingCooldown ? (
+            <p className="text-center text-xs text-zinc-500 font-medium bg-zinc-50 py-2 rounded-xl border border-zinc-100">
+              {t("auth.otp.resendIn", { seconds: cooldown })}
+            </p>
+          ) : null}
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full h-12 rounded-xl bg-brand text-white font-semibold shadow-md shadow-brand/20 hover:bg-brand/95 transition duration-300 flex items-center justify-center gap-2"
+            loading={loadingSend}
+            disabled={loadingSend || isSendingCooldown}
+          >
+            {loadingSend
+              ? t("auth.otp.sending")
+              : isSendingCooldown
+                ? t("auth.otp.resendIn", { seconds: cooldown })
+                : t("common.continue")}
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={verifyOtp} className="space-y-4" noValidate>
+          <div className="space-y-3">
+            <p className="text-sm text-zinc-600 leading-relaxed">
+              {t("auth.otp.sentTo")}{" "}
+              <span className="font-semibold text-zinc-950 font-mono select-all">{verifiedPhone || normalizedPhone}</span>
+            </p>
+            <div className="grid grid-cols-6 gap-2 sm:gap-3" dir="ltr">
+              {otpDigits.map((digit, idx) => (
+                <input
+                  key={`otp-${idx}`}
+                  ref={(el) => {
+                    otpRefs.current[idx] = el;
+                  }}
+                  value={digit}
+                  onChange={(e) => handleOtpChange(idx, e.target.value)}
+                  onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                  onPaste={handleOtpPaste}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={1}
+                  className="h-12 sm:h-14 min-w-0 rounded-xl border border-zinc-200 bg-white text-center text-xl font-bold text-zinc-900 outline-none transition shadow-sm focus:border-brand focus:ring-2 focus:ring-brand/20"
+                />
+              ))}
+            </div>
+            {fieldErrors.code ? <p className="text-xs text-red-600 font-medium">{fieldErrors.code}</p> : null}
+          </div>
+
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full h-12 rounded-xl bg-brand text-white font-semibold shadow-md shadow-brand/20 hover:bg-brand/95 transition duration-300 flex items-center justify-center gap-2"
+            loading={loadingVerify}
+            disabled={loadingVerify || !canVerify}
+          >
+            {loadingVerify ? t("auth.otp.verifying") : t("auth.otp.verifyButton")}
+          </Button>
+
+          <div className="flex flex-col sm:flex-row gap-2 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              onClick={sendOtp}
+              disabled={loadingSend || isSendingCooldown}
+              className="flex-1 h-12 rounded-xl border border-zinc-200 bg-zinc-50/50 hover:bg-zinc-100 text-zinc-700 font-medium transition duration-300"
+            >
+              {t("auth.otp.resend")}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="lg"
+              onClick={() => {
+                setStep("phone");
+                setOtpDigits(Array.from({ length: OTP_LENGTH }, () => ""));
+                setFieldErrors({ phone: "", code: "", name: "" });
+                setError("");
+              }}
+              className="flex-1 h-12 rounded-xl text-zinc-600 hover:bg-zinc-50 font-medium transition duration-300"
+            >
+              {t("auth.otp.changePhone")}
+            </Button>
+          </div>
+          <p aria-live="polite" className="text-xs text-zinc-500 text-center mt-2">
+            {isSendingCooldown ? t("auth.otp.resendIn", { seconds: cooldown }) : t("auth.otp.resendReady")}
+          </p>
+        </form>
+      )}
+
+      {/* Switch mode link */}
+      <div className="pt-4 border-t border-zinc-100 text-sm text-zinc-500 text-center">
+        {isRegister ? t("auth.register.hasAccount") : t("auth.login.noAccount")}{" "}
+        <Link
+          href={isRegister ? "/auth/login" : "/auth/register"}
+          className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 transition hover:decoration-brand"
+        >
+          {isRegister ? t("login.submit") : t("login.switchRegister")}
+        </Link>
+      </div>
     </div>
   );
 }
