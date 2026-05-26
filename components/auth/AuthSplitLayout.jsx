@@ -16,10 +16,10 @@ export default function AuthSplitLayout({ children }) {
       className="min-h-screen bg-[#f8f9fa] flex items-center justify-center p-0 sm:p-4 md:p-6 lg:p-8"
       dir={dir}
     >
-      <div className={`w-full max-w-5xl bg-white rounded-none sm:rounded-[2rem] shadow-soft sm:shadow-card border-0 sm:border border-zinc-100/80 overflow-hidden grid lg:grid-cols-[42fr_58fr] p-0 sm:p-3 sm:gap-6 ${isOnboarding ? "min-h-[550px]" : "min-h-[640px]"}`}>
+      <div className={`w-full max-w-5xl bg-white rounded-none sm:rounded-[2rem] shadow-soft sm:shadow-card border-0 sm:border border-zinc-100/80 overflow-hidden grid lg:grid-cols-[42fr_58fr] p-0 sm:p-3 sm:gap-6 ${isOnboarding ? "min-h-[520px]" : "min-h-[640px]"}`}>
         {/* Left Side: Large Visual Panel (Hidden on mobile) */}
         <aside
-          className={`relative hidden lg:flex rounded-[1.75rem] p-8 flex-col text-white select-none overflow-hidden ${isOnboarding ? "justify-start gap-8" : "justify-between"}`}
+          className="relative hidden lg:flex rounded-[1.75rem] p-8 flex-col justify-between text-white select-none overflow-hidden"
           style={{
             background: "radial-gradient(at 0% 0%, rgba(220, 37, 33, 0.95) 0%, transparent 60%), radial-gradient(at 100% 0%, rgba(232, 168, 69, 0.8) 0%, transparent 50%), radial-gradient(at 0% 100%, rgba(17, 19, 21, 0.95) 0%, transparent 60%), radial-gradient(at 100% 100%, rgba(220, 37, 33, 0.85) 0%, transparent 60%), radial-gradient(at 50% 50%, rgba(201, 123, 92, 0.6) 0%, transparent 70%)",
             backgroundColor: "#dc2521",
@@ -100,7 +100,7 @@ export default function AuthSplitLayout({ children }) {
           </div>
 
           {/* Children: Form inputs */}
-          <main className="flex-1 flex flex-col justify-center">
+          <main className={`flex-1 flex flex-col ${isOnboarding ? "justify-start pt-1 sm:pt-2" : "justify-center"}`}>
             {children}
           </main>
         </div>
