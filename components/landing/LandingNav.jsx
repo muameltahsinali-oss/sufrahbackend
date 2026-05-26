@@ -44,7 +44,7 @@ export function LandingNav({ className }) {
   const navLinks = [
     { href: getLinkHref("#how-it-works"), label: isAr ? "كيف تعمل" : "How It Works" },
     { href: getLinkHref("#features"), label: isAr ? "المميزات" : "Features" },
-    { href: getLinkHref("#pricing"), label: isAr ? "الأسعار" : "Pricing" },
+    { href: "/pricing", label: isAr ? "الأسعار" : "Pricing" },
     { href: "/contact-us", label: isAr ? "تواصل معنا" : "Contact Us" },
   ];
 
