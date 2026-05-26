@@ -35,7 +35,8 @@ export function FloatingInput({
       <label
         htmlFor={id}
         className={cn(
-          "pointer-events-none absolute left-3 top-3 origin-left text-sm text-zinc-500 transition",
+          "pointer-events-none absolute top-3 text-sm text-zinc-500 transition-all duration-200",
+          "left-3 origin-left rtl:left-auto rtl:right-3 rtl:origin-right",
           brand
             ? "peer-focus:-translate-y-2 peer-focus:scale-90 peer-focus:font-medium peer-focus:text-brand"
             : "peer-focus:-translate-y-2 peer-focus:scale-90 peer-focus:text-zinc-700",

@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { BrandLogo } from "../ui/BrandLogo";
 import { LanguageToggle } from "../ui/LanguageToggle";
 import { useI18n } from "../../lib/i18n/useI18n";
 
 export default function AuthSplitLayout({ children }) {
   const { t, dir, isAr } = useI18n();
+  const pathname = usePathname();
+  const isOnboarding = pathname === "/auth/onboarding";
 
   return (
     <div
@@ -36,15 +39,49 @@ export default function AuthSplitLayout({ children }) {
 
           {/* Bottom: Welcome text & tagline in a glassmorphic container */}
           <div className="relative z-10 bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-6 shadow-lg mt-12">
-            <p className="text-xs font-semibold uppercase tracking-wider text-red-100 mb-2">
-              {isAr ? "أهلاً بك في طاولة" : "Welcome to Tawlah"}
-            </p>
-            <h2 className="text-xl sm:text-2xl font-bold leading-snug text-white font-display">
-              {t("auth.split.headline")}
-            </h2>
-            <p className="mt-2 text-sm text-zinc-100 font-sans leading-relaxed">
-              {t("auth.split.sub")}
-            </p>
+            {isOnboarding ? (
+              <div className="space-y-4 text-start" dir={isAr ? "rtl" : "ltr"}>
+                <p className="text-xs font-semibold uppercase tracking-wider text-red-100 mb-1">
+                  {isAr ? "الخطوة الأولى" : "Step 1"}
+                </p>
+                <h2 className="text-xl font-bold leading-snug text-white font-display">
+                  {isAr 
+                    ? "خطوتك الأولى لتجهيز منيو مطعمك الإلكتروني 🚀" 
+                    : "Your first step to set up your restaurant menu 🚀"}
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-100 font-sans leading-relaxed opacity-95">
+                  {isAr 
+                    ? "أهلاً بك في طاولة! هذه هي أولى مراحل ترتيب المنيو الإلكتروني الخاص بمطعمك وبناء هويتك الرقمية المميزة. يرجى ملء وتكملة الخطوات التالية:" 
+                    : "Welcome to Tawlah! This is the first stage of setting up and organizing the digital menu for your restaurant and building your unique brand. Please complete the following steps:"}
+                </p>
+                <ul className="space-y-3 pt-2 text-xs sm:text-sm text-white/95 font-medium">
+                  <li className="flex items-center gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white">١</span>
+                    <span>{isAr ? "اسم المنيو (مثال: منيو مطعم ود)" : "Menu Name (e.g. Woud Restaurant Menu)"}</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white">٢</span>
+                    <span>{isAr ? "لوغو وشعار مطعمك المميز" : "Your Brand Logo & Icon"}</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/20 text-xs font-bold text-white">٣</span>
+                    <span>{isAr ? "لون مطعمك المفضل لهوية المنيو" : "Preferred Color for Menu Identity"}</span>
+                  </li>
+                </ul>
+              </div>
+            ) : (
+              <>
+                <p className="text-xs font-semibold uppercase tracking-wider text-red-100 mb-2">
+                  {isAr ? "أهلاً بك في طاولة" : "Welcome to Tawlah"}
+                </p>
+                <h2 className="text-xl sm:text-2xl font-bold leading-snug text-white font-display">
+                  {t("auth.split.headline")}
+                </h2>
+                <p className="mt-2 text-sm text-zinc-100 font-sans leading-relaxed">
+                  {t("auth.split.sub")}
+                </p>
+              </>
+            )}
           </div>
         </aside>
 
