@@ -169,22 +169,12 @@ export function LandingFooter({ className, year }) {
 
         </div>
 
-        {/* Divider, Centered Logo & Bottom details */}
-        <div className="mt-16 border-t border-white/10 pt-12 flex flex-col items-center gap-10">
-          <div className="flex justify-center items-center">
-            <BrandLogo 
-              isAr={isAr} 
-              onDark={true} 
-              className="!max-h-none h-14 sm:h-20 w-auto text-white/95" 
-            />
-          </div>
-          
-          <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/5 pt-6 text-xs text-white/75">
-            <p>{t("landing.footer", { year })}</p>
-            <p className="font-semibold tracking-wide text-white/90 hover:text-brand transition duration-300">
-              {isAr ? "صُنع بحب في العراق 🇮🇶" : "Made with ❤️ in Iraq 🇮🇶"}
-            </p>
-          </div>
+        {/* Divider & Bottom details */}
+        <div className="mt-16 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-8 text-xs text-white/75">
+          <p>{t("landing.footer", { year })}</p>
+          <p className="font-semibold tracking-wide text-white/90 hover:text-brand transition duration-300">
+            {isAr ? "صُنع بحب في العراق 🇮🇶" : "Made with ❤️ in Iraq 🇮🇶"}
+          </p>
         </div>
 
       </div>
