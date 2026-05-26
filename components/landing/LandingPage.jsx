@@ -116,103 +116,441 @@ const demoFlowSteps = [
   { id: 4, en: "Dashboard updates", ar: "تحديثات اللوحة" },
 ];
 
-function HeroProductVisual({ liveOrders, liveStatus, menuPrice, isAr, demoStep }) {
-  const popularItems = isAr
-    ? [
-        ["برغر ترفل", "$12.5", "42 طلب"],
-        ["باول دجاج سبايسي", menuPrice, "29 طلب"],
-        ["ليمون نعناع", "$3.75", "18 طلب"],
-      ]
-    : [
-        ["Truffle Burger", "$12.5", "42 orders"],
-        ["Spicy Chicken Bowl", menuPrice, "29 orders"],
-        ["Mint Lemonade", "$3.75", "18 orders"],
-      ];
+const menuData = {
+  en: {
+    back: "Back",
+    prepTime: "25 Min",
+    title: "Chef's Special Burger",
+    badgeNew: "NEW",
+    description: "Grilled beef patty, cheddar cheese sauce, red onions, caramelized onions, and pickles.",
+    priceLabel: "Single $25.00 per burger",
+    diet: {
+      soybean: "Soybean",
+      egg: "Egg",
+      onion: "Onion"
+    },
+    removeTitle: "Remove Ingredients",
+    ingredients: {
+      tomato: "Tomato",
+      cheese: "Cheese",
+      pickle: "Pickle",
+      egg: "Egg"
+    },
+    sauceTitle: "Sauce Choice (Max 2)",
+    required: "Required",
+    sauces: {
+      bbq: "Homemade BBQ",
+      ranch: "Ranch"
+    },
+    quantity: "Quantity",
+    addToCart: "Add to Cart",
+    tipTitle: "Support with tip",
+    customAmount: "Custom amount",
+    paymentTitle: "Select Payment Method",
+    payments: {
+      online: "Online Payment",
+      cash: "Cash",
+      card: "Credit/Debit Card"
+    },
+    qrScanMe: "Scan Menu"
+  },
+  ar: {
+    back: "رجوع",
+    prepTime: "٢٥ دقيقة",
+    title: "برجر الشيف الخاص",
+    badgeNew: "جديد",
+    description: "شريحة لحم بقري مشوي، صلصة جبنة تشيدر، بصل أحمر، بصل مكرمل، ومخلل.",
+    priceLabel: "فردي بقيمة $25.00 للبرجر",
+    diet: {
+      soybean: "صويا",
+      egg: "بيض",
+      onion: "بصل"
+    },
+    removeTitle: "إزالة المكونات",
+    ingredients: {
+      tomato: "طماطم",
+      cheese: "جبنة",
+      pickle: "مخلل",
+      egg: "بيض"
+    },
+    sauceTitle: "اختيار الصلصة (الأقصى ٢)",
+    required: "إجباري",
+    sauces: {
+      bbq: "صلصة باربكيو منزلية",
+      ranch: "صلصة رانش"
+    },
+    quantity: "الكمية",
+    addToCart: "إضافة إلى السلة",
+    tipTitle: "دعم البقشيش",
+    customAmount: "مبلغ مخصص",
+    paymentTitle: "اختر طريقة الدفع",
+    payments: {
+      online: "دفع إلكتروني",
+      cash: "نقدي",
+      card: "بطاقة ائتمانية"
+    },
+    qrScanMe: "مسح المنيو"
+  }
+};
 
-  const mobileItems = isAr
-    ? [
-        ["سلايدر لحم", "$6.0"],
-        ["سلطة أفوكادو", "$7.5"],
-      ]
-    : [
-        ["Beef Slider", "$6.0"],
-        ["Avocado Salad", "$7.5"],
-      ];
+function HeroProductVisual({ isAr }) {
+  const [removedIngredients, setRemovedIngredients] = useState([]);
+  const [bbqCount, setBbqCount] = useState(0);
+  const [ranchCount, setRanchCount] = useState(0);
+  const [tipPercent, setTipPercent] = useState(10); // default 10%
+  const [customTip, setCustomTip] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("online");
+  const [quantity, setQuantity] = useState(1);
+  const [isScanning, setIsScanning] = useState(false);
+  const [showScanSuccess, setShowScanSuccess] = useState(false);
+
+  const langKey = isAr ? "ar" : "en";
+
+  const toggleIngredient = (ing) => {
+    setRemovedIngredients((current) =>
+      current.includes(ing) ? current.filter((i) => i !== ing) : [...current, ing]
+    );
+  };
+
+  const triggerScan = () => {
+    if (isScanning) return;
+    setIsScanning(true);
+    setShowScanSuccess(false);
+    setTimeout(() => {
+      setIsScanning(false);
+      setShowScanSuccess(true);
+      setTimeout(() => {
+        setShowScanSuccess(false);
+      }, 2500);
+    }, 1500);
+  };
+
+  // Pricing math
+  const basePrice = 25.00;
+  const unitPrice = basePrice + (bbqCount * 2.00);
+  const subtotal = unitPrice * quantity;
+  const tipAmount = tipPercent 
+    ? (subtotal * tipPercent / 100) 
+    : (parseFloat(customTip) || 0);
+  const totalPrice = subtotal + tipAmount;
 
   return (
-    <div className="group relative">
-      <div className="rounded-xl border border-black/5 bg-white p-4 shadow-[0_8px_24px_rgba(0,0,0,0.06)] transition duration-300 group-hover:scale-[1.01]">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-xs font-medium text-ash">{isAr ? "لوحة طاولة" : "Tawlah Dashboard"}</p>
-          <span className="rounded-full bg-brand/10 px-2 py-1 text-[11px] font-medium text-brand">
-            {isAr ? "مباشر" : "Live"}
-          </span>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-lg border border-silver bg-mist p-3">
-            <p className="text-xs text-ash">{isAr ? "طلبات اليوم" : "Today orders"}</p>
-            <p className="mt-1 text-lg font-semibold text-ink">{liveOrders}</p>
-            <p className="mt-1 text-[11px] text-ash">{isAr ? "تحديث الآن" : "Updated just now"}</p>
-          </div>
-          <div className="rounded-lg border border-black/5 p-3">
-            <p className="text-xs text-ash">{isAr ? "متوسط التحضير" : "Avg prep"}</p>
-            <p className="mt-1 text-lg font-semibold text-ink">11m</p>
-          </div>
-          <div className="rounded-lg border border-black/5 p-3">
-            <p className="text-xs text-ash">{isAr ? "الحالة" : "Status"}</p>
-            <p className="mt-1 text-sm font-semibold text-ink">{liveStatus}</p>
-          </div>
-        </div>
-        <div className="mt-4 rounded-lg border border-black/5 p-3">
-          <p className="text-xs text-ash">{isAr ? "الأصناف الأكثر طلباً" : "Popular items"}</p>
-          <div className="mt-3 space-y-2">
-            {popularItems.map((item) => (
-              <div key={item[0]} className="flex items-center justify-between rounded-md bg-mist/40 px-2 py-1.5 text-xs">
-                <span className="text-graphite">{item[0]}</span>
-                <span className="text-ash">{item[1]}</span>
-                <span className="text-ash">{item[2]}</span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 flex items-center justify-between rounded-md border border-black/5 bg-white px-2 py-1.5 text-[11px]">
-            <span className="text-ash">{isAr ? `طلب جديد #${liveOrders + 260}` : `New order #${liveOrders + 260}`}</span>
-            <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-brand">{liveStatus}</span>
-          </div>
-        </div>
-      </div>
+    <div className="relative overflow-visible py-8 px-2 w-full max-w-[420px] mx-auto select-none">
+      {/* Custom Keyframe Styles */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @keyframes scanLaser {
+          0% { top: 0%; opacity: 0.7; }
+          50% { top: 50%; opacity: 1; }
+          100% { top: 100%; opacity: 0.7; }
+        }
+        .animate-scan {
+          animation: scanLaser 1.5s ease-in-out infinite;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}} />
 
-      <div
+      {/* Floating Card 1: Support with tip (Top-Left) */}
+      <div 
         data-hero-float-card
-        className="absolute -bottom-5 -left-5 w-48 rounded-xl border border-black/5 bg-white p-3 shadow-[0_8px_20px_rgba(0,0,0,0.08)] transition duration-300 group-hover:shadow-[0_12px_26px_rgba(0,0,0,0.12)]"
+        className="absolute -left-4 sm:-left-8 top-[2%] z-10 w-[170px] sm:w-[190px] rounded-2xl border border-black/5 bg-white/95 p-4 shadow-card text-zinc-900 animate-[safrahLandingFloat_6s_ease-in-out_infinite_reverse]"
+        dir={isAr ? "rtl" : "ltr"}
       >
-        <p className="text-[11px] text-ash">{isAr ? "معاينة منيو الجوال" : "Mobile menu preview"}</p>
-        <div className="mt-2 rounded-lg border border-black/5 p-2">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="font-medium text-graphite">{isAr ? "الغداء" : "Lunch"}</span>
-            <span className="text-ash">{isAr ? "12 صنف" : "12 items"}</span>
-          </div>
-          <div className="mt-2 space-y-1.5">
-            {mobileItems.map((item) => (
-              <div key={item[0]} className="flex items-center justify-between rounded bg-mist/40 px-2 py-1 text-[10px]">
-                <span className="text-graphite">{item[0]}</span>
-                <span className="text-ash">{item[1]}</span>
-              </div>
-            ))}
+        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+          {menuData[langKey].tipTitle}
+        </p>
+        <div className="mt-3 grid grid-cols-3 gap-1.5">
+          {[5, 10, 20].map((pct) => (
+            <button
+              key={pct}
+              type="button"
+              onClick={() => {
+                setTipPercent(pct);
+                setCustomTip("");
+              }}
+              className={cn(
+                "flex flex-col items-center justify-center rounded-lg border py-1.5 transition-all duration-200",
+                tipPercent === pct
+                  ? "border-brand bg-brand/8 text-brand font-semibold shadow-sm scale-105"
+                  : "border-black/5 bg-zinc-50 text-zinc-650 hover:bg-zinc-100"
+              )}
+            >
+              <span className="text-xs">%{pct}</span>
+              <span className="text-[8px] opacity-75">${(25 * pct / 100).toFixed(2)}</span>
+            </button>
+          ))}
+        </div>
+        
+        <div className="mt-3">
+          <div className="relative rounded-lg border border-black/5 bg-zinc-50 px-2.5 py-1.5 focus-within:border-brand/40 focus-within:bg-white transition-all">
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-sans">$</span>
+            <input
+              type="number"
+              placeholder={menuData[langKey].customAmount}
+              value={customTip}
+              onChange={(e) => {
+                setTipPercent(null);
+                setCustomTip(e.target.value);
+              }}
+              className="w-full bg-transparent pl-3 text-right text-xs text-zinc-805 outline-none placeholder:text-zinc-400"
+            />
           </div>
         </div>
       </div>
 
-      <div className="absolute -right-3 top-4 w-44 space-y-2">
-        <div className={`rounded-lg border border-black/5 bg-white px-2 py-1.5 text-[11px] transition duration-500 ${demoStep >= 0 ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"}`}>
-          {isAr ? "تمت إضافة: باول دجاج سبايسي" : "Added: Spicy Chicken Bowl"}
-        </div>
-        <div className={`rounded-lg border border-black/5 bg-white px-2 py-1.5 text-[11px] transition duration-500 ${demoStep >= 1 ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"}`}>
-          {isAr ? "تم إنشاء QR ومشاركته" : "QR generated and shared"}
-        </div>
-        <div className={`rounded-lg border border-black/5 bg-white px-2 py-1.5 text-[11px] transition duration-500 ${demoStep >= 2 ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"}`}>
-          {isAr ? "عميل جديد فتح المنيو" : "Customer opened menu"}
+      {/* Floating Card 2: Select Payment Method (Bottom-Left) */}
+      <div 
+        className="absolute -left-6 sm:-left-10 bottom-[2%] z-10 w-[170px] sm:w-[190px] rounded-2xl border border-black/5 bg-white/95 p-4 shadow-card text-zinc-900 animate-[safrahLandingFloat_8s_ease-in-out_infinite]"
+        dir={isAr ? "rtl" : "ltr"}
+      >
+        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+          {menuData[langKey].paymentTitle}
+        </p>
+        <div className="mt-3 space-y-1.5">
+          {[
+            { id: "online", icon: "🌐" },
+            { id: "cash", icon: "💵" },
+            { id: "card", icon: "💳" }
+          ].map((pm) => (
+            <button
+              key={pm.id}
+              type="button"
+              onClick={() => setPaymentMethod(pm.id)}
+              className={cn(
+                "flex w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left text-xs transition-all duration-200",
+                paymentMethod === pm.id
+                  ? "border-brand bg-brand/5 text-brand font-semibold shadow-sm"
+                  : "border-black/5 bg-zinc-50 text-zinc-650 hover:bg-zinc-100"
+              )}
+            >
+              <span className="text-sm">{pm.icon}</span>
+              <span className="flex-1 text-[10px] truncate text-start ml-1">{menuData[langKey].payments[pm.id]}</span>
+              {paymentMethod === pm.id && <span className="h-1.5 w-1.5 rounded-full bg-brand" />}
+            </button>
+          ))}
         </div>
       </div>
+
+      {/* Center Phone Container */}
+      <div className="relative mx-auto z-20 w-full max-w-[250px] sm:max-w-[265px] aspect-[9/18.5] rounded-[2.5rem] border-[5px] border-zinc-900 bg-zinc-950 p-[0.35rem] shadow-[0_20px_50px_rgba(17,19,21,0.15)] select-none">
+        
+        {/* Screen */}
+        <div className="relative h-full w-full overflow-hidden rounded-[2.15rem] bg-white text-zinc-900 flex flex-col">
+          
+          {/* Notch */}
+          <div className="absolute top-2 left-1/2 -translate-y-1/2 w-20 h-3.5 bg-zinc-950 rounded-full z-30 flex items-center justify-center">
+            <div className="w-1 h-1 rounded-full bg-zinc-800 ml-3" />
+          </div>
+          
+          {/* Scan Laser effect */}
+          {isScanning && (
+            <div className="absolute left-0 w-full h-[3px] bg-brand shadow-[0_0_12px_#dc2521] z-50 animate-scan pointer-events-none" />
+          )}
+
+          {/* Scan success message */}
+          {showScanSuccess && (
+            <div className="absolute top-8 inset-x-3 bg-emerald-500 text-white text-[9px] py-1.5 px-2 rounded-lg text-center font-bold shadow-lg z-50 animate-bounce flex items-center justify-center gap-1">
+              <span>✓</span>
+              <span>{isAr ? "تم مسح القائمة بنجاح!" : "Menu scanned successfully!"}</span>
+            </div>
+          )}
+
+          {/* Scrollable Food Details Page */}
+          <div className="flex-1 overflow-y-auto scrollbar-hide pb-4">
+            
+            {/* Header Image */}
+            <div className="relative h-32 w-full overflow-hidden">
+              <div className="absolute inset-0 bg-black/10 z-10" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img 
+                src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&h=300&q=80" 
+                alt="Chef Special Burger"
+                className="h-full w-full object-cover"
+              />
+              
+              {/* Back button */}
+              <button type="button" className="absolute top-3 left-3 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-md text-xs text-zinc-800 hover:scale-105 transition">
+                ←
+              </button>
+              
+              {/* Prep time badge */}
+              <div className="absolute bottom-2.5 left-3 z-20 bg-zinc-900/70 backdrop-blur-sm px-2 py-0.5 rounded-full text-[8px] text-white flex items-center gap-1 font-semibold font-sans">
+                <span>⏱</span>
+                <span>{menuData[langKey].prepTime}</span>
+              </div>
+            </div>
+
+            {/* Details Container */}
+            <div className="p-3.5 space-y-3.5" dir={isAr ? "rtl" : "ltr"}>
+              
+              {/* Title & Price */}
+              <div className="space-y-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h2 className="text-[12px] font-bold text-zinc-950 leading-tight">{menuData[langKey].title}</h2>
+                  <span className="bg-amber-400 text-zinc-950 font-bold text-[6px] px-1 rounded-sm">★</span>
+                  <span className="bg-brand text-white font-bold text-[6px] px-1 rounded-sm uppercase tracking-wide">
+                    {menuData[langKey].badgeNew}
+                  </span>
+                </div>
+                <p className="text-[9px] text-zinc-500 leading-relaxed">
+                  {menuData[langKey].description}
+                </p>
+                <p className="text-[9px] font-semibold text-brand pt-0.5 font-sans">
+                  {menuData[langKey].priceLabel}
+                </p>
+              </div>
+
+              {/* Dietary Info */}
+              <div className="flex gap-1 flex-wrap">
+                {["soybean", "egg", "onion"].map((d) => (
+                  <span key={d} className="bg-zinc-100 text-zinc-500 text-[8px] px-1.5 py-0.5 rounded-md border border-zinc-200/30">
+                    {menuData[langKey].diet[d]}
+                  </span>
+                ))}
+              </div>
+
+              {/* Remove ingredients */}
+              <div className="space-y-1">
+                <p className="text-[9px] font-bold text-zinc-900">
+                  {menuData[langKey].removeTitle}
+                </p>
+                <div className="flex gap-1 flex-wrap">
+                  {["tomato", "cheese", "pickle", "egg"].map((ing) => {
+                    const isRemoved = removedIngredients.includes(ing);
+                    return (
+                      <button
+                        key={ing}
+                        type="button"
+                        onClick={() => toggleIngredient(ing)}
+                        className={cn(
+                          "text-[8px] px-2 py-0.5 rounded-full border transition-all duration-200 relative overflow-hidden",
+                          isRemoved
+                            ? "border-red-205 bg-red-50 text-red-400 line-through opacity-70"
+                            : "border-zinc-250 bg-zinc-50 text-zinc-655 hover:bg-zinc-100"
+                        )}
+                      >
+                        {menuData[langKey].ingredients[ing]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Sauce Choice */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between items-center">
+                  <p className="text-[9px] font-bold text-zinc-900">{menuData[langKey].sauceTitle}</p>
+                  <span className="bg-zinc-100 text-zinc-500 text-[6px] font-bold px-1 py-0.5 rounded-sm">
+                    {menuData[langKey].required}
+                  </span>
+                </div>
+                
+                <div className="space-y-1.5">
+                  {/* BBQ */}
+                  <div className="flex items-center justify-between border-b border-zinc-100 pb-1.5">
+                    <div>
+                      <p className="text-[8px] font-medium text-zinc-800">{menuData[langKey].sauces.bbq}</p>
+                      <p className="text-[8px] text-brand font-sans">+$2.00</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button 
+                        type="button"
+                        onClick={() => bbqCount > 0 && setBbqCount(bbqCount - 1)}
+                        className="w-4 h-4 rounded-full border border-zinc-200 bg-zinc-50 text-[9px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-250"
+                      >
+                        -
+                      </button>
+                      <span className="text-[9px] font-bold w-2 text-center font-sans">{bbqCount}</span>
+                      <button 
+                        type="button"
+                        onClick={() => bbqCount < 2 && setBbqCount(bbqCount + 1)}
+                        className="w-4 h-4 rounded-full border border-zinc-200 bg-zinc-50 text-[9px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-250"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Ranch */}
+                  <div className="flex items-center justify-between pb-0.5">
+                    <div>
+                      <p className="text-[8px] font-medium text-zinc-800">{menuData[langKey].sauces.ranch}</p>
+                      <p className="text-[8px] text-zinc-400 font-sans">+$0.00</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button 
+                        type="button"
+                        onClick={() => ranchCount > 0 && setRanchCount(ranchCount - 1)}
+                        className="w-4 h-4 rounded-full border border-zinc-200 bg-zinc-50 text-[9px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-250"
+                      >
+                        -
+                      </button>
+                      <span className="text-[9px] font-bold w-2 text-center font-sans">{ranchCount}</span>
+                      <button 
+                        type="button"
+                        onClick={() => ranchCount < 2 && setRanchCount(ranchCount + 1)}
+                        className="w-4 h-4 rounded-full border border-zinc-200 bg-zinc-50 text-[9px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-250"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* Bottom Sticky Action Bar */}
+          <div className="sticky bottom-0 bg-white/95 backdrop-blur-md border-t border-zinc-100 p-2.5 flex items-center justify-between gap-2.5 z-20">
+            <div className="flex items-center gap-1 border border-zinc-200 rounded-lg p-0.5 bg-zinc-50">
+              <button 
+                type="button"
+                onClick={() => quantity > 1 && setQuantity(quantity - 1)}
+                className="w-4.5 h-4.5 rounded bg-white text-[10px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-100 border border-zinc-200/50"
+              >
+                -
+              </button>
+              <span className="text-[10px] font-bold w-3.5 text-center font-sans">{quantity}</span>
+              <button 
+                type="button"
+                onClick={() => setQuantity(quantity + 1)}
+                className="w-4.5 h-4.5 rounded bg-white text-[10px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-100 border border-zinc-200/50"
+              >
+                +
+              </button>
+            </div>
+            
+            <button type="button" className="flex-1 bg-brand text-white font-bold rounded-xl text-[9px] sm:text-[10px] py-1.5 px-2 flex justify-center items-center gap-1 shadow-md shadow-brand/10 hover:bg-brand/90 transition-all active:scale-95 font-sans font-bold">
+              <span>{menuData[langKey].addToCart}</span>
+              <span>(${totalPrice.toFixed(2)})</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      {/* Floating QR Code Badge (Middle-Right) */}
+      <div 
+        onClick={triggerScan}
+        className="absolute -right-1 sm:-right-4 top-[35%] z-30 flex h-18 w-18 sm:h-22 sm:w-22 flex-col items-center justify-center rounded-full bg-brand/8 border border-brand/20 shadow-xl backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-brand/12 active:scale-95 cursor-pointer animate-[safrahLandingFloat_5s_ease-in-out_infinite]"
+      >
+        <div className="text-brand">
+          <svg className="h-9 w-9 sm:h-11 sm:w-11" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M3 3h6v6H3V3zm2 2v2h2V5H5zm8-2h6v6h-6V3zm2 2v2h2V5h-2zM3 13h6v6H3v-6zm2 2v2h2v-2H5zm13-2h3v3h-3v-3zm0 5h3v3h-3v-3zM13 13h3v3h-3v-3zm0 5h3v3h-3v-3zm3-2h3v1h-3v-1zm-3-2h1v1h-1v-1zm5 0h1v1h-1v-1zm-2 2h1v1h-1v-1zM3 21h3v-1H3v1zm1-1V9H0V7h2V5h2V3h2v2h2v2h1v2h2v1h-2v1h-1v1H8v2H6v1h2v1H6v1H4zm14-11V6h-1V5h-1V4h-1V3h-1V2h3v1h1v1h1v1h1v1h1v1h-3zm-2 15v-1h-2v-1h-1v-1h-1v1h-1v1h-1v1h1v1h1v1h1v-1h1v-1h2z" />
+          </svg>
+        </div>
+        <span className="text-[7px] font-bold text-brand uppercase tracking-wider mt-0.5">
+          {menuData[langKey].qrScanMe}
+        </span>
+      </div>
+
     </div>
   );
 }
@@ -638,12 +976,9 @@ export function LandingPage() {
             </div>
             <div
               ref={heroImageRef}
-              className="relative overflow-hidden rounded-2xl border border-black/5 bg-gradient-to-br from-white via-paper to-sand/35 p-4 shadow-card"
-              data-hover="card"
+              className="relative overflow-visible"
             >
-              <div className="absolute -left-10 -top-10 h-40 w-40 rounded-full bg-brand/10 blur-3xl" aria-hidden />
-              <div className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-sage/20 blur-3xl" aria-hidden />
-              <HeroProductVisual liveOrders={liveOrders} liveStatus={liveStatus} menuPrice={menuPrice} isAr={isAr} demoStep={demoStep} />
+              <HeroProductVisual isAr={isAr} />
             </div>
           </div>
         </section>
