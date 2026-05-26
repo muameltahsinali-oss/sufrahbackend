@@ -337,7 +337,7 @@ function HeroProductVisual({ isAr }) {
       </div>
 
       {/* Center Phone Container */}
-      <div className="relative mx-auto z-20 w-auto h-[400px] sm:h-[435px] aspect-[9/18.5] rounded-[2.2rem] border-[4.5px] border-zinc-900 bg-zinc-950 p-[0.3rem] shadow-[0_15px_40px_rgba(17,19,21,0.12)] select-none">
+      <div className="relative mx-auto z-20 w-auto h-[450px] sm:h-[490px] aspect-[9/18.5] rounded-[2.2rem] border-[4.5px] border-zinc-900 bg-zinc-950 p-[0.3rem] shadow-[0_15px_40px_rgba(17,19,21,0.12)] select-none">
         
         {/* Screen */}
         <div className="relative h-full w-full overflow-hidden rounded-[1.85rem] bg-white text-zinc-900 flex flex-col">
@@ -539,15 +539,15 @@ function HeroProductVisual({ isAr }) {
       {/* Floating QR Code Badge (Middle-Right) */}
       <div 
         onClick={triggerScan}
-        className="absolute -right-2 sm:-right-4 top-[35%] z-30 flex h-16 w-16 sm:h-18 sm:w-18 flex-col items-center justify-center rounded-[1.125rem] bg-white border border-zinc-250/60 shadow-[0_12px_30px_rgba(0,0,0,0.08)] transition-all duration-300 hover:scale-105 hover:shadow-[0_16px_36px_rgba(0,0,0,0.12)] active:scale-95 cursor-pointer p-2.5 animate-[safrahLandingFloat_5s_ease-in-out_infinite]"
+        className="absolute -right-2 sm:-right-4 top-[35%] z-30 flex h-16 w-16 sm:h-18 sm:w-18 flex-col items-center justify-center rounded-[1.125rem] bg-white border border-brand/20 shadow-[0_12px_30px_rgba(220,37,33,0.08)] transition-all duration-300 hover:scale-105 hover:border-brand/45 hover:shadow-[0_16px_36px_rgba(220,37,33,0.14)] active:scale-95 cursor-pointer p-2.5 animate-[safrahLandingFloat_5s_ease-in-out_infinite]"
       >
-        <div className="text-zinc-950 w-full flex-1 flex items-center justify-center">
+        <div className="text-brand w-full flex-1 flex items-center justify-center">
           <svg className="h-full w-full object-contain" fill="currentColor" viewBox="0 0 24 24">
             <path d="M2 2h8v8H2V2zm2 2v4h4V4H4zm14-2h8v8h-8V2zm2 2v4h4V4h-4zM2 14h8v8H2v-8zm2 2v4h4v-4H4zm14 2h3v3h-3v-3zm3-3h3v3h-3v-3zm-3-3h3v3h-3v-3zm-3 3h3v3h-3v-3zm0 3h3v3h-3v-3zm3-3h1v1h-1v-1zm-2 2h1v1h-1v-1zm4 0h1v1h-1v-1zm-2-2h1v1h-1v-1zm0 4h1v1h-1v-1zm-2-2h1v1h-1v-1zm-2 2h1v1h-1v-1zm6-6h1v1h-1v-1zm-4-2h1v1h-1v-1zm1 1h1v1h-1v-1z" />
             <path d="M12 2h2v2h-2V2zm0 4h2v2h-2V6zm2-2h2v2h-2V4zm-2 8h2v2h-2v-2zm4 2h2v2h-2v-2zm4-2h2v2h-2v-2zm-2 4h2v2h-2v-2zm-4-2h2v2h-2v-2zm4 2h2v2h-2v-2zm-2 2h2v2h-2v-2z" />
           </svg>
         </div>
-        <span className="text-[7.5px] font-bold text-zinc-900 uppercase tracking-wider mt-1 block font-sans">
+        <span className="text-[7.5px] font-bold text-brand uppercase tracking-wider mt-1 block font-sans">
           {menuData[langKey].qrScanMe}
         </span>
       </div>

@@ -53,7 +53,7 @@ export default function OnboardingWizardCard({
             <p className="mt-2 text-sm text-zinc-500 leading-relaxed">{t("auth.onboarding.subtitle")}</p>
           </div>
         </CardHeader>
-        <CardContent className="space-y-8">
+        <CardContent className="space-y-6">
           {error ? (
             <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 text-start">{error}</div>
           ) : null}

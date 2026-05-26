@@ -8,6 +8,7 @@ export function FloatingInput({
   onChange,
   className,
   inputClassName,
+  placeholder,
   /** When set, focus ring and label use brand red (e.g. auth screens). */
   accent = "default",
   ...props
@@ -23,13 +24,14 @@ export function FloatingInput({
         onChange={onChange}
         className={cn(
           "peer h-12 w-full rounded-xl border border-zinc-200 bg-white px-3 pt-4 text-sm text-zinc-900 shadow-sm",
-          "outline-none transition",
+          "outline-none transition text-start",
+          "placeholder:opacity-0 focus:placeholder:opacity-100 placeholder:transition-opacity placeholder:duration-200",
           brand
             ? "focus:border-brand focus:ring-2 focus:ring-brand/25"
             : "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
           inputClassName,
         )}
-        placeholder=" "
+        placeholder={placeholder}
         {...props}
       />
       <label
