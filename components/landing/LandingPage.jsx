@@ -573,30 +573,29 @@ export function LandingPage() {
 
   return (
     <div ref={rootRef} className="min-h-dvh bg-paper text-ink antialiased" dir={dir}>
-      <header className="sticky top-0 z-40 border-b border-black/5 bg-paper/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-brand/10 bg-paper/90 backdrop-blur-md shadow-sm transition-all duration-300">
+        {/* Subtle Red Top Accent line */}
+        <div className="h-[3px] w-full bg-brand" />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <Link href="/" className="inline-flex items-center">
+          <Link href="/" className="inline-flex items-center transition hover:opacity-90">
             <BrandLogo isAr={isAr} priority />
           </Link>
-          <nav className="hidden items-center gap-5 text-sm text-ash lg:flex">
-            <a href="#how-it-works" className="transition hover:text-brand">
+          <nav className="hidden items-center gap-1.5 text-sm font-medium text-ash lg:flex">
+            <a href="#how-it-works" className="transition-all duration-200 hover:text-brand px-3 py-1.5 rounded-lg hover:bg-brand/5">
               {isAr ? "كيف تعمل" : "How It Works"}
             </a>
-            <a href="#features" className="transition hover:text-brand">
+            <a href="#features" className="transition-all duration-200 hover:text-brand px-3 py-1.5 rounded-lg hover:bg-brand/5">
               {isAr ? "المميزات" : "Features"}
             </a>
-            <a href="#pricing" className="transition hover:text-brand">
+            <a href="#pricing" className="transition-all duration-200 hover:text-brand px-3 py-1.5 rounded-lg hover:bg-brand/5">
               {isAr ? "الأسعار" : "Pricing"}
             </a>
-            <Link href="/templates" className="transition hover:text-brand">
-              {isAr ? "القوالب" : "Templates"}
-            </Link>
-            <Link href="/contact-us" className="transition hover:text-brand">
+            <Link href="/contact-us" className="transition-all duration-200 hover:text-brand px-3 py-1.5 rounded-lg hover:bg-brand/5">
               {t("landing.nav.contact")}
             </Link>
             <Link
               href={loggedIn ? "/dashboard" : "/auth/register"}
-              className={cn(landingCtaPrimarySm)}
+              className={cn(landingCtaPrimarySm, "shadow-md hover:shadow-brand/20")}
               data-hover="button"
             >
               {loggedIn
@@ -611,7 +610,7 @@ export function LandingPage() {
             <button
               type="button"
               onClick={() => setMobileNavOpen((value) => !value)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-black/10 bg-white text-ink"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-black/10 bg-white text-ink transition hover:bg-zinc-50"
               aria-expanded={mobileNavOpen}
               aria-label={isAr ? "فتح القائمة" : "Toggle menu"}
             >
@@ -621,26 +620,23 @@ export function LandingPage() {
         </div>
 
         {mobileNavOpen ? (
-          <div className="border-t border-black/5 bg-white px-4 py-4 sm:px-6 lg:hidden">
-            <nav className="flex flex-col gap-3 text-sm text-graphite">
-              <a href="#how-it-works" className="rounded-md px-2 py-1.5 hover:bg-mist/60" onClick={() => setMobileNavOpen(false)}>
+          <div className="border-t border-black/5 bg-white px-4 py-4 sm:px-6 lg:hidden animate-in slide-in-from-top duration-200">
+            <nav className="flex flex-col gap-2 text-sm font-medium text-graphite">
+              <a href="#how-it-works" className="rounded-md px-3 py-2 hover:bg-brand/5 hover:text-brand transition" onClick={() => setMobileNavOpen(false)}>
                 {isAr ? "كيف تعمل" : "How It Works"}
               </a>
-              <a href="#features" className="rounded-md px-2 py-1.5 hover:bg-mist/60" onClick={() => setMobileNavOpen(false)}>
+              <a href="#features" className="rounded-md px-3 py-2 hover:bg-brand/5 hover:text-brand transition" onClick={() => setMobileNavOpen(false)}>
                 {isAr ? "المميزات" : "Features"}
               </a>
-              <a href="#pricing" className="rounded-md px-2 py-1.5 hover:bg-mist/60" onClick={() => setMobileNavOpen(false)}>
+              <a href="#pricing" className="rounded-md px-3 py-2 hover:bg-brand/5 hover:text-brand transition" onClick={() => setMobileNavOpen(false)}>
                 {isAr ? "الأسعار" : "Pricing"}
               </a>
-              <Link href="/templates" className="rounded-md px-2 py-1.5 hover:bg-mist/60" onClick={() => setMobileNavOpen(false)}>
-                {isAr ? "القوالب" : "Templates"}
-              </Link>
-              <Link href="/contact-us" className="rounded-md px-2 py-1.5 hover:bg-mist/60" onClick={() => setMobileNavOpen(false)}>
+              <Link href="/contact-us" className="rounded-md px-3 py-2 hover:bg-brand/5 hover:text-brand transition" onClick={() => setMobileNavOpen(false)}>
                 {t("landing.nav.contact")}
               </Link>
               <Link
                 href={loggedIn ? "/dashboard" : "/auth/register"}
-                className={cn("mt-2 w-full justify-center", landingCtaPrimarySm)}
+                className={cn("mt-2 w-full justify-center shadow-md", landingCtaPrimarySm)}
                 onClick={() => setMobileNavOpen(false)}
               >
                 {loggedIn
