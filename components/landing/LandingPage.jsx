@@ -8,6 +8,7 @@ import { BeforeAfterSection } from "./BeforeAfterSection";
 import { LandingFooter } from "./LandingFooter";
 import { LanguageToggle } from "../ui/LanguageToggle";
 import { BrandLogo } from "../ui/BrandLogo";
+import { LandingNav } from "./LandingNav";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 import {
@@ -364,7 +365,6 @@ export function LandingPage() {
   const { t, locale, dir, isAr } = useI18n();
   const currencyLocale = locale === "ar" ? "ar" : "en";
   const year = new Date().getFullYear();
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [liveOrders, setLiveOrders] = useState(24);
@@ -573,80 +573,7 @@ export function LandingPage() {
 
   return (
     <div ref={rootRef} className="min-h-dvh bg-paper text-ink antialiased" dir={dir}>
-      <header className="sticky top-0 z-40 border-b border-brand/10 bg-paper/90 backdrop-blur-md shadow-sm transition-all duration-300">
-        {/* Subtle Red Top Accent line */}
-        <div className="h-[3px] w-full bg-brand" />
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <Link href="/" className="inline-flex items-center transition hover:opacity-90">
-            <BrandLogo isAr={isAr} priority />
-          </Link>
-          <nav className="hidden items-center gap-1.5 text-sm font-medium text-ash lg:flex">
-            <a href="#how-it-works" className="transition-all duration-200 hover:text-brand px-3 py-1.5 rounded-lg hover:bg-brand/5">
-              {isAr ? "كيف تعمل" : "How It Works"}
-            </a>
-            <a href="#features" className="transition-all duration-200 hover:text-brand px-3 py-1.5 rounded-lg hover:bg-brand/5">
-              {isAr ? "المميزات" : "Features"}
-            </a>
-            <a href="#pricing" className="transition-all duration-200 hover:text-brand px-3 py-1.5 rounded-lg hover:bg-brand/5">
-              {isAr ? "الأسعار" : "Pricing"}
-            </a>
-            <Link href="/contact-us" className="transition-all duration-200 hover:text-brand px-3 py-1.5 rounded-lg hover:bg-brand/5">
-              {t("landing.nav.contact")}
-            </Link>
-            <Link
-              href={loggedIn ? "/dashboard" : "/auth/register"}
-              className={cn(landingCtaPrimarySm, "shadow-md hover:shadow-brand/20")}
-              data-hover="button"
-            >
-              {loggedIn
-                ? isAr ? "لوحة التحكم" : "Dashboard"
-                : isAr ? "أنشئ قائمة مجانية" : "Create Free Menu"}
-            </Link>
-            <LanguageToggle variant="icon" className="ms-1" />
-          </nav>
-
-          <div className="flex items-center gap-2 lg:hidden">
-            <LanguageToggle variant="icon" />
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen((value) => !value)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-black/10 bg-white text-ink transition hover:bg-zinc-50"
-              aria-expanded={mobileNavOpen}
-              aria-label={isAr ? "فتح القائمة" : "Toggle menu"}
-            >
-              <span className="text-lg leading-none">{mobileNavOpen ? "×" : "☰"}</span>
-            </button>
-          </div>
-        </div>
-
-        {mobileNavOpen ? (
-          <div className="border-t border-black/5 bg-white px-4 py-4 sm:px-6 lg:hidden animate-in slide-in-from-top duration-200">
-            <nav className="flex flex-col gap-2 text-sm font-medium text-graphite">
-              <a href="#how-it-works" className="rounded-md px-3 py-2 hover:bg-brand/5 hover:text-brand transition" onClick={() => setMobileNavOpen(false)}>
-                {isAr ? "كيف تعمل" : "How It Works"}
-              </a>
-              <a href="#features" className="rounded-md px-3 py-2 hover:bg-brand/5 hover:text-brand transition" onClick={() => setMobileNavOpen(false)}>
-                {isAr ? "المميزات" : "Features"}
-              </a>
-              <a href="#pricing" className="rounded-md px-3 py-2 hover:bg-brand/5 hover:text-brand transition" onClick={() => setMobileNavOpen(false)}>
-                {isAr ? "الأسعار" : "Pricing"}
-              </a>
-              <Link href="/contact-us" className="rounded-md px-3 py-2 hover:bg-brand/5 hover:text-brand transition" onClick={() => setMobileNavOpen(false)}>
-                {t("landing.nav.contact")}
-              </Link>
-              <Link
-                href={loggedIn ? "/dashboard" : "/auth/register"}
-                className={cn("mt-2 w-full justify-center shadow-md", landingCtaPrimarySm)}
-                onClick={() => setMobileNavOpen(false)}
-              >
-                {loggedIn
-                  ? isAr ? "لوحة التحكم" : "Dashboard"
-                  : isAr ? "أنشئ قائمة مجانية" : "Create Free Menu"}
-              </Link>
-            </nav>
-          </div>
-        ) : null}
-      </header>
+      <LandingNav />
 
       <main className="relative">
         <section id="hero" className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-16 lg:px-8">

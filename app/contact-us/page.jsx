@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { LandingFooter } from "../../components/landing/LandingFooter";
-import { MarketingTopBar } from "../../components/landing/MarketingTopBar";
+import { LandingNav } from "../../components/landing/LandingNav";
 import { landingCtaPrimary, landingCtaSecondary } from "../../components/landing/ctaStyles";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../../components/ui/cn";
@@ -34,7 +34,7 @@ export default function ContactUsPage() {
 
   return (
     <div className="min-h-dvh bg-paper text-ink antialiased" dir={dir}>
-      <MarketingTopBar />
+      <LandingNav />
 
       <main>
         <section className="border-b border-black/10 bg-white">
