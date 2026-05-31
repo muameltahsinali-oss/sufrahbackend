@@ -881,14 +881,7 @@ function DashboardLayoutInner({ children }) {
                     </button>
                   ) : null}
 
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold tracking-tight text-ink">
-                      {pathname?.startsWith("/dashboard") ? t("dash.dashboard") : t("dash.brand")}
-                    </div>
-                    {!hasActiveMenu ? (
-                      <div className="truncate text-xs text-ash">{t("dash.topSubtitle.pick")}</div>
-                    ) : null}
-                  </div>
+                  <div className="flex-1" />
 
                   {/* Compact actions: tablet / mobile */}
                   {authed && menusLoaded ? (
