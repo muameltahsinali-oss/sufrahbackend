@@ -58,27 +58,7 @@ export default function MenuWorkspace() {
         </div>
       </div>
 
-      <div
-        className="flex gap-1 overflow-x-auto rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-1 shadow-sm"
-        role="tablist"
-        aria-label={t("workspace.title")}
-      >
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            onClick={() => setTab(tab.id)}
-            className={cn(
-              "min-h-11 shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition-colors",
-              activeTab === tab.id ? "bg-white text-zinc-900 shadow-sm" : "text-zinc-600 hover:text-zinc-900",
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+
 
       <div
         className={cn(

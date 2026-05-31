@@ -10,7 +10,6 @@ export default function DashboardQuickActions({ pathname, hasActiveMenu, isCashi
 
   const show =
     pathname === "/dashboard" ||
-    pathname === "/dashboard/menu" ||
     pathname?.startsWith("/dashboard/menu/") ||
     pathname?.startsWith("/dashboard/orders");
   if (!show) return null;
