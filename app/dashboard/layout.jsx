@@ -188,6 +188,77 @@ function MenuSelect({ value, options, onChange, ariaLabel, placeholder, classNam
   );
 }
 
+function ActiveMenuInteractiveBox({ activeMenuName, hasActiveMenu, menuOptions, activeMenu, pickActiveMenu, router, t, isAr, showHint = false }) {
+  return (
+    <div className="group relative z-40">
+      <button
+        type="button"
+        className="w-full text-start rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-soft transition hover:bg-mist hover:border-black/20 focus:outline-none focus:ring-2 focus:ring-ink/10"
+      >
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-semibold text-ash">{t("dash.activeMenu")}</div>
+          <svg viewBox="0 0 24 24" className="h-4 w-4 opacity-70 text-ash" fill="none" aria-hidden="true">
+            <path d={isAr ? "M14 7l-5 5 5 5" : "M10 7l5 5-5 5"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </div>
+        <div className="mt-1 truncate text-sm font-semibold text-ink">{activeMenuName}</div>
+        {!hasActiveMenu && showHint ? (
+          <div className="mt-2 text-xs text-ash">{t("dash.activeMenu.hint")}</div>
+        ) : null}
+      </button>
+      
+      <div
+        className={cn(
+          "pointer-events-none absolute start-0 top-full mt-1 w-full min-w-[15rem] rounded-xl border border-black/5 bg-white p-1 opacity-0 shadow-xl transition duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:top-0 md:mt-0 md:w-64",
+          isAr
+            ? "md:end-full md:me-2 md:translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0"
+            : "md:start-full md:ms-2 md:-translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0",
+        )}
+      >
+        {menuOptions.length ? (
+          <>
+            {menuOptions.map((o) => {
+              const selected = String(activeMenu?.id || "") === String(o.id);
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => pickActiveMenu(o)}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-sm transition",
+                    selected ? "bg-mist text-ink" : "text-graphite hover:bg-mist",
+                  )}
+                >
+                  <span className="truncate">{o.name}</span>
+                  <span className="text-[11px] text-ash">#{o.id}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => router.push("/dashboard/create")}
+              className="mt-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-silver px-2.5 py-2 text-start text-sm font-semibold text-ink transition hover:bg-mist"
+            >
+              {t("dash.createMenu.clearCta")}
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="px-2.5 py-2 text-xs text-ash">{t("gate.noMenus.title")}</div>
+            <button
+              type="button"
+              onClick={() => router.push("/dashboard/create")}
+              className="mt-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-silver px-2.5 py-2 text-start text-sm font-semibold text-ink transition hover:bg-mist"
+            >
+              {t("dash.createMenu.clearCta")}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function DashboardLayoutInner({ children }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -653,10 +724,17 @@ function DashboardLayoutInner({ children }) {
           </button>
         </div>
         <div className="px-4 pb-4 pt-2">
-          <div className="rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-soft">
-            <div className="text-xs font-semibold text-ash">{t("dash.activeMenu")}</div>
-            <div className="mt-1 truncate text-sm font-semibold text-ink">{activeMenuName}</div>
-          </div>
+          <ActiveMenuInteractiveBox
+            activeMenuName={activeMenuName}
+            hasActiveMenu={hasActiveMenu}
+            menuOptions={menuOptions}
+            activeMenu={activeMenu}
+            pickActiveMenu={pickActiveMenu}
+            router={router}
+            t={t}
+            isAr={isAr}
+            showHint={false}
+          />
         </div>
         <nav className="px-3 pb-4">
           {authed ? (
@@ -719,13 +797,17 @@ function DashboardLayoutInner({ children }) {
           </div>
 
           <div className="px-6 pb-4">
-            <div className="rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-soft">
-              <div className="text-xs font-semibold text-ash">{t("dash.activeMenu")}</div>
-              <div className="mt-1 truncate text-sm font-semibold text-ink">{activeMenuName}</div>
-              {!hasActiveMenu ? (
-                <div className="mt-2 text-xs text-ash">{t("dash.activeMenu.hint")}</div>
-              ) : null}
-            </div>
+            <ActiveMenuInteractiveBox
+              activeMenuName={activeMenuName}
+              hasActiveMenu={hasActiveMenu}
+              menuOptions={menuOptions}
+              activeMenu={activeMenu}
+              pickActiveMenu={pickActiveMenu}
+              router={router}
+              t={t}
+              isAr={isAr}
+              showHint={true}
+            />
           </div>
 
           <nav className="px-4 pb-6">
