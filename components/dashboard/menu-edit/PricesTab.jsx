@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useMenuStore } from "../../../store/menuStore";
 import { useMenuContext } from "../../../store/menuContext";
 import { Switch } from "../../../components/ui/Switch";
@@ -236,13 +237,12 @@ export default function PricesTab({ embedded = false }) {
                     />
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => router.push(`/dashboard/menu?tab=content&editItem=${item.id}`)}
+                <Link
+                  href={`/dashboard/menu?tab=content&editItem=${item.id}`}
                   className="mt-2 inline-flex h-9 items-center justify-center rounded-xl bg-brand/10 px-3 text-xs font-semibold text-brand transition hover:bg-brand/20 sm:mt-0"
                 >
                   تعديل تفصيلي
-                </button>
+                </Link>
               </div>
             </div>
           ))
