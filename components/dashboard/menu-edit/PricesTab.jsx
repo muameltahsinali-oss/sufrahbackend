@@ -47,7 +47,6 @@ function EditableCell({ value, onSave, type = "text", className, format }) {
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         className={cn(
-        className={cn(
           "h-10 w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm text-ink shadow-sm outline-none transition focus:border-silver focus:ring-2 focus:ring-ink/10",
           className
         )}
