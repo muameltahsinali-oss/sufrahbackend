@@ -238,7 +238,7 @@ export default function PricesTab({ embedded = false }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => router.push(`/dashboard/menu?tab=content`)}
+                  onClick={() => router.push(`/dashboard/menu?tab=content&editItem=${item.id}`)}
                   className="mt-2 inline-flex h-9 items-center justify-center rounded-xl bg-brand/10 px-3 text-xs font-semibold text-brand transition hover:bg-brand/20 sm:mt-0"
                 >
                   تعديل تفصيلي
