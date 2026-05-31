@@ -47,7 +47,8 @@ function EditableCell({ value, onSave, type = "text", className, format }) {
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         className={cn(
-          "h-9 w-full rounded-xl border border-black/10 bg-white px-3 py-1.5 text-sm text-ink shadow-sm outline-none transition focus:border-silver focus:ring-2 focus:ring-ink/10",
+        className={cn(
+          "h-10 w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm text-ink shadow-sm outline-none transition focus:border-silver focus:ring-2 focus:ring-ink/10",
           className
         )}
       />
@@ -58,11 +59,16 @@ function EditableCell({ value, onSave, type = "text", className, format }) {
     <div
       onClick={() => setEditing(true)}
       className={cn(
-        "cursor-text truncate rounded-xl border border-transparent px-3 py-2 font-medium transition hover:bg-mist hover:text-ink",
+        "group/cell relative cursor-text truncate rounded-xl border border-transparent px-3 py-2 transition hover:bg-mist hover:text-ink",
         className
       )}
     >
       {format ? format(value) : value}
+      <div className="absolute inset-y-0 end-2 hidden items-center text-ash opacity-50 transition group-hover/cell:flex">
+        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
+          <path d="M16.474 5.408l2.118 2.117m-.756-3.982L12.109 9.27a2.118 2.118 0 0 0-.58 1.082L11 13l2.648-.529a2.119 2.119 0 0 0 1.082-.579l5.727-5.727a1.498 1.498 0 0 0-2.121-2.121z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </div>
     </div>
   );
 }
@@ -161,72 +167,78 @@ export default function PricesTab({ embedded = false }) {
         ) : null}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-soft">
-        <div className="overflow-x-auto">
-          <table className="w-full text-start text-sm text-ink">
-            <thead className="border-b border-black/5 bg-mist/40 text-xs text-ash">
-              <tr>
-                <th className="px-4 py-3 font-semibold">{t("common.name")}</th>
-                <th className="px-4 py-3 font-semibold">التصنيف</th>
-                <th className="px-4 py-3 font-semibold">{t("items.priceLabel") || "السعر"}</th>
-                <th className="px-4 py-3 text-center font-semibold w-28">التوفر</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-black/5">
-              {items.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-ash">
-                    {t("items.emptyLabel") || "لا توجد أصناف."}
-                  </td>
-                </tr>
-              ) : (
-                items.map((item) => (
-                  <tr key={item.id} className="transition-colors hover:bg-mist/30 group">
-                    <td className="px-4 py-2 w-[40%]">
-                      <EditableCell
-                        value={item.name}
-                        onSave={(val) => handleUpdateName(item, val)}
-                        className="text-ink group-hover:bg-white/60"
-                      />
-                    </td>
-                    <td className="px-4 py-2 w-[30%]">
-                      <select
-                        value={item.categoryId || ""}
-                        onChange={(e) => handleCategoryChange(item, e.target.value)}
-                        className="h-9 w-full appearance-none rounded-xl border border-transparent bg-transparent px-3 py-1.5 text-sm font-medium text-ink outline-none transition hover:bg-mist hover:text-ink focus:border-silver focus:bg-white focus:shadow-sm focus:ring-2 focus:ring-ink/10 group-hover:bg-white/60"
-                      >
-                        <option value="" disabled>اختر التصنيف</option>
-                        {categories.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td className="px-4 py-2 w-[15%]">
-                      <EditableCell
-                        type="number"
-                        value={item.price}
-                        onSave={(val) => handleUpdatePrice(item, val)}
-                        format={(val) => formatPrice(val)}
-                        className="text-ink group-hover:bg-white/60"
-                      />
-                    </td>
-                    <td className="px-4 py-2 w-28 text-center">
-                      <div className="flex justify-center">
-                        <Switch
-                          checked={item.available}
-                          onChange={() => toggleAvailability(item)}
-                          label={t("items.toggleForName", { name: item.name })}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+      <div className="space-y-3 pb-8">
+        {items.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-black/10 bg-white px-4 py-8 text-center text-sm text-ash">
+            {t("items.emptyLabel") || "لا توجد أصناف."}
+          </div>
+        ) : (
+          items.map((item) => (
+            <div
+              key={item.id}
+              className="group flex flex-col gap-3 rounded-2xl border border-black/10 bg-white p-4 shadow-soft transition hover:border-black/20 hover:shadow-md sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            >
+              {/* Name */}
+              <div className="min-w-0 flex-[2]">
+                <div className="mb-1 px-1 text-[11px] font-semibold uppercase tracking-wide text-ash">
+                  {t("common.name") || "الاسم"}
+                </div>
+                <EditableCell
+                  value={item.name}
+                  onSave={(val) => handleUpdateName(item, val)}
+                  className="w-full text-base font-semibold text-ink group-hover:bg-mist/30"
+                />
+              </div>
+
+              {/* Category */}
+              <div className="min-w-0 flex-[1.5]">
+                <div className="mb-1 px-1 text-[11px] font-semibold uppercase tracking-wide text-ash">
+                  التصنيف
+                </div>
+                <select
+                  value={item.categoryId || ""}
+                  onChange={(e) => handleCategoryChange(item, e.target.value)}
+                  className="h-10 w-full appearance-none rounded-xl border border-transparent bg-transparent px-3 py-2 text-sm font-medium text-ink outline-none transition hover:bg-mist hover:text-ink focus:border-silver focus:bg-white focus:shadow-sm focus:ring-2 focus:ring-ink/10 group-hover:bg-mist/30"
+                >
+                  <option value="" disabled>اختر التصنيف</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Price */}
+              <div className="min-w-0 flex-[1]">
+                <div className="mb-1 px-1 text-[11px] font-semibold uppercase tracking-wide text-ash">
+                  {t("common.price") || "السعر"}
+                </div>
+                <EditableCell
+                  type="number"
+                  value={item.price}
+                  onSave={(val) => handleUpdatePrice(item, val)}
+                  format={(val) => formatPrice(val)}
+                  className="w-full text-base font-semibold text-ink group-hover:bg-mist/30"
+                />
+              </div>
+
+              {/* Availability */}
+              <div className="flex shrink-0 flex-col sm:items-end">
+                <div className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-ash sm:mb-1">
+                  التوفر
+                </div>
+                <div className="px-1 py-1">
+                  <Switch
+                    checked={item.available}
+                    onChange={() => toggleAvailability(item)}
+                    label={t("items.toggleForName", { name: item.name })}
+                  />
+                </div>
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );
