@@ -209,16 +209,6 @@ export default function ItemsTab({ embedded = false }) {
     });
   }, [searchParams]);
 
-  useEffect(() => {
-    const editItemId = searchParams?.get("editItem");
-    if (!editItemId || items.length === 0) return;
-    // We wait for items to load, then open the edit modal if not already open
-    const itemToEdit = items.find((i) => String(i.id) === editItemId);
-    if (itemToEdit && !modalOpen && editingId !== itemToEdit.id) {
-      openEdit(itemToEdit);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams?.get("editItem"), items]);
 
   const formId = useId();
 
@@ -291,6 +281,17 @@ export default function ItemsTab({ embedded = false }) {
     if (!editingId) return null;
     return items.find((i) => i.id === editingId) ?? null;
   }, [items, editingId]);
+
+  useEffect(() => {
+    const editItemId = searchParams?.get("editItem");
+    if (!editItemId || items.length === 0) return;
+    // We wait for items to load, then open the edit modal if not already open
+    const itemToEdit = items.find((i) => String(i.id) === editItemId);
+    if (itemToEdit && !modalOpen && editingId !== itemToEdit.id) {
+      openEdit(itemToEdit);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams?.get("editItem"), items, modalOpen, editingId]);
 
   function resetForm(next = {}) {
     setName(next.name ?? "");
