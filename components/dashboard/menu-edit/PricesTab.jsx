@@ -47,7 +47,7 @@ function EditableCell({ value, onSave, type = "text", className, format }) {
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         className={cn(
-          "h-8 w-full rounded border border-zinc-300 bg-white px-2 py-1 text-sm text-zinc-900 outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-500",
+          "h-9 w-full rounded-xl border border-black/10 bg-white px-3 py-1.5 text-sm text-ink shadow-sm outline-none transition focus:border-silver focus:ring-2 focus:ring-ink/10",
           className
         )}
       />
@@ -58,7 +58,7 @@ function EditableCell({ value, onSave, type = "text", className, format }) {
     <div
       onClick={() => setEditing(true)}
       className={cn(
-        "cursor-text truncate rounded border border-transparent px-2 py-1.5 transition hover:bg-zinc-100",
+        "cursor-text truncate rounded-xl border border-transparent px-3 py-2 font-medium transition hover:bg-mist hover:text-ink",
         className
       )}
     >
@@ -161,39 +161,39 @@ export default function PricesTab({ embedded = false }) {
         ) : null}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-soft">
         <div className="overflow-x-auto">
-          <table className="w-full text-start text-sm text-zinc-700">
-            <thead className="border-b border-zinc-200 bg-zinc-50/50 text-xs uppercase text-zinc-500">
+          <table className="w-full text-start text-sm text-ink">
+            <thead className="border-b border-black/5 bg-mist/40 text-xs text-ash">
               <tr>
                 <th className="px-4 py-3 font-semibold">{t("common.name")}</th>
                 <th className="px-4 py-3 font-semibold">التصنيف</th>
                 <th className="px-4 py-3 font-semibold">{t("items.priceLabel") || "السعر"}</th>
-                <th className="px-4 py-3 font-semibold w-24 text-center">التوفر</th>
+                <th className="px-4 py-3 text-center font-semibold w-28">التوفر</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100">
+            <tbody className="divide-y divide-black/5">
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-zinc-500">
+                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-ash">
                     {t("items.emptyLabel") || "لا توجد أصناف."}
                   </td>
                 </tr>
               ) : (
                 items.map((item) => (
-                  <tr key={item.id} className="transition-colors hover:bg-zinc-50/50">
+                  <tr key={item.id} className="transition-colors hover:bg-mist/30 group">
                     <td className="px-4 py-2 w-[40%]">
                       <EditableCell
                         value={item.name}
                         onSave={(val) => handleUpdateName(item, val)}
-                        className="font-medium text-zinc-900"
+                        className="text-ink group-hover:bg-white/60"
                       />
                     </td>
                     <td className="px-4 py-2 w-[30%]">
                       <select
                         value={item.categoryId || ""}
                         onChange={(e) => handleCategoryChange(item, e.target.value)}
-                        className="h-9 w-full appearance-none rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm outline-none transition hover:bg-zinc-100 focus:border-zinc-300 focus:bg-white focus:ring-2 focus:ring-zinc-900/10"
+                        className="h-9 w-full appearance-none rounded-xl border border-transparent bg-transparent px-3 py-1.5 text-sm font-medium text-ink outline-none transition hover:bg-mist hover:text-ink focus:border-silver focus:bg-white focus:shadow-sm focus:ring-2 focus:ring-ink/10 group-hover:bg-white/60"
                       >
                         <option value="" disabled>اختر التصنيف</option>
                         {categories.map((c) => (
@@ -209,10 +209,10 @@ export default function PricesTab({ embedded = false }) {
                         value={item.price}
                         onSave={(val) => handleUpdatePrice(item, val)}
                         format={(val) => formatPrice(val)}
-                        className="font-semibold text-zinc-900"
+                        className="text-ink group-hover:bg-white/60"
                       />
                     </td>
-                    <td className="px-4 py-2 w-24 text-center">
+                    <td className="px-4 py-2 w-28 text-center">
                       <div className="flex justify-center">
                         <Switch
                           checked={item.available}
