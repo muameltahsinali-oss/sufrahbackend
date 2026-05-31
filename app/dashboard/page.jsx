@@ -202,9 +202,6 @@ export default function DashboardHomePage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <MenuPhotoAiLauncher onCreated={() => void refreshOverview()} />
-          <Button type="button" variant="secondary" onClick={() => void refreshOverview()} disabled={loading}>
-            {t("common.refresh")}
-          </Button>
           <Button type="button" onClick={() => router.push("/dashboard/create")}>
             {t("dash.nav.createMenu")}
           </Button>
@@ -217,36 +214,26 @@ export default function DashboardHomePage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <div className="text-sm font-semibold text-zinc-900">{t("dash.overview.accountTitle")}</div>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm text-zinc-700">
-            <div><span className="text-zinc-500">{t("common.name")}:</span> {accountName}</div>
-            <div><span className="text-zinc-500">{t("dash.overview.role")}:</span> {roleValue}</div>
-            <div><span className="text-zinc-500">{t("dash.nav.menus")}:</span> {menus.length}</div>
-            <div><span className="text-zinc-500">{t("dash.activeMenu")}:</span> {activeMenuLabel}</div>
-          </CardContent>
-        </Card>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
-          {loading ? (
-            <>
-              <Skeleton className="h-24" />
-              <Skeleton className="h-24" />
-              <Skeleton className="h-24" />
-              <Skeleton className="h-24" />
-            </>
-          ) : (
-            <>
-              <StatCard label={t("analytics.stat.orders")} value={String(totalOrders)} />
-              <StatCard label={t("analytics.stat.revenue")} value={formatMoney(totalRevenue)} />
-              <StatCard label={t("dash.overview.pendingOrders")} value={String(pendingCount)} />
-              <StatCard label={t("dash.overview.rating")} value={ratingAvg.toFixed(1)} hint={t("dash.overview.ratingCount", { count: ratingCount })} />
-            </>
-          )}
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {loading ? (
+          <>
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
+          </>
+        ) : (
+          <>
+            <StatCard label={t("analytics.stat.revenue") || "الإيرادات"} value={formatMoney(totalRevenue)} />
+            <StatCard label={t("analytics.stat.orders") || "الطلبات"} value={String(totalOrders)} />
+            <StatCard label={t("dash.overview.pendingOrders") || "طلبات معلقة"} value={String(pendingCount)} />
+            <StatCard label="طلبات مكتملة" value={String(orders.filter((o) => ["completed", "delivered", "ready", "done"].includes(String(o?.status || "").toLowerCase())).length)} />
+            <StatCard label={t("dash.overview.rating") || "متوسط التقييم"} value={ratingAvg.toFixed(1)} hint={t("dash.overview.ratingCount", { count: ratingCount })} />
+            <StatCard label="إجمالي الأصناف" value={String(menuItems.length)} />
+          </>
+        )}
       </div>
 
       {showGuidedSetup ? (
@@ -320,7 +307,7 @@ export default function DashboardHomePage() {
         )}
       </section>
 
-      <DashboardQuickActions pathname="/dashboard" hasActiveMenu={Boolean(activeMenu?.id)} isCashier={isCashier} />
+
 
       {!activeMenu?.id ? (
         <Card>

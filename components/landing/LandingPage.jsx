@@ -229,15 +229,16 @@ function HeroProductVisual({ isAr }) {
   const basePrice = 25.00;
   const unitPrice = basePrice + (bbqCount * 2.00);
   const subtotal = unitPrice * quantity;
-  const tipAmount = tipPercent 
-    ? (subtotal * tipPercent / 100) 
+  const tipAmount = tipPercent
+    ? (subtotal * tipPercent / 100)
     : (parseFloat(customTip) || 0);
   const totalPrice = subtotal + tipAmount;
 
   return (
     <div className="relative overflow-visible py-4 px-2 w-full max-w-[400px] mx-auto select-none">
       {/* Custom Keyframe Styles */}
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style dangerouslySetInnerHTML={{
+        __html: `
         @keyframes scanLaser {
           0% { top: 0%; opacity: 0.7; }
           50% { top: 50%; opacity: 1; }
@@ -256,7 +257,7 @@ function HeroProductVisual({ isAr }) {
       `}} />
 
       {/* Floating Card 1: Support with tip (Top-Left) */}
-      <div 
+      <div
         data-hero-float-card
         className="absolute -left-2 sm:-left-6 top-[4%] z-10 w-[150px] sm:w-[170px] rounded-2xl border border-black/5 bg-white/95 p-3 shadow-card text-zinc-900 animate-[safrahLandingFloat_6s_ease-in-out_infinite_reverse]"
         dir={isAr ? "rtl" : "ltr"}
@@ -285,7 +286,7 @@ function HeroProductVisual({ isAr }) {
             </button>
           ))}
         </div>
-        
+
         <div className="mt-2">
           <div className="relative rounded-lg border border-black/5 bg-zinc-50 px-2.5 py-1.5 focus-within:border-brand/40 focus-within:bg-white transition-all">
             <span className="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-zinc-400 font-sans">$</span>
@@ -304,7 +305,7 @@ function HeroProductVisual({ isAr }) {
       </div>
 
       {/* Floating Card 2: Select Payment Method (Bottom-Left) */}
-      <div 
+      <div
         className="absolute -left-4 sm:-left-8 bottom-[4%] z-10 w-[150px] sm:w-[170px] rounded-2xl border border-black/5 bg-white/95 p-3 shadow-card text-zinc-900 animate-[safrahLandingFloat_8s_ease-in-out_infinite]"
         dir={isAr ? "rtl" : "ltr"}
       >
@@ -338,15 +339,15 @@ function HeroProductVisual({ isAr }) {
 
       {/* Center Phone Container */}
       <div className="relative mx-auto z-20 w-auto h-[450px] sm:h-[490px] aspect-[9/18.5] rounded-[2.2rem] border-[4.5px] border-zinc-900 bg-zinc-950 p-[0.3rem] shadow-[0_15px_40px_rgba(17,19,21,0.12)] select-none">
-        
+
         {/* Screen */}
         <div className="relative h-full w-full overflow-hidden rounded-[1.85rem] bg-white text-zinc-900 flex flex-col">
-          
+
           {/* Notch */}
           <div className="absolute top-1.5 left-1/2 -translate-y-1/2 w-18 h-3.2 bg-zinc-950 rounded-full z-30 flex items-center justify-center">
             <div className="w-0.8 h-0.8 rounded-full bg-zinc-800 ml-2.5" />
           </div>
-          
+
           {/* Scan Laser effect */}
           {isScanning && (
             <div className="absolute left-0 w-full h-[2.5px] bg-brand shadow-[0_0_10px_#dc2521] z-50 animate-scan pointer-events-none" />
@@ -362,22 +363,22 @@ function HeroProductVisual({ isAr }) {
 
           {/* Scrollable Food Details Page */}
           <div className="flex-1 overflow-y-auto scrollbar-hide pb-3">
-            
+
             {/* Header Image */}
             <div className="relative h-24 sm:h-26 w-full overflow-hidden">
               <div className="absolute inset-0 bg-black/10 z-10" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img 
-                src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&h=300&q=80" 
+              <img
+                src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&h=300&q=80"
                 alt="Chef Special Burger"
                 className="h-full w-full object-cover"
               />
-              
+
               {/* Back button */}
               <button type="button" className="absolute top-2 left-2 z-20 flex h-5.5 w-5.5 items-center justify-center rounded-full bg-white shadow-md text-[10px] text-zinc-800 hover:scale-105 transition">
                 ←
               </button>
-              
+
               {/* Prep time badge */}
               <div className="absolute bottom-2 left-2 z-20 bg-zinc-900/70 backdrop-blur-sm px-1.5 py-0.5 rounded-full text-[7.5px] text-white flex items-center gap-0.5 font-semibold font-sans">
                 <span>⏱</span>
@@ -387,7 +388,7 @@ function HeroProductVisual({ isAr }) {
 
             {/* Details Container */}
             <div className="p-3 space-y-3" dir={isAr ? "rtl" : "ltr"}>
-              
+
               {/* Title & Price */}
               <div className="space-y-0.5">
                 <div className="flex items-center gap-1 flex-wrap">
@@ -449,7 +450,7 @@ function HeroProductVisual({ isAr }) {
                     {menuData[langKey].required}
                   </span>
                 </div>
-                
+
                 <div className="space-y-1">
                   {/* BBQ */}
                   <div className="flex items-center justify-between border-b border-zinc-100 pb-1">
@@ -458,7 +459,7 @@ function HeroProductVisual({ isAr }) {
                       <p className="text-[7.5px] text-brand font-sans">+$2.00</p>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button 
+                      <button
                         type="button"
                         onClick={() => bbqCount > 0 && setBbqCount(bbqCount - 1)}
                         className="w-3.5 h-3.5 rounded-full border border-zinc-200 bg-zinc-50 text-[8px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-200"
@@ -466,7 +467,7 @@ function HeroProductVisual({ isAr }) {
                         -
                       </button>
                       <span className="text-[8.5px] font-bold w-1.5 text-center font-sans">{bbqCount}</span>
-                      <button 
+                      <button
                         type="button"
                         onClick={() => bbqCount < 2 && setBbqCount(bbqCount + 1)}
                         className="w-3.5 h-3.5 rounded-full border border-zinc-200 bg-zinc-50 text-[8px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-200"
@@ -483,7 +484,7 @@ function HeroProductVisual({ isAr }) {
                       <p className="text-[7.5px] text-zinc-400 font-sans">+$0.00</p>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button 
+                      <button
                         type="button"
                         onClick={() => ranchCount > 0 && setRanchCount(ranchCount - 1)}
                         className="w-3.5 h-3.5 rounded-full border border-zinc-200 bg-zinc-50 text-[8px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-200"
@@ -491,7 +492,7 @@ function HeroProductVisual({ isAr }) {
                         -
                       </button>
                       <span className="text-[8.5px] font-bold w-1.5 text-center font-sans">{ranchCount}</span>
-                      <button 
+                      <button
                         type="button"
                         onClick={() => ranchCount < 2 && setRanchCount(ranchCount + 1)}
                         className="w-3.5 h-3.5 rounded-full border border-zinc-200 bg-zinc-50 text-[8px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-200"
@@ -510,7 +511,7 @@ function HeroProductVisual({ isAr }) {
           {/* Bottom Sticky Action Bar */}
           <div className="sticky bottom-0 bg-white/95 backdrop-blur-md border-t border-zinc-100 p-2 flex items-center justify-between gap-2 z-20">
             <div className="flex items-center gap-1 border border-zinc-200 rounded-lg p-0.5 bg-zinc-50">
-              <button 
+              <button
                 type="button"
                 onClick={() => quantity > 1 && setQuantity(quantity - 1)}
                 className="w-3.8 h-3.8 rounded bg-white text-[9px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-100 border border-zinc-200/50"
@@ -518,7 +519,7 @@ function HeroProductVisual({ isAr }) {
                 -
               </button>
               <span className="text-[9px] font-bold w-3 text-center font-sans">{quantity}</span>
-              <button 
+              <button
                 type="button"
                 onClick={() => setQuantity(quantity + 1)}
                 className="w-3.8 h-3.8 rounded bg-white text-[9px] flex items-center justify-center font-bold text-zinc-600 active:bg-zinc-100 border border-zinc-200/50"
@@ -526,7 +527,7 @@ function HeroProductVisual({ isAr }) {
                 +
               </button>
             </div>
-            
+
             <button type="button" className="flex-1 bg-brand text-white font-bold rounded-xl text-[9.5px] py-1.5 px-2 flex justify-center items-center gap-1 shadow-md shadow-brand/10 hover:bg-brand/90 transition-all active:scale-95 font-sans font-bold">
               <span>{menuData[langKey].addToCart}</span>
               <span>(${totalPrice.toFixed(2)})</span>
@@ -537,7 +538,7 @@ function HeroProductVisual({ isAr }) {
       </div>
 
       {/* Floating QR Code Badge (Middle-Right) */}
-      <a 
+      <a
         href="https://tawlah.rest"
         target="_blank"
         rel="noopener noreferrer"
@@ -548,8 +549,8 @@ function HeroProductVisual({ isAr }) {
       >
         <div className="w-full flex-1 flex items-center justify-center overflow-hidden rounded-md">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img 
-            src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https%3A%2F%2Ftawlah.rest&color=dc2521" 
+          <img
+            src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https%3A%2F%2Ftawlah.rest&color=dc2521"
             alt="Tawlah Menu QR Code"
             className="h-full w-full object-contain"
           />
@@ -1061,9 +1062,8 @@ export function LandingPage() {
               {stepFlow.map((step, index) => (
                 <article
                   key={step.id}
-                  className={`group grid items-center gap-6 rounded-xl border p-5 transition md:grid-cols-[auto_1fr_220px] md:p-6 hover:bg-white ${
-                    activeStepId === step.id ? "border-brand/35 bg-white" : "border-black/5 bg-mist/40"
-                  }`}
+                  className={`group grid items-center gap-6 rounded-xl border p-5 transition md:grid-cols-[auto_1fr_220px] md:p-6 hover:bg-white ${activeStepId === step.id ? "border-brand/35 bg-white" : "border-black/5 bg-mist/40"
+                    }`}
                   data-stagger-item
                   data-hover="card"
                   onMouseEnter={() => setActiveStepId(step.id)}
@@ -1106,18 +1106,16 @@ export function LandingPage() {
               {featureCards.map((card, index) => (
                 <article
                   key={card.title.en}
-                  className={`rounded-xl border p-6 transition hover:-translate-y-0.5 hover:shadow-card ${
-                    index === 1
+                  className={`rounded-xl border p-6 transition hover:-translate-y-0.5 hover:shadow-card ${index === 1
                       ? "border-brand/60 bg-[color:var(--brand-red)] text-white"
                       : "border-black/10 bg-white hover:border-brand/30"
-                  }`}
+                    }`}
                   data-stagger-item
                   data-hover="card"
                 >
                   <div
-                    className={`mb-5 flex h-11 w-11 items-center justify-center rounded-lg text-lg ${
-                      index === 1 ? "bg-white/15 text-white" : "bg-brand/10 text-brand"
-                    }`}
+                    className={`mb-5 flex h-11 w-11 items-center justify-center rounded-lg text-lg ${index === 1 ? "bg-white/15 text-white" : "bg-brand/10 text-brand"
+                      }`}
                   >
                     {index === 0 ? "QR" : index === 1 ? "++" : "UI"}
                   </div>
@@ -1137,9 +1135,8 @@ export function LandingPage() {
               {stepFlow.map((step, index) => (
                 <article
                   key={step.id}
-                  className={`group grid items-center gap-6 rounded-xl border p-5 transition md:grid-cols-[auto_1fr_220px] md:p-6 hover:bg-white ${
-                    activeStepId === step.id ? "border-brand/35 bg-white" : "border-black/5 bg-mist/40"
-                  }`}
+                  className={`group grid items-center gap-6 rounded-xl border p-5 transition md:grid-cols-[auto_1fr_220px] md:p-6 hover:bg-white ${activeStepId === step.id ? "border-brand/35 bg-white" : "border-black/5 bg-mist/40"
+                    }`}
                   data-stagger-item
                   data-hover="card"
                   onMouseEnter={() => setActiveStepId(step.id)}
@@ -1186,15 +1183,13 @@ export function LandingPage() {
               {landingPricingPlans.map((plan) => (
                 <article
                   key={plan.id}
-                  className={`rounded-xl border p-6 transition hover:-translate-y-0.5 hover:shadow-card ${
-                    plan.highlight ? "border-brand/70 bg-[color:var(--brand-red)] text-white" : "border-black/10 bg-white"
-                  }`}
+                  className={`rounded-xl border p-6 transition hover:-translate-y-0.5 hover:shadow-card ${plan.highlight ? "border-brand/70 bg-[color:var(--brand-red)] text-white" : "border-black/10 bg-white"
+                    }`}
                   data-stagger-item
                   data-hover="card"
                 >
-                  <p className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.12em] ${
-                    plan.highlight ? "bg-white/15 text-white" : "bg-brand/10 text-brand"
-                  }`}>
+                  <p className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.12em] ${plan.highlight ? "bg-white/15 text-white" : "bg-brand/10 text-brand"
+                    }`}>
                     {L(plan.badge)}
                   </p>
                   <div className="mt-4 flex items-end gap-2">
@@ -1260,9 +1255,8 @@ export function LandingPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`rounded-md px-3 py-2 text-sm transition ${
-                    activeTab === tab.id ? "bg-brand text-white" : "text-ash hover:bg-mist"
-                  }`}
+                  className={`rounded-md px-3 py-2 text-sm transition ${activeTab === tab.id ? "bg-brand text-white" : "text-ash hover:bg-mist"
+                    }`}
                   data-hover="button"
                 >
                   {L(tab.label)}
@@ -1332,19 +1326,19 @@ export function LandingPage() {
         <section className="border-t border-black/5 bg-gradient-to-b from-white to-paper">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
             <div className="rounded-2xl border border-black/5 bg-white px-6 py-14 text-center shadow-[0_30px_80px_rgba(0,0,0,0.06)] sm:px-10">
-            <h2 className="text-3xl font-semibold tracking-tight text-ink">{isAr ? "لا تضيع وقتك بعد" : "Stop wasting time on manual menu setup"}</h2>
-            <p className="mx-auto mt-3 max-w-2xl text-ash">
-              {isAr ? "سوي منيوك خلال دقائق وخلي شغلك يبين بشكل احترافي." : "Launch your menu in minutes and present your business professionally."}
-            </p>
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/auth/register" className={cn(landingCtaPrimaryLg)} data-hover="button">
-                {isAr ? "ابدأ الآن" : "Start now"}
-              </Link>
-              <a href="#how-it-works" className={cn(landingCtaSecondaryMuted)} data-hover="button">
-                {isAr ? "شاهد المثال" : "View demo"}
-              </a>
-            </div>
-            <p className="mt-4 text-sm text-ash">{isAr ? "بدون إعداد معقد." : "No complicated setup."}</p>
+              <h2 className="text-3xl font-semibold tracking-tight text-ink">{isAr ? "لا تضيع وقتك بعد" : "Stop wasting time on manual menu setup"}</h2>
+              <p className="mx-auto mt-3 max-w-2xl text-ash">
+                {isAr ? "سوي منيوك خلال دقائق وخلي شغلك يبين بشكل احترافي." : "Launch your menu in minutes and present your business professionally."}
+              </p>
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                <Link href="/auth/register" className={cn(landingCtaPrimaryLg)} data-hover="button">
+                  {isAr ? "ابدأ الآن" : "Start now"}
+                </Link>
+                <a href="#how-it-works" className={cn(landingCtaSecondaryMuted)} data-hover="button">
+                  {isAr ? "شاهد المثال" : "View demo"}
+                </a>
+              </div>
+              <p className="mt-4 text-sm text-ash">{isAr ? "بدون إعداد معقد." : "No complicated setup."}</p>
             </div>
           </div>
         </section>
