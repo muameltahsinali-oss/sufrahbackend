@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { useMenuStore } from "../../../store/menuStore";
@@ -282,16 +282,28 @@ export default function ItemsTab({ embedded = false }) {
     return items.find((i) => i.id === editingId) ?? null;
   }, [items, editingId]);
 
+  const lastOpenedEditItemRef = useRef(null);
+
   useEffect(() => {
     const editItemId = searchParams?.get("editItem");
-    if (!editItemId || items.length === 0) return;
-    // We wait for items to load, then open the edit modal if not already open
-    const itemToEdit = items.find((i) => String(i.id) === editItemId);
-    if (itemToEdit && !modalOpen && editingId !== itemToEdit.id) {
-      openEdit(itemToEdit);
+    
+    // Reset the ref if the URL parameter is removed
+    if (!editItemId) {
+      lastOpenedEditItemRef.current = null;
+      return;
+    }
+
+    if (items.length === 0) return;
+
+    if (lastOpenedEditItemRef.current !== editItemId) {
+      const itemToEdit = items.find((i) => String(i.id) === editItemId);
+      if (itemToEdit) {
+        lastOpenedEditItemRef.current = editItemId;
+        openEdit(itemToEdit);
+      }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams?.get("editItem"), items, modalOpen, editingId]);
+  }, [searchParams?.get("editItem"), items]);
 
   function resetForm(next = {}) {
     setName(next.name ?? "");
