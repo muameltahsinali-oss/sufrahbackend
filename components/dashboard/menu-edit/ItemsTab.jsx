@@ -706,77 +706,81 @@ export default function ItemsTab({ embedded = false }) {
             {t("items.planLine", { current: items.length, max: maxItems.toLocaleString() })}
           </div>
         )}
-        <div className="flex flex-wrap gap-2 sm:justify-end">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setImportOpen(true)}
-            disabled={loading || (hydrated && !activeMenu)}
-          >
-            {t("items.import.cta")}
-          </Button>
-          <Button type="button" variant="secondary" onClick={() => setCategoryAddOpen(true)} disabled={loading || (hydrated && !activeMenu)} title="Create a new category without leaving this page">
-            {t("cat.add")}
-          </Button>
-          <Button type="button" onClick={openAdd} disabled={loading || (hydrated && !activeMenu) || categories.length === 0} data-tour="add-item">
-            {t("items.addBtn")}
-          </Button>
-        </div>
       </div>
-      {activeMenu?.id ? <ContextTip>{t("ux.tip.items.csv")}</ContextTip> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft">
-          <div className="flex items-start gap-3">
-            <div className="rounded-xl bg-red-50 p-2 text-red-600">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold text-zinc-900">{t("items.voice.photo.label")}</div>
-              <p className="mt-1 text-xs text-zinc-600">{t("items.voice.photo.hint")}</p>
-            </div>
-          </div>
-          <Button
-            type="button"
-            variant="primary"
-            className="mt-3 w-full"
-            disabled={loading || (hydrated && !activeMenu) || voiceImportBusy}
-            onClick={() => {
-              setVoiceModalMode("photo");
-              setVoiceModalOpen(true);
-            }}
-          >
-            {t("menu.photo.cta")}
-          </Button>
-        </div>
 
-        <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft">
-          <div className="flex items-start gap-3">
-            <div className="rounded-xl bg-zinc-100 p-2 text-zinc-700">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-                <path d="M12 5a3 3 0 0 1 3 3v4a3 3 0 1 1-6 0V8a3 3 0 0 1 3-3Z" stroke="currentColor" strokeWidth="2" />
-                <path d="M7 11v1a5 5 0 0 0 10 0v-1M12 17v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-semibold text-zinc-900">{t("items.voice.title")}</div>
-              <p className="mt-1 text-xs text-zinc-600">{t("items.voice.desc")}</p>
-            </div>
+      {activeMenu?.id ? <ContextTip>{t("ux.tip.items.csv")}</ContextTip> : null}
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Card 1: Voice */}
+        <button
+          type="button"
+          disabled={loading || (hydrated && !activeMenu)}
+          onClick={() => {
+            setVoiceModalMode("voice");
+            setVoiceModalOpen(true);
+          }}
+          className="group relative flex flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-soft transition-all hover:border-zinc-300 hover:shadow-md disabled:opacity-60 disabled:hover:border-zinc-200/70 disabled:hover:shadow-soft"
+        >
+          <div className="rounded-xl bg-zinc-100 p-3 text-zinc-700 transition-colors group-hover:bg-zinc-200">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
+              <path d="M12 5a3 3 0 0 1 3 3v4a3 3 0 1 1-6 0V8a3 3 0 0 1 3-3Z" stroke="currentColor" strokeWidth="2" />
+              <path d="M7 11v1a5 5 0 0 0 10 0v-1M12 17v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            className="mt-3 w-full"
-            disabled={loading || (hydrated && !activeMenu)}
-            onClick={() => {
-              setVoiceModalMode("voice");
-              setVoiceModalOpen(true);
-            }}
-          >
-            {t("items.voice.open")}
-          </Button>
-        </div>
+          <div className="text-sm font-semibold text-zinc-900">{t("items.voice.title")}</div>
+        </button>
+
+        {/* Card 2: Photo */}
+        <button
+          type="button"
+          disabled={loading || (hydrated && !activeMenu) || voiceImportBusy}
+          onClick={() => {
+            setVoiceModalMode("photo");
+            setVoiceModalOpen(true);
+          }}
+          className="group relative flex flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-soft transition-all hover:border-zinc-300 hover:shadow-md disabled:opacity-60 disabled:hover:border-zinc-200/70 disabled:hover:shadow-soft"
+        >
+          <div className="rounded-xl bg-red-50 p-3 text-red-600 transition-colors group-hover:bg-red-100">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" stroke="currentColor" strokeWidth="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
+              <path d="M21 15l-5-5L5 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+          <div className="text-sm font-semibold text-zinc-900">{t("items.voice.photo.label")}</div>
+        </button>
+
+        {/* Card 3: CSV */}
+        <button
+          type="button"
+          disabled={loading || (hydrated && !activeMenu)}
+          onClick={() => setImportOpen(true)}
+          className="group relative flex flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-soft transition-all hover:border-zinc-300 hover:shadow-md disabled:opacity-60 disabled:hover:border-zinc-200/70 disabled:hover:shadow-soft"
+        >
+          <div className="rounded-xl bg-emerald-50 p-3 text-emerald-600 transition-colors group-hover:bg-emerald-100">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M14 2v6h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M8 13h8M8 17h8M8 9h2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+          <div className="text-sm font-semibold text-zinc-900">{t("items.import.cta")}</div>
+        </button>
+
+        {/* Card 4: Manual */}
+        <button
+          type="button"
+          disabled={loading || (hydrated && !activeMenu) || categories.length === 0}
+          onClick={openAdd}
+          className="group relative flex flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-soft transition-all hover:border-zinc-300 hover:shadow-md disabled:opacity-60 disabled:hover:border-zinc-200/70 disabled:hover:shadow-soft"
+        >
+          <div className="rounded-xl bg-blue-50 p-3 text-blue-600 transition-colors group-hover:bg-blue-100">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+          <div className="text-sm font-semibold text-zinc-900">{t("items.addBtn")}</div>
+        </button>
       </div>
 
       {error ? (
@@ -794,11 +798,17 @@ export default function ItemsTab({ embedded = false }) {
                 {items.length}
               </span>
             </div>
-            {categories.length === 0 ? (
-              <Button variant="secondary" onClick={() => setCategoryAddOpen(true)}>
-                {t("items.createCatsFirst")}
-              </Button>
-            ) : null}
+            <div className="flex items-center gap-2">
+              {categories.length === 0 ? (
+                <Button variant="primary" size="sm" onClick={() => setCategoryAddOpen(true)}>
+                  {t("items.createCatsFirst")}
+                </Button>
+              ) : (
+                <Button variant="secondary" size="sm" onClick={() => setCategoryAddOpen(true)} disabled={loading || (hydrated && !activeMenu)}>
+                  {t("cat.add")}
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent>
