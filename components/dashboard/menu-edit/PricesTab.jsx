@@ -156,10 +156,10 @@ export default function PricesTab({ embedded = false }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         {!embedded ? (
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900">
-              {t("dash.sidebar.items.prices") || "الأسعار والتعديل السريع"}
+            <h1 className="truncate text-xl font-semibold tracking-tight text-brand">
+              تعديل سريع
             </h1>
-            <p className="mt-1 text-sm text-zinc-600">
+            <p className="mt-1 text-sm text-ash">
               قم بتعديل بيانات الأصناف بشكل سريع ومباشر.
             </p>
           </div>
@@ -211,29 +211,38 @@ export default function PricesTab({ embedded = false }) {
               {/* Price */}
               <div className="min-w-0 flex-[1]">
                 <div className="mb-1 px-1 text-[11px] font-semibold uppercase tracking-wide text-ash">
-                  {t("common.price") || "السعر"}
+                  السعر
                 </div>
                 <EditableCell
                   type="number"
                   value={item.price}
                   onSave={(val) => handleUpdatePrice(item, val)}
                   format={(val) => formatPrice(val)}
-                  className="w-full text-base font-semibold text-ink group-hover:bg-mist/30"
+                  className="w-full text-base font-semibold text-brand group-hover:bg-brand/5"
                 />
               </div>
 
-              {/* Availability */}
-              <div className="flex shrink-0 flex-col sm:items-end">
-                <div className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-ash sm:mb-1">
-                  التوفر
+              {/* Actions & Availability */}
+              <div className="flex shrink-0 flex-col gap-3 sm:items-end sm:flex-row sm:items-center">
+                <div className="flex flex-col sm:items-end">
+                  <div className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-ash sm:mb-1">
+                    التوفر
+                  </div>
+                  <div className="px-1 py-1">
+                    <Switch
+                      checked={item.available}
+                      onChange={() => toggleAvailability(item)}
+                      label={t("items.toggleForName", { name: item.name })}
+                    />
+                  </div>
                 </div>
-                <div className="px-1 py-1">
-                  <Switch
-                    checked={item.available}
-                    onChange={() => toggleAvailability(item)}
-                    label={t("items.toggleForName", { name: item.name })}
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => router.push(`/dashboard/menu?tab=content`)}
+                  className="mt-2 inline-flex h-9 items-center justify-center rounded-xl bg-brand/10 px-3 text-xs font-semibold text-brand transition hover:bg-brand/20 sm:mt-0"
+                >
+                  تعديل تفصيلي
+                </button>
               </div>
             </div>
           ))
