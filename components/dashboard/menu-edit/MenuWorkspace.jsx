@@ -7,8 +7,9 @@ import { cn } from "../../ui/cn";
 import ItemsTab from "./ItemsTab";
 import ShareTab from "./ShareTab";
 import LivePreviewPane from "./LivePreviewPane";
+import PricesTab from "./PricesTab";
 
-const TAB_IDS = ["content", "share"];
+const TAB_IDS = ["content", "prices", "share"];
 
 export default function MenuWorkspace() {
   const router = useRouter();
@@ -42,6 +43,7 @@ export default function MenuWorkspace() {
   const tabs = useMemo(
     () => [
       { id: "content", label: t("workspace.tab.content") },
+      { id: "prices", label: t("dash.sidebar.items.prices") || "الأسعار" },
       { id: "share", label: t("workspace.tab.share") },
     ],
     [t],
@@ -71,6 +73,7 @@ export default function MenuWorkspace() {
           id={`menu-workspace-panel-${activeTab}`}
         >
           {activeTab === "content" ? <ItemsTab embedded /> : null}
+          {activeTab === "prices" ? <PricesTab embedded /> : null}
           {activeTab === "share" ? <ShareTab embedded /> : null}
         </div>
         {showLivePreview ? <LivePreviewPane /> : null}

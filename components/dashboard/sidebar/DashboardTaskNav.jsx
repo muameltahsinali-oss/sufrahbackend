@@ -73,7 +73,7 @@ export function buildDashboardTaskNavSchema({ t, isCashier }) {
     },
     {
       kind: "link",
-      href: "/dashboard/menu?tab=content&focus=prices",
+      href: "/dashboard/menu?tab=prices",
       icon: "currency",
       label: t("dash.sidebar.items.prices"),
       requiresMenu: true,
