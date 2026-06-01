@@ -856,6 +856,12 @@ export default function SectionsPanel({
   // If the expanded row was removed, treat as collapsed without an effect.
   const expandedId = expandedIdRaw && ids.includes(expandedIdRaw) ? expandedIdRaw : "";
 
+  // Fields with no section key → shown as a top-level block (e.g. marketplace-modern)
+  const tplGlobalFields = useMemo(() => {
+    if (!templateEntry || !Array.isArray(templateEntry.editableFields)) return [];
+    return templateEntry.editableFields.filter((f) => !f.section);
+  }, [templateEntry]);
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -919,6 +925,18 @@ export default function SectionsPanel({
             </div>
           </SortableContext>
         </DndContext>
+      )}
+
+      {/* Global template settings (fields with no section, e.g. marketplace-modern banner/location) */}
+      {tplGlobalFields.length > 0 && (
+        <DynamicInspector
+          fields={tplGlobalFields}
+          draft={draft}
+          onPatch={onPatch}
+          title="Template Settings"
+          emptyHint=""
+          menuId={menuId}
+        />
       )}
     </div>
   );

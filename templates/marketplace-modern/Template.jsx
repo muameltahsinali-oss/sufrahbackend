@@ -832,7 +832,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const cartItemCount = runtime?.cartCount || 0;
 
   return (
-    <div className="absolute inset-0 flex flex-col font-sans select-none bg-white text-gray-900 overflow-hidden">
+    <div className="relative w-full h-full flex flex-col font-sans select-none bg-white text-gray-900 overflow-hidden">
       
       {/* Scrollable Main Content Area */}
       <div className="flex-1 overflow-y-auto scrollbar-hide pb-24">
