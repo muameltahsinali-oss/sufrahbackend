@@ -82,12 +82,12 @@ export const TEMPLATE_REGISTRY = [
     editableFields: [
       { kind: "image", path: "cover", label: "Cover image" },
       { kind: "image", path: "logo", label: "Logo" },
-      { kind: "text", path: "restaurantLocation", label: "Restaurant Location", section: "header" },
-      { kind: "select", path: "banner.enabled", label: "Show Banner", section: "banner", options: [{ value: "true", label: "Enabled" }, { value: "false", label: "Disabled" }] },
-      { kind: "text", path: "banner.badge", label: "Banner Badge", section: "banner" },
-      { kind: "text", path: "banner.title", label: "Banner Title", section: "banner" },
-      { kind: "text", path: "banner.buttonText", label: "Banner Button Text", section: "banner" },
-      { kind: "text", path: "banner.emoji", label: "Banner Emoji", section: "banner" },
+      { kind: "text", path: "extras.restaurantLocation", label: "Restaurant Location" },
+      { kind: "select", path: "extras.bannerEnabled", label: "Show Banner", options: [{ value: "true", label: "Enabled" }, { value: "false", label: "Disabled" }] },
+      { kind: "text", path: "extras.bannerBadge", label: "Banner Badge" },
+      { kind: "text", path: "extras.bannerTitle", label: "Banner Title" },
+      { kind: "text", path: "extras.bannerButtonText", label: "Banner Button Text" },
+      { kind: "text", path: "extras.bannerEmoji", label: "Banner Emoji" },
     ],
   },
   {
