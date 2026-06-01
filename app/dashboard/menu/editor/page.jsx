@@ -33,6 +33,7 @@ import UpgradeModal from "../../../../components/saas/UpgradeModal";
 import { canRemoveSection, sectionLabel } from "../../../../features/editor/sectionUtils";
 import { getTemplateEntry } from "../../../../templates/registry";
 import SectionsPanel from "../../../../features/editor/SectionsPanel";
+import DynamicInspector from "../../../../features/editor/DynamicInspector";
 import AddSectionDrawer from "../../../../features/editor/AddSectionDrawer";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import {
@@ -1412,6 +1413,28 @@ export default function MenuEditorPage() {
                   </CardContent>
                 </Card>
               ) : null}
+
+              {/* Global template settings (shown for templates with editableFields but no sections, e.g. marketplace-modern) */}
+              {advancedTab === "sections" && (() => {
+                const tplEntry = getTemplateEntry(template);
+                const globalFields = Array.isArray(tplEntry?.editableFields)
+                  ? tplEntry.editableFields.filter((f) => !f.section)
+                  : [];
+                if (globalFields.length === 0) return null;
+                return (
+                  <Card>
+                    <CardContent className="pt-5">
+                      <div className="text-sm font-semibold text-zinc-900 mb-4">{t("editor.inspector.tplFields") || "Template Settings"}</div>
+                      <DynamicInspector
+                        fields={globalFields}
+                        draft={draft}
+                        onPatch={patchDraft}
+                        menuId={menuId}
+                      />
+                    </CardContent>
+                  </Card>
+                );
+              })()}
             </>
           </div>
         </div>
