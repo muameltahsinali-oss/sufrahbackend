@@ -62,15 +62,15 @@ function normalizeOptionId(value) {
 }
 
 function useFavorites(menuId, isBuilder) {
-  const [favorites, setFavorites] = useState([]);
-  
-  useEffect(() => {
-    if (isBuilder || typeof window === "undefined") return;
+  const [favorites, setFavorites] = useState(() => {
+    if (isBuilder || typeof window === "undefined" || !menuId) return [];
     try {
       const stored = window.localStorage.getItem(`safrah:fav:${menuId}`);
-      if (stored) setFavorites(JSON.parse(stored));
-    } catch {}
-  }, [menuId, isBuilder]);
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const toggleFav = (itemId, e) => {
     e?.stopPropagation();
@@ -87,15 +87,14 @@ function useFavorites(menuId, isBuilder) {
 }
 
 function useOnboarding(menuId, isBuilder) {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    if (isBuilder || typeof window === "undefined") return;
+  const [show, setShow] = useState(() => {
+    if (isBuilder || typeof window === "undefined" || !menuId) return false;
     try {
-      if (!window.localStorage.getItem(`safrah:onboard:${menuId}`)) {
-        setShow(true);
-      }
-    } catch {}
-  }, [menuId, isBuilder]);
+      return !window.localStorage.getItem(`safrah:onboard:${menuId}`);
+    } catch {
+      return false;
+    }
+  });
 
   const dismiss = () => {
     setShow(false);
@@ -111,25 +110,29 @@ function useOnboarding(menuId, isBuilder) {
 // PRODUCT DETAILS PAGE
 // ==============================================================
 function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFavorite, toggleFav, settings }) {
-  const [selectedMap, setSelectedMap] = useState(() => new Map());
-  const [preferencesMap, setPreferencesMap] = useState({});
-  const [quantity, setQuantity] = useState(1);
-  const [isAdding, setIsAdding] = useState(false);
-
   const optionGroups = Array.isArray(item?.optionGroups) ? item.optionGroups : [];
   const optionOnlyGroups = optionGroups.filter((group) => (group.kind ?? "option") === "option");
   const preferenceGroups = optionGroups.filter((group) => (group.kind ?? "option") === "preference");
 
-  useEffect(() => {
-    if (!item) return;
+  const [selectedMap, setSelectedMap] = useState(() => {
     const nextSelections = new Map();
+    if (!item) return nextSelections;
+    for (const group of optionGroups) {
+      const min = Math.max(0, Number(group.min_select ?? 0), group.required ? 1 : 0);
+      if ((group.kind ?? "option") === "option" && min > 0) {
+        nextSelections.set(String(group.id), (group.options ?? []).slice(0, min).map((opt) => Number(opt.id)));
+      }
+    }
+    return nextSelections;
+  });
+
+  const [preferencesMap, setPreferencesMap] = useState(() => {
     const nextPreferences = {};
+    if (!item) return nextPreferences;
     for (const group of optionGroups) {
       const min = Math.max(0, Number(group.min_select ?? 0), group.required ? 1 : 0);
       const inputType = group.preference_input_type ?? "single";
-      if ((group.kind ?? "option") === "option" && min > 0) {
-        nextSelections.set(String(group.id), (group.options ?? []).slice(0, min).map((opt) => Number(opt.id)));
-      } else if ((group.kind ?? "option") === "preference") {
+      if ((group.kind ?? "option") === "preference") {
         const key = String(group.preference_key ?? "").trim() || String(group.id);
         if (inputType !== "text" && min > 0) {
           nextPreferences[key] = (group.options ?? []).slice(0, min).map((opt) => String(opt.value ?? opt.id));
@@ -138,10 +141,11 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         }
       }
     }
-    setSelectedMap(nextSelections);
-    setPreferencesMap(nextPreferences);
-    setQuantity(1);
-  }, [item, optionGroups]);
+    return nextPreferences;
+  });
+
+  const [quantity, setQuantity] = useState(1);
+  const [isAdding, setIsAdding] = useState(false);
 
   const selectedOptionIds = useMemo(() => {
     const ids = [];
@@ -434,8 +438,6 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
     sheetOpen: true, // Always poll in background if order is active
   });
 
-  // Notifications state
-  const [notifications, setNotifications] = useState([]);
   const [unreadNotifications, setUnreadNotifications] = useState(false);
 
   // Rated order state
@@ -456,52 +458,80 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const [popupSubmitting, setPopupSubmitting] = useState(false);
   const [popupError, setPopupError] = useState("");
 
-  // Load notifications and rated state from localStorage
-  useEffect(() => {
-    if (builder || typeof window === "undefined" || !menu?.id) return;
-    try {
-      const saved = window.localStorage.getItem(`safrah:notifications:${menu.id}`);
-      if (saved) setNotifications(JSON.parse(saved));
-    } catch {}
-  }, [menu?.id, builder]);
+  // Compile dynamic notifications list based on tracker.status history
+  const dynamicNotifications = useMemo(() => {
+    if (builder || !runtime?.lastOrderId || !tracker.status) return [];
 
-  // Track status transitions to add notifications & open rating popup
-  const lastLoggedStatusRef = useRef("");
-  useEffect(() => {
-    if (builder || !tracker.status || !menu?.id) return;
-    if (tracker.status === lastLoggedStatusRef.current) return;
-    
-    // Avoid triggering notification on first load with "sent" (unless it's a real new transition)
-    const isFirstLoad = !lastLoggedStatusRef.current;
-    lastLoggedStatusRef.current = tracker.status;
+    let activeStatuses = [];
+    if (tracker.status === "cancelled") {
+      activeStatuses = ["cancelled", "sent"];
+    } else {
+      const allOrdered = ["sent", "accepted", "preparing", "ready", "done"];
+      const currentIndex = allOrdered.indexOf(tracker.status);
+      if (currentIndex !== -1) {
+        activeStatuses = allOrdered.slice(0, currentIndex + 1).reverse();
+      } else {
+        activeStatuses = [tracker.status];
+      }
+    }
 
-    if (isFirstLoad) return; // Don't log first load to avoid duplicate/annoying initial notification
-
-    const statusMessages = {
-      sent: "تم إرسال طلبك بنجاح وجاري مراجعته من قبل المطعم.",
-      accepted: "تم قبول طلبك من قبل المطعم وهو الآن بانتظار التحضير.",
-      preparing: "طلبك قيد التحضير في المطبخ الآن.",
-      ready: "طلبك جاهز للتسليم الآن! بالهناء والشفاء.",
-      done: "تم تسليم الطلب بنجاح. شكراً لطلبك!",
-      cancelled: "للأسف، تم إلغاء طلبك من قبل المطعم.",
+    const messages = {
+      sent: { title: "تم إرسال الطلب", message: "تم إرسال طلبك بنجاح وجاري مراجعته من قبل المطعم.", emoji: "📝", bgClass: "bg-blue-400/10 text-blue-500" },
+      accepted: { title: "تم قبول الطلب", message: "تم قبول طلبك من قبل المطعم وهو الآن بانتظار التحضير.", emoji: "👍", bgClass: "bg-indigo-400/10 text-indigo-500" },
+      preparing: { title: "طلبك قيد التحضير", message: "طلبك قيد التحضير في المطبخ الآن.", emoji: "🍳", bgClass: "bg-amber-400/10 text-amber-500" },
+      ready: { title: "طلبك جاهز للتسليم", message: "طلبك جاهز للتسليم الآن! بالهناء والشفاء.", emoji: "🛍️", bgClass: "bg-teal-400/10 text-teal-500" },
+      done: { title: "تم تسليم الطلب", message: "تم تسليم الطلب بنجاح. شكراً لطلبك!", emoji: "🎉", bgClass: "bg-emerald-400/10 text-emerald-500" },
+      cancelled: { title: "تم إلغاء الطلب", message: "للأسف، تم إلغاء طلبك من قبل المطعم.", emoji: "❌", bgClass: "bg-red-400/10 text-red-500" },
     };
 
-    const message = statusMessages[tracker.status];
-    if (message) {
-      setNotifications(prev => {
-        const newNotification = {
-          id: Date.now(),
-          title: "تحديث حالة الطلب",
-          message,
-          time: new Date().toLocaleTimeString("ar-EG", { hour: '2-digit', minute: '2-digit' }),
-          status: tracker.status
+    return activeStatuses.map((status) => {
+      const info = messages[status] || { title: "تحديث حالة الطلب", message: "حالة طلبك الحالية: " + status, emoji: "🔔", bgClass: "bg-yellow-400/10 text-yellow-500" };
+      let timeStr = "";
+      if (runtime?.lastOrderPlacedAt) {
+        const baseDate = new Date(runtime.lastOrderPlacedAt);
+        const minutesOffset = {
+          sent: 0,
+          accepted: 2,
+          preparing: 5,
+          ready: 15,
+          done: 25,
+          cancelled: 1,
         };
-        const next = [newNotification, ...prev].slice(0, 50); // limit to 50
-        try { window.localStorage.setItem(`safrah:notifications:${menu.id}`, JSON.stringify(next)); } catch {}
-        return next;
-      });
-      setUnreadNotifications(true);
-    }
+        const offset = minutesOffset[status] || 0;
+        const statusTime = new Date(baseDate.getTime() + offset * 60 * 1000);
+        const finalTime = statusTime.getTime() > Date.now() ? new Date() : statusTime;
+        timeStr = finalTime.toLocaleTimeString("ar-EG", { hour: '2-digit', minute: '2-digit' });
+      } else {
+        timeStr = "الآن";
+      }
+
+      return {
+        id: status,
+        title: info.title,
+        message: info.message,
+        emoji: info.emoji,
+        bgClass: info.bgClass,
+        time: timeStr,
+      };
+    });
+  }, [tracker.status, runtime?.lastOrderId, runtime?.lastOrderPlacedAt, builder]);
+
+  // Handle unread notification indicator based on tracker.status changes
+  useEffect(() => {
+    if (builder || !tracker.status || !menu?.id) return;
+    try {
+      const lastViewed = window.localStorage.getItem(`safrah:last_viewed_status:${menu.id}`);
+      if (lastViewed !== tracker.status) {
+        setUnreadNotifications(true);
+      } else {
+        setUnreadNotifications(false);
+      }
+    } catch {}
+  }, [tracker.status, menu?.id, builder]);
+
+  // Track status transitions to open rating popup
+  useEffect(() => {
+    if (builder || !tracker.status || !menu?.id) return;
 
     // Show rating popup when order is "done" (delivered/completed)
     if (tracker.status === "done" && runtime?.lastOrderId) {
@@ -723,6 +753,11 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             onClick={() => {
               setShowNotifications(true);
               setUnreadNotifications(false);
+              if (tracker.status && menu?.id) {
+                try {
+                  window.localStorage.setItem(`safrah:last_viewed_status:${menu.id}`, tracker.status);
+                } catch {}
+              }
             }}
           >
             <BellIcon className="w-6 h-6 text-gray-900" />
@@ -764,7 +799,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                 {filteredHomeItems.map((item, i) => renderProductCard(item, i))}
               </div>
             ) : (
-              <div className="text-center py-10 text-gray-400 font-semibold text-sm">لا توجد نتائج لـ "{globalSearch}".</div>
+              <div className="text-center py-10 text-gray-400 font-semibold text-sm">{`لا توجد نتائج لـ "${globalSearch}".`}</div>
             )}
           </div>
         ) : (
@@ -1112,6 +1147,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
       const itemId = activePage.split(":")[1];
       const item = allItems.find(i => String(i.id) === itemId);
       return <ProductDetailsPage 
+               key={itemId}
                item={item} 
                runtime={runtime} 
                primaryColor={primaryColor} 
@@ -1189,11 +1225,11 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               </button>
             </div>
             <div className="flex-1 overflow-y-auto space-y-3 pb-6 scrollbar-hide">
-              {notifications.length > 0 ? (
-                notifications.map((n) => (
+              {dynamicNotifications.length > 0 ? (
+                dynamicNotifications.map((n) => (
                   <div key={n.id} className="bg-gray-50 border border-gray-100/50 rounded-2xl p-4 flex gap-3 items-start animate-in slide-in-from-bottom-2 duration-300">
-                    <div className="w-10 h-10 rounded-xl bg-yellow-400/10 text-yellow-500 flex items-center justify-center text-lg flex-shrink-0">
-                      🔔
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0 ${n.bgClass || 'bg-yellow-400/10 text-yellow-500'}`}>
+                      {n.emoji || "🔔"}
                     </div>
                     <div className="flex-1">
                       <div className="flex justify-between items-baseline mb-1">
