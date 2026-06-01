@@ -18,11 +18,13 @@ function TrashIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000
 function XIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>; }
 
 // Bottom Nav Icons
+function HomeNavIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>; }
 function CompassIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>; }
 function GridNavIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>; }
 function ShoppingBagIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>; }
 function UserIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>; }
 function TagIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>; }
+function FilterIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>; }
 
 function normalizeOptionId(value) {
   const n = Number(value);
@@ -489,14 +491,15 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             className="w-full bg-white rounded-full pl-12 pr-12 py-3.5 text-sm font-semibold shadow-sm border border-gray-100 focus:outline-none focus:ring-2 focus:border-transparent transition-all"
             style={{ '--tw-ring-color': primaryColor }}
           />
-          {globalSearch && (
-             <button onClick={() => setGlobalSearch("")} className="absolute right-12 top-1/2 -translate-y-1/2 text-gray-400">
+          {globalSearch ? (
+             <button onClick={() => setGlobalSearch("")} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
                 <XIcon className="w-4 h-4" />
              </button>
+          ) : (
+            <button className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors">
+              <FilterIcon className="w-5 h-5" />
+            </button>
           )}
-          <div className="absolute right-4 top-1/2 -translate-y-1/2" style={{ color: primaryColor }}>
-            <MicIcon className="w-5 h-5" />
-          </div>
         </div>
         
         {globalSearch ? (
@@ -558,7 +561,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             </div>
 
             {/* Top Picks Section */}
-            <div className="pb-6">
+            <div className="pb-2">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">Top picks for you</h3>
                 <span onClick={() => handleDockNav("categories")} className="text-xs font-extrabold px-3 py-1 bg-gray-100 text-gray-600 rounded-full cursor-pointer hover:bg-gray-200 transition-colors">See all</span>
@@ -568,6 +571,32 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                 {allItems.slice(0, 6).map((item, i) => renderProductCard(item, i))}
               </div>
             </div>
+
+            {/* Per-Category Sections */}
+            {categories?.filter(cat => cat.items?.length > 0).map((cat) => (
+              <div key={cat.id} className="pb-4">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    {cat.image && (
+                      <div className="w-8 h-8 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
+                        <img src={resolveAssetUrl(cat.image)} alt="" className="w-full h-full object-contain" />
+                      </div>
+                    )}
+                    <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">{cat.name}</h3>
+                  </div>
+                  <span
+                    onClick={() => navigateTo(`category:${cat.id}`)}
+                    className="text-xs font-extrabold px-3 py-1 rounded-full cursor-pointer hover:opacity-80 transition-colors text-white"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    See all
+                  </span>
+                </div>
+                <div className="flex overflow-x-auto gap-4 pb-4 -mx-4 px-4 scrollbar-hide">
+                  {(cat.items || []).slice(0, 5).map((item, i) => renderProductCard({...item, optionGroups: item.optionGroups || item.option_groups, categoryName: cat.name}, i))}
+                </div>
+              </div>
+            ))}
           </>
         )}
       </div>
@@ -865,16 +894,14 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           <div className="bg-black text-white px-2 py-2 rounded-[32px] flex items-center justify-between gap-1 shadow-[0_20px_40px_-10px_rgba(0,0,0,0.5)] border border-gray-800 w-full backdrop-blur-xl bg-black/90">
             {pages.map((p) => {
               const navIconMap = {
-                home: CompassIcon,
+                home: HomeNavIcon,
                 categories: GridNavIcon,
                 offers: TagIcon,
                 favorites: HeartIcon,
                 cart: ShoppingBagIcon,
               };
               
-              const Icon = navIconMap[p.meta?.icon] || CompassIcon;
-              const isCart = p.id === "cart";
-              const ActualIcon = isCart ? ShoppingBagIcon : Icon;
+              const ActualIcon = navIconMap[p.id] || CompassIcon;
 
               const isActive = activePage === p.id;
               
@@ -898,7 +925,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                   className="relative flex items-center justify-center w-12 h-12 rounded-full transition-all duration-300 ease-out active:scale-90 hover:bg-white/10"
                 >
                   <ActualIcon className="w-5 h-5 text-gray-400" />
-                  {isCart && cartItemCount > 0 && (
+                  {p.id === "cart" && cartItemCount > 0 && (
                     <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-black"></span>
                   )}
                 </button>
