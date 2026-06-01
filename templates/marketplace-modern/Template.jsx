@@ -215,7 +215,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   if (!item) return null;
 
   return (
-    <div className="fixed inset-0 bg-white z-[100] flex flex-col overflow-hidden animate-in slide-in-from-right duration-300">
+    <div dir="rtl" className="fixed inset-0 bg-white z-[100] flex flex-col overflow-hidden animate-in slide-in-from-right duration-300 text-right">
       <div className="relative w-full h-72 bg-gray-100 flex-shrink-0">
         {item.image ? (
           <img src={resolveAssetUrl(item.image)} alt="" className="w-full h-full object-cover" />
@@ -226,7 +226,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         {/* Floating Headers */}
         <div className="absolute top-4 left-4 right-4 flex justify-between items-center z-10">
           <button onClick={onBack} className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform">
-            <ArrowLeftIcon className="w-5 h-5 text-gray-900" />
+            <ArrowLeftIcon className="w-5 h-5 text-gray-900 scale-x-[-1]" />
           </button>
           <button onClick={(e) => toggleFav(item.id, e)} className="w-10 h-10 bg-white/90 backdrop-blur-md rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform">
             <HeartIcon className={`w-5 h-5 ${isFavorite ? "text-red-500 fill-red-500" : "text-gray-900"}`} />
@@ -247,7 +247,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 
           {contentsLines.length > 0 && (
             <div className="mb-6 bg-gray-50 p-4 rounded-2xl border border-gray-100">
-              <h3 className="text-sm font-bold text-gray-900 mb-2">Ingredients / Contents</h3>
+              <h3 className="text-sm font-bold text-gray-900 mb-2">المكونات / المحتويات</h3>
               <ul className="text-sm text-gray-600 space-y-1 list-disc list-inside">
                 {contentsLines.map((line, i) => <li key={i}>{line}</li>)}
               </ul>
@@ -267,7 +267,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                   <div className="flex justify-between items-baseline">
                     <h3 className="text-lg font-bold text-gray-900">{group.name}</h3>
                     <span className="text-xs font-bold text-gray-400 bg-gray-100 px-2 py-1 rounded-md">
-                      {required ? `Required • Choose ${max}` : `Optional • Up to ${max}`}
+                      {required ? `مطلوب • اختر ${max}` : `اختياري • حد أقصى ${max}`}
                     </span>
                   </div>
                   <div className="space-y-2">
@@ -300,7 +300,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                   <div className="flex justify-between items-baseline">
                     <h3 className="text-lg font-bold text-gray-900">{group.name}</h3>
                     <span className="text-xs font-bold text-gray-400 bg-gray-100 px-2 py-1 rounded-md">
-                      {required ? "Required" : "Optional"}
+                      {required ? "مطلوب" : "اختياري"}
                     </span>
                   </div>
                   {inputType === "text" ? (
@@ -308,8 +308,8 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                       value={String(preferencesMap[key] ?? "")}
                       onChange={(e) => setTextPreference(group, e.target.value)}
                       maxLength={Math.max(1, Number(group.preference_max_length ?? 250))}
-                      placeholder="Special instructions..."
-                      className="w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm outline-none focus:border-black transition-colors"
+                      placeholder="ملاحظات خاصة..."
+                      className="w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm outline-none focus:border-black transition-colors text-right"
                       rows={3}
                     />
                   ) : (
@@ -354,7 +354,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
           className="flex-1 rounded-full py-4 px-6 font-extrabold text-white flex justify-between items-center shadow-lg active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100"
           style={{ backgroundColor: primaryColor }}
         >
-          <span>{isAdding ? "Adding..." : "Add to Cart"}</span>
+          <span>{isAdding ? "جاري الإضافة..." : "إضافة إلى السلة"}</span>
           <span>{formatPrice(totalPrice, settings, "en")}</span>
         </button>
       </div>
@@ -367,6 +367,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const primaryColor = settings.primaryColor || "#FF4500";
   const secondaryColor = settings.secondaryColor || "#FF8C00";
   const pages = Array.isArray(settings.pages) ? settings.pages : [];
+  const logoUrl = menu?.settings?.logo || settings?.logo || menu?.logo;
   
   // App State
   const [history, setHistory] = useState(["home"]);
@@ -432,7 +433,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           
           <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md px-2.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
             <ClockIcon className="w-3 h-3 text-gray-900" />
-            <span className="text-[11px] font-bold text-gray-900">{time} min</span>
+            <span className="text-[11px] font-bold text-gray-900">{time} دقيقة</span>
           </div>
 
           <button onClick={(e) => toggleFav(item.id, e)} className="absolute top-3 right-3 bg-white/95 backdrop-blur-md p-2 rounded-full shadow-sm active:scale-90 transition-transform">
@@ -451,7 +452,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           </div>
           <p className="text-xs font-semibold text-gray-500 truncate mb-2">{item.description || item.categoryName}</p>
           <div className="flex items-center justify-between mt-auto">
-            <span className="text-[11px] font-bold text-gray-400">$0 Delivery</span>
+            <span className="text-[11px] font-bold text-gray-400">توصيل مجاني</span>
             <div className="bg-black text-white px-3 py-1.5 rounded-full text-sm font-extrabold shadow-md">
               {formatPrice(item.price, settings, "en")}
             </div>
@@ -498,14 +499,26 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
     return (
       <div className="flex flex-col gap-6 p-4">
         {/* Top Header */}
-        <div className="flex items-center justify-between pt-2">
-          <div className="flex items-center gap-1 cursor-pointer max-w-[75%]">
+        <div className="relative flex items-center justify-between pt-2">
+          <div className="flex items-center gap-1 cursor-pointer max-w-[40%]">
             <MapPinIcon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
             <span className="font-bold text-sm tracking-tight truncate">
-              {settings?.extras?.restaurantLocation || menu?.settings?.location || menu?.settings?.address || "Restaurant Location"}
+              {settings?.extras?.restaurantLocation || menu?.settings?.location || menu?.settings?.address || "موقع المطعم"}
             </span>
             <ChevronDownIcon className="w-4 h-4 text-gray-400 flex-shrink-0" />
           </div>
+
+          {/* Logo in the center */}
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-10 flex items-center justify-center">
+            {logoUrl ? (
+              <img src={resolveAssetUrl(logoUrl)} alt={menu?.name} className="h-10 max-w-[100px] object-contain" />
+            ) : (
+              <span className="font-black text-lg tracking-tight" style={{ color: primaryColor }}>
+                {menu?.name}
+              </span>
+            )}
+          </div>
+
           <div className="relative cursor-pointer hover:bg-gray-100 p-2 rounded-full transition-colors" onClick={() => setShowNotifications(true)}>
             <BellIcon className="w-6 h-6 text-gray-900" />
             <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 border-2 border-white rounded-full" style={{ backgroundColor: primaryColor }}></span>
@@ -514,23 +527,23 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
 
         {/* Search Bar */}
         <div className="relative z-10">
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+          <div className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
             <SearchIcon className="w-5 h-5" />
           </div>
           <input 
             type="text" 
             value={globalSearch}
             onChange={(e) => setGlobalSearch(e.target.value)}
-            placeholder={`Search ${menu?.name || "menu"}...`}
-            className="w-full bg-white rounded-full pl-12 pr-12 py-3.5 text-sm font-semibold shadow-sm border border-gray-100 focus:outline-none focus:ring-2 focus:border-transparent transition-all"
+            placeholder={`بحث في ${menu?.name || "القائمة"}...`}
+            className="w-full bg-white rounded-full pr-12 pl-12 py-3.5 text-sm font-semibold shadow-sm border border-gray-100 focus:outline-none focus:ring-2 focus:border-transparent transition-all text-right"
             style={{ '--tw-ring-color': primaryColor }}
           />
           {globalSearch ? (
-             <button onClick={() => setGlobalSearch("")} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400">
+             <button onClick={() => setGlobalSearch("")} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
                 <XIcon className="w-4 h-4" />
              </button>
           ) : (
-            <button className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors">
+            <button className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors">
               <FilterIcon className="w-5 h-5" />
             </button>
           )}
@@ -538,13 +551,13 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         
         {globalSearch ? (
           <div className="pb-6">
-            <h3 className="text-xl font-extrabold text-gray-900 mb-4">Search Results</h3>
+            <h3 className="text-xl font-extrabold text-gray-900 mb-4">نتائج البحث</h3>
             {filteredHomeItems.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {filteredHomeItems.map((item, i) => renderProductCard(item, i))}
               </div>
             ) : (
-              <div className="text-center py-10 text-gray-400 font-semibold text-sm">No items found for "{globalSearch}".</div>
+              <div className="text-center py-10 text-gray-400 font-semibold text-sm">لا توجد نتائج لـ "{globalSearch}".</div>
             )}
           </div>
         ) : (
@@ -557,16 +570,16 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               >
                 <div className="relative z-10 w-2/3">
                   <span className="inline-block bg-white/20 backdrop-blur-md px-2 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-wider text-white mb-3 shadow-sm">
-                    {settings?.extras?.bannerBadge || "Limited Time"}
+                    {settings?.extras?.bannerBadge || "عرض خاص"}
                   </span>
                   <h3 className="text-2xl font-black leading-tight mb-4 drop-shadow-sm whitespace-pre-line">
-                    {settings?.extras?.bannerTitle || "Get 50% Off\nYour First Order!"}
+                    {settings?.extras?.bannerTitle || "خصم 50% على طلبك الأول!"}
                   </h3>
                   <button className="bg-black text-white text-xs font-extrabold px-5 py-2.5 rounded-full shadow-lg">
-                    {settings?.extras?.bannerButtonText || "Order Now"}
+                    {settings?.extras?.bannerButtonText || "اطلب الآن"}
                   </button>
                 </div>
-                <div className="absolute right-0 top-1/2 -translate-y-1/2 text-8xl opacity-90 rotate-12 drop-shadow-2xl translate-x-4">
+                <div className="absolute left-0 top-1/2 -translate-y-1/2 text-8xl opacity-90 -rotate-12 drop-shadow-2xl -translate-x-4">
                   {settings?.extras?.bannerEmoji || "🍔"}
                 </div>
               </div>
@@ -597,8 +610,8 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             {/* Top Picks Section */}
             <div className="pb-2">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">Top picks for you</h3>
-                <span onClick={() => handleDockNav("categories")} className="text-xs font-extrabold px-3 py-1 bg-gray-100 text-gray-600 rounded-full cursor-pointer hover:bg-gray-200 transition-colors">See all</span>
+                <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">اخترنا لك</h3>
+                <span onClick={() => handleDockNav("categories")} className="text-xs font-extrabold px-3 py-1 bg-gray-100 text-gray-600 rounded-full cursor-pointer hover:bg-gray-200 transition-colors">عرض الكل</span>
               </div>
               
               <div className="flex overflow-x-auto gap-4 pb-4 -mx-4 px-4 scrollbar-hide">
@@ -623,7 +636,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                     className="text-xs font-extrabold px-3 py-1 rounded-full cursor-pointer hover:opacity-80 transition-colors text-white"
                     style={{ backgroundColor: primaryColor }}
                   >
-                    See all
+                    عرض الكل
                   </span>
                 </div>
                 <div className="flex overflow-x-auto gap-3 pb-4 -mx-4 px-4 scrollbar-hide">
@@ -647,7 +660,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
       : items;
 
     return (
-      <div className="fixed inset-0 bg-white z-[60] flex flex-col animate-in slide-in-from-bottom duration-300 overflow-hidden">
+      <div dir="rtl" className="fixed inset-0 bg-white z-[60] flex flex-col animate-in slide-in-from-bottom duration-300 overflow-hidden text-right">
         {/* Category Header */}
         <div className="relative h-48 bg-gray-900 flex-shrink-0">
            {category.image ? (
@@ -657,15 +670,15 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
            )}
            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
            
-           <div className="absolute top-4 left-4">
+           <div className="absolute top-4 right-4">
              <button onClick={navigateBack} className="w-10 h-10 bg-black/40 backdrop-blur-md text-white rounded-full flex items-center justify-center hover:bg-black/60 transition-colors">
-               <ArrowLeftIcon className="w-5 h-5" />
+               <ArrowLeftIcon className="w-5 h-5 scale-x-[-1]" />
              </button>
            </div>
            
-           <div className="absolute bottom-4 left-4 right-4 text-white">
+           <div className="absolute bottom-4 left-4 right-4 text-white text-right">
              <h1 className="text-3xl font-black mb-1 tracking-tight">{category.name}</h1>
-             <p className="text-sm font-medium text-gray-300">{items.length} items available</p>
+             <p className="text-sm font-medium text-gray-300">{items.length} وجبة متوفرة</p>
            </div>
         </div>
 
@@ -685,13 +698,13 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         {/* Category Content */}
         <div className="flex-1 overflow-y-auto p-4 pb-24">
            <div className="relative mb-6">
-             <SearchIcon className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+             <SearchIcon className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" />
              <input 
                type="text" 
-               placeholder={`Search in ${category.name}...`}
+               placeholder={`البحث في ${category.name}...`}
                value={categorySearch}
                onChange={(e) => setCategorySearch(e.target.value)}
-               className="w-full bg-gray-50 border border-gray-100 rounded-2xl pl-12 pr-4 py-3.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gray-200 transition-shadow"
+               className="w-full bg-gray-50 border border-gray-100 rounded-2xl pr-12 pl-4 py-3.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gray-200 transition-shadow text-right"
              />
            </div>
 
@@ -700,10 +713,10 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
            </div>
            
            {filteredItems.length === 0 && (
-             <div className="text-center py-12 text-gray-400 font-semibold text-sm">
-               No items found in this category.
-             </div>
-           )}
+              <div className="text-center py-12 text-gray-400 font-semibold text-sm">
+                لم يتم العثور على وجبات في هذا القسم.
+              </div>
+            )}
         </div>
       </div>
     );
@@ -712,7 +725,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const renderCategoriesList = () => {
     return (
       <div className="p-4 pb-20">
-        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">Explore Menu</h2>
+        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">استكشف القائمة</h2>
         <div className="grid grid-cols-2 gap-4">
           {categories?.map((cat, i) => (
             <div key={i} className="bg-white rounded-[24px] shadow-sm border border-gray-100 overflow-hidden flex flex-col cursor-pointer active:scale-[0.98] transition-transform group" onClick={() => navigateTo(`category:${cat.id}`)}>
@@ -725,7 +738,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               </div>
               <div className="p-4 text-center border-t border-gray-50">
                 <span className="font-extrabold text-sm text-gray-800 tracking-wide truncate block">{cat.name}</span>
-                <span className="text-[11px] font-bold text-gray-400 block mt-0.5">{cat.items?.length || 0} items</span>
+                <span className="text-[11px] font-bold text-gray-400 block mt-0.5">{cat.items?.length || 0} وجبة</span>
               </div>
             </div>
           ))}
@@ -738,7 +751,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
     const favItems = allItems.filter(i => favorites.includes(String(i.id)));
     return (
       <div className="p-4 pb-20">
-        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">Your Favorites</h2>
+        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">المفضلة</h2>
         {favItems.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
              {favItems.map((item, i) => renderProductCard(item, i))}
@@ -746,9 +759,9 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-400 gap-4 px-6 pt-20">
              <HeartIcon className="w-16 h-16 text-gray-200" />
-             <p className="text-sm font-semibold text-gray-500 leading-relaxed">You haven't liked any items yet.<br/>Save your favorite dishes here!</p>
+             <p className="text-sm font-semibold text-gray-500 leading-relaxed">لم تقم بإضافة أي وجبة إلى المفضلة بعد.<br/>احفظ وجباتك المفضلة هنا!</p>
              <button onClick={() => handleDockNav("home")} className="mt-4 px-6 py-3 rounded-full font-bold text-white shadow-lg active:scale-95 transition-transform" style={{ backgroundColor: primaryColor }}>
-               Start Exploring
+               ابدأ الاستكشاف
              </button>
           </div>
         )}
@@ -762,7 +775,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
     
     return (
       <div className="p-4 pb-32 h-full flex flex-col bg-gray-50">
-        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">Your Order</h2>
+        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">طلبك</h2>
         {lines.length > 0 ? (
           <div className="space-y-4">
              {lines.map((line) => (
@@ -793,11 +806,11 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
              
              <div className="mt-6 bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
                <div className="flex justify-between items-center mb-3 text-sm font-bold text-gray-500">
-                 <span>Subtotal</span>
+                 <span>المجموع الفرعي</span>
                  <span>{formatPrice(total, settings, "en")}</span>
                </div>
                <div className="flex justify-between items-center text-lg font-black text-gray-900">
-                 <span>Total</span>
+                 <span>المجموع الكلي</span>
                  <span style={{ color: primaryColor }}>{formatPrice(total, settings, "en")}</span>
                </div>
              </div>
@@ -807,15 +820,15 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                className="w-full py-4 rounded-full font-black text-white shadow-lg active:scale-95 transition-transform mt-4 text-center"
                style={{ backgroundColor: primaryColor }}
              >
-               Go to Checkout
+               إتمام الطلب
              </button>
           </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-400 gap-4 px-6 pt-20">
              <ShoppingBagIcon className="w-16 h-16 text-gray-200" />
-             <p className="text-sm font-semibold text-gray-500">Your cart is feeling a bit empty.</p>
+             <p className="text-sm font-semibold text-gray-500">سلة المشتريات فارغة حالياً.</p>
              <button onClick={() => handleDockNav("home")} className="mt-4 px-8 py-3.5 rounded-full font-bold text-white shadow-lg active:scale-95 transition-transform" style={{ backgroundColor: primaryColor }}>
-               Start Ordering
+               ابدأ الطلب
              </button>
           </div>
         )}
@@ -825,10 +838,10 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
 
   const renderOffersPage = () => (
     <div className="p-4 h-full flex flex-col">
-      <h2 className="text-2xl font-black mb-6 tracking-tight">Offers</h2>
+      <h2 className="text-2xl font-black mb-6 tracking-tight">العروض</h2>
       <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-400 gap-4 px-6 pb-20">
          <TagIcon className="w-16 h-16 text-gray-200" />
-         <p className="text-sm font-semibold text-gray-500 leading-relaxed">No active promotions right now. Check back soon for exclusive deals!</p>
+         <p className="text-sm font-semibold text-gray-500 leading-relaxed">لا توجد عروض نشطة حالياً. تفقدنا لاحقاً لعروض حصرية!</p>
       </div>
     </div>
   );
@@ -864,7 +877,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   // Onboarding Screen
   if (showOnboarding) {
     return (
-      <div className="absolute inset-0 bg-white z-[100] flex flex-col animate-in fade-in duration-500">
+      <div dir="rtl" className="absolute inset-0 bg-white z-[100] flex flex-col animate-in fade-in duration-500 text-right">
          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-6">
             <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden shadow-inner border border-gray-200 p-2">
               {menu?.settings?.logo ? (
@@ -874,8 +887,8 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               )}
             </div>
             <div>
-              <h1 className="text-3xl font-black text-gray-900 mb-2 leading-tight">Welcome to<br/><span style={{ color: primaryColor }}>{menu?.name || "Our Restaurant"}</span></h1>
-              <p className="text-gray-500 font-medium">Discover our most popular meals and get them delivered fast to your door.</p>
+              <h1 className="text-3xl font-black text-gray-900 mb-2 leading-tight">مرحباً بك في<br/><span style={{ color: primaryColor }}>{menu?.name || "مطعمنا"}</span></h1>
+              <p className="text-gray-500 font-medium">اكتشف ألذ وجباتنا واحصل عليها بأسرع وقت.</p>
             </div>
          </div>
          <div className="p-8 pb-12">
@@ -884,7 +897,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               className="w-full py-4 rounded-full font-black text-white shadow-xl active:scale-95 transition-all"
               style={{ backgroundColor: primaryColor }}
             >
-              Start Exploring
+              ابدأ الاستكشاف
             </button>
          </div>
       </div>
@@ -895,7 +908,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const cartItemCount = runtime?.cartCount || 0;
 
   return (
-    <div className="relative w-full h-full flex flex-col font-sans select-none bg-white text-gray-900 overflow-hidden">
+    <div dir="rtl" className="relative w-full h-full flex flex-col font-sans select-none bg-white text-gray-900 overflow-hidden text-right">
       
       {/* Scrollable Main Content Area */}
       <div className="flex-1 overflow-y-auto scrollbar-hide pb-24">
@@ -904,19 +917,19 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
 
       {/* Notifications Overlay */}
       {showNotifications && (
-        <div className="fixed inset-0 z-[110] flex flex-col justify-end bg-black/40 backdrop-blur-sm animate-in fade-in duration-300">
+        <div dir="rtl" className="fixed inset-0 z-[110] flex flex-col justify-end bg-black/40 backdrop-blur-sm animate-in fade-in duration-300 text-right">
           <div className="absolute inset-0" onClick={() => setShowNotifications(false)}></div>
           <div className="relative bg-white rounded-t-[32px] p-6 flex flex-col h-2/3 animate-in slide-in-from-bottom duration-300 shadow-2xl">
             <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6"></div>
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-black tracking-tight text-gray-900">Notifications</h2>
+              <h2 className="text-2xl font-black tracking-tight text-gray-900">الإشعارات</h2>
               <button onClick={() => setShowNotifications(false)} className="p-2 bg-gray-100 rounded-full active:scale-90 transition-transform">
                 <XIcon className="w-5 h-5" />
               </button>
             </div>
             <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-400 gap-4">
               <BellIcon className="w-16 h-16 text-gray-200" />
-              <p className="text-sm font-semibold text-gray-500">You're all caught up!</p>
+              <p className="text-sm font-semibold text-gray-500">أنت مطلع على كل شيء!</p>
             </div>
           </div>
         </div>
@@ -947,7 +960,9 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                     style={{ backgroundColor: primaryColor }}
                   >
                     <ActualIcon className="w-5 h-5 text-white" />
-                    <span className="text-sm font-bold tracking-wide text-white">{p.meta?.navigationLabel}</span>
+                    <span className="text-sm font-bold tracking-wide text-white">
+                      {p.id === "home" ? "الرئيسية" : p.id === "categories" ? "التصنيفات" : p.id === "offers" ? "العروض" : p.id === "favorites" ? "المفضلة" : p.id === "cart" ? "السلة" : p.meta?.navigationLabel}
+                    </span>
                   </button>
                 );
               }

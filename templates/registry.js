@@ -72,22 +72,22 @@ export const TEMPLATE_REGISTRY = [
       experienceNavigation: { type: "bottom-nav" },
       layoutEngine: { type: "marketplace" },
       pages: [
-        { id: "home", meta: { type: "home", icon: "home", visibility: "visible", navigationLabel: "Home", navigationOrder: 1 } },
-        { id: "categories", meta: { type: "categories", icon: "grid", visibility: "visible", navigationLabel: "Categories", navigationOrder: 2 } },
-        { id: "offers", meta: { type: "offers", icon: "tag", visibility: "visible", navigationLabel: "Offers", navigationOrder: 3 } },
-        { id: "favorites", meta: { type: "favorites", icon: "heart", visibility: "visible", navigationLabel: "Favorites", navigationOrder: 4 } },
-        { id: "cart", meta: { type: "cart", icon: "shopping-bag", visibility: "visible", navigationLabel: "Cart", navigationOrder: 5 } }
+        { id: "home", meta: { type: "home", icon: "home", visibility: "visible", navigationLabel: "الرئيسية", navigationOrder: 1 } },
+        { id: "categories", meta: { type: "categories", icon: "grid", visibility: "visible", navigationLabel: "التصنيفات", navigationOrder: 2 } },
+        { id: "offers", meta: { type: "offers", icon: "tag", visibility: "visible", navigationLabel: "العروض", navigationOrder: 3 } },
+        { id: "favorites", meta: { type: "favorites", icon: "heart", visibility: "visible", navigationLabel: "المفضلة", navigationOrder: 4 } },
+        { id: "cart", meta: { type: "cart", icon: "shopping-bag", visibility: "visible", navigationLabel: "السلة", navigationOrder: 5 } }
       ]
     },
     editableFields: [
-      { kind: "image", path: "cover", label: "Cover image" },
-      { kind: "image", path: "logo", label: "Logo" },
-      { kind: "text", path: "extras.restaurantLocation", label: "Restaurant Location" },
-      { kind: "select", path: "extras.bannerEnabled", label: "Show Banner", options: [{ value: "true", label: "Enabled" }, { value: "false", label: "Disabled" }] },
-      { kind: "text", path: "extras.bannerBadge", label: "Banner Badge" },
-      { kind: "text", path: "extras.bannerTitle", label: "Banner Title" },
-      { kind: "text", path: "extras.bannerButtonText", label: "Banner Button Text" },
-      { kind: "text", path: "extras.bannerEmoji", label: "Banner Emoji" },
+      { kind: "image", path: "cover", label: "صورة الغلاف" },
+      { kind: "image", path: "logo", label: "اللوغو" },
+      { kind: "text", path: "extras.restaurantLocation", label: "موقع المطعم" },
+      { kind: "select", path: "extras.bannerEnabled", label: "عرض البانر الإعلاني", options: [{ value: "true", label: "تفعيل" }, { value: "false", label: "تعطيل" }] },
+      { kind: "text", path: "extras.bannerBadge", label: "شارة البانر" },
+      { kind: "text", path: "extras.bannerTitle", label: "عنوان البانر" },
+      { kind: "text", path: "extras.bannerButtonText", label: "نص زر البانر" },
+      { kind: "text", path: "extras.bannerEmoji", label: "إيموجي البانر" },
     ],
   },
   {
