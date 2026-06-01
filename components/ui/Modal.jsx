@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "./cn";
 
@@ -19,6 +20,9 @@ export function Modal({ open, title, description, onClose, children, className }
   const previouslyFocused = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!open) return;
@@ -77,8 +81,8 @@ export function Modal({ open, title, description, onClose, children, className }
     return () => panel.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  if (!open) return null;
-  return (
+  if (!open || !mounted) return null;
+  return createPortal(
     <div className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden">
       <div
         className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
@@ -131,6 +135,7 @@ export function Modal({ open, title, description, onClose, children, className }
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

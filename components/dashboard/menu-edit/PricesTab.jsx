@@ -237,12 +237,17 @@ export default function PricesTab({ embedded = false }) {
                     />
                   </div>
                 </div>
-                <Link
-                  href={`/dashboard/menu?tab=content&editItem=${item.id}`}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = new URLSearchParams(window.location.search);
+                    next.set("editItem", item.id);
+                    router.push(`?${next.toString()}`, { scroll: false });
+                  }}
                   className="mt-2 inline-flex h-9 items-center justify-center rounded-xl bg-brand/10 px-3 text-xs font-semibold text-brand transition hover:bg-brand/20 sm:mt-0"
                 >
                   تعديل تفصيلي
-                </Link>
+                </button>
               </div>
             </div>
           ))

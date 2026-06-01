@@ -72,7 +72,9 @@ export default function MenuWorkspace() {
           role="tabpanel"
           id={`menu-workspace-panel-${activeTab}`}
         >
-          {activeTab === "content" ? <ItemsTab embedded /> : null}
+          <div className={activeTab === "content" ? "block" : "hidden"}>
+            <ItemsTab embedded />
+          </div>
           {activeTab === "prices" ? <PricesTab embedded /> : null}
           {activeTab === "share" ? <ShareTab embedded /> : null}
         </div>
