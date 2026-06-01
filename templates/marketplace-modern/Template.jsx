@@ -365,6 +365,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 
 export default function MarketplaceModernTemplate({ menu, categories, settings, runtime, builder }) {
   const primaryColor = settings.primaryColor || "#FF4500";
+  const secondaryColor = settings.secondaryColor || "#FF8C00";
   const pages = Array.isArray(settings.pages) ? settings.pages : [];
   
   // App State
@@ -552,7 +553,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             {settings?.extras?.bannerEnabled !== false && settings?.extras?.bannerEnabled !== "false" && (
               <div 
                 className="relative rounded-[28px] p-6 text-white overflow-hidden shadow-sm active:scale-[0.98] transition-transform cursor-pointer"
-                style={{ background: `linear-gradient(135deg, ${primaryColor}, #FF8C00)` }}
+                style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
               >
                 <div className="relative z-10 w-2/3">
                   <span className="inline-block bg-white/20 backdrop-blur-md px-2 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-wider text-white mb-3 shadow-sm">
