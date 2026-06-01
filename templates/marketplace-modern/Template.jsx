@@ -513,7 +513,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         ) : (
           <>
             {/* Promotions Carousel */}
-            {settings?.banner?.enabled !== false && (
+            {settings?.banner?.enabled !== false && settings?.banner?.enabled !== "false" && (
               <div 
                 className="relative rounded-[28px] p-6 text-white overflow-hidden shadow-sm active:scale-[0.98] transition-transform cursor-pointer"
                 style={{ background: `linear-gradient(135deg, ${primaryColor}, #FF8C00)` }}
@@ -861,7 +861,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
 
       {/* Floating Dock Bottom Navigation */}
       {pages.length > 0 && !activePage.startsWith("product:") && !activePage.startsWith("category:") && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 w-full max-w-md px-4 z-40 flex justify-center animate-in slide-in-from-bottom-8 duration-300">
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 w-full max-w-md px-4 z-40 flex justify-center animate-in slide-in-from-bottom-8 duration-300">
           <div className="bg-black text-white px-2 py-2 rounded-[32px] flex items-center justify-between gap-1 shadow-[0_20px_40px_-10px_rgba(0,0,0,0.5)] border border-gray-800 w-full backdrop-blur-xl bg-black/90">
             {pages.map((p) => {
               const navIconMap = {
