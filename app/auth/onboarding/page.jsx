@@ -12,10 +12,8 @@ import { useMenuContext } from "../../../store/menuContext";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import { useToastStore } from "../../../components/ui/toastStore";
 import OnboardingWizardCard from "../../../components/auth/onboarding/OnboardingWizardCard";
-import OnboardingSuccessCard from "../../../components/auth/onboarding/OnboardingSuccessCard";
 
 const DEFAULT_PRIMARY = "#dc2626";
-const DEFAULT_TEMPLATE_ID = "fast-food-modern";
 
 const SAMPLE_DATA = [
   {
@@ -66,19 +64,17 @@ export default function AuthOnboardingPage() {
   const [sessionReady, setSessionReady] = useState(false);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
+  const [step, setStep] = useState(0);
+
+  // Wizard fields state
   const [menuName, setMenuName] = useState("");
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_PRIMARY);
-  const [addSamples, setAddSamples] = useState(true);
+  const [selectedTemplateId, setSelectedTemplateId] = useState("universal");
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState("");
-  const [successMenu, setSuccessMenu] = useState(null);
 
   const currentUser = useMemo(() => getAuthUser(), []);
   const currentUserId = currentUser?.id ? String(currentUser.id) : "";
-  const menuUrl = useMemo(() => {
-    if (!successMenu?.slug || typeof window === "undefined") return "";
-    return `${window.location.origin}/${encodeURIComponent(successMenu.slug)}`;
-  }, [successMenu?.slug]);
 
   useEffect(() => {
     return () => {
@@ -133,12 +129,13 @@ export default function AuthOnboardingPage() {
     setLogoFile(file);
   }, []);
 
-  const handleSubmit = useCallback(async () => {
+  const handleSelectDishesOption = useCallback(async (option) => {
     if (creating) return;
     if (!currentUserId) return;
     const trimmedName = menuName.trim();
     if (!trimmedName) {
       setError(t("auth.onboarding.err.menuNameRequired"));
+      setStep(0);
       return;
     }
     setCreating(true);
@@ -149,7 +146,7 @@ export default function AuthOnboardingPage() {
       const palette = deriveFromPrimary(safePrimary);
       const created = await menuApi.createMenu({
         name: trimmedName,
-        template: DEFAULT_TEMPLATE_ID,
+        template: selectedTemplateId,
         settings: {
           primaryColor: palette.primary,
           secondaryColor: palette.secondary,
@@ -178,7 +175,8 @@ export default function AuthOnboardingPage() {
         })
       )?.data;
 
-      if (addSamples) {
+      // Seed sample items only for manual or later choices
+      if (option === "manual" || option === "later") {
         await seedSampleCatalog(createdMenuId);
       }
 
@@ -188,13 +186,42 @@ export default function AuthOnboardingPage() {
       }
 
       setActiveMenu(nextMenu);
-      setOnboardingEntryFor(currentUserId, "wizard");
-      markOnboardingStepFor(currentUserId, "wizardStarted", true);
-      markOnboardingStepFor(currentUserId, "wizardCompleted", true);
-      setAuthOnboardingCompletedFor(currentUserId, true);
-      markProgress("restaurantInfo");
-      markProgress("templateChosen");
-      setSuccessMenu(nextMenu);
+
+      // Setup onboarding entries and route accordingly
+      if (option === "photo") {
+        setOnboardingEntryFor(currentUserId, "ai");
+        markOnboardingStepFor(currentUserId, "wizardStarted", true);
+        markOnboardingStepFor(currentUserId, "wizardCompleted", true);
+        setAuthOnboardingCompletedFor(currentUserId, true);
+        markProgress("restaurantInfo");
+        markProgress("templateChosen");
+        router.push("/dashboard?aiOnboard=photo");
+      } else if (option === "voice") {
+        setOnboardingEntryFor(currentUserId, "ai");
+        markOnboardingStepFor(currentUserId, "wizardStarted", true);
+        markOnboardingStepFor(currentUserId, "wizardCompleted", true);
+        setAuthOnboardingCompletedFor(currentUserId, true);
+        markProgress("restaurantInfo");
+        markProgress("templateChosen");
+        router.push("/dashboard?aiOnboard=voice");
+      } else if (option === "manual") {
+        setOnboardingEntryFor(currentUserId, "wizard");
+        markOnboardingStepFor(currentUserId, "wizardStarted", true);
+        markOnboardingStepFor(currentUserId, "wizardCompleted", true);
+        setAuthOnboardingCompletedFor(currentUserId, true);
+        markProgress("restaurantInfo");
+        markProgress("templateChosen");
+        router.push("/dashboard/menu/items");
+      } else { // "later"
+        setOnboardingEntryFor(currentUserId, "wizard");
+        markOnboardingStepFor(currentUserId, "wizardStarted", true);
+        markOnboardingStepFor(currentUserId, "wizardCompleted", true);
+        setAuthOnboardingCompletedFor(currentUserId, true);
+        markProgress("restaurantInfo");
+        markProgress("templateChosen");
+        router.push("/dashboard");
+      }
+
       pushToast({
         title: t("auth.onboarding.success.toastTitle"),
         message: t("auth.onboarding.success.toastMessage"),
@@ -213,71 +240,42 @@ export default function AuthOnboardingPage() {
       setCreating(false);
     }
   }, [
-    addSamples,
     creating,
     currentUserId,
     logoFile,
     markOnboardingStepFor,
     menuName,
     primaryColor,
+    selectedTemplateId,
     pushToast,
     setActiveMenu,
     setAuthOnboardingCompletedFor,
     setOnboardingEntryFor,
     markProgress,
     t,
+    router,
   ]);
-
-  const handleCopyLink = useCallback(async () => {
-    if (!menuUrl) return;
-    try {
-      await navigator.clipboard.writeText(menuUrl);
-      pushToast({
-        title: t("auth.onboarding.success.copyDoneTitle"),
-        message: t("auth.onboarding.success.copyDoneMessage"),
-        variant: "success",
-      });
-    } catch {
-      pushToast({
-        title: t("auth.onboarding.success.copyFailTitle"),
-        message: t("auth.onboarding.success.copyFailMessage"),
-        variant: "danger",
-      });
-    }
-  }, [menuUrl, pushToast, t]);
 
   if (!sessionReady) {
     return <div className="flex flex-1 items-center justify-center text-sm text-zinc-600">{t("common.loading")}</div>;
   }
 
-  if (successMenu) {
-    return (
-      <OnboardingSuccessCard
-        menuName={successMenu?.name}
-        menuUrl={menuUrl}
-        onCopyLink={handleCopyLink}
-        onViewMenu={() => {
-          if (!menuUrl) return;
-          window.open(menuUrl, "_blank", "noopener,noreferrer");
-        }}
-        onGoDashboard={() => router.push("/dashboard")}
-      />
-    );
-  }
-
   return (
     <OnboardingWizardCard
+      step={step}
       menuName={menuName}
       primaryColor={primaryColor}
-      addSamples={addSamples}
       logoPreviewUrl={logoPreviewUrl}
+      selectedTemplateId={selectedTemplateId}
       creating={creating}
       error={error}
       onMenuNameChange={setMenuName}
       onPrimaryColorChange={setPrimaryColor}
-      onAddSamplesChange={setAddSamples}
       onLogoPick={handlePickLogo}
-      onSubmit={handleSubmit}
+      onTemplateSelect={setSelectedTemplateId}
+      onNext={() => setStep((s) => s + 1)}
+      onBack={() => setStep((s) => s - 1)}
+      onSelectDishesOption={handleSelectDishesOption}
     />
   );
 }

@@ -299,12 +299,27 @@ function DashboardLayoutInner({ children }) {
   const [aiReviewOpen, setAiReviewOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [aiOnboardingInitialMode, setAiOnboardingInitialMode] = useState("photo");
+  const [queryAiOnboardOpen, setQueryAiOnboardOpen] = useState(false);
 
   const needsActiveMenu = pathRequiresActiveMenu(pathname);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const aiOnboardParam = searchParams?.get("aiOnboard");
+    if (aiOnboardParam === "photo" || aiOnboardParam === "voice") {
+      setAiOnboardingInitialMode(aiOnboardParam);
+      setQueryAiOnboardOpen(true);
+      
+      // Clean up the URL search params so the modal doesn't re-open on refresh or navigation
+      const url = new URL(window.location.href);
+      url.searchParams.delete("aiOnboard");
+      window.history.replaceState({}, "", url.pathname + url.search);
+    }
+  }, [searchParams, mounted]);
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -519,6 +534,7 @@ function DashboardLayoutInner({ children }) {
   const markAiOnboardingDoneForUser = useCallback(() => {
     if (!currentUserId) return;
     completeAiOnboardingFor(currentUserId);
+    setQueryAiOnboardOpen(false);
   }, [completeAiOnboardingFor, currentUserId]);
 
   const handleSkipAiOnboarding = useCallback(() => {
@@ -527,6 +543,7 @@ function DashboardLayoutInner({ children }) {
     if (currentUserId) {
       markOnboardingStepFor(currentUserId, "aiCompleted", true);
     }
+    setQueryAiOnboardOpen(false);
     pushToast({
       title: t("ai.onboarding.skippedTitle"),
       message: t("ai.onboarding.skippedMsg"),
@@ -1228,7 +1245,7 @@ function DashboardLayoutInner({ children }) {
         </div>
       </Modal>
       <AiMenuOnboardingModal
-        open={shouldShowAiOnboarding}
+        open={shouldShowAiOnboarding || queryAiOnboardOpen}
         busy={aiOnboardingBusy}
         initialMode={aiOnboardingInitialMode}
         onSkip={handleSkipAiOnboarding}
