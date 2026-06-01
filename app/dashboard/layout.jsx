@@ -360,11 +360,16 @@ function DashboardLayoutInner({ children }) {
           setAuthUserState(nextUser);
           const extractedPlan = typeof nextUser?.plan === "string" 
             ? nextUser.plan 
-            : nextUser?.plan?.slug || nextUser?.plan_slug || nextUser?.plan_name;
+            : nextUser?.plan?.slug 
+              || nextUser?.plan_slug 
+              || nextUser?.plan_name 
+              || nextUser?.subscription?.plan?.slug 
+              || nextUser?.active_subscription?.plan?.slug
+              || (nextUser?.subscription?.plan?.name ? String(nextUser.subscription.plan.name).toLowerCase() : undefined);
             
           const extractedStatus = typeof nextUser?.subscription_status === "string"
             ? nextUser.subscription_status
-            : nextUser?.subscription?.status;
+            : nextUser?.subscription?.status || nextUser?.active_subscription?.status;
 
           const nextPlanPatch = {
             ...(extractedPlan ? { plan: extractedPlan } : {}),

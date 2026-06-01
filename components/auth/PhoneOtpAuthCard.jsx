@@ -223,11 +223,16 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       setAuthUser(user);
       const extractedPlan = typeof user?.plan === "string" 
         ? user.plan 
-        : user?.plan?.slug || user?.plan_slug || user?.plan_name;
+        : user?.plan?.slug 
+          || user?.plan_slug 
+          || user?.plan_name 
+          || user?.subscription?.plan?.slug 
+          || user?.active_subscription?.plan?.slug
+          || (user?.subscription?.plan?.name ? String(user.subscription.plan.name).toLowerCase() : undefined);
         
       const extractedStatus = typeof user?.subscription_status === "string"
         ? user.subscription_status
-        : user?.subscription?.status;
+        : user?.subscription?.status || user?.active_subscription?.status;
 
       const nextPlanPatch = {
         ...(extractedPlan ? { plan: extractedPlan } : {}),
