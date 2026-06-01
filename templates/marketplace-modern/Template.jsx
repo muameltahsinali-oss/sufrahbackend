@@ -460,6 +460,39 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
     );
   };
 
+  const renderCompactCard = (item, i) => {
+    const { rating, reviews, time } = getItemMeta(item.id);
+    const isFav = favorites.includes(String(item.id));
+    return (
+      <div
+        key={i}
+        className="w-36 flex-shrink-0 flex flex-col cursor-pointer group active:scale-95 transition-transform"
+        onClick={() => navigateTo(`product:${item.id}`)}
+      >
+        <div className="w-full h-32 relative rounded-[18px] overflow-hidden bg-gray-200 mb-2 shadow-sm">
+          {item.image ? (
+            <img src={resolveAssetUrl(item.image)} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-gray-400 font-bold bg-gray-100 px-2 text-center text-xs">{item.name}</div>
+          )}
+          <button onClick={(e) => toggleFav(item.id, e)} className="absolute top-2 right-2 bg-white/95 backdrop-blur-md p-1.5 rounded-full shadow-sm active:scale-90 transition-transform">
+            <HeartIcon className={`w-3 h-3 ${isFav ? 'text-red-500 fill-red-500' : 'text-gray-400'}`} />
+          </button>
+        </div>
+        <div className="flex flex-col px-0.5">
+          <h4 className="font-extrabold text-gray-900 text-sm leading-tight truncate mb-0.5">{item.name}</h4>
+          <div className="flex items-center gap-1 mb-1.5">
+            <StarIcon className="w-3 h-3 text-yellow-500" />
+            <span className="text-[11px] font-bold text-gray-700">{rating}</span>
+          </div>
+          <div className="bg-black text-white px-2.5 py-1 rounded-full text-xs font-extrabold shadow-md self-start">
+            {formatPrice(item.price, settings, "en")}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const renderHomePage = () => {
     return (
       <div className="flex flex-col gap-6 p-4">
@@ -592,8 +625,8 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                     See all
                   </span>
                 </div>
-                <div className="flex overflow-x-auto gap-4 pb-4 -mx-4 px-4 scrollbar-hide">
-                  {(cat.items || []).slice(0, 5).map((item, i) => renderProductCard({...item, optionGroups: item.optionGroups || item.option_groups, categoryName: cat.name}, i))}
+                <div className="flex overflow-x-auto gap-3 pb-4 -mx-4 px-4 scrollbar-hide">
+                  {(cat.items || []).slice(0, 8).map((item, i) => renderCompactCard({...item, optionGroups: item.optionGroups || item.option_groups, categoryName: cat.name}, i))}
                 </div>
               </div>
             ))}
@@ -890,7 +923,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
 
       {/* Floating Dock Bottom Navigation */}
       {pages.length > 0 && !activePage.startsWith("product:") && !activePage.startsWith("category:") && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 w-full max-w-md px-4 z-40 flex justify-center animate-in slide-in-from-bottom-8 duration-300">
+        <div className={`${builder ? 'absolute' : 'fixed'} bottom-6 left-1/2 -translate-x-1/2 w-full max-w-md px-4 z-40 flex justify-center animate-in slide-in-from-bottom-8 duration-300`}>
           <div className="bg-black text-white px-2 py-2 rounded-[32px] flex items-center justify-between gap-1 shadow-[0_20px_40px_-10px_rgba(0,0,0,0.5)] border border-gray-800 w-full backdrop-blur-xl bg-black/90">
             {pages.map((p) => {
               const navIconMap = {
