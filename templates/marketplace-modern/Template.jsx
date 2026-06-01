@@ -1,6 +1,8 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
+import { useOrderTracker } from "../../components/menu/useOrderTracker";
+import { menuApi } from "../../features/menu/menu.api";
 
 // --- Icons ---
 function MapPinIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>; }
@@ -25,6 +27,34 @@ function ShoppingBagIcon(props) { return <svg {...props} xmlns="http://www.w3.or
 function UserIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>; }
 function TagIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>; }
 function FilterIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>; }
+function StarNavIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>; }
+
+const STAR_VALUES = [1, 2, 3, 4, 5];
+
+function StarRow({ value, onPick }) {
+  return (
+    <div className="flex items-center gap-2 justify-center">
+      {STAR_VALUES.map((n) => {
+        const active = value >= n;
+        return (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onPick(n)}
+            className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition-all duration-200 active:scale-90 ${
+              active 
+                ? "bg-yellow-400/20 text-yellow-500 shadow-sm border border-yellow-400/30 scale-105" 
+                : "bg-gray-50 text-gray-300 hover:text-yellow-400 hover:bg-yellow-50/50 border border-gray-100"
+            }`}
+            aria-label={`star-${n}`}
+          >
+            ★
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function normalizeOptionId(value) {
   const n = Number(value);
@@ -380,6 +410,160 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const { favorites, toggleFav } = useFavorites(menu?.id, !!builder);
   const { show: showOnboarding, dismiss: dismissOnboarding } = useOnboarding(menu?.id, !!builder);
 
+  // Live order status tracking in background
+  const tracker = useOrderTracker({
+    menuId: menu?.id,
+    orderId: runtime?.lastOrderId,
+    initialStatus: runtime?.lastOrderStatus,
+    setOrderStatus: runtime?.setLastOrderStatus,
+    sheetOpen: true, // Always poll in background if order is active
+  });
+
+  // Notifications state
+  const [notifications, setNotifications] = useState([]);
+  const [unreadNotifications, setUnreadNotifications] = useState(false);
+
+  // Rated order state
+  const [showRatingPopup, setShowRatingPopup] = useState(false);
+
+  // General Review states
+  const [generalRestaurantRating, setGeneralRestaurantRating] = useState(0);
+  const [generalServiceRating, setGeneralServiceRating] = useState(0);
+  const [generalComment, setGeneralComment] = useState("");
+  const [submittingGeneral, setSubmittingGeneral] = useState(false);
+  const [generalError, setGeneralError] = useState("");
+  const [generalSuccess, setGeneralSuccess] = useState(false);
+
+  // Popup Review states
+  const [popupRestaurantRating, setPopupRestaurantRating] = useState(0);
+  const [popupServiceRating, setPopupServiceRating] = useState(0);
+  const [popupComment, setPopupComment] = useState("");
+  const [popupSubmitting, setPopupSubmitting] = useState(false);
+  const [popupError, setPopupError] = useState("");
+
+  // Load notifications and rated state from localStorage
+  useEffect(() => {
+    if (builder || typeof window === "undefined" || !menu?.id) return;
+    try {
+      const saved = window.localStorage.getItem(`safrah:notifications:${menu.id}`);
+      if (saved) setNotifications(JSON.parse(saved));
+    } catch {}
+  }, [menu?.id, builder]);
+
+  // Track status transitions to add notifications & open rating popup
+  const lastLoggedStatusRef = useRef("");
+  useEffect(() => {
+    if (builder || !tracker.status || !menu?.id) return;
+    if (tracker.status === lastLoggedStatusRef.current) return;
+    
+    // Avoid triggering notification on first load with "sent" (unless it's a real new transition)
+    const isFirstLoad = !lastLoggedStatusRef.current;
+    lastLoggedStatusRef.current = tracker.status;
+
+    if (isFirstLoad) return; // Don't log first load to avoid duplicate/annoying initial notification
+
+    const statusMessages = {
+      sent: "تم إرسال طلبك بنجاح وجاري مراجعته من قبل المطعم.",
+      accepted: "تم قبول طلبك من قبل المطعم وهو الآن بانتظار التحضير.",
+      preparing: "طلبك قيد التحضير في المطبخ الآن.",
+      ready: "طلبك جاهز للتسليم الآن! بالهناء والشفاء.",
+      done: "تم تسليم الطلب بنجاح. شكراً لطلبك!",
+      cancelled: "للأسف، تم إلغاء طلبك من قبل المطعم.",
+    };
+
+    const message = statusMessages[tracker.status];
+    if (message) {
+      setNotifications(prev => {
+        const newNotification = {
+          id: Date.now(),
+          title: "تحديث حالة الطلب",
+          message,
+          time: new Date().toLocaleTimeString("ar-EG", { hour: '2-digit', minute: '2-digit' }),
+          status: tracker.status
+        };
+        const next = [newNotification, ...prev].slice(0, 50); // limit to 50
+        try { window.localStorage.setItem(`safrah:notifications:${menu.id}`, JSON.stringify(next)); } catch {}
+        return next;
+      });
+      setUnreadNotifications(true);
+    }
+
+    // Show rating popup when order is "done" (delivered/completed)
+    if (tracker.status === "done" && runtime?.lastOrderId) {
+      try {
+        const lastRatedOrderId = window.localStorage.getItem(`safrah:rated_order:${menu.id}`);
+        if (lastRatedOrderId !== String(runtime.lastOrderId)) {
+          setShowRatingPopup(true);
+        }
+      } catch {}
+    }
+  }, [tracker.status, runtime?.lastOrderId, menu?.id, builder]);
+
+  const handleSubmitOrderRating = async () => {
+    setPopupError("");
+    if (popupRestaurantRating < 1 || popupServiceRating < 1) {
+      setPopupError("يرجى اختيار عدد النجوم للتقييم");
+      return;
+    }
+    setPopupSubmitting(true);
+    try {
+      await menuApi.submitPublicRating({
+        menu_id: Number(menu?.id),
+        restaurant_rating: popupRestaurantRating,
+        service_rating: popupServiceRating,
+        comment: popupComment.trim() || undefined,
+        source: `marketplace-modern:order:${runtime?.lastOrderId}`,
+      });
+      
+      // Save that this order was rated
+      if (runtime?.lastOrderId) {
+        try { window.localStorage.setItem(`safrah:rated_order:${menu.id}`, String(runtime.lastOrderId)); } catch {}
+      }
+      setShowRatingPopup(false);
+      // Clear ratings
+      setPopupRestaurantRating(0);
+      setPopupServiceRating(0);
+      setPopupComment("");
+    } catch (err) {
+      setPopupError(err?.message || "حدث خطأ أثناء إرسال التقييم");
+    } finally {
+      setPopupSubmitting(false);
+    }
+  };
+
+  const handleSkipOrderRating = () => {
+    if (runtime?.lastOrderId) {
+      try { window.localStorage.setItem(`safrah:rated_order:${menu.id}`, String(runtime.lastOrderId)); } catch {}
+    }
+    setShowRatingPopup(false);
+  };
+
+  const handleSubmitGeneralRating = async () => {
+    setGeneralError("");
+    if (generalRestaurantRating < 1 || generalServiceRating < 1) {
+      setGeneralError("يرجى اختيار التقييم بالنجوم");
+      return;
+    }
+    setSubmittingGeneral(true);
+    try {
+      await menuApi.submitPublicRating({
+        menu_id: Number(menu?.id),
+        restaurant_rating: generalRestaurantRating,
+        service_rating: generalServiceRating,
+        comment: generalComment.trim() || undefined,
+        source: "marketplace-modern:general",
+      });
+      setGeneralSuccess(true);
+      setGeneralRestaurantRating(0);
+      setGeneralServiceRating(0);
+      setGeneralComment("");
+    } catch (err) {
+      setGeneralError(err?.message || "حدث خطأ أثناء إرسال التقييم");
+    } finally {
+      setSubmittingGeneral(false);
+    }
+  };
+
   const navigateTo = (pageId) => {
     setHistory(prev => [...prev, pageId]);
     setCategorySearch(""); // clear category search on navigation
@@ -519,9 +703,17 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             )}
           </div>
 
-          <div className="relative cursor-pointer hover:bg-gray-100 p-2 rounded-full transition-colors" onClick={() => setShowNotifications(true)}>
+          <div 
+            className="relative cursor-pointer hover:bg-gray-100 p-2 rounded-full transition-colors" 
+            onClick={() => {
+              setShowNotifications(true);
+              setUnreadNotifications(false);
+            }}
+          >
             <BellIcon className="w-6 h-6 text-gray-900" />
-            <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 border-2 border-white rounded-full" style={{ backgroundColor: primaryColor }}></span>
+            {unreadNotifications && (
+              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 border-2 border-white rounded-full" style={{ backgroundColor: primaryColor }}></span>
+            )}
           </div>
         </div>
 
@@ -836,15 +1028,69 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
     );
   };
 
-  const renderOffersPage = () => (
-    <div className="p-4 h-full flex flex-col">
-      <h2 className="text-2xl font-black mb-6 tracking-tight">العروض</h2>
-      <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-400 gap-4 px-6 pb-20">
-         <TagIcon className="w-16 h-16 text-gray-200" />
-         <p className="text-sm font-semibold text-gray-500 leading-relaxed">لا توجد عروض نشطة حالياً. تفقدنا لاحقاً لعروض حصرية!</p>
+  const renderReviewsPage = () => {
+    return (
+      <div className="p-5 pb-24 min-h-full flex flex-col bg-gray-50/50">
+        <h2 className="text-2xl font-black mb-2 tracking-tight text-gray-900">تقييم المطعم</h2>
+        <p className="text-xs font-semibold text-gray-400 mb-6 text-right">رأيك يساعدنا على تحسين وتطوير خدماتنا ومأكولاتنا بشكل مستمر</p>
+        
+        {generalSuccess ? (
+          <div className="flex-1 bg-white border border-gray-100 rounded-[28px] p-6 shadow-sm flex flex-col items-center justify-center text-center animate-in fade-in duration-300">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-3xl mb-4">
+              ❤️
+            </div>
+            <h3 className="text-lg font-black text-gray-900 mb-1">شكراً جزيلاً لتقييمك!</h3>
+            <p className="text-sm text-gray-500 mb-6 leading-relaxed">تم استلام تقييمك بنجاح. نحن نقدر وقتك وملاحظاتك القيمة وسنعمل بها دائماً.</p>
+            <button 
+              onClick={() => setGeneralSuccess(false)}
+              className="px-6 py-2.5 rounded-full font-bold text-white text-xs shadow-md active:scale-95 transition-transform"
+              style={{ backgroundColor: primaryColor }}
+            >
+              تقديم تقييم آخر
+            </button>
+          </div>
+        ) : (
+          <div className="bg-white border border-gray-100 rounded-[28px] p-5 shadow-sm space-y-6">
+            <div className="space-y-4">
+              <div className="bg-gray-50/60 rounded-2xl p-4 border border-gray-100/50">
+                <div className="text-xs font-black text-gray-400 mb-3 text-center uppercase tracking-wider">ما هو تقييمك للمطعم والوجبات؟</div>
+                <StarRow value={generalRestaurantRating} onPick={setGeneralRestaurantRating} />
+              </div>
+              <div className="bg-gray-50/60 rounded-2xl p-4 border border-gray-100/50">
+                <div className="text-xs font-black text-gray-400 mb-3 text-center uppercase tracking-wider">ما هو تقييمك لسرعة وجودة الخدمة؟</div>
+                <StarRow value={generalServiceRating} onPick={setGeneralServiceRating} />
+              </div>
+            </div>
+
+            <div>
+              <div className="text-xs font-black text-gray-400 mb-2 mr-1">اكتب تعليقك أو ملاحظاتك هنا:</div>
+              <textarea
+                value={generalComment}
+                onChange={(e) => setGeneralComment(e.target.value)}
+                placeholder="اكتب ملاحظاتك لمساعدتنا في التطوير..."
+                maxLength={1000}
+                className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm outline-none focus:border-black focus:bg-white transition-all text-right resize-none min-h-[120px]"
+                rows={4}
+              />
+            </div>
+
+            {generalError && (
+              <div className="text-red-500 text-xs font-bold text-center">{generalError}</div>
+            )}
+
+            <button
+              disabled={submittingGeneral}
+              onClick={handleSubmitGeneralRating}
+              className="w-full py-4 rounded-full font-black text-white shadow-lg active:scale-95 transition-transform text-center flex items-center justify-center gap-2"
+              style={{ backgroundColor: primaryColor }}
+            >
+              {submittingGeneral ? "جاري الإرسال..." : "إرسال التقييم"}
+            </button>
+          </div>
+        )}
       </div>
-    </div>
-  );
+    );
+  };
 
   const renderActiveView = () => {
     if (activePage.startsWith("product:")) {
@@ -867,7 +1113,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
     switch (activePage) {
       case "home": return renderHomePage();
       case "categories": return renderCategoriesList();
-      case "offers": return renderOffersPage();
+      case "reviews": return renderReviewsPage();
       case "favorites": return renderFavoritesPage();
       case "cart": return renderCartPage();
       default: return renderHomePage();
@@ -921,15 +1167,34 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           <div className="absolute inset-0" onClick={() => setShowNotifications(false)}></div>
           <div className="relative bg-white rounded-t-[32px] p-6 flex flex-col h-2/3 animate-in slide-in-from-bottom duration-300 shadow-2xl">
             <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6"></div>
-            <div className="flex justify-between items-center mb-6">
+            <div className="flex justify-between items-center mb-6 flex-shrink-0">
               <h2 className="text-2xl font-black tracking-tight text-gray-900">الإشعارات</h2>
               <button onClick={() => setShowNotifications(false)} className="p-2 bg-gray-100 rounded-full active:scale-90 transition-transform">
                 <XIcon className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-400 gap-4">
-              <BellIcon className="w-16 h-16 text-gray-200" />
-              <p className="text-sm font-semibold text-gray-500">أنت مطلع على كل شيء!</p>
+            <div className="flex-1 overflow-y-auto space-y-3 pb-6 scrollbar-hide">
+              {notifications.length > 0 ? (
+                notifications.map((n) => (
+                  <div key={n.id} className="bg-gray-50 border border-gray-100/50 rounded-2xl p-4 flex gap-3 items-start animate-in slide-in-from-bottom-2 duration-300">
+                    <div className="w-10 h-10 rounded-xl bg-yellow-400/10 text-yellow-500 flex items-center justify-center text-lg flex-shrink-0">
+                      🔔
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex justify-between items-baseline mb-1">
+                        <span className="font-extrabold text-sm text-gray-900">{n.title}</span>
+                        <span className="text-[10px] font-bold text-gray-400">{n.time}</span>
+                      </div>
+                      <p className="text-xs font-semibold text-gray-500 leading-relaxed text-right">{n.message}</p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-center text-gray-400 gap-4">
+                  <BellIcon className="w-16 h-16 text-gray-200" />
+                  <p className="text-sm font-semibold text-gray-500">لا توجد إشعارات جديدة حالياً.</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -943,7 +1208,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               const navIconMap = {
                 home: HomeNavIcon,
                 categories: GridNavIcon,
-                offers: TagIcon,
+                reviews: StarNavIcon,
                 favorites: HeartIcon,
                 cart: ShoppingBagIcon,
               };
@@ -961,7 +1226,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                   >
                     <ActualIcon className="w-5 h-5 text-white" />
                     <span className="text-sm font-bold tracking-wide text-white">
-                      {p.id === "home" ? "الرئيسية" : p.id === "categories" ? "التصنيفات" : p.id === "offers" ? "العروض" : p.id === "favorites" ? "المفضلة" : p.id === "cart" ? "السلة" : p.meta?.navigationLabel}
+                      {p.id === "home" ? "الرئيسية" : p.id === "categories" ? "التصنيفات" : p.id === "reviews" ? "التقييمات" : p.id === "favorites" ? "المفضلة" : p.id === "cart" ? "السلة" : p.meta?.navigationLabel}
                     </span>
                   </button>
                 );
@@ -980,6 +1245,56 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                 </button>
               );
             })}
+          </div>
+        </div>
+      )}
+      {/* Rating Popup Modal */}
+      {showRatingPopup && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-300">
+          <div dir="rtl" className="bg-white rounded-[32px] p-6 max-w-sm w-full shadow-2xl flex flex-col items-center text-center animate-in scale-in duration-300">
+            <span className="text-5xl mb-4">🎉</span>
+            <h3 className="text-xl font-black text-gray-900 mb-2">طلبك جاهز وتم تسليمه!</h3>
+            <p className="text-sm text-gray-500 mb-6">يسعدنا جداً معرفة رأيك في الوجبات وجودة الخدمة</p>
+            
+            <div className="w-full space-y-4 mb-6">
+              <div>
+                <div className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wide">تقييم المطعم</div>
+                <StarRow value={popupRestaurantRating} onPick={setPopupRestaurantRating} />
+              </div>
+              <div>
+                <div className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wide">تقييم الخدمة</div>
+                <StarRow value={popupServiceRating} onPick={setPopupServiceRating} />
+              </div>
+            </div>
+
+            <textarea
+              value={popupComment}
+              onChange={(e) => setPopupComment(e.target.value)}
+              placeholder="اكتب تعليقك هنا (اختياري)..."
+              maxLength={500}
+              className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-3 text-sm mb-6 outline-none focus:border-black focus:bg-white transition-colors resize-none text-right min-h-[80px]"
+              rows={3}
+            />
+
+            {popupError && <div className="text-red-500 text-xs mb-4 font-bold">{popupError}</div>}
+
+            <div className="flex gap-3 w-full">
+              <button
+                disabled={popupSubmitting}
+                onClick={handleSubmitOrderRating}
+                className="flex-1 py-3.5 rounded-full font-bold text-white text-sm shadow-md active:scale-95 transition-transform disabled:opacity-40"
+                style={{ backgroundColor: primaryColor }}
+              >
+                {popupSubmitting ? "جاري الإرسال..." : "إرسال التقييم"}
+              </button>
+              <button
+                disabled={popupSubmitting}
+                onClick={handleSkipOrderRating}
+                className="px-6 py-3.5 rounded-full font-bold bg-gray-100 text-gray-600 text-sm hover:bg-gray-200 active:scale-95 transition-transform"
+              >
+                تخطي
+              </button>
+            </div>
           </div>
         </div>
       )}
