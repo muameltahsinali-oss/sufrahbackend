@@ -51,7 +51,7 @@ export const TEMPLATE_REGISTRY = [
     layoutType: "marketplace",
     capabilities: { colors: true, branding: true, typography: true, pages: true, sections: false, layoutEditing: false },
     component: MarketplaceModernTemplate,
-    plan: "pro",
+    plan: "free",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.marketplace.name",
