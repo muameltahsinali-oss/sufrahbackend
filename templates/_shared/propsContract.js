@@ -56,9 +56,16 @@
  *   style?: 'floating'|'docked'|'minimal',
  *   items?: Array<{id:string,label:string,target:string,enabled?:boolean}>
  * }} [bottomNav]
+ * @property {{
+ *   type: 'bottom-nav'|'tabs'|'sidebar'|'floating-dock'|'hidden'
+ * }} [experienceNavigation]
+ * @property {{
+ *   type: 'feed'|'magazine'|'bento'|'marketplace'|'story'|'app'
+ * }} [layoutEngine]
  * @property {boolean}               showImages
  * @property {'compact'|'normal'|'spacious'} spacing
  * @property {SectionEntry[]}        sections
+ * @property {Array<{id: string, name: string, meta?: {type?: string, icon?: string, navigation?: boolean, visibility?: string, navigationOrder?: number, navigationLabel?: string}, sections: SectionEntry[]}>} [pages]
  * @property {string}                [cover]
  * @property {string}                [logo]
  * @property {Object}                [extras]    template-specific opaque bag
@@ -92,6 +99,10 @@
  *
  * @typedef {Object} TemplateRegistryEntry
  * @property {string}                    id
+ * @property {'full'|'limited'|'custom'} editingMode
+ * @property {'builder'|'brand'|'editorial'|'app'|'story'} experienceType
+ * @property {'feed'|'magazine'|'bento'|'marketplace'|'story'|'app'} layoutType
+ * @property {{colors: boolean, branding: boolean, typography: boolean, pages: boolean, sections: boolean, layoutEditing: boolean}} capabilities
  * @property {React.ComponentType<TemplateProps>} component
  * @property {'free'|'pro'}    plan
  * @property {{

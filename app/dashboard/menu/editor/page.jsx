@@ -31,6 +31,7 @@ import { useUserPlanStore } from "../../../../store/userPlanStore";
 import { canAccessFeature, isTemplateAllowed } from "../../../../lib/permissions";
 import UpgradeModal from "../../../../components/saas/UpgradeModal";
 import { canRemoveSection, sectionLabel } from "../../../../features/editor/sectionUtils";
+import { getTemplateEntry } from "../../../../templates/registry";
 import SectionsPanel from "../../../../features/editor/SectionsPanel";
 import AddSectionDrawer from "../../../../features/editor/AddSectionDrawer";
 import { useI18n } from "../../../../lib/i18n/useI18n";
@@ -224,6 +225,8 @@ export default function MenuEditorPage() {
 
   const draft = useEditorStore((s) => s.draftSettings);
   const template = useEditorStore((s) => s.draftTemplate);
+  const templateEntry = getTemplateEntry(template);
+  const capabilities = templateEntry?.capabilities || { layoutEditing: true, sections: true, colors: true, branding: true, typography: true, pages: true };
   const patchDraft = useEditorStore((s) => s.patchDraft);
   const setDraftTemplate = useEditorStore((s) => s.setDraftTemplate);
   const hydrateEditor = useEditorStore((s) => s.hydrate);
@@ -1264,6 +1267,7 @@ export default function MenuEditorPage() {
             </CardContent>
           </Card>
 
+          {capabilities.layoutEditing ? (
           <Card>
             <CardHeader>
               <div className="text-sm font-semibold text-zinc-900">{t("editor.layoutCard.title")}</div>
@@ -1378,10 +1382,11 @@ export default function MenuEditorPage() {
               </div>
             </CardContent>
           </Card>
+          ) : null}
               </>
               ) : null}
 
-              {advancedTab === "sections" ? (
+              {advancedTab === "sections" && capabilities.sections ? (
                 <Card>
                   <CardContent className="pt-5">
                     <SectionsPanel

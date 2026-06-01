@@ -10,6 +10,7 @@ import ItemDetailModal from "./ItemDetailModal";
 import TemplateRatingCard from "./TemplateRatingCard";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import PageLoaderHost from "./PageLoaderHost";
+import ExperienceRenderer from "./ExperienceRenderer";
 
 function MenuRendererInner({ data, previewTemplate, previewSettings, builder, draftSettingsOnly, hideChrome, previewMode }) {
   const normalizedData = useMemo(() => {
@@ -100,7 +101,11 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
           key={transitionKey}
           className={!motionOff && tplTransition === "fade" ? "safrah-template-enter" : ""}
         >
-          <TemplateComponent {...templateProps} />
+          <ExperienceRenderer
+            experienceType={entry?.experienceType || "builder"}
+            TemplateComponent={TemplateComponent}
+            templateProps={templateProps}
+          />
         </div>
       </div>
       {!hideChrome ? <CheckoutModal runtime={runtime} /> : null}

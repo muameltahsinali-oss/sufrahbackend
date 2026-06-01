@@ -24,6 +24,7 @@ import FineDiningTemplate from "./fine-dining/Template";
 import LuxuryEliteTemplate from "./luxury-elite/Template";
 import FuturisticTemplate from "./futuristic/Template";
 import PaperFlipLiteTemplate from "./paper-flip-lite/Template";
+import SocialStoryTemplate from "./social-story/Template";
 import { DISH_EDITORIAL_BOTTOM_NAV, SOLID_SECTIONS, STANDARD_BOTTOM_NAV } from "./_shared/solidDefaults.js";
 
 /** Optional location chip beside hero badge (menu settings → hero section). */
@@ -44,6 +45,10 @@ const HERO_TEXT_COLOR_FIELDS = [
 export const TEMPLATE_REGISTRY = [
   {
     id: "universal",
+    editingMode: "full",
+    experienceType: "builder",
+    layoutType: "feed",
+    capabilities: { colors: true, branding: true, typography: true, pages: true, sections: true, layoutEditing: true },
     component: UniversalTemplate,
     plan: "free",
     meta: {
@@ -97,6 +102,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "cafe-modern",
+    editingMode: "limited",
+    experienceType: "brand",
+    layoutType: "feed",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: CafeModernTemplate,
     plan: "free",
     meta: {
@@ -138,6 +147,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "fast-food",
+    editingMode: "full",
+    experienceType: "builder",
+    layoutType: "feed",
+    capabilities: { colors: true, branding: true, typography: true, pages: true, sections: true, layoutEditing: true },
     component: FastFoodTemplate,
     plan: "pro",
     meta: {
@@ -181,6 +194,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "fast-food-modern",
+    editingMode: "full",
+    experienceType: "builder",
+    layoutType: "feed",
+    capabilities: { colors: true, branding: true, typography: true, pages: true, sections: true, layoutEditing: true },
     component: FastFoodModernTemplate,
     plan: "free",
     meta: {
@@ -239,6 +256,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "clay-reveal",
+    editingMode: "custom",
+    experienceType: "app",
+    layoutType: "app",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: ClayRevealTemplate,
     plan: "pro",
     meta: {
@@ -297,6 +318,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "dish-editorial",
+    editingMode: "limited",
+    experienceType: "editorial",
+    layoutType: "magazine",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: DishEditorialTemplate,
     plan: "pro",
     meta: {
@@ -355,6 +380,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "pizza-italian",
+    editingMode: "limited",
+    experienceType: "brand",
+    layoutType: "feed",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: PizzaItalianTemplate,
     plan: "pro",
     meta: {
@@ -408,6 +437,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "bakery",
+    editingMode: "limited",
+    experienceType: "brand",
+    layoutType: "feed",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: BakeryTemplate,
     plan: "pro",
     meta: {
@@ -458,6 +491,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "paper-flip-lite",
+    editingMode: "limited",
+    experienceType: "story",
+    layoutType: "story",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: PaperFlipLiteTemplate,
     plan: "pro",
     meta: {
@@ -588,6 +625,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "kids-family",
+    editingMode: "limited",
+    experienceType: "brand",
+    layoutType: "feed",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: KidsFamilyTemplate,
     plan: "pro",
     meta: {
@@ -627,6 +668,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "steakhouse-grill",
+    editingMode: "limited",
+    experienceType: "brand",
+    layoutType: "feed",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: SteakhouseGrillTemplate,
     plan: "pro",
     meta: {
@@ -667,6 +712,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "fine-dining",
+    editingMode: "limited",
+    experienceType: "brand",
+    layoutType: "feed",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: FineDiningTemplate,
     plan: "pro",
     meta: {
@@ -706,6 +755,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "luxury-elite",
+    editingMode: "limited",
+    experienceType: "brand",
+    layoutType: "feed",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: LuxuryEliteTemplate,
     plan: "pro",
     meta: {
@@ -758,6 +811,10 @@ export const TEMPLATE_REGISTRY = [
   },
   {
     id: "futuristic",
+    editingMode: "custom",
+    experienceType: "app",
+    layoutType: "app",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     component: FuturisticTemplate,
     plan: "pro",
     meta: {
@@ -798,6 +855,44 @@ export const TEMPLATE_REGISTRY = [
       { kind: "image", path: "cover", label: "Cover image" },
     ],
     aliases: ["space", "futuristic-space", "space-experience", "neon"],
+  },
+  {
+    id: "social-story",
+    editingMode: "custom",
+    experienceType: "story",
+    layoutType: "story",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
+    component: SocialStoryTemplate,
+    plan: "free",
+    meta: {
+      hidden: false,
+      nameKey: "tmpl.catalog.social-story.name",
+      descKey: "tmpl.catalog.social-story.desc",
+      tags: ["Story", "Immersive", "Modern"],
+      categories: ["all", "creative"],
+      previewSrc:
+        "https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Social media story format food menu",
+      recommended: true,
+      targeting: "Modern cafes, trendy food trucks, social media brands",
+      paletteHint: ["#000000", "#FFFFFF"],
+      tone: "modern",
+    },
+    defaultSettings: {
+      primaryColor: "#E1306C",
+      accentColor: "#F56040",
+      fontFamily: "inter",
+      radius: "none",
+      layout: "grid",
+      layoutMode: "horizontalrails",
+      spacing: "normal",
+      showImages: true,
+      experienceNavigation: { type: "hidden" },
+      layoutEngine: { type: "story" },
+      extras: {},
+    },
+    editableFields: [],
+    aliases: ["story", "tiktok", "reels"],
   },
 ];
 
