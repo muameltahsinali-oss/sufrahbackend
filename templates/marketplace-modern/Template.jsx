@@ -396,7 +396,22 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 export default function MarketplaceModernTemplate({ menu, categories, settings, runtime, builder }) {
   const primaryColor = settings.primaryColor || "#FF4500";
   const secondaryColor = settings.secondaryColor || "#FF8C00";
-  const pages = Array.isArray(settings.pages) ? settings.pages : [];
+  const pages = useMemo(() => {
+    const rawPages = Array.isArray(settings.pages) ? settings.pages : [];
+    return rawPages.map(p => {
+      if (p.id === "offers") {
+        return {
+          ...p,
+          id: "reviews",
+          meta: {
+            ...p.meta,
+            navigationLabel: "التقييمات"
+          }
+        };
+      }
+      return p;
+    });
+  }, [settings.pages]);
   const logoUrl = menu?.settings?.logo || settings?.logo || menu?.logo;
   
   // App State
