@@ -25,6 +25,7 @@ import LuxuryEliteTemplate from "./luxury-elite/Template";
 import FuturisticTemplate from "./futuristic/Template";
 import PaperFlipLiteTemplate from "./paper-flip-lite/Template";
 import SocialStoryTemplate from "./social-story/Template";
+import MarketplaceModernTemplate from "./marketplace-modern/Template";
 import { DISH_EDITORIAL_BOTTOM_NAV, SOLID_SECTIONS, STANDARD_BOTTOM_NAV } from "./_shared/solidDefaults.js";
 
 /** Optional location chip beside hero badge (menu settings → hero section). */
@@ -43,6 +44,46 @@ const HERO_TEXT_COLOR_FIELDS = [
 
 /** @type {import('./_shared/propsContract').TemplateRegistryEntry[]} */
 export const TEMPLATE_REGISTRY = [
+  {
+    id: "marketplace-modern",
+    editingMode: "limited",
+    experienceType: "app",
+    layoutType: "marketplace",
+    capabilities: { colors: true, branding: true, typography: true, pages: true, sections: false, layoutEditing: false },
+    component: MarketplaceModernTemplate,
+    plan: "pro",
+    meta: {
+      hidden: false,
+      nameKey: "tmpl.catalog.marketplace.name",
+      descKey: "tmpl.catalog.marketplace.desc",
+      tags: ["App", "Marketplace", "Modern"],
+      categories: ["all", "app"],
+      previewSrc: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Modern marketplace layout",
+      recommended: false,
+      targeting: "Multi-category food delivery and modern apps",
+      paletteHint: ["#FF4500", "#FFFFFF"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#FF4500",
+      fontFamily: "system",
+      radius: "xl",
+      experienceNavigation: { type: "bottom-nav" },
+      layoutEngine: { type: "marketplace" },
+      pages: [
+        { id: "home", meta: { type: "home", icon: "home", visibility: "visible", navigationLabel: "Home", navigationOrder: 1 } },
+        { id: "categories", meta: { type: "categories", icon: "grid", visibility: "visible", navigationLabel: "Categories", navigationOrder: 2 } },
+        { id: "offers", meta: { type: "offers", icon: "tag", visibility: "visible", navigationLabel: "Offers", navigationOrder: 3 } },
+        { id: "favorites", meta: { type: "favorites", icon: "heart", visibility: "visible", navigationLabel: "Favorites", navigationOrder: 4 } },
+        { id: "cart", meta: { type: "cart", icon: "shopping-bag", visibility: "visible", navigationLabel: "Cart", navigationOrder: 5 } }
+      ]
+    },
+    editableFields: [
+      { kind: "image", path: "cover", label: "Cover image" },
+      { kind: "image", path: "logo", label: "Logo" },
+    ],
+  },
   {
     id: "universal",
     editingMode: "full",
