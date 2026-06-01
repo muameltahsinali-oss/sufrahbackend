@@ -221,11 +221,17 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       setToken(token);
       resetUnauthorizedHandled();
       setAuthUser(user);
+      const extractedPlan = typeof user?.plan === "string" 
+        ? user.plan 
+        : user?.plan?.slug || user?.plan_slug || user?.plan_name;
+        
+      const extractedStatus = typeof user?.subscription_status === "string"
+        ? user.subscription_status
+        : user?.subscription?.status;
+
       const nextPlanPatch = {
-        ...(typeof user?.plan === "string" ? { plan: user.plan } : {}),
-        ...(typeof user?.subscription_status === "string"
-          ? { subscription_status: user.subscription_status }
-          : {}),
+        ...(extractedPlan ? { plan: extractedPlan } : {}),
+        ...(extractedStatus ? { subscription_status: extractedStatus } : {}),
       };
       if (Object.keys(nextPlanPatch).length > 0) {
         setPlanUser(nextPlanPatch);

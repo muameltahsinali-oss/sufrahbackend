@@ -358,11 +358,17 @@ function DashboardLayoutInner({ children }) {
         if (nextUser) {
           setAuthUser(nextUser);
           setAuthUserState(nextUser);
+          const extractedPlan = typeof nextUser?.plan === "string" 
+            ? nextUser.plan 
+            : nextUser?.plan?.slug || nextUser?.plan_slug || nextUser?.plan_name;
+            
+          const extractedStatus = typeof nextUser?.subscription_status === "string"
+            ? nextUser.subscription_status
+            : nextUser?.subscription?.status;
+
           const nextPlanPatch = {
-            ...(typeof nextUser?.plan === "string" ? { plan: nextUser.plan } : {}),
-            ...(typeof nextUser?.subscription_status === "string"
-              ? { subscription_status: nextUser.subscription_status }
-              : {}),
+            ...(extractedPlan ? { plan: extractedPlan } : {}),
+            ...(extractedStatus ? { subscription_status: extractedStatus } : {}),
           };
           if (Object.keys(nextPlanPatch).length > 0) {
             setPlanUser(nextPlanPatch);
