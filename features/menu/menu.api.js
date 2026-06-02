@@ -122,6 +122,9 @@ export const menuApi = {
   // —— Analytics ——
   getAnalytics: (menuId, days = 14) =>
     api.get(`/menus/${idSeg(menuId)}/analytics?days=${encodeURIComponent(String(days))}`),
+  postMenuEvent: (menuId, payload) => api.post(`/menus/${idSeg(menuId)}/events`, payload, { skipAuth: true }),
+  getCustomers: (menuId) => api.get(`/menus/${idSeg(menuId)}/customers`),
+  getCustomerProfile: (menuId, phone) => api.get(`/menus/${idSeg(menuId)}/customers/${encodeURIComponent(phone)}`),
 
   // —— Ratings (public + dashboard) ——
   submitPublicRating: (payload, options = {}) => api.post("/ratings", payload, { ...options, skipAuth: true }),

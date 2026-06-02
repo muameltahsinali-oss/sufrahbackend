@@ -7,6 +7,7 @@ import { normalizeMenuSettings } from "../../lib/menuSettings";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { useLocaleStore } from "../../store/localeStore";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { useAnalyticsTracker } from "./useAnalyticsTracker";
 
 function lastOrderStorageKey(menuId) {
   const safe = String(menuId ?? "unknown");
@@ -444,11 +445,14 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     return { ok: true };
   }
 
+  const tracker = useAnalyticsTracker(menu?.id, lightweight, lightweight);
+
   function openItemDetail(itemId) {
     const item = itemsFlat.get(String(itemId));
     if (!item) return false;
     setCustomizingItemId(String(item.id));
     setCustomizeOpen(true);
+    tracker.trackProductView(itemId);
     return true;
   }
 
@@ -515,6 +519,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
         },
       ];
     });
+    tracker.trackAddToCart(itemId);
     return true;
   }
 

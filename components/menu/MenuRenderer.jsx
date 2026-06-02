@@ -4,6 +4,7 @@ import { memo, useMemo } from "react";
 import { getTemplateEntry, resolveTemplateId } from "../../templates/registry";
 import { mergeWithTemplateDefaults, normalizeMenuSettings, themeStyleFromSettings } from "../../lib/menuSettings";
 import { useOrderRuntime } from "./useOrderRuntime";
+import { useAnalyticsTracker } from "./useAnalyticsTracker";
 import CheckoutModal from "./CheckoutModal";
 import FloatingCartButton from "./FloatingCartButton";
 import ItemDetailModal from "./ItemDetailModal";
@@ -58,6 +59,8 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
 
   const theme = themeStyleFromSettings(merged);
   const runtime = useOrderRuntime({ menu, categories, lightweight: Boolean(previewMode) });
+  
+  useAnalyticsTracker(menu?.id, hideChrome, previewMode);
 
   const motionOff = theme?.settings?.motion === "off";
   const tplTransition = String(theme?.settings?.templateTransition || "fade").toLowerCase();
