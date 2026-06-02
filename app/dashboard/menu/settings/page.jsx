@@ -116,6 +116,7 @@ export default function MenuSettingsPage() {
   const [whatsapp, setWhatsapp] = useState("");
   const [template, setTemplate] = useState("universal");
   const [mode, setMode] = useState("online");
+  const [googleMapLink, setGoogleMapLink] = useState("");
   const [baseSettings, setBaseSettings] = useState(() => normalizeMenuSettings({}));
   const [previewData, setPreviewData] = useState(null);
   const loadRequestRef = useRef(0);
@@ -142,6 +143,7 @@ export default function MenuSettingsPage() {
     setMode(String(m.mode || "online"));
     const normalized = normalizeMenuSettings(m.settings && typeof m.settings === "object" ? m.settings : {});
     setBaseSettings(normalized);
+    setGoogleMapLink(normalized.googleMapLink || "");
   }, []);
 
   const loadMenu = useCallback(async () => {
@@ -200,7 +202,10 @@ export default function MenuSettingsPage() {
     setError("");
     setSaving(true);
     try {
-      const mergedSettings = normalizeMenuSettings(baseSettings);
+      const mergedSettings = normalizeMenuSettings({
+        ...baseSettings,
+        googleMapLink: googleMapLink.trim(),
+      });
       const payload = {
         name: name.trim(),
         slug: slug.trim() || null,
@@ -298,6 +303,16 @@ export default function MenuSettingsPage() {
             inputClassName="text-end"
           />
           <p className="text-xs text-zinc-500">{t("settings.contactHint")}</p>
+
+          <FloatingInput
+            id="menu-google-map-link"
+            label={t("settings.googleMapLink")}
+            value={googleMapLink}
+            onChange={(e) => setGoogleMapLink(e.target.value)}
+            placeholder=" "
+            autoComplete="off"
+          />
+          <p className="text-xs text-zinc-500">{t("settings.googleMapLinkHint")}</p>
 
           <SelectField label={t("settings.templateLabel")} value={template} onChange={(e) => setTemplate(e.target.value)}>
             {templateSelectOptions.map((tid) => (

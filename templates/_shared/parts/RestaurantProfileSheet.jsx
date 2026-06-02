@@ -158,6 +158,20 @@ export default function RestaurantProfileSheet({ open, onClose, menu, settings, 
                 {t("profile.whatsapp")}
               </a>
             ) : null}
+            {settings?.googleMapLink ? (
+              <a
+                href={settings.googleMapLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center justify-center rounded-full border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50 gap-1.5"
+              >
+                <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5 text-red-500">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                {t("profile.googleMaps") || "خرائط Google"}
+              </a>
+            ) : null}
             {social?.instagram ? (
               <a
                 href={String(social.instagram)}

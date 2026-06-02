@@ -42,7 +42,6 @@ export function buildDashboardTaskNavSchema({ t, isCashier }) {
 
   const homeItems = [
     { kind: "link", href: "/dashboard", icon: "home", label: t("dash.nav.controlPanel") },
-    { kind: "menusDropdown", href: "/dashboard/menus", icon: "menu", label: t("dash.nav.menus") },
     {
       kind: "link",
       href: "/dashboard/analytics",

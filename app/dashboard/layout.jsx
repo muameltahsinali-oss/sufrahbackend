@@ -189,10 +189,24 @@ function MenuSelect({ value, options, onChange, ariaLabel, placeholder, classNam
 }
 
 function ActiveMenuInteractiveBox({ activeMenuName, hasActiveMenu, menuOptions, activeMenu, pickActiveMenu, router, t, isAr, showHint = false }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   return (
-    <div className="group relative z-40">
+    <div ref={containerRef} className="relative z-40">
       <button
         type="button"
+        onClick={() => setIsOpen(!isOpen)}
         className="w-full text-start rounded-2xl border border-black/10 bg-white px-4 py-3 shadow-soft transition hover:bg-mist hover:border-black/20 focus:outline-none focus:ring-2 focus:ring-ink/10"
       >
         <div className="flex items-center justify-between">
@@ -209,10 +223,11 @@ function ActiveMenuInteractiveBox({ activeMenuName, hasActiveMenu, menuOptions, 
       
       <div
         className={cn(
-          "pointer-events-none absolute start-0 top-full mt-1 w-full min-w-[15rem] rounded-xl border border-black/5 bg-white p-1 opacity-0 shadow-xl transition duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 md:top-0 md:mt-0 md:w-64",
+          "absolute start-0 top-full mt-1 w-full min-w-[15rem] rounded-xl border border-black/5 bg-white p-1 shadow-xl transition duration-150 md:top-0 md:w-64",
+          isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0",
           isAr
-            ? "md:end-full md:me-2 md:translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0"
-            : "md:start-full md:ms-2 md:-translate-x-1 group-hover:md:translate-x-0 group-focus-within:md:translate-x-0",
+            ? cn("md:end-full md:me-2", isOpen ? "md:translate-x-0" : "md:translate-x-1")
+            : cn("md:start-full md:ms-2", isOpen ? "md:translate-x-0" : "md:-translate-x-1"),
         )}
       >
         {menuOptions.length ? (
@@ -223,7 +238,10 @@ function ActiveMenuInteractiveBox({ activeMenuName, hasActiveMenu, menuOptions, 
                 <button
                   key={o.id}
                   type="button"
-                  onClick={() => pickActiveMenu(o)}
+                  onClick={() => {
+                    pickActiveMenu(o);
+                    setIsOpen(false);
+                  }}
                   className={cn(
                     "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-start text-sm transition",
                     selected ? "bg-mist text-ink" : "text-graphite hover:bg-mist",
@@ -236,7 +254,10 @@ function ActiveMenuInteractiveBox({ activeMenuName, hasActiveMenu, menuOptions, 
             })}
             <button
               type="button"
-              onClick={() => router.push("/dashboard/create")}
+              onClick={() => {
+                router.push("/dashboard/create");
+                setIsOpen(false);
+              }}
               className="mt-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-silver px-2.5 py-2 text-start text-sm font-semibold text-ink transition hover:bg-mist"
             >
               {t("dash.createMenu.clearCta")}
@@ -247,7 +268,10 @@ function ActiveMenuInteractiveBox({ activeMenuName, hasActiveMenu, menuOptions, 
             <div className="px-2.5 py-2 text-xs text-ash">{t("gate.noMenus.title")}</div>
             <button
               type="button"
-              onClick={() => router.push("/dashboard/create")}
+              onClick={() => {
+                router.push("/dashboard/create");
+                setIsOpen(false);
+              }}
               className="mt-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-silver px-2.5 py-2 text-start text-sm font-semibold text-ink transition hover:bg-mist"
             >
               {t("dash.createMenu.clearCta")}

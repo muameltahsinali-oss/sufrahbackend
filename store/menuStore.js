@@ -61,6 +61,7 @@ export const useMenuStore = create((set, get) => ({
       const categories = (catsRes?.data ?? []).map((c) => ({
         id: String(c.id),
         name: String(c.name),
+        imageUrl: resolveAssetUrl(c.image),
       }));
 
       const items = (itemsRes?.data ?? []).map((it) => ({
@@ -85,7 +86,7 @@ export const useMenuStore = create((set, get) => ({
     }
   },
 
-  addCategory: async (name) => {
+  addCategory: async (name, imageUrl = null) => {
     const trimmed = normalizeCategoryName(name);
     if (!trimmed) return null;
     set({ error: "" });
@@ -94,10 +95,15 @@ export const useMenuStore = create((set, get) => ({
       if (!menuId) throw new Error("Select an active menu first.");
       const res = await menuApi.createCategory(menuId, {
         name: trimmed,
+        image: imageUrl || null,
       });
       const c = res?.data;
       if (!c) return null;
-      const next = { id: String(c.id), name: String(c.name) };
+      const next = {
+        id: String(c.id),
+        name: String(c.name),
+        imageUrl: resolveAssetUrl(c.image),
+      };
       set((s) => ({ categories: [next, ...s.categories] }));
       return next.id;
     } catch (e) {
@@ -106,7 +112,7 @@ export const useMenuStore = create((set, get) => ({
     }
   },
 
-  editCategory: async (id, name) => {
+  editCategory: async (id, name, imageUrl = null) => {
     const trimmed = normalizeCategoryName(name);
     if (!id || !trimmed) return;
     set({ error: "" });
@@ -115,9 +121,12 @@ export const useMenuStore = create((set, get) => ({
       if (!menuId) throw new Error("Select an active menu first.");
       await menuApi.updateCategory(menuId, id, {
         name: trimmed,
+        image: imageUrl || null,
       });
       set((s) => ({
-        categories: s.categories.map((c) => (c.id === id ? { ...c, name: trimmed } : c)),
+        categories: s.categories.map((c) =>
+          c.id === id ? { ...c, name: trimmed, imageUrl: resolveAssetUrl(imageUrl) } : c
+        ),
       }));
     } catch (e) {
       set({ error: e?.message || "Failed to update category." });

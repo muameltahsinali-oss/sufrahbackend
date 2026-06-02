@@ -729,13 +729,28 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
       <div className="flex flex-col gap-6 p-4">
         {/* Top Header */}
         <div className="relative flex items-center justify-between pt-2">
-          <div className="flex items-center gap-1 cursor-pointer max-w-[40%]">
-            <MapPinIcon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
-            <span className="font-bold text-sm tracking-tight truncate">
-              {settings?.extras?.restaurantLocation || menu?.settings?.location || menu?.settings?.address || "موقع المطعم"}
-            </span>
-            <ChevronDownIcon className="w-4 h-4 text-gray-400 flex-shrink-0" />
-          </div>
+          {settings?.googleMapLink ? (
+            <a
+              href={settings.googleMapLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 cursor-pointer max-w-[40%] hover:opacity-80"
+            >
+              <MapPinIcon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
+              <span className="font-bold text-sm tracking-tight truncate">
+                {settings?.extras?.restaurantLocation || menu?.settings?.location || menu?.settings?.address || "موقع المطعم"}
+              </span>
+              <ChevronDownIcon className="w-4 h-4 text-gray-400 flex-shrink-0" />
+            </a>
+          ) : (
+            <div className="flex items-center gap-1 cursor-pointer max-w-[40%]">
+              <MapPinIcon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
+              <span className="font-bold text-sm tracking-tight truncate">
+                {settings?.extras?.restaurantLocation || menu?.settings?.location || menu?.settings?.address || "موقع المطعم"}
+              </span>
+              <ChevronDownIcon className="w-4 h-4 text-gray-400 flex-shrink-0" />
+            </div>
+          )}
 
           {/* Logo in the center */}
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-10 flex items-center justify-center">

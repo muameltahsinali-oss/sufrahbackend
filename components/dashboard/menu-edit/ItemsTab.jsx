@@ -252,6 +252,8 @@ export default function ItemsTab({ embedded = false }) {
   const [csvFile, setCsvFile] = useState(null);
   const [categoryAddOpen, setCategoryAddOpen] = useState(false);
   const [categoryName, setCategoryName] = useState("");
+  const [categoryImageUrl, setCategoryImageUrl] = useState("");
+  const [uploadingCategoryImage, setUploadingCategoryImage] = useState(false);
   const [categoryEditingId, setCategoryEditingId] = useState(null);
   const [categoryEditingName, setCategoryEditingName] = useState("");
   const [categoryDeleteOpen, setCategoryDeleteOpen] = useState(false);
@@ -315,6 +317,12 @@ export default function ItemsTab({ embedded = false }) {
     setAvailable(next.available ?? true);
     setOptionGroups(normalizeOptionGroupsInput(next.optionGroups ?? []));
     setOptionGroupsError("");
+  }
+
+  function openCategoryAdd() {
+    setCategoryName("");
+    setCategoryImageUrl("");
+    setCategoryAddOpen(true);
   }
 
   function openAdd() {
@@ -518,28 +526,52 @@ export default function ItemsTab({ embedded = false }) {
     return { groups, uncategorized };
   }, [categories, items]);
 
+  async function onPickCategoryImageFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      if (!activeMenu?.id) throw new Error(t("items.err.selectMenu"));
+      setUploadingCategoryImage(true);
+      const form = new FormData();
+      form.set("kind", "category");
+      form.set("file", file);
+      const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
+      const url = json?.data?.url || "";
+      setCategoryImageUrl(url);
+      pushToast({ title: t("items.toast.uploaded"), message: t("cat.toast.imageUpdated"), variant: "success" });
+    } catch (err) {
+      pushToast({ title: t("items.toast.uploadFail"), message: err?.message || t("dash.home.tryAgain"), variant: "danger" });
+    } finally {
+      setUploadingCategoryImage(false);
+      e.target.value = "";
+    }
+  }
+
   async function createCategory(e) {
     e.preventDefault();
     const trimmed = categoryName.trim();
     if (!trimmed) return;
-    await addCategoryToStore(trimmed);
+    await addCategoryToStore(trimmed, categoryImageUrl.trim() || null);
     pushToast({ title: t("dash.home.saved"), message: t("cat.toast.added"), variant: "success" });
     setCategoryName("");
+    setCategoryImageUrl("");
     setCategoryAddOpen(false);
   }
 
   function startCategoryEdit(category) {
     setCategoryEditingId(category.id);
     setCategoryEditingName(category.name || "");
+    setCategoryImageUrl(category.imageUrl || "");
   }
 
   async function saveCategoryEdit() {
     const trimmed = categoryEditingName.trim();
     if (!categoryEditingId || !trimmed) return;
-    await editCategoryInStore(categoryEditingId, trimmed);
+    await editCategoryInStore(categoryEditingId, trimmed, categoryImageUrl.trim() || null);
     pushToast({ title: t("dash.home.saved"), message: t("cat.toast.saved"), variant: "success" });
     setCategoryEditingId(null);
     setCategoryEditingName("");
+    setCategoryImageUrl("");
   }
 
   function askDeleteCategory(category) {
@@ -829,11 +861,11 @@ export default function ItemsTab({ embedded = false }) {
             </div>
             <div className="flex items-center gap-2">
               {categories.length === 0 ? (
-                <Button variant="primary" size="sm" onClick={() => setCategoryAddOpen(true)}>
+                <Button variant="primary" size="sm" onClick={openCategoryAdd}>
                   {t("items.createCatsFirst")}
                 </Button>
               ) : (
-                <Button variant="secondary" size="sm" onClick={() => setCategoryAddOpen(true)} disabled={loading || (hydrated && !activeMenu)}>
+                <Button variant="secondary" size="sm" onClick={openCategoryAdd} disabled={loading || (hydrated && !activeMenu)}>
                   {t("cat.add")}
                 </Button>
               )}
@@ -864,9 +896,16 @@ export default function ItemsTab({ embedded = false }) {
                 return (
                   <div key={cat.id} className="space-y-3">
                     <div className="flex items-end justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-semibold text-zinc-900">{cat.name}</div>
-                        <div className="text-xs text-zinc-500">{t("preview.itemCount", { n: list.length })}</div>
+                      <div className="flex items-center gap-3 min-w-0">
+                        {cat.imageUrl ? (
+                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+                            <img src={cat.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          </div>
+                        ) : null}
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold text-zinc-900">{cat.name}</div>
+                          <div className="text-xs text-zinc-500">{t("preview.itemCount", { n: list.length })}</div>
+                        </div>
                       </div>
                       <div className="flex items-center gap-1">
                         <Button variant="ghost" size="sm" onClick={() => { setCategoryId(cat.id); openAdd(); }}>
@@ -943,7 +982,7 @@ export default function ItemsTab({ embedded = false }) {
             <div className="text-sm font-semibold text-zinc-900">{t("cat.add")}</div>
             <div className="text-xs text-zinc-600">Keep items organized by creating categories here directly.</div>
           </div>
-          <Button type="button" variant="secondary" onClick={() => setCategoryAddOpen(true)}>
+          <Button type="button" variant="secondary" onClick={openCategoryAdd}>
             {t("cat.add")}
           </Button>
         </div>
@@ -1237,8 +1276,25 @@ export default function ItemsTab({ embedded = false }) {
             placeholder=" "
             autoComplete="off"
           />
+          <FloatingInput
+            id={`${formId}-new-category-image`}
+            label={t("cat.imageUrl")}
+            value={categoryImageUrl}
+            onChange={(e) => setCategoryImageUrl(e.target.value)}
+            placeholder=" "
+            autoComplete="off"
+          />
+          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700 shadow-soft">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="font-semibold">{t("cat.uploadTitle")}</div>
+                <div className="mt-0.5 text-xs text-zinc-600">{t("cat.uploadHint")}</div>
+              </div>
+              <input type="file" accept="image/*" onChange={onPickCategoryImageFile} disabled={uploadingCategoryImage || !activeMenu?.id} />
+            </div>
+          </div>
           <div className="flex flex-wrap gap-2 pt-2">
-            <Button type="submit" disabled={!categoryName.trim() || loading}>
+            <Button type="submit" disabled={!categoryName.trim() || uploadingCategoryImage || loading}>
               {t("common.add")}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setCategoryAddOpen(false)} disabled={loading}>
@@ -1255,6 +1311,7 @@ export default function ItemsTab({ embedded = false }) {
         onClose={() => {
           setCategoryEditingId(null);
           setCategoryEditingName("");
+          setCategoryImageUrl("");
         }}
       >
         <div className="space-y-3">
@@ -1266,13 +1323,31 @@ export default function ItemsTab({ embedded = false }) {
             placeholder=" "
             autoComplete="off"
           />
+          <FloatingInput
+            id={`${formId}-edit-category-image`}
+            label={t("cat.imageUrl")}
+            value={categoryImageUrl}
+            onChange={(e) => setCategoryImageUrl(e.target.value)}
+            placeholder=" "
+            autoComplete="off"
+          />
+          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700 shadow-soft">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="font-semibold">{t("cat.uploadTitle")}</div>
+                <div className="mt-0.5 text-xs text-zinc-600">{t("cat.uploadHint")}</div>
+              </div>
+              <input type="file" accept="image/*" onChange={onPickCategoryImageFile} disabled={uploadingCategoryImage || !activeMenu?.id} />
+            </div>
+          </div>
           <div className="flex flex-wrap gap-2 pt-2">
-            <Button type="button" onClick={saveCategoryEdit} disabled={!categoryEditingName.trim() || loading}>
+            <Button type="button" onClick={saveCategoryEdit} disabled={!categoryEditingName.trim() || uploadingCategoryImage || loading}>
               {t("common.save")}
             </Button>
             <Button type="button" variant="ghost" onClick={() => {
               setCategoryEditingId(null);
               setCategoryEditingName("");
+              setCategoryImageUrl("");
             }}>
               {t("common.cancel")}
             </Button>
