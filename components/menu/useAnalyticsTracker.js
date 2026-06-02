@@ -27,10 +27,12 @@ export function useAnalyticsTracker(menuId, hideChrome, previewMode) {
     const track = async () => {
       try {
         const source = searchParams?.get("source");
-        if (source === "qr") {
-          await menuApi.postMenuEvent(menuId, { session_id: sid, type: "qr_scan" });
+        const qrSource = searchParams?.get("qr_source") || (source === "qr" ? "Generic QR" : null);
+
+        if (source === "qr" || qrSource) {
+          await menuApi.postMenuEvent(menuId, { session_id: sid, type: "qr_scan", source: qrSource });
         }
-        await menuApi.postMenuEvent(menuId, { session_id: sid, type: "menu_view" });
+        await menuApi.postMenuEvent(menuId, { session_id: sid, type: "menu_view", source: source !== "qr" ? source : undefined });
       } catch (e) {
         // ignore analytics failures
       }
