@@ -25,6 +25,7 @@
     "framer-motion": "^11.18.2",
     "gsap": "^3.14.2",
     "lottie-web": "^5.13.0",
+    "lucide-react": "^1.17.0",
     "nanoid": "^3.3.11",
     "next": "^16.2.2",
     "node-releases": "^2.0.37",
