@@ -29,11 +29,8 @@ const HomeSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" widt
 const UserOutlineIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
 const UserSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
 const BikeIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg>;
-const ChevronDownIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>;
-const ChevronLeftIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>;
-const StarEmptyIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
-const ShoppingBagSolid = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>;
 const ShoppingBagOutline = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>;
+const GridIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>;
 
 
 // ─────────────────────────────────────────────
@@ -176,7 +173,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         
         <div className="absolute top-6 left-4 right-4 flex justify-between items-center z-10">
           <button onClick={onBack} className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform text-black">
-            <ArrowLeftIcon className="w-5 h-5" />
+            <ArrowLeftIcon className="w-5 h-5 rotate-180" />
           </button>
           <button onClick={e => toggleFav(item.id, e)} className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform">
             {isFavorite ? <HeartSolidIcon className="w-5 h-5 text-red-500" /> : <HeartOutlineIcon className="w-5 h-5 text-gray-400" />}
@@ -329,16 +326,16 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 // PRODUCT CARD (Circular image "SnapEats" style)
 // ─────────────────────────────────────────────
 function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings }) {
-  const { rating, reviews } = getItemMeta(item.id);
+  const { rating } = getItemMeta(item.id);
   return (
-    <div className="relative w-40 bg-white rounded-3xl p-3 shadow-sm border border-gray-50 flex flex-col items-center cursor-pointer active:scale-95 transition-transform" onClick={onPress}>
+    <div className="relative w-full bg-white rounded-3xl p-3 shadow-sm border border-gray-50 flex flex-col items-center cursor-pointer active:scale-95 transition-transform" onClick={onPress}>
       {/* Favorite Button */}
       <button onClick={e => onToggleFav(item.id, e)} className="absolute top-3 left-3 w-7 h-7 bg-white rounded-full flex items-center justify-center shadow-sm z-10 active:scale-90 text-gray-300">
         {isFav ? <HeartSolidIcon className="w-4 h-4 text-red-500" /> : <HeartOutlineIcon className="w-4 h-4" />}
       </button>
 
       {/* Image */}
-      <div className="w-28 h-28 rounded-full overflow-hidden mb-3 shadow-md border-4 border-white relative z-0">
+      <div className="w-28 h-28 rounded-full overflow-hidden mb-3 shadow-md border-4 border-white relative z-0 mt-2">
         {item.image
           ? <img src={resolveAssetUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
           : <div className="w-full h-full bg-gray-100 flex items-center justify-center text-4xl">🥗</div>
@@ -367,7 +364,7 @@ function CartItemCard({ item, updateQty, remove, primaryColor, settings }) {
   const total = unitPrice * item.quantity;
   
   return (
-    <div className="bg-white rounded-[24px] p-3 mb-4 shadow-sm border border-gray-50 flex items-center gap-3 relative">
+    <div className="bg-white rounded-[24px] p-3 mb-4 shadow-sm border border-gray-50 flex items-center gap-3 relative" dir="ltr">
       <div className="w-20 h-20 rounded-full overflow-hidden flex-shrink-0 shadow-sm border-2 border-white">
         {item.image
           ? <img src={resolveAssetUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
@@ -376,8 +373,8 @@ function CartItemCard({ item, updateQty, remove, primaryColor, settings }) {
       </div>
       
       <div className="flex-1 min-w-0 flex flex-col justify-center">
-        <h4 className="font-bold text-sm text-gray-900 truncate mb-1">{item.name}</h4>
-        <span className="text-xs text-gray-400 mb-2">~{weight}g</span>
+        <h4 className="font-bold text-sm text-gray-900 truncate mb-1 text-right">{item.name}</h4>
+        <span className="text-xs text-gray-400 mb-2 text-right">~{weight}g</span>
         
         <div className="flex items-center justify-between mt-1">
           <div className="flex items-center bg-[#F9F9F9] rounded-full px-2 py-1 w-24 justify-between border border-gray-100">
@@ -415,7 +412,6 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   const activePage = history[history.length - 1] || "explore";
   const [searchQ, setSearchQ] = useState("");
   const [activeTab, setActiveTab] = useState("explore");
-  const [selectedCategory, setSelectedCategory] = useState(categories?.[0]?.id || "");
 
   // ── Promo code ──
   const [promoCode, setPromoCode] = useState("");
@@ -423,14 +419,6 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
 
   const { favorites, toggleFav } = useFavorites(menu?.id, isBuilder);
   const { show: showOnboarding, dismiss: dismissOnboarding } = useOnboarding(menu?.id, isBuilder);
-
-  const tracker = useOrderTracker({
-    menuId: menu?.id,
-    orderId: runtime?.lastOrderId,
-    initialStatus: runtime?.lastOrderStatus,
-    setOrderStatus: runtime?.setLastOrderStatus,
-    sheetOpen: true,
-  });
 
   const allItems = useMemo(() =>
     (categories || []).flatMap(c => (c.items || []).map(i => ({
@@ -463,13 +451,22 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
+  // Category anchor scrolling
+  const scrollToCategory = (id) => {
+    const el = document.getElementById(`cat-${id}`);
+    if (el) {
+      const y = el.getBoundingClientRect().top + window.scrollY - 120; // Offset for sticky header
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  };
+
   // ─────────────────────────────────────────────
   // PAGE: ONBOARDING (SnapEats style)
   // ─────────────────────────────────────────────
   if (showOnboarding) {
     const featuredItem = allItems.find(i => i.image) || allItems[0];
     return (
-      <div dir="ltr" className="fixed inset-0 z-[200] flex flex-col overflow-hidden text-center bg-white">
+      <div dir="rtl" className="fixed inset-0 z-[200] flex flex-col overflow-hidden text-center bg-white">
         <div className="relative w-full h-[60%] flex-shrink-0" style={{ background: primaryColor, borderBottomLeftRadius: '30%', borderBottomRightRadius: '30%' }}>
           <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: "url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><path d=%22M10,10 Q50,90 90,10%22 stroke=%22white%22 fill=%22none%22 stroke-width=%221%22/></svg>')", backgroundSize: '200px' }} />
           <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full border-8 border-white overflow-hidden shadow-xl bg-white">
@@ -481,11 +478,11 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
         </div>
 
         <div className="flex-1 flex flex-col items-center justify-end px-8 pb-12 pt-32">
-          <h1 className="text-[28px] font-black text-gray-900 leading-[1.1] mb-4 text-center">
-            Healthy Eating Made<br/>Easy with {menu?.name || "Us"}!
+          <h1 className="text-[28px] font-black text-gray-900 leading-[1.3] mb-4 text-center">
+            تصفح قائمتنا<br/>بكل سهولة!
           </h1>
           <p className="text-gray-500 text-sm leading-relaxed mb-8 text-center max-w-[280px]">
-            {extras.heroTagline || "Healthy meals in one click. Place orders for fresh salads, bowls and healthy drinks - fast and convenient."}
+            {extras.heroTagline || "اطلب وجباتك المفضلة من سلطات وعصائر وأطباق صحية بنقرة واحدة."}
           </p>
 
           <button
@@ -493,7 +490,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
             className="w-full h-14 rounded-full font-bold text-lg text-white shadow-lg active:scale-95 transition-transform"
             style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}
           >
-            Get Started
+            ابدأ الطلب
           </button>
           
           <div className="flex justify-center gap-1.5 mt-6">
@@ -513,92 +510,211 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
     return (
       <div className="flex flex-col gap-0 pb-28 pt-4 px-6 bg-[#FCFCFC] min-h-screen">
         
-        {/* Header: Location & Delivery Switch */}
+        {/* Header: Location & Logo */}
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2 max-w-[50%]">
-            <MapPinIcon className="w-5 h-5" style={{ color: primaryColor }} />
-            <span className="font-bold text-sm text-gray-900 truncate">{extras.restaurantLocation || "3890 Poplar Dr."}</span>
+          <div className="flex items-center gap-2 max-w-[60%]">
+            <MapPinIcon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
+            <span className="font-bold text-sm text-gray-900 truncate">{extras.restaurantLocation || "الموقع غير متوفر"}</span>
           </div>
-          <div className="flex items-center bg-[#F9F9F9] rounded-full p-1 border border-gray-100 shadow-sm">
-            <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full shadow-sm text-xs font-bold text-gray-900">
-              <BikeIcon className="w-4 h-4" style={{ color: primaryColor }} />
-              Delivery
+          
+          {logoUrl ? (
+            <div className="w-10 h-10 rounded-full overflow-hidden bg-white border border-gray-100 shadow-sm flex-shrink-0">
+              <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" />
             </div>
-            <div className="w-8 h-8 flex items-center justify-center text-gray-400">
-              <ShoppingBagOutline className="w-4 h-4" />
+          ) : (
+            <div className="flex items-center gap-1 bg-[#F9F9F9] rounded-full p-1 border border-gray-100 shadow-sm">
+              <div className="flex items-center gap-1 bg-white px-3 py-1.5 rounded-full shadow-sm text-xs font-bold text-gray-900">
+                <BikeIcon className="w-4 h-4" style={{ color: primaryColor }} />
+                توصيل
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Banner */}
         {String(extras.bannerEnabled) !== "false" && (
           <div className="rounded-[28px] p-6 text-white mb-6 relative overflow-hidden flex items-center shadow-lg" style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}>
-            <div className="absolute right-0 top-0 bottom-0 w-1/2 opacity-20" style={{ backgroundImage: "url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2280%22 cy=%2250%22 r=%2240%22 fill=%22none%22 stroke=%22white%22 stroke-width=%221%22/></svg>')", backgroundSize: 'cover' }} />
-            <div className="relative z-10 w-2/3 pr-4">
-              <p className="text-xs font-medium text-white/80 mb-1">{extras.bannerBadge || "Get a discount on your order"}</p>
-              <h3 className="text-2xl font-black mb-3">{extras.bannerTitle || "Up To 70%"}</h3>
+            <div className="absolute left-0 top-0 bottom-0 w-1/2 opacity-20" style={{ backgroundImage: "url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2220%22 cy=%2250%22 r=%2240%22 fill=%22none%22 stroke=%22white%22 stroke-width=%221%22/></svg>')", backgroundSize: 'cover' }} />
+            <div className="relative z-10 w-2/3">
+              <p className="text-xs font-medium text-white/80 mb-1">{extras.bannerBadge || "عرض حصري"}</p>
+              <h3 className="text-2xl font-black mb-3">{extras.bannerTitle || "خصم حتى 70%"}</h3>
               <button className="bg-white rounded-full px-4 py-2 text-xs font-bold shadow-sm" style={{ color: primaryColor }}>
-                {extras.bannerButtonText || "Claim Voucher"}
+                {extras.bannerButtonText || "اطلب الآن"}
               </button>
             </div>
-            {/* Cut image on the right */}
+            {/* Cut image on the left */}
             {allItems[1]?.image && (
-              <img src={resolveAssetUrl(allItems[1].image)} alt="" className="absolute -right-8 top-1/2 -translate-y-1/2 w-40 h-40 object-cover rounded-full border-4 border-white shadow-lg" />
+              <img src={resolveAssetUrl(allItems[1].image)} alt="" className="absolute -left-8 top-1/2 -translate-y-1/2 w-40 h-40 object-cover rounded-full border-4 border-white shadow-lg" />
             )}
           </div>
         )}
 
         {/* Search */}
         <div className="mb-6 relative">
-          <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+          <SearchIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-            placeholder="Craving something special? Find it here!"
-            className="w-full bg-white rounded-full pl-12 pr-4 py-4 text-xs font-semibold outline-none shadow-sm border border-gray-50 focus:ring-2 transition-all"
+            placeholder="عن ماذا تبحث اليوم؟"
+            className="w-full bg-white rounded-full pr-12 pl-4 py-4 text-xs font-semibold outline-none shadow-sm border border-gray-50 focus:ring-2 transition-all"
             style={{ "--tw-ring-color": `${primaryColor}40` }}
           />
         </div>
 
-        {/* Categories (SnapEats style) */}
+        {/* Categories Chips */}
         {!searchQ && categories?.length > 0 && (
-          <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar mb-2 px-1">
+          <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar mb-2 px-1 sticky top-0 bg-[#FCFCFC] z-10 py-2">
+            <div onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex flex-col items-center gap-2 cursor-pointer flex-shrink-0 group">
+              <div className="w-14 h-14 rounded-full flex items-center justify-center transition-all bg-white border border-gray-50 shadow-sm group-active:scale-95">
+                <GridIcon className="w-6 h-6 text-gray-500" />
+              </div>
+              <span className="text-[11px] font-bold text-gray-500">الكل</span>
+            </div>
             {categories.map(c => {
-              const active = selectedCategory === c.id;
               return (
-                <div key={c.id} onClick={() => setSelectedCategory(c.id)} className="flex flex-col items-center gap-2 cursor-pointer flex-shrink-0">
-                  <div className={`w-14 h-14 rounded-full flex items-center justify-center transition-all shadow-sm ${active ? 'shadow-md' : 'bg-white border border-gray-50'}`} style={active ? { backgroundColor: primaryColor } : {}}>
+                <div key={c.id} onClick={() => scrollToCategory(c.id)} className="flex flex-col items-center gap-2 cursor-pointer flex-shrink-0 group">
+                  <div className="w-14 h-14 rounded-full flex items-center justify-center transition-all bg-white border border-gray-50 shadow-sm group-active:scale-95">
                     {c.image 
-                      ? <img src={resolveAssetUrl(c.image)} alt={c.name} className="w-8 h-8 object-contain" style={active ? { filter: 'brightness(0) invert(1)' } : {}} />
+                      ? <img src={resolveAssetUrl(c.image)} alt={c.name} className="w-8 h-8 object-contain" />
                       : <span className="text-2xl">{c.emoji || "🍽️"}</span>
                     }
                   </div>
-                  <span className={`text-[11px] font-bold ${active ? 'text-gray-900' : 'text-gray-400'}`}>{c.name}</span>
+                  <span className="text-[11px] font-bold text-gray-500">{c.name}</span>
                 </div>
               );
             })}
           </div>
         )}
 
-        {/* Products Grid */}
-        <div className="flex justify-between items-end mb-4 px-1">
-          <h2 className="text-base font-black text-gray-900">
-            {searchQ ? "Search Results" : "Favorites Just for You"}
-          </h2>
+        {/* Products Display */}
+        {searchQ ? (
+          <div>
+            <h2 className="text-lg font-black text-gray-900 mb-4 px-1">نتائج البحث ({filteredItems.length})</h2>
+            <div className="grid grid-cols-2 gap-4 pb-8">
+              {filteredItems.map(item => (
+                <ProductCard 
+                  key={item.id} item={item} primaryColor={primaryColor} settings={settings}
+                  isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
+                  onPress={() => navigateTo(`product:${item.id}`)}
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-8 pb-8 mt-4">
+            {categories?.map(cat => {
+              if (!cat.items || cat.items.length === 0) return null;
+              return (
+                <div key={cat.id} id={`cat-${cat.id}`}>
+                  <h2 className="text-lg font-black text-gray-900 mb-4 px-1">{cat.name}</h2>
+                  <div className="grid grid-cols-2 gap-4">
+                    {cat.items.map(item => (
+                      <ProductCard 
+                        key={item.id} item={item} primaryColor={primaryColor} settings={settings}
+                        isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
+                        onPress={() => navigateTo(`product:${item.id}`)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────
+  // PAGE: FAVORITES
+  // ─────────────────────────────────────────────
+  function renderFavoritesPage() {
+    const favItems = allItems.filter(i => favorites.includes(String(i.id)));
+    return (
+      <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-6 pb-28 px-6">
+        <h2 className="text-xl font-black text-gray-900 mb-6">مفضلاتك</h2>
+        
+        {favItems.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center mt-20">
+            <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+              <HeartOutlineIcon className="w-10 h-10 text-gray-300" />
+            </div>
+            <h3 className="text-lg font-black text-gray-900 mb-2">لا يوجد مفضلات</h3>
+            <p className="text-sm text-gray-500 mb-8 max-w-[240px]">قم بإضافة بعض الوجبات للمفضلة للوصول إليها بسرعة لاحقاً.</p>
+            <button onClick={() => navTab("explore")} className="px-8 py-3.5 rounded-full font-bold text-white shadow-lg active:scale-95" style={{ backgroundColor: primaryColor }}>
+              اكتشف القائمة
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4">
+            {favItems.map(item => (
+              <ProductCard 
+                key={item.id} item={item} primaryColor={primaryColor} settings={settings}
+                isFav={true} onToggleFav={toggleFav}
+                onPress={() => navigateTo(`product:${item.id}`)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────
+  // PAGE: PROFILE / ABOUT
+  // ─────────────────────────────────────────────
+  function renderProfilePage() {
+    return (
+      <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-8 pb-28 px-6">
+        <div className="flex flex-col items-center mb-8">
+          <div className="w-24 h-24 rounded-[30px] overflow-hidden bg-white shadow-lg border border-gray-100 flex justify-center items-center mb-4">
+            {logoUrl ? <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" /> : <span className="text-4xl">🥗</span>}
+          </div>
+          <h2 className="text-2xl font-black text-gray-900">{menu?.name || "مطعمنا"}</h2>
+          {extras.restaurantLocation && <p className="text-gray-500 text-sm mt-1">{extras.restaurantLocation}</p>}
         </div>
 
-        <div className="grid grid-cols-2 gap-4 pb-8">
-          {(searchQ ? filteredItems : (allItems.filter(i => String(i.categoryId) === String(selectedCategory)).length > 0 ? allItems.filter(i => String(i.categoryId) === String(selectedCategory)) : allItems.slice(0,6))).map(item => (
-            <ProductCard 
-              key={item.id} 
-              item={item} 
-              primaryColor={primaryColor} 
-              settings={settings}
-              isFav={favorites.includes(String(item.id))} 
-              onToggleFav={toggleFav}
-              onPress={() => navigateTo(`product:${item.id}`)}
-            />
-          ))}
+        <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 mb-6 space-y-6">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-full bg-[#F9F9F9] flex items-center justify-center">
+              <ClockIcon className="w-5 h-5 text-gray-500" />
+            </div>
+            <div>
+              <p className="text-xs text-gray-400 font-bold mb-0.5">أوقات العمل</p>
+              <p className="text-sm font-semibold text-gray-900">{extras.openingHours || "مفتوح على مدار الساعة"}</p>
+            </div>
+          </div>
+          <div className="w-full h-px bg-gray-50" />
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-full bg-[#F9F9F9] flex items-center justify-center">
+              <PhoneIcon className="w-5 h-5 text-gray-500" />
+            </div>
+            <div>
+              <p className="text-xs text-gray-400 font-bold mb-0.5">رقم التواصل</p>
+              <p className="text-sm font-semibold text-gray-900">{extras.contactPhone || "غير متوفر"}</p>
+            </div>
+          </div>
+          {extras.instagramUrl && (
+            <>
+              <div className="w-full h-px bg-gray-50" />
+              <a href={extras.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center gap-4 group">
+                <div className="w-12 h-12 rounded-full bg-[#F9F9F9] flex items-center justify-center group-hover:bg-gray-100 transition-colors">
+                  <InstagramIcon className="w-5 h-5 text-gray-500" />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400 font-bold mb-0.5">انستغرام</p>
+                  <p className="text-sm font-semibold text-gray-900" style={{ color: primaryColor }}>تابعنا على انستغرام</p>
+                </div>
+              </a>
+            </>
+          )}
         </div>
+
+        {extras.aboutStory && (
+          <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50">
+            <h3 className="font-black text-gray-900 mb-3">قصتنا</h3>
+            <p className="text-sm text-gray-500 leading-relaxed">{extras.aboutStory}</p>
+          </div>
+        )}
       </div>
     );
   }
@@ -621,22 +737,22 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
             <ShoppingBagOutline className="w-10 h-10 text-gray-300" />
           </div>
-          <h2 className="text-xl font-black text-gray-900 mb-2">Your Cart is Empty</h2>
-          <p className="text-sm text-gray-500 mb-8 max-w-[240px]">Looks like you haven't added anything to your cart yet.</p>
+          <h2 className="text-xl font-black text-gray-900 mb-2">سلتك فارغة</h2>
+          <p className="text-sm text-gray-500 mb-8 max-w-[240px]">لم تقم بإضافة أي وجبات إلى سلتك حتى الآن.</p>
           <button onClick={() => navTab("explore")} className="px-8 py-3.5 rounded-full font-bold text-white shadow-lg active:scale-95" style={{ backgroundColor: primaryColor }}>
-            Start Ordering
+            تصفح القائمة
           </button>
         </div>
       );
     }
 
     return (
-      <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-4 pb-28 px-6">
+      <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-6 pb-28 px-6">
         <div className="flex items-center justify-between mb-8">
           <button onClick={() => navTab("explore")} className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-50 text-gray-900 active:scale-90 transition-transform">
-            <ArrowLeftIcon className="w-5 h-5" />
+            <ArrowLeftIcon className="w-5 h-5 rotate-180" />
           </button>
-          <h2 className="text-lg font-black text-gray-900">Order</h2>
+          <h2 className="text-lg font-black text-gray-900">الطلب</h2>
           <div className="w-10 h-10" />
         </div>
 
@@ -657,36 +773,37 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
         <div className="relative mb-6">
           <input
             type="text" value={promoCode} onChange={e => setPromoCode(e.target.value.toUpperCase())}
-            placeholder="3H89DSH"
+            placeholder="ادخل كود الخصم هنا"
             disabled={promoApplied}
-            className="w-full bg-white border border-gray-100 rounded-2xl pl-4 pr-32 py-4 text-sm font-bold text-gray-900 shadow-sm outline-none uppercase"
+            className="w-full bg-white border border-gray-100 rounded-2xl pr-4 pl-32 py-4 text-sm font-bold text-gray-900 shadow-sm outline-none uppercase"
+            dir="rtl"
           />
           <button
             onClick={() => {
               if (promoApplied) { setPromoApplied(false); setPromoCode(""); }
               else if (promoCode.length > 3) setPromoApplied(true);
             }}
-            className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all active:scale-95"
+            className="absolute left-2 top-1/2 -translate-y-1/2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all active:scale-95"
             style={{ backgroundColor: promoApplied ? "#EF4444" : primaryColor }}
           >
-            {promoApplied ? "Remove" : "Use Promocode"}
+            {promoApplied ? "إزالة" : "تطبيق الكود"}
           </button>
         </div>
 
         {/* Summary */}
         <div className="space-y-3 mb-8">
           <div className="flex justify-between text-sm font-semibold text-gray-500">
-            <span>Subtotal</span>
+            <span>المجموع</span>
             <span>{formatPrice(subtotal, settings, "en")}</span>
           </div>
           {promoApplied && (
             <div className="flex justify-between text-sm font-semibold" style={{ color: primaryColor }}>
-              <span>Promocode</span>
+              <span>كود الخصم</span>
               <span>-{formatPrice(discount, settings, "en")}</span>
             </div>
           )}
           <div className="flex justify-between text-base font-black text-gray-900 pt-3 border-t border-gray-100">
-            <span>Total</span>
+            <span>الإجمالي</span>
             <span>{formatPrice(total, settings, "en")}</span>
           </div>
         </div>
@@ -696,7 +813,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           className="w-full h-14 rounded-full font-bold text-white text-base flex justify-center items-center shadow-lg active:scale-95 transition-all"
           style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}
         >
-          Order
+          تأكيد الطلب
         </button>
       </div>
     );
@@ -720,13 +837,11 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   }
 
   return (
-    <div dir="ltr" className="min-h-screen bg-[#FCFCFC] text-left font-sans">
+    <div dir="rtl" className="min-h-screen bg-[#FCFCFC] text-right font-sans">
       {activeTab === "explore" && renderExplorePage()}
       {activeTab === "cart" && renderCartPage()}
-      
-      {/* Missing pages placeholders for reference simplicity */}
-      {activeTab === "favorites" && <div className="p-8 text-center mt-20 font-bold text-gray-500">Favorites coming soon...</div>}
-      {activeTab === "profile" && <div className="p-8 text-center mt-20 font-bold text-gray-500">Profile coming soon...</div>}
+      {activeTab === "favorites" && renderFavoritesPage()}
+      {activeTab === "profile" && renderProfilePage()}
 
       {/* SnapEats Style Bottom Nav */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-50 flex items-center justify-between px-8 py-4 pb-safe shadow-[0_-5px_15px_rgba(0,0,0,0.02)] z-50">
