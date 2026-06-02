@@ -474,7 +474,7 @@ function DashboardLayoutInner({ children }) {
   }, [pathname, searchParams, isCashier, setExpandedNavGroupId]);
 
   const taskNavSections = useMemo(() => {
-    const sections = buildDashboardTaskNavSchema({ t, isCashier });
+    const sections = buildDashboardTaskNavSchema({ t, isCashier, activeMenu });
     if (hasActiveMenu) return sections;
     return sections
       .map((section) => ({
@@ -938,9 +938,11 @@ function DashboardLayoutInner({ children }) {
                   {/* Compact actions: tablet / mobile */}
                   {authed && menusLoaded ? (
                     <div className="flex shrink-0 items-center gap-2 lg:hidden">
-                      {hasActiveMenu ? (
+                      {hasActiveMenu && activeMenu?.slug ? (
                         <Link
-                          href="/dashboard/menu"
+                          href={`/${activeMenu.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
                           aria-label={t("dash.nav.preview")}
                           className="inline-flex h-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-black/5 bg-white text-graphite transition hover:bg-mist"
                         >
@@ -968,15 +970,6 @@ function DashboardLayoutInner({ children }) {
                                 {t("dash.platformAdmin.open")}
                               </Link>
                             ) : null}
-                            {!isCashier ? (
-                              <Link
-                                href="/dashboard/create"
-                                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-ink hover:bg-mist"
-                                onClick={() => setMobileNavOpen(false)}
-                              >
-                                {t("dash.createMenu.clearCta")}
-                              </Link>
-                            ) : null}
                             <div className="border-t border-black/5 px-2 pt-2">
                               <LanguageToggle variant="segmented" className="w-full justify-center" />
                             </div>
@@ -993,7 +986,19 @@ function DashboardLayoutInner({ children }) {
 
                 {authed && menusLoaded ? (
                   <>
-                    <div className="hidden min-w-0 flex-wrap items-center justify-end gap-2 lg:flex lg:shrink-0">
+                    <div className="hidden min-w-0 flex-wrap items-center justify-end gap-2.5 lg:flex lg:shrink-0">
+                      {hasActiveMenu ? (
+                        <div className="flex items-center gap-2 rounded-xl border border-black/5 bg-mist px-3 py-1.5">
+                          <span className="text-[11px] font-semibold text-ash">{t("dash.activeMenu")}:</span>
+                          <span className="text-xs font-bold text-ink truncate max-w-[120px]">{activeMenuName}</span>
+                          {activeMenu?.mode ? (
+                            <span className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-brand uppercase">
+                              {t(`settings.mode.${activeMenu.mode}`) || activeMenu.mode}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+
                       <span className="inline-flex max-w-full items-center truncate rounded-full border border-black/5 px-3 py-1 text-xs font-semibold text-graphite">
                         {roleLabel}
                       </span>
@@ -1005,74 +1010,19 @@ function DashboardLayoutInner({ children }) {
                           {t("dash.platformAdmin.open")}
                         </Link>
                       ) : null}
-                      {hasActiveMenu ? (
+
+                      {hasActiveMenu && activeMenu?.slug ? (
                         <Link
-                          href="/dashboard/menu"
-                          aria-label={t("dash.nav.preview")}
-                          className="inline-flex h-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border border-black/5 bg-white text-graphite transition hover:bg-mist"
+                          href={`/${activeMenu.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-black/5 bg-white px-4 text-xs font-semibold text-graphite transition shadow-sm hover:bg-mist"
                         >
-                          <Icon name="eye" />
-                        </Link>
-                      ) : null}
-                      <MenuSelect
-                        ariaLabel={t("dash.switchMenu")}
-                        placeholder={t("dash.switchMenu.placeholder")}
-                        value={activeMenu?.id ? String(activeMenu.id) : ""}
-                        options={menuOptions}
-                        onChange={(e) => {
-                          const id = e.target.value ? Number(e.target.value) : null;
-                          if (!id) {
-                            clearActiveMenu();
-                            didAutoSelectRef.current = false;
-                            pushToast({ title: t("toast.menuCleared"), message: t("toast.pickAnother"), variant: "default" });
-                            router.push("/dashboard");
-                            return;
-                          }
-                          const found = menuOptions.find((o) => o.id === id);
-                          if (found) {
-                            setActiveMenu(found.raw);
-                            pushToast({ title: t("toast.switched"), message: found.name, variant: "success" });
-                          }
-                          const targetPath = pathname?.startsWith("/dashboard") ? pathname : "/dashboard/menu";
-                          router.push(targetPath || "/dashboard/menu");
-                        }}
-                      />
-                      {!isCashier ? (
-                        <Link
-                          href="/dashboard/create"
-                          className="inline-flex h-11 min-h-[44px] shrink-0 items-center rounded-xl border border-black/5 bg-white px-3 text-sm font-semibold text-ink transition hover:bg-mist"
-                        >
-                          {t("dash.createMenu.clearCta")}
+                          <Icon name="eye" className="h-3.5 w-3.5" />
+                          <span>{t("dash.sidebar.items.watchMenu") || "مشاهدة القائمة"}</span>
                         </Link>
                       ) : null}
                       <LanguageToggle variant="icon" />
-                    </div>
-
-                    <div className="min-w-0 lg:hidden">
-                      <MenuSelect
-                        className="w-full max-w-none sm:max-w-none"
-                        ariaLabel={t("dash.switchMenu")}
-                        placeholder={t("dash.switchMenu.placeholder")}
-                        value={activeMenu?.id ? String(activeMenu.id) : ""}
-                        options={menuOptions}
-                        onChange={(e) => {
-                          const id = e.target.value ? Number(e.target.value) : null;
-                          if (!id) {
-                            clearActiveMenu();
-                            didAutoSelectRef.current = false;
-                            pushToast({ title: t("toast.menuCleared"), message: t("toast.pickAnother"), variant: "default" });
-                            router.push("/dashboard");
-                            return;
-                          }
-                          const found = menuOptions.find((o) => o.id === id);
-                          if (found) {
-                            setActiveMenu(found.raw);
-                            pushToast({ title: t("toast.switched"), message: found.name, variant: "success" });
-                          }
-                          const targetPath = pathname?.startsWith("/dashboard") ? pathname : "/dashboard/menu";
-                          router.push(targetPath || "/dashboard/menu");
-                        }}
-                      />
                     </div>
                   </>
                 ) : (

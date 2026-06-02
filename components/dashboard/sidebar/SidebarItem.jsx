@@ -20,7 +20,7 @@ function LockIcon({ className }) {
   );
 }
 
-export default function SidebarItem({ href, icon, label, active, disabled, locked, nested, onClick }) {
+export default function SidebarItem({ href, icon, label, active, disabled, locked, nested, target, onClick }) {
   const cls = cn(
     "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
     nested && "ms-1 border-s-2 border-transparent ps-3",
@@ -47,7 +47,7 @@ export default function SidebarItem({ href, icon, label, active, disabled, locke
   }
 
   return (
-    <Link href={href} onClick={onClick} className={cls}>
+    <Link href={href} onClick={onClick} className={cls} target={target} rel={target === "_blank" ? "noopener noreferrer" : undefined}>
       <SidebarIcon name={icon} className={active ? "text-ink" : ""} />
       <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
         {label}

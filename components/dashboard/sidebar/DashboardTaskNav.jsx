@@ -6,7 +6,7 @@ import SidebarItem from "./SidebarItem";
 import MenuSwitcherDropdown from "./MenuSwitcherDropdown";
 import { navItemIsActive } from "./navUtils";
 
-export function buildDashboardTaskNavSchema({ t, isCashier }) {
+export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
   if (isCashier) {
     return [
       {
@@ -42,6 +42,14 @@ export function buildDashboardTaskNavSchema({ t, isCashier }) {
 
   const homeItems = [
     { kind: "link", href: "/dashboard", icon: "home", label: t("dash.nav.controlPanel") },
+    {
+      kind: "link",
+      href: "/dashboard/orders",
+      icon: "orders",
+      label: t("dash.sidebar.orders.live"),
+      requiresMenu: true,
+      nested: true,
+    },
     {
       kind: "link",
       href: "/dashboard/analytics",
@@ -88,7 +96,16 @@ export function buildDashboardTaskNavSchema({ t, isCashier }) {
     },
     {
       kind: "link",
-      href: "/dashboard/menu?tab=share&focus=preview",
+      href: "/dashboard/templates",
+      icon: "palette",
+      label: t("dash.nav.templates"),
+      requiresMenu: true,
+      nested: true,
+    },
+    {
+      kind: "link",
+      href: activeMenu?.slug ? `/${activeMenu.slug}` : "/dashboard/menu?tab=share&focus=preview",
+      target: activeMenu?.slug ? "_blank" : undefined,
       icon: "eye",
       label: t("dash.sidebar.items.watchMenu"),
       requiresMenu: true,
@@ -140,7 +157,6 @@ export function buildDashboardTaskNavSchema({ t, isCashier }) {
       nested: true,
     },
     { kind: "link", href: "/dashboard/billing", icon: "card", label: t("dash.nav.billing"), nested: true },
-    { kind: "link", href: "/dashboard/templates", icon: "palette", label: t("dash.nav.templates"), nested: true },
     {
       kind: "link",
       href: "/dashboard/create",
@@ -153,20 +169,6 @@ export function buildDashboardTaskNavSchema({ t, isCashier }) {
   return [
     { id: "home", title: t("dash.sidebar.group.home"), items: homeItems },
     { id: "myMenu", title: t("dash.sidebar.group.myMenu"), items: myMenuItems },
-    {
-      id: "orders",
-      title: t("dash.sidebar.group.orders"),
-      items: [
-        {
-          kind: "link",
-          href: "/dashboard/orders",
-          icon: "orders",
-          label: t("dash.sidebar.orders.live"),
-          requiresMenu: true,
-          nested: true,
-        },
-      ],
-    },
     { id: "sharing", title: t("dash.sidebar.group.sharing"), items: sharingItems },
     { id: "settings", title: t("dash.sidebar.group.settings"), items: settingsItems },
   ];
@@ -244,6 +246,7 @@ export default function DashboardTaskNav({
                   disabled={disabled}
                   locked={locked}
                   nested={Boolean(it.nested)}
+                  target={it.target}
                   onClick={(e) => {
                     if (disabled) e.preventDefault();
                   }}
