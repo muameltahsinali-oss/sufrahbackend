@@ -48,7 +48,7 @@ function detectRestaurantType(user) {
 }
 
 function chooseTemplate(user) {
-  return detectRestaurantType(user) || "universal";
+  return detectRestaurantType(user) || "fast-food-modern";
 }
 
 function buildPrimaryColor(template) {

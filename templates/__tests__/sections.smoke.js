@@ -9,7 +9,7 @@
  *  2. Each `allowMultiple: false` type appears at most once in DEFAULTS.sections.
  *  3. The 3 new shared parts exist on disk (Gallery / Testimonials / Spacer).
  *  4. The renderUniversalSection helper exists and dispatches the 3 new types.
- *  5. Every template imports renderUniversalSection (10 templates).
+ *  5. fast-food-modern template uses StandardMenuShell (shared shell pattern).
  */
 
 const fs = require("fs");
@@ -104,32 +104,25 @@ for (const t of ["gallery", "testimonials", "spacer"]) {
 }
 if (process.exitCode !== 1) pass("renderUniversalSection dispatches gallery / testimonials / spacer");
 
-/* 5. Every template imports renderUniversalSection ------------------------ */
+/* 5. fast-food-modern uses StandardMenuShell (shared shell pattern) ------- */
 
 const templateIds = [
-  "universal",
-  "cafe-modern",
-  "fast-food",
-  "pizza-italian",
-  "bakery",
-  "kids-family",
-  "steakhouse-grill",
-  "fine-dining",
-  "luxury-elite",
-  "futuristic",
+  "fast-food-modern",
 ];
 for (const id of templateIds) {
-  const p = path.join(TEMPLATES_DIR, id, "Template.jsx");
-  if (!fs.existsSync(p)) {
-    fail(`template missing: ${id}/Template.jsx`);
+  const p1 = path.join(TEMPLATES_DIR, id, "Template.jsx");
+  const p2 = path.join(TEMPLATES_DIR, id, "TemplateMain.jsx");
+  const filePath = fs.existsSync(p2) ? p2 : p1;
+  if (!fs.existsSync(filePath)) {
+    fail(`template missing: ${id}/Template(Main).jsx`);
     continue;
   }
-  const txt = fs.readFileSync(p, "utf8");
-  if (!/renderUniversalSection/.test(txt)) {
-    fail(`template ${id} does not import renderUniversalSection`);
+  const txt = fs.readFileSync(filePath, "utf8");
+  if (!/StandardMenuShell|renderUniversalSection/.test(txt)) {
+    fail(`template ${id} does not use StandardMenuShell or renderUniversalSection`);
   }
 }
-if (process.exitCode !== 1) pass("every template imports renderUniversalSection (10/10)");
+if (process.exitCode !== 1) pass("fast-food-modern uses StandardMenuShell");
 
 if (process.exitCode === 1) {
   console.error("\n✗ sections smoke test FAILED");

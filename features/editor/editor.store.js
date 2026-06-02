@@ -20,7 +20,7 @@ function indexOfSectionId(list, id) {
 function snapshot(settings, template) {
   return {
     draftSettings: JSON.parse(JSON.stringify(settings)),
-    draftTemplate: String(template || "universal"),
+    draftTemplate: String(template || "fast-food-modern"),
   };
 }
 
@@ -30,7 +30,7 @@ function snapshot(settings, template) {
  */
 export const useEditorStore = create((set, get) => ({
   draftSettings: normalizeMenuSettings({}),
-  draftTemplate: "universal",
+  draftTemplate: "fast-food-modern",
 
   /** Last persisted snapshot (null until hydrate) */
   savedSettings: null,
@@ -44,7 +44,7 @@ export const useEditorStore = create((set, get) => ({
   /** Full replace from API / initial load */
   hydrate: ({ settings, template }) => {
     const d = normalizeMenuSettings(settings || {});
-    const t = String(template || "universal");
+    const t = String(template || "fast-food-modern");
     const sig = buildSaveSignature(t, d);
     set({
       draftSettings: d,
@@ -61,7 +61,7 @@ export const useEditorStore = create((set, get) => ({
   markSaved: () => {
     const { draftSettings, draftTemplate } = get();
     const d = JSON.parse(JSON.stringify(draftSettings));
-    const t = String(draftTemplate || "universal");
+    const t = String(draftTemplate || "fast-food-modern");
     const sig = buildSaveSignature(t, draftSettings);
     set({
       savedSettings: d,
@@ -79,7 +79,7 @@ export const useEditorStore = create((set, get) => ({
       history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
       future: [],
       draftSettings: normalizeMenuSettings(JSON.parse(JSON.stringify(savedSettings))),
-      draftTemplate: String(savedTemplate || "universal"),
+      draftTemplate: String(savedTemplate || "fast-food-modern"),
       lastHistoryPush: Date.now(),
     });
   },
@@ -107,7 +107,7 @@ export const useEditorStore = create((set, get) => ({
   /** Template switches always record a discrete undo step */
   setDraftTemplate: (next) => {
     const { draftSettings, draftTemplate, history } = get();
-    const t = String(next || "universal");
+    const t = String(next || "fast-food-modern");
     set({
       history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
       future: [],
@@ -157,7 +157,7 @@ export const useEditorStore = create((set, get) => ({
   /** For presets / bulk replace without double-normalize issues */
   replaceDraftAndTemplate: (settings, template) => {
     const d = normalizeMenuSettings(settings || {});
-    const t = String(template || "universal");
+    const t = String(template || "fast-food-modern");
     const { draftSettings, draftTemplate, history } = get();
     set({
       history: [...history.slice(-(HISTORY_CAP - 1)), snapshot(draftSettings, draftTemplate)],
@@ -354,7 +354,7 @@ export function selectIsDirty(state) {
 
 export function selectPreviewPayload(state) {
   return {
-    template: String(state.draftTemplate || "universal"),
+    template: String(state.draftTemplate || "fast-food-modern"),
     settings: buildPreviewSettings(state.draftSettings),
   };
 }

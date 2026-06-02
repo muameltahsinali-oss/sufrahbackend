@@ -39,7 +39,7 @@ function seedOwnerSession(page) {
       menuId: MENU_ID,
       menuSlug: MENU_SLUG,
       menuName: "E2E Bistro",
-      menuSettings: { primaryColor: "#111827", currency: "IQD", template: "universal", motion: "off" },
+      menuSettings: { primaryColor: "#111827", currency: "IQD", template: "fast-food-modern", motion: "off" },
     },
   );
 }

@@ -384,7 +384,7 @@ export default function MenuEditorPage() {
     [patchDraft],
   );
   const resolvedPageLoader = useMemo(
-    () => resolvePageLoader(draft?.extras || {}, template || "universal"),
+    () => resolvePageLoader(draft?.extras || {}, template || "fast-food-modern"),
     [draft?.extras, template],
   );
   const variantOptions = useMemo(() => {
@@ -511,7 +511,7 @@ export default function MenuEditorPage() {
 
   function applyPreset(p) {
     const cfg = p.apply();
-    const tpl = cfg.template || "universal";
+    const tpl = cfg.template || "fast-food-modern";
     if (!isTemplateAllowed(planUser, tpl)) {
       setUpgradeTemplateOpen(true);
       return;
@@ -545,7 +545,7 @@ export default function MenuEditorPage() {
       }
     }
     const finalSettings = { ...next, sections: rebuilt };
-    useEditorStore.getState().replaceDraftAndTemplate(finalSettings, cfg.template || "universal");
+    useEditorStore.getState().replaceDraftAndTemplate(finalSettings, cfg.template || "fast-food-modern");
     pushToast({ title: t("editor.toast.preset"), message: t(`editor.preset.${p.id}`), variant: "success" });
   }
 
@@ -555,7 +555,7 @@ export default function MenuEditorPage() {
     setError("");
     try {
       const body = {
-        template: String(template || "universal"),
+        template: String(template || "fast-food-modern"),
         settings: previewSettings,
       };
       await menuApi.updateMenu(menuId, body);

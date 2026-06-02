@@ -10,7 +10,7 @@ const getCaps = (mode, expType, layoutType, layout, pages, sections) => `    edi
     capabilities: { colors: true, branding: true, typography: true, pages: ${pages}, sections: ${sections}, layoutEditing: ${layout} },`;
 
 const mapping = {
-  "universal": getCaps("full", "builder", "feed", true, true, true),
+  "fast-food-modern": getCaps("full", "builder", "feed", true, true, true),
   "fast-food-modern": getCaps("full", "builder", "feed", true, true, true),
   "fast-food": getCaps("full", "builder", "feed", true, true, true),
   "cafe-modern": getCaps("limited", "brand", "feed", false, false, false),

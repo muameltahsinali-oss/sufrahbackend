@@ -30,7 +30,7 @@ export default function OnboardingWizardCard({
   menuName,
   primaryColor,
   logoPreviewUrl,
-  selectedTemplateId = "universal",
+  selectedTemplateId = "fast-food-modern",
   creating,
   error,
   onMenuNameChange,

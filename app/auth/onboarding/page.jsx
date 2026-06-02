@@ -69,7 +69,7 @@ export default function AuthOnboardingPage() {
   // Wizard fields state
   const [menuName, setMenuName] = useState("");
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_PRIMARY);
-  const [selectedTemplateId, setSelectedTemplateId] = useState("universal");
+  const [selectedTemplateId, setSelectedTemplateId] = useState("fast-food-modern");
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState("");
 

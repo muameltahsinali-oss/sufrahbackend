@@ -118,20 +118,8 @@ const BANK_BY_ID = Object.fromEntries(LOADER_BANK.map((e) => [e.id, e]));
 
 /** Default loader id when none merged from registry */
 export const DEFAULT_LOADER_BY_TEMPLATE = {
-  universal: "fade-brand",
-  "cafe-modern": "fade-brand",
-  "fast-food": "fade-brand",
+  "marketplace-modern": "fade-brand",
   "fast-food-modern": "fade-brand",
-  "clay-reveal": "cloche",
-  "dish-editorial": "fine-line",
-  "pizza-italian": "pizza-steam",
-  bakery: "bakery-dust",
-  "kids-family": "kids-confetti",
-  "steakhouse-grill": "grill-embers",
-  "fine-dining": "pizza-assemble",
-  "luxury-elite": "pizza-assemble",
-  futuristic: "neon-scan",
-  "paper-flip-lite": "fine-line",
 };
 
 export function getLoaderEntry(id) {

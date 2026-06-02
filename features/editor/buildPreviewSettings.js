@@ -68,7 +68,7 @@ export function buildPreviewSettings(draft) {
 
 export function buildSaveSignature(template, draftSettings) {
   return JSON.stringify({
-    template: String(template || "universal"),
+    template: String(template || "fast-food-modern"),
     settings: buildPreviewSettings(draftSettings),
   });
 }

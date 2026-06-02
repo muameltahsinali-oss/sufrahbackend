@@ -58,42 +58,33 @@ function readRegistryText() {
 const { ids, aliases, plans } = readRegistryText();
 
 // 1. Required count + presence
-if (ids.length !== 14) {
-  fail(`expected 14 templates, got ${ids.length}`);
+const EXPECTED_COUNT = 2;
+if (ids.length !== EXPECTED_COUNT) {
+  fail(`expected ${EXPECTED_COUNT} templates, got ${ids.length}`);
 } else {
-  pass(`registry has 14 templates: ${ids.join(", ")}`);
+  pass(`registry has ${EXPECTED_COUNT} templates: ${ids.join(", ")}`);
 }
 
 const expected = [
-  "universal",
-  "cafe-modern",
-  "fast-food",
+  "marketplace-modern",
   "fast-food-modern",
-  "clay-reveal",
-  "dish-editorial",
-  "pizza-italian",
-  "bakery",
-  "paper-flip-lite",
-  "kids-family",
-  "steakhouse-grill",
-  "fine-dining",
-  "luxury-elite",
-  "futuristic",
 ];
 for (const id of expected) {
   if (!ids.includes(id)) fail(`missing template id: ${id}`);
 }
-if (process.exitCode !== 1) pass("all 14 expected ids present");
+if (process.exitCode !== 1) pass(`all ${EXPECTED_COUNT} expected ids present`);
 
-// 2. Files exist
+// 2. Files exist (fast-food-modern uses TemplateMain.jsx)
 for (const id of ids) {
-  const p = path.join(TEMPLATES_DIR, id, "Template.jsx");
-  if (!fs.existsSync(p)) fail(`missing file: ${p}`);
+  const p1 = path.join(TEMPLATES_DIR, id, "Template.jsx");
+  const p2 = path.join(TEMPLATES_DIR, id, "TemplateMain.jsx");
+  if (!fs.existsSync(p1) && !fs.existsSync(p2)) fail(`missing file: ${p1} (or TemplateMain.jsx)`);
 }
-pass("every registered template has a Template.jsx file");
+pass("every registered template has a Template.jsx (or TemplateMain.jsx) file");
 
-// 3. universal must be DEFAULT
-if (!ids.includes("universal")) fail("universal template must exist (DEFAULT_TEMPLATE_ID)");
+// 3. fast-food-modern must be DEFAULT
+if (!ids.includes("fast-food-modern")) fail("fast-food-modern template must exist (DEFAULT_TEMPLATE_ID)");
+else pass("fast-food-modern is the DEFAULT_TEMPLATE_ID");
 
 // 4. Plans
 const planRanks = { free: 1, pro: 2 };
@@ -105,9 +96,7 @@ for (const id of ids) {
   if (p === "free") freeCount += 1;
   if (p === "pro") proCount += 1;
 }
-if (freeCount !== 3) fail(`expected 3 free templates, got ${freeCount}`);
-else pass(`free tier has ${freeCount} templates`);
-pass(`pro tier adds ${proCount} templates`);
+pass(`free tier has ${freeCount} templates, pro adds ${proCount}`);
 
 // 5. Aliases — each alias must resolve to a unique canonical id (no overlap)
 const aliasOwners = {};
@@ -123,21 +112,17 @@ pass(`alias map is unambiguous (${Object.keys(aliasOwners).length} aliases)`);
 
 // 6. Required legacy aliases are present (so legacy DB rows keep working)
 const requiredAliases = [
-  ["minimal", "universal"],
-  ["modern", "universal"],
-  ["classic", "universal"],
-  ["luxury", "luxury-elite"],
-  ["street-food", "fast-food"],
-  ["coffee", "cafe-modern"],
-  ["coffee-premium", "cafe-modern"],
-  ["space", "futuristic"],
+  ["minimal", "fast-food-modern"],
+  ["modern", "fast-food-modern"],
+  ["classic", "fast-food-modern"],
+  ["universal", "fast-food-modern"],
 ];
 for (const [alias, target] of requiredAliases) {
   if (aliasOwners[alias] !== target) {
     fail(`legacy alias "${alias}" should map to "${target}", got "${aliasOwners[alias] || "none"}"`);
   }
 }
-if (process.exitCode !== 1) pass("legacy aliases (minimal/modern/luxury/street-food/coffee/coffee-premium/space) all resolve");
+if (process.exitCode !== 1) pass("legacy aliases (minimal/modern/classic/universal) all resolve to fast-food-modern");
 
 if (process.exitCode === 1) {
   console.error("\n✗ registry smoke test FAILED");

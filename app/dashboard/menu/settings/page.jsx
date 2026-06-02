@@ -114,7 +114,7 @@ export default function MenuSettingsPage() {
   const [slug, setSlug] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [template, setTemplate] = useState("universal");
+  const [template, setTemplate] = useState("fast-food-modern");
   const [mode, setMode] = useState("online");
   const [googleMapLink, setGoogleMapLink] = useState("");
   const [baseSettings, setBaseSettings] = useState(() => normalizeMenuSettings({}));
@@ -139,7 +139,7 @@ export default function MenuSettingsPage() {
     setSlug(String(m.slug ?? ""));
     setPhone(String(m.phone ?? ""));
     setWhatsapp(String(m.whatsapp ?? ""));
-    setTemplate(String(m.template || "universal"));
+    setTemplate(String(m.template || "fast-food-modern"));
     setMode(String(m.mode || "online"));
     const normalized = normalizeMenuSettings(m.settings && typeof m.settings === "object" ? m.settings : {});
     setBaseSettings(normalized);
