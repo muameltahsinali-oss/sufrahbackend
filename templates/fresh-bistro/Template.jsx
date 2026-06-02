@@ -128,6 +128,13 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   const itemPrice = Number(item?.price || 0);
   const totalPrice = (itemPrice + optionsPrice) * qty;
 
+  const selectionValid = useMemo(() => {
+    if (!item) return false;
+    const optionValid = runtime?.validateOptionSelection?.(item, selectedOptionIds)?.ok ?? true;
+    const prefValid = runtime?.validatePreferenceSelection?.(item, preferencesMap)?.ok ?? true;
+    return optionValid && prefValid;
+  }, [item, preferencesMap, runtime, selectedOptionIds]);
+
   function pick(group, optionId, checked) {
     const gid = String(group.id), max = Math.max(1, Number(group.max_select ?? 1)), multi = max > 1;
     setSelectedMap(prev => {
@@ -154,9 +161,11 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   }
 
   async function handleAdd() {
-    if (!item || adding) return;
+    if (!item || adding || !selectionValid) return;
     setAdding(true);
-    for (let i = 0; i < qty; i++) runtime?.addToCart?.(item.id, { optionIds: selectedOptionIds, preferences: preferencesMap });
+    for (let i = 0; i < qty; i++) {
+      runtime?.addToCart?.(item.id, { optionIds: selectedOptionIds, preferences: preferencesMap });
+    }
     setTimeout(() => { setAdding(false); onAdded?.(); }, 350);
   }
 
@@ -296,24 +305,31 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
       </div>
 
       {/* Fixed Bottom Action Bar */}
-      <div className="absolute bottom-0 left-0 right-0 bg-white pt-3 pb-6 px-6 shadow-[0_-10px_20px_rgba(0,0,0,0.05)] rounded-t-[30px] flex items-center gap-4">
-        <div className="flex items-center justify-between bg-[#F5F5F5] rounded-full px-2 py-2 w-32 border border-gray-100">
-          <button disabled={qty <= 1} onClick={() => setQty(q => Math.max(1, q - 1))} className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-800 shadow-sm disabled:opacity-50 transition-all active:scale-95">
-            <MinusIcon className="w-4 h-4" />
-          </button>
-          <span className="font-bold text-lg w-6 text-center">{qty}</span>
-          <button onClick={() => setQty(q => q + 1)} className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-800 shadow-sm transition-all active:scale-95">
-            <PlusIcon className="w-4 h-4" />
+      <div className="absolute bottom-0 left-0 right-0 bg-white shadow-[0_-10px_20px_rgba(0,0,0,0.05)] rounded-t-[30px] flex flex-col">
+        {!selectionValid && (
+          <div className="px-6 pt-3 text-center text-sm font-bold text-red-500">
+            الرجاء إختيار الخيارات المطلوبة للإضافة للسلة
+          </div>
+        )}
+        <div className="pt-3 pb-6 px-6 flex items-center gap-4">
+          <div className="flex items-center justify-between bg-[#F5F5F5] rounded-full px-2 py-2 w-32 border border-gray-100">
+            <button disabled={qty <= 1} onClick={() => setQty(q => Math.max(1, q - 1))} className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-800 shadow-sm disabled:opacity-50 transition-all active:scale-95">
+              <MinusIcon className="w-4 h-4" />
+            </button>
+            <span className="font-bold text-lg w-6 text-center">{qty}</span>
+            <button onClick={() => setQty(q => q + 1)} className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-800 shadow-sm transition-all active:scale-95">
+              <PlusIcon className="w-4 h-4" />
+            </button>
+          </div>
+          <button
+            disabled={adding || !selectionValid}
+            onClick={handleAdd}
+            className="flex-1 h-14 rounded-full font-bold text-white flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-50"
+            style={{ backgroundColor: primaryColor, boxShadow: `0 10px 20px -10px ${primaryColor}` }}
+          >
+            {adding ? "جاري الإضافة..." : `أضف بـ ${formatPrice(totalPrice, settings, "en")}`}
           </button>
         </div>
-        <button
-          disabled={adding}
-          onClick={handleAdd}
-          className="flex-1 h-14 rounded-full font-bold text-white flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-50"
-          style={{ backgroundColor: primaryColor, boxShadow: `0 10px 20px -10px ${primaryColor}` }}
-        >
-          {adding ? "جاري الإضافة..." : `أضف بـ ${formatPrice(totalPrice, settings, "en")}`}
-        </button>
       </div>
     </div>
   );
@@ -322,13 +338,27 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 // ─────────────────────────────────────────────
 // PRODUCT CARD (Circular image "SnapEats" style)
 // ─────────────────────────────────────────────
-function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings }) {
+function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings, runtime }) {
   const { rating } = getItemMeta(item.id);
+  const hasOptions = (item.optionGroups?.length > 0) || (item.option_groups?.length > 0);
+  
   return (
     <div className="relative w-full bg-white rounded-3xl p-3 shadow-sm border border-gray-50 flex flex-col items-center cursor-pointer active:scale-95 transition-transform" onClick={onPress}>
       {/* Favorite Button */}
-      <button onClick={e => onToggleFav(item.id, e)} className="absolute top-3 left-3 w-7 h-7 bg-white rounded-full flex items-center justify-center shadow-sm z-10 active:scale-90 text-gray-300">
+      <button onClick={e => onToggleFav(item.id, e)} className="absolute top-3 right-3 w-7 h-7 bg-white rounded-full flex items-center justify-center shadow-sm z-10 active:scale-90 text-gray-300">
         {isFav ? <HeartSolidIcon className="w-4 h-4 text-red-500" /> : <HeartOutlineIcon className="w-4 h-4" />}
+      </button>
+
+      {/* Quick Add Button */}
+      <button 
+        onClick={(e) => {
+          e.stopPropagation();
+          if (hasOptions) onPress();
+          else runtime?.addToCart?.(item.id);
+        }}
+        className="absolute bottom-2 left-2 w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-md active:scale-90 transition-transform z-10 border border-gray-50"
+      >
+        <PlusIcon className="w-4 h-4 text-gray-900" />
       </button>
 
       {/* Image */}
@@ -729,7 +759,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
               <div className="grid grid-cols-2 gap-4 pb-8">
                 {filteredItems.map(item => (
                   <ProductCard 
-                    key={item.id} item={item} primaryColor={primaryColor} settings={settings}
+                    key={item.id} item={item} primaryColor={primaryColor} settings={settings} runtime={runtime}
                     isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
                     onPress={() => navigateTo(`product:${item.id}`)}
                   />
@@ -742,7 +772,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
               <div className="grid grid-cols-2 gap-4 pb-8">
                 {filteredItems.map(item => (
                   <ProductCard 
-                    key={item.id} item={item} primaryColor={primaryColor} settings={settings}
+                    key={item.id} item={item} primaryColor={primaryColor} settings={settings} runtime={runtime}
                     isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
                     onPress={() => navigateTo(`product:${item.id}`)}
                   />
@@ -758,7 +788,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
                   <div className="grid grid-cols-2 gap-4">
                     {cat.items.map(item => (
                       <ProductCard 
-                        key={item.id} item={item} primaryColor={primaryColor} settings={settings}
+                        key={item.id} item={item} primaryColor={primaryColor} settings={settings} runtime={runtime}
                         isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
                         onPress={() => navigateTo(`product:${item.id}`)}
                       />
@@ -840,7 +870,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           <div className="grid grid-cols-2 gap-4">
             {favItems.map(item => (
               <ProductCard 
-                key={item.id} item={item} primaryColor={primaryColor} settings={settings}
+                key={item.id} item={item} primaryColor={primaryColor} settings={settings} runtime={runtime}
                 isFav={true} onToggleFav={toggleFav}
                 onPress={() => navigateTo(`product:${item.id}`)}
               />
