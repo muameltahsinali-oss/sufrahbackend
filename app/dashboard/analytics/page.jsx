@@ -127,6 +127,7 @@ export default function AnalyticsPage() {
   // AI Insights State
   const [aiLoading, setAiLoading] = useState(false);
   const [aiData, setAiData] = useState(null);
+  const [aiError, setAiError] = useState("");
 
   const analyticsAllowed = canAccessFeature(planUser, "analytics").allowed;
 
@@ -169,11 +170,13 @@ export default function AnalyticsPage() {
   async function fetchAiInsights() {
     if (!activeMenu?.id) return;
     setAiLoading(true);
+    setAiError("");
     try {
       const json = await menuApi.getAiInsights(activeMenu.id, 30, locale);
       setAiData(json?.data ?? null);
     } catch (e) {
       console.error(e);
+      setAiError(e?.message || "Could not generate AI insights at this time.");
     } finally {
       setAiLoading(false);
     }
@@ -348,11 +351,21 @@ export default function AnalyticsPage() {
                   </p>
                 </div>
                 <CardContent className="p-6">
-                  {!aiData && !aiLoading && (
+                  {!aiData && !aiLoading && !aiError && (
                     <div className="text-center py-10">
                       <Button onClick={fetchAiInsights} className="bg-indigo-600 hover:bg-indigo-700">
                         <Sparkles className="w-4 h-4 mr-2" />
                         {t("analytics.v3.generateInsights") || "Generate AI Insights"}
+                      </Button>
+                    </div>
+                  )}
+                  {aiError && (
+                    <div className="rounded-xl bg-red-50 p-6 text-center border border-red-200">
+                      <AlertTriangle className="w-8 h-8 text-red-500 mx-auto mb-3" />
+                      <p className="text-red-700 font-semibold mb-2">AI Generation Failed</p>
+                      <p className="text-sm text-red-600 mb-4">{aiError}</p>
+                      <Button variant="outline" onClick={fetchAiInsights}>
+                        Try Again
                       </Button>
                     </div>
                   )}
