@@ -95,13 +95,9 @@ export default function PricesTab({ embedded = false }) {
     if (hydrated && !activeMenu) router.replace("/dashboard");
   }, [hydrated, activeMenu, router]);
 
-  const currency = useMemo(
-    () =>
-      normalizeMenuSettings(
-        activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {},
-      ).currency,
-    [activeMenu?.settings],
-  );
+  const currency = normalizeMenuSettings(
+    activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {}
+  ).currency;
 
   const formatPrice = useCallback(
     (value) => formatMenuCurrency(value, currency, locale === "ar" ? "ar" : "en"),

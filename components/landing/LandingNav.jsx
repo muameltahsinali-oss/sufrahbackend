@@ -34,6 +34,7 @@ export function LandingNav({ className }) {
 
   // Close mobile nav on path changes
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileNavOpen(false);
   }, [pathname]);
 

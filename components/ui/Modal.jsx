@@ -22,6 +22,7 @@ export function Modal({ open, title, description, onClose, children, className }
   const descriptionId = useId();
   const [mounted, setMounted] = useState(false);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {

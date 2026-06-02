@@ -347,7 +347,7 @@ export default function AnalyticsPage() {
                     {t("analytics.v3.aiInsights") || "Gemini AI Insights"}
                   </h2>
                   <p className="opacity-90 mt-2">
-                    Automated analysis of your restaurant's performance.
+                    Automated analysis of your restaurant&apos;s performance.
                   </p>
                 </div>
                 <CardContent className="p-6">
@@ -573,7 +573,7 @@ export default function AnalyticsPage() {
                               <span className="font-semibold text-zinc-900">{r.restaurant_rating} / 5</span>
                               <span className="text-xs text-zinc-400">{new Date(r.created_at).toLocaleDateString()}</span>
                             </div>
-                            <p className="text-zinc-600 italic line-clamp-2">"{r.comment}"</p>
+                            <p className="text-zinc-600 italic line-clamp-2">&quot;{r.comment}&quot;</p>
                           </div>
                         ))}
                       </div>
