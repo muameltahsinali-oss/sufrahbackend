@@ -422,6 +422,105 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   const [generalError, setGeneralError] = useState("");
   const [generalSuccess, setGeneralSuccess] = useState(false);
 
+  const [publicReviews, setPublicReviews] = useState([]);
+  const [loadingReviews, setLoadingReviews] = useState(false);
+
+  // Live order status tracking in background
+  const tracker = useOrderTracker({
+    menuId: menu?.id,
+    orderId: runtime?.lastOrderId,
+    initialStatus: runtime?.lastOrderStatus,
+    setOrderStatus: runtime?.setLastOrderStatus,
+    sheetOpen: true, // Always poll in background if order is active
+  });
+
+  const [unreadNotifications, setUnreadNotifications] = useState(false);
+
+  // Compile dynamic notifications list based on tracker.status history
+  const dynamicNotifications = useMemo(() => {
+    if (isBuilder || !runtime?.lastOrderId || !tracker.status) return [];
+
+    let activeStatuses = [];
+    if (tracker.status === "cancelled") {
+      activeStatuses = ["cancelled", "sent"];
+    } else {
+      const allOrdered = ["sent", "accepted", "preparing", "ready", "done"];
+      const currentIndex = allOrdered.indexOf(tracker.status);
+      if (currentIndex !== -1) {
+        activeStatuses = allOrdered.slice(0, currentIndex + 1).reverse();
+      } else {
+        activeStatuses = [tracker.status];
+      }
+    }
+
+    const messages = {
+      sent: { title: "تم إرسال الطلب", message: "تم إرسال طلبك بنجاح وجاري مراجعته من قبل المطعم.", emoji: "📝" },
+      accepted: { title: "تم قبول الطلب", message: "تم قبول طلبك من قبل المطعم وهو الآن بانتظار التحضير.", emoji: "👍" },
+      preparing: { title: "طلبك قيد التحضير", message: "طلبك قيد التحضير في المطبخ الآن.", emoji: "🍳" },
+      ready: { title: "طلبك جاهز للتسليم", message: "طلبك جاهز للتسليم الآن! بالهناء والشفاء.", emoji: "🛍️" },
+      done: { title: "تم تسليم الطلب", message: "تم تسليم الطلب بنجاح. شكراً لطلبك!", emoji: "🎉" },
+      cancelled: { title: "تم إلغاء الطلب", message: "للأسف، تم إلغاء طلبك من قبل المطعم.", emoji: "❌" },
+    };
+
+    return activeStatuses.map((status) => {
+      const info = messages[status] || { title: "تحديث حالة الطلب", message: "حالة طلبك الحالية: " + status, emoji: "🔔" };
+      let timeStr = "";
+      if (runtime?.lastOrderPlacedAt) {
+        const baseDate = new Date(runtime.lastOrderPlacedAt);
+        const minutesOffset = { sent: 0, accepted: 2, preparing: 5, ready: 15, done: 25, cancelled: 1 };
+        const offset = minutesOffset[status] || 0;
+        const statusTime = new Date(baseDate.getTime() + offset * 60 * 1000);
+        const finalTime = statusTime.getTime() > Date.now() ? new Date() : statusTime;
+        timeStr = finalTime.toLocaleTimeString("ar-EG", { hour: '2-digit', minute: '2-digit' });
+      } else {
+        timeStr = "الآن";
+      }
+
+      return {
+        id: status,
+        title: info.title,
+        message: info.message,
+        emoji: info.emoji,
+        time: timeStr,
+      };
+    });
+  }, [tracker.status, runtime?.lastOrderId, runtime?.lastOrderPlacedAt, isBuilder]);
+
+  // Handle unread notification indicator based on tracker.status changes
+  useEffect(() => {
+    if (isBuilder || !tracker.status || !menu?.id) return;
+    try {
+      const lastViewed = window.localStorage.getItem(`safrah:last_viewed_status:${menu.id}`);
+      if (lastViewed !== tracker.status) {
+        setUnreadNotifications(true);
+      } else {
+        setUnreadNotifications(false);
+      }
+    } catch {}
+  }, [tracker.status, menu?.id, isBuilder]);
+
+  // Handle unread clearance when opening notifications tab
+  useEffect(() => {
+    if (activeTab === "notifications" && !isBuilder && tracker.status && menu?.id) {
+       try { window.localStorage.setItem(`safrah:last_viewed_status:${menu.id}`, tracker.status); } catch {}
+       setUnreadNotifications(false);
+    }
+  }, [activeTab, tracker.status, menu?.id, isBuilder]);
+
+  useEffect(() => {
+    if (activeTab === "reviews" && menu?.id) {
+       setLoadingReviews(true);
+       menuApi.getMenuRatings(menu.id, { per_page: 10 })
+         .then(res => {
+           if (res && Array.isArray(res.data)) {
+             setPublicReviews(res.data);
+           }
+         })
+         .catch(() => {})
+         .finally(() => setLoadingReviews(false));
+    }
+  }, [activeTab, menu?.id]);
+
   const handleSubmitGeneralRating = async () => {
     setGeneralError("");
     if (generalRestaurantRating < 1) {
@@ -549,7 +648,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           <div className="flex items-center gap-3">
              <button onClick={() => navTab("notifications")} className="w-10 h-10 rounded-full bg-white border border-gray-100 shadow-sm flex items-center justify-center relative active:scale-90 transition-transform">
                 <BellOutlineIcon className="w-5 h-5 text-gray-700" />
-                <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full border-2 border-white" style={{ backgroundColor: primaryColor }} />
+                {unreadNotifications && <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full border-2 border-white" style={{ backgroundColor: primaryColor }} />}
              </button>
              {logoUrl ? (
                <div className="w-10 h-10 rounded-full overflow-hidden bg-white border border-gray-100 shadow-sm flex-shrink-0">
@@ -677,10 +776,6 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   // PAGE: NOTIFICATIONS
   // ─────────────────────────────────────────────
   function renderNotificationsPage() {
-    const notifications = [
-      { id: 1, title: "تم تأكيد طلبك!", time: "منذ 5 دقائق", desc: "طلبك قيد التحضير الآن وسيكون جاهزاً قريباً.", unread: true },
-      { id: 2, title: "خصم خاص لك 🎉", time: "منذ ساعتين", desc: "استخدم كود WELCOME للحصول على خصم 15% على طلبك القادم.", unread: false },
-    ];
     return (
       <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-6 pb-28 px-6">
         <div className="flex items-center gap-4 mb-6">
@@ -690,22 +785,32 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
            <h2 className="text-xl font-black text-gray-900">الإشعارات</h2>
         </div>
         
-        <div className="flex flex-col gap-4">
-          {notifications.map(n => (
-             <div key={n.id} className={`p-4 rounded-[20px] border ${n.unread ? "bg-white border-transparent shadow-sm" : "bg-[#F9F9F9] border-gray-100"} flex items-start gap-4 transition-all cursor-pointer`}>
-                <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: `${primaryColor}15` }}>
-                   <BellSolidIcon className="w-5 h-5" style={{ color: primaryColor }} />
-                </div>
-                <div className="flex-1">
-                   <div className="flex items-center justify-between mb-1">
-                      <h4 className="font-bold text-sm text-gray-900">{n.title}</h4>
-                      <span className="text-[10px] text-gray-400 font-medium">{n.time}</span>
-                   </div>
-                   <p className="text-xs text-gray-500 leading-relaxed">{n.desc}</p>
-                </div>
-             </div>
-          ))}
-        </div>
+        {dynamicNotifications.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center mt-20">
+            <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+              <BellOutlineIcon className="w-10 h-10 text-gray-300" />
+            </div>
+            <h3 className="text-lg font-black text-gray-900 mb-2">لا توجد إشعارات</h3>
+            <p className="text-sm text-gray-500 mb-8 max-w-[240px]">ستظهر إشعارات تحديث حالة طلبك هنا بمجرد إتمام الطلب.</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {dynamicNotifications.map((n, i) => (
+               <div key={n.id} className={`p-4 rounded-[20px] border ${i === 0 ? "bg-white border-transparent shadow-sm" : "bg-[#F9F9F9] border-gray-100"} flex items-start gap-4 transition-all`}>
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-white shadow-sm border border-gray-50 text-2xl">
+                     {n.emoji}
+                  </div>
+                  <div className="flex-1">
+                     <div className="flex items-center justify-between mb-1">
+                        <h4 className="font-bold text-sm text-gray-900">{n.title}</h4>
+                        <span className="text-[10px] text-gray-400 font-medium">{n.time}</span>
+                     </div>
+                     <p className="text-xs text-gray-500 leading-relaxed">{n.message}</p>
+                  </div>
+               </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
@@ -795,21 +900,28 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
         )}
         
         <h3 className="text-base font-black text-gray-900 mb-4">آراء العملاء</h3>
-        <div className="flex flex-col gap-4">
-           {[{n: "أحمد ك.", d:"طعام لذيذ جداً وخدمة سريعة، من أفضل المطاعم التي جربتها.", r:5}, {n: "سارة م.", d:"التجربة كانت ممتازة والتغليف رائع، شكراً لكم.", r:4}].map((rev, i) => (
-             <div key={i} className="bg-white p-4 rounded-[20px] shadow-sm border border-gray-50">
-                <div className="flex items-center justify-between mb-2">
-                   <h4 className="font-bold text-sm text-gray-900">{rev.n}</h4>
-                   <div className="flex items-center gap-1" dir="ltr">
-                      {[...Array(5)].map((_, idx) => (
-                         <StarIcon key={idx} className={`w-3 h-3 ${idx < rev.r ? "text-yellow-400" : "text-gray-200"}`} />
-                      ))}
-                   </div>
-                </div>
-                <p className="text-xs text-gray-500 leading-relaxed">{rev.d}</p>
-             </div>
-           ))}
-        </div>
+        {loadingReviews ? (
+          <div className="text-center text-gray-400 text-sm py-4">جاري تحميل الآراء...</div>
+        ) : publicReviews.length === 0 ? (
+          <div className="bg-[#F9F9F9] p-6 rounded-[20px] text-center border border-gray-50 text-gray-400 text-sm font-semibold">لا توجد تقييمات حتى الآن. كن أول من يقيّم تجربته!</div>
+        ) : (
+          <div className="flex flex-col gap-4">
+             {publicReviews.map((rev) => (
+               <div key={rev.id} className="bg-white p-4 rounded-[20px] shadow-sm border border-gray-50">
+                  <div className="flex items-center justify-between mb-2">
+                     <h4 className="font-bold text-sm text-gray-900">{rev.guest_name || "عميل مطعم سفرة"}</h4>
+                     <div className="flex items-center gap-1" dir="ltr">
+                        {[...Array(5)].map((_, idx) => (
+                           <StarIcon key={idx} className={`w-3 h-3 ${idx < (rev.restaurant_rating || 0) ? "text-yellow-400" : "text-gray-200"}`} />
+                        ))}
+                     </div>
+                  </div>
+                  <p className="text-xs text-gray-500 leading-relaxed">{rev.comment || "تقييم ممتاز بدون تعليق."}</p>
+                  <div className="text-[10px] text-gray-300 mt-2 font-medium">{new Date(rev.created_at).toLocaleDateString("ar-EG")}</div>
+               </div>
+             ))}
+          </div>
+        )}
       </div>
     );
   }
