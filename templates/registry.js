@@ -157,11 +157,11 @@ export const TEMPLATE_REGISTRY = [
       previewAlt: "Fresh bistro food app experience",
       recommended: true,
       targeting: "Healthy food restaurants, bistros, fresh food concepts",
-      paletteHint: ["#FF6B35", "#FFFFFF"],
+      paletteHint: ["#10B981", "#FFFFFF"],
       tone: "light",
     },
     defaultSettings: {
-      primaryColor: "#FF6B35",
+      primaryColor: "#10B981",
       fontFamily: "inter",
       radius: "2xl",
       experienceNavigation: { type: "bottom-nav" },
