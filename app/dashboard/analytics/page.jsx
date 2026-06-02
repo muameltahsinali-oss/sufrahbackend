@@ -217,9 +217,9 @@ export default function AnalyticsPage() {
     <div className="space-y-6 pb-20">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-200 pb-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Business Intelligence</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">{t("analytics.v3.businessIntelligence") || "Business Intelligence"}</h1>
           <p className="mt-1 text-sm text-zinc-500">
-            Advanced analytics for {activeMenu?.name || "your menu"}
+            {t("analytics.v3.advancedAnalyticsFor") || "Advanced analytics for"} {activeMenu?.name || "your menu"}
           </p>
         </div>
         <div className="flex gap-2">
@@ -274,10 +274,10 @@ export default function AnalyticsPage() {
 
               <section>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <Stat label="Orders Today" value={data.kpi.orders_today} />
-                  <Stat label="Revenue Today" value={formatMoney(data.kpi.revenue_today)} />
-                  <Stat label="Conversion Rate" value={`${data.kpi.conversion_rate}%`} sub="Orders ÷ Menu Views" />
-                  <Stat label="Avg. Order Value" value={formatMoney(data.kpi.average_order_value)} />
+                  <Stat label={t("analytics.v3.ordersToday") || "Orders Today"} value={data.kpi.orders_today} />
+                  <Stat label={t("analytics.v3.revenueToday") || "Revenue Today"} value={formatMoney(data.kpi.revenue_today)} />
+                  <Stat label={t("analytics.v3.conversionRate") || "Conversion Rate"} value={`${data.kpi.conversion_rate}%`} sub={t("analytics.v3.ordersDivMenuViews") || "Orders ÷ Menu Views"} />
+                  <Stat label={t("analytics.v3.avgOrderValue") || "Avg. Order Value"} value={formatMoney(data.kpi.average_order_value)} />
                 </div>
               </section>
 
@@ -285,7 +285,7 @@ export default function AnalyticsPage() {
                 <Card className="shadow-sm border-indigo-100">
                   <CardHeader className="border-b border-zinc-100 bg-indigo-50/30 pb-4">
                     <div className="flex items-center justify-between">
-                      <SectionTitle title="Live Activity" />
+                      <SectionTitle title={t("analytics.v3.liveActivity") || "Live Activity"} />
                       <span className="relative flex h-3 w-3">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
                         <span className="relative inline-flex rounded-full h-3 w-3 bg-indigo-500"></span>
@@ -294,7 +294,7 @@ export default function AnalyticsPage() {
                   </CardHeader>
                   <CardContent className="pt-4 max-h-[300px] overflow-y-auto">
                     <div className="space-y-4">
-                      {data.live_activity.length === 0 && <p className="text-sm text-zinc-500">No recent activity.</p>}
+                      {data.live_activity.length === 0 && <p className="text-sm text-zinc-500">{t("analytics.v3.noRecentActivity") || "No recent activity."}</p>}
                       {data.live_activity.map((act, i) => (
                         <div key={i} className="flex gap-3 text-sm">
                           <div className="mt-0.5">{act.type === 'order' ? '🛒' : '⚡'}</div>
@@ -310,24 +310,24 @@ export default function AnalyticsPage() {
 
                 <Card className="shadow-sm">
                   <CardHeader className="border-b border-zinc-100 bg-zinc-50/50 pb-4">
-                    <SectionTitle title="Traffic & Funnel" desc="Customer drop-off analysis" />
+                    <SectionTitle title={t("analytics.v3.trafficAndFunnel") || "Traffic & Funnel"} desc={t("analytics.v3.customerDropOffAnalysis") || "Customer drop-off analysis"} />
                   </CardHeader>
                   <CardContent className="pt-6">
                     <div className="relative space-y-6">
                       <div className="flex items-center justify-between">
-                        <div className="text-sm font-medium text-zinc-700">Menu Views</div>
+                        <div className="text-sm font-medium text-zinc-700">{t("analytics.v3.menuViews") || "Menu Views"}</div>
                         <div className="text-lg font-bold">{data.funnel.menu_views}</div>
                       </div>
                       <div className="flex items-center justify-between ml-4 border-l-2 border-indigo-300 pl-4">
-                        <div className="text-sm font-medium text-zinc-700">Product Views</div>
+                        <div className="text-sm font-medium text-zinc-700">{t("analytics.v3.productViews") || "Product Views"}</div>
                         <div className="text-lg font-bold">{data.funnel.product_views}</div>
                       </div>
                       <div className="flex items-center justify-between ml-6 border-l-2 border-indigo-400 pl-4">
-                        <div className="text-sm font-medium text-zinc-700">Add to Cart</div>
+                        <div className="text-sm font-medium text-zinc-700">{t("analytics.v3.addToCart") || "Add to Cart"}</div>
                         <div className="text-lg font-bold">{data.funnel.add_to_carts}</div>
                       </div>
                       <div className="flex items-center justify-between ml-8 border-l-2 border-emerald-500 pl-4 text-emerald-700">
-                        <div className="text-sm font-bold">Orders Completed</div>
+                        <div className="text-sm font-bold">{t("analytics.v3.ordersCompleted") || "Orders Completed"}</div>
                         <div className="text-xl font-black">{data.funnel.orders}</div>
                       </div>
                     </div>
@@ -362,10 +362,10 @@ export default function AnalyticsPage() {
                   {aiError && (
                     <div className="rounded-xl bg-red-50 p-6 text-center border border-red-200">
                       <AlertTriangle className="w-8 h-8 text-red-500 mx-auto mb-3" />
-                      <p className="text-red-700 font-semibold mb-2">AI Generation Failed</p>
+                      <p className="text-red-700 font-semibold mb-2">{t("analytics.v3.aiGenerationFailed") || "AI Generation Failed"}</p>
                       <p className="text-sm text-red-600 mb-4">{aiError}</p>
                       <Button variant="outline" onClick={fetchAiInsights}>
-                        Try Again
+                        {t("analytics.v3.tryAgain") || "Try Again"}
                       </Button>
                     </div>
                   )}
@@ -436,7 +436,7 @@ export default function AnalyticsPage() {
           {activeTab === "revenue" && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
               <div className="grid gap-4 sm:grid-cols-3">
-                <Stat label="Total Revenue (30d)" value={formatMoney(data.kpi.total_revenue)} />
+                <Stat label={t("analytics.v3.totalRevenue30d") || "Total Revenue (30d)"} value={formatMoney(data.kpi.total_revenue)} />
                 <Stat 
                   label={t("analytics.v3.abandonedCarts") || "Abandoned Carts"} 
                   value={data.lost_revenue.abandoned_carts} 
@@ -445,13 +445,13 @@ export default function AnalyticsPage() {
                 <Stat 
                   label={t("analytics.v3.potentialLoss") || "Potential Revenue Lost"} 
                   value={formatMoney(data.lost_revenue.total_potential_loss)} 
-                  sub={`Avg cart: ${formatMoney(data.lost_revenue.average_cart_value)}`}
+                  sub={`${t("analytics.v3.avgCart") || "Avg cart:"} ${formatMoney(data.lost_revenue.average_cart_value)}`}
                 />
               </div>
 
               <Card className="shadow-sm">
                 <CardHeader className="border-b border-zinc-100 bg-zinc-50/50 pb-4">
-                  <SectionTitle title="Revenue Trend" desc="Last 30 days" />
+                  <SectionTitle title={t("analytics.v3.revenueTrend") || "Revenue Trend"} desc={t("analytics.v3.last30Days") || "Last 30 days"} />
                 </CardHeader>
                 <CardContent className="pt-8">
                   <SimpleBarChart 
@@ -472,7 +472,7 @@ export default function AnalyticsPage() {
               {data.opportunities?.length > 0 && (
                 <Card className="shadow-sm border-indigo-200">
                   <CardHeader className="border-b border-zinc-100 bg-indigo-50/50 pb-4">
-                    <SectionTitle title="Product Opportunity Detector" desc="AI-detected patterns based on funnel data" />
+                    <SectionTitle title={t("analytics.v3.productOpportunityDetector") || "Product Opportunity Detector"} desc={t("analytics.v3.aiDetectedPatterns") || "AI-detected patterns based on funnel data"} />
                   </CardHeader>
                   <CardContent className="pt-4 space-y-4">
                     {data.opportunities.map((opp, i) => (
@@ -486,9 +486,9 @@ export default function AnalyticsPage() {
                           </p>
                         </div>
                         <div className="text-right text-sm text-zinc-600">
-                          {opp.views !== undefined && <div>Views: {opp.views}</div>}
-                          {opp.carts !== undefined && <div>Cart Adds: {opp.carts}</div>}
-                          <div className="font-semibold text-indigo-600">Orders: {opp.orders}</div>
+                          {opp.views !== undefined && <div>{t("analytics.v3.viewsLabel") || "Views:"} {opp.views}</div>}
+                          {opp.carts !== undefined && <div>{t("analytics.v3.cartAddsLabel") || "Cart Adds:"} {opp.carts}</div>}
+                          <div className="font-semibold text-indigo-600">{t("analytics.v3.ordersLabel") || "Orders:"} {opp.orders}</div>
                         </div>
                       </div>
                     ))}
@@ -499,7 +499,7 @@ export default function AnalyticsPage() {
               <div className="grid gap-6 lg:grid-cols-2">
                 <Card className="shadow-sm">
                   <CardHeader className="border-b border-zinc-100 bg-zinc-50/50 pb-4">
-                    <h3 className="font-semibold text-zinc-900">Highest Revenue</h3>
+                    <h3 className="font-semibold text-zinc-900">{t("analytics.v3.highestRevenue") || "Highest Revenue"}</h3>
                   </CardHeader>
                   <CardContent className="pt-4">
                     <HorizontalBarList 
@@ -512,7 +512,7 @@ export default function AnalyticsPage() {
                 </Card>
                 <Card className="shadow-sm">
                   <CardHeader className="border-b border-zinc-100 bg-zinc-50/50 pb-4">
-                    <h3 className="font-semibold text-zinc-900">Revenue by Category</h3>
+                    <h3 className="font-semibold text-zinc-900">{t("analytics.v3.revenueByCategory") || "Revenue by Category"}</h3>
                   </CardHeader>
                   <CardContent className="pt-4">
                     <HorizontalBarList 
@@ -532,13 +532,13 @@ export default function AnalyticsPage() {
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
               <div className="flex justify-end">
                 <Button variant="outline" onClick={() => router.push("/dashboard/customers")}>
-                  View Full Customer Directory
+                  {t("analytics.v3.viewCustomerDirectory") || "View Full Customer Directory"}
                 </Button>
               </div>
               <div className="grid gap-6 lg:grid-cols-2">
                 <Card className="shadow-sm">
                   <CardHeader className="border-b border-zinc-100 bg-zinc-50/50 pb-4">
-                    <SectionTitle title={t("analytics.v3.qrAnalytics") || "QR Analytics"} desc="Scan activity" />
+                    <SectionTitle title={t("analytics.v3.qrAnalytics") || "QR Analytics"} desc={t("analytics.v3.scanActivity") || "Scan activity"} />
                   </CardHeader>
                   <CardContent className="pt-6">
                     <div className="mb-6 flex items-center justify-between rounded-xl bg-zinc-50 p-4">
@@ -556,17 +556,17 @@ export default function AnalyticsPage() {
 
                 <Card className="shadow-sm">
                   <CardHeader className="border-b border-zinc-100 bg-zinc-50/50 pb-4">
-                    <SectionTitle title="Ratings & Reviews" desc={`Average: ${data.ratings.restaurant_avg}`} />
+                    <SectionTitle title={t("analytics.v3.ratingsAndReviews") || "Ratings & Reviews"} desc={`${t("analytics.v3.averageLabel") || "Average:"} ${data.ratings.restaurant_avg}`} />
                   </CardHeader>
                   <CardContent className="pt-4">
                     <div className="space-y-4">
                       <div className="flex justify-between items-center bg-zinc-50 p-3 rounded-xl">
-                        <span className="text-sm font-medium text-zinc-600">Total Reviews</span>
+                        <span className="text-sm font-medium text-zinc-600">{t("analytics.v3.totalReviews") || "Total Reviews"}</span>
                         <span className="font-bold">{data.ratings.total}</span>
                       </div>
                       <div className="space-y-2 mt-4">
-                        <h4 className="text-xs font-semibold uppercase text-zinc-500">Recent Reviews</h4>
-                        {data.ratings.recent.length === 0 && <p className="text-sm text-zinc-400">No reviews yet.</p>}
+                        <h4 className="text-xs font-semibold uppercase text-zinc-500">{t("analytics.v3.recentReviews") || "Recent Reviews"}</h4>
+                        {data.ratings.recent.length === 0 && <p className="text-sm text-zinc-400">{t("analytics.v3.noReviewsYet") || "No reviews yet."}</p>}
                         {data.ratings.recent.map((r, i) => (
                           <div key={i} className="text-sm border-l-2 border-amber-400 pl-3 py-1">
                             <div className="flex items-center gap-1 mb-1">
