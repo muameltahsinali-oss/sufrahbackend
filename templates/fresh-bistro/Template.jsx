@@ -354,11 +354,12 @@ function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings
 // ─────────────────────────────────────────────
 // CART ITEM CARD (SnapEats style)
 // ─────────────────────────────────────────────
-function CartItemCard({ item, updateQty, remove, primaryColor, settings }) {
-  const { weight } = getItemMeta(item.itemId);
-  const optionsPrice = (item.options || []).reduce((sum, o) => sum + Number(o.price_delta || 0), 0);
-  const unitPrice = Number(item.price || 0) + optionsPrice;
-  const total = unitPrice * item.quantity;
+function CartItemCard({ line, updateQty, remove, primaryColor, settings }) {
+  const item = line.item;
+  if (!item) return null;
+  const { weight } = getItemMeta(item.id);
+  const unitPrice = Number(line.unitPrice || 0);
+  const total = unitPrice * line.quantity;
   
   return (
     <div className="bg-white rounded-[24px] p-3 mb-4 shadow-sm border border-gray-50 flex items-center gap-3 relative" dir="ltr">
@@ -375,11 +376,11 @@ function CartItemCard({ item, updateQty, remove, primaryColor, settings }) {
         
         <div className="flex items-center justify-between mt-1">
           <div className="flex items-center bg-[#F9F9F9] rounded-full px-2 py-1 w-24 justify-between border border-gray-100">
-            <button onClick={() => item.quantity > 1 ? updateQty(item.id, item.quantity - 1) : remove(item.id)} className="w-6 h-6 flex items-center justify-center text-gray-500 hover:text-gray-900">
+            <button onClick={() => updateQty(line.id, line.quantity - 1)} className="w-6 h-6 flex items-center justify-center text-gray-500 hover:text-gray-900">
               <MinusIcon className="w-3 h-3" />
             </button>
-            <span className="text-xs font-bold text-gray-900">{item.quantity}</span>
-            <button onClick={() => updateQty(item.id, item.quantity + 1)} className="w-6 h-6 flex items-center justify-center text-gray-500 hover:text-gray-900">
+            <span className="text-xs font-bold text-gray-900">{line.quantity}</span>
+            <button onClick={() => updateQty(line.id, line.quantity + 1)} className="w-6 h-6 flex items-center justify-center text-gray-500 hover:text-gray-900">
               <PlusIcon className="w-3 h-3" />
             </button>
           </div>
@@ -387,7 +388,7 @@ function CartItemCard({ item, updateQty, remove, primaryColor, settings }) {
         </div>
       </div>
 
-      <button onClick={() => remove(item.id)} className="absolute left-[-10px] top-1/2 -translate-y-1/2 w-8 h-8 bg-[#1A1A1A] rounded-full flex items-center justify-center text-white shadow-lg active:scale-90 transition-transform">
+      <button onClick={() => remove(line.id)} className="absolute left-[-10px] top-1/2 -translate-y-1/2 w-8 h-8 bg-[#1A1A1A] rounded-full flex items-center justify-center text-white shadow-lg active:scale-90 transition-transform">
         <TrashIcon className="w-3.5 h-3.5" />
       </button>
     </div>
