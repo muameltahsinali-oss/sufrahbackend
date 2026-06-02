@@ -1013,9 +1013,9 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           </div>
 
           {/* Location Map Placeholder */}
-          {extras.restaurantLocation && (
+          {(extras.restaurantLocation || extras.locationUrl) && (
             <a 
-              href={extras.restaurantLocation.startsWith('http') ? extras.restaurantLocation : `https://maps.google.com/?q=${encodeURIComponent(extras.restaurantLocation)}`}
+              href={extras.locationUrl || (extras.restaurantLocation && extras.restaurantLocation.startsWith('http') ? extras.restaurantLocation : `https://maps.google.com/?q=${encodeURIComponent(extras.restaurantLocation || "")}`)}
               target="_blank" 
               rel="noreferrer" 
               className="block bg-white rounded-[24px] p-4 shadow-[0_5px_20px_rgba(0,0,0,0.03)] border border-gray-50 mb-6 relative overflow-hidden active:scale-[0.98] transition-transform"
@@ -1028,7 +1028,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
                    </div>
                  </div>
                </div>
-               <p className="text-center font-bold text-sm text-gray-700 mt-4 line-clamp-1">{extras.restaurantLocation}</p>
+               <p className="text-center font-bold text-sm text-gray-700 mt-4 line-clamp-1">{extras.restaurantLocation || "موقع المطعم"}</p>
             </a>
           )}
 
