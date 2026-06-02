@@ -1044,15 +1044,12 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   // PAGE: CART / ORDER
   // ─────────────────────────────────────────────
   function renderCartPage() {
-    const items = runtime?.cartItems || [];
-    const subtotal = items.reduce((sum, item) => {
-      const opts = (item.options || []).reduce((s, o) => s + Number(o.price_delta || 0), 0);
-      return sum + (Number(item.price || 0) + opts) * item.quantity;
-    }, 0);
+    const lines = runtime?.cartLines || [];
+    const subtotal = runtime?.cartTotal || 0;
     const discount = promoApplied ? subtotal * 0.15 : 0;
     const total = subtotal - discount;
 
-    if (items.length === 0) {
+    if (lines.length === 0) {
       return (
         <div className="flex-1 flex flex-col items-center justify-center p-8 bg-[#FCFCFC] min-h-screen text-center pb-32">
           <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
@@ -1078,12 +1075,12 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
         </div>
 
         <div className="flex-1 overflow-y-auto mb-6 no-scrollbar">
-          {items.map(item => (
+          {lines.map(line => (
             <CartItemCard 
-              key={item.id} 
-              item={item} 
-              updateQty={runtime?.updateCartItemQuantity} 
-              remove={runtime?.removeFromCart} 
+              key={line.id} 
+              line={line} 
+              updateQty={runtime?.setQty} 
+              remove={(id) => runtime?.setQty(id, 0)} 
               primaryColor={primaryColor} 
               settings={settings} 
             />
