@@ -333,7 +333,7 @@ export default function AnalyticsPage() {
                           <span className="font-semibold text-zinc-900">{r.restaurant_rating} / 5</span>
                           <span className="text-xs text-zinc-400">{new Date(r.created_at).toLocaleDateString()}</span>
                         </div>
-                        <p className="text-zinc-600 italic line-clamp-2">"{r.feedback}"</p>
+                        <p className="text-zinc-600 italic line-clamp-2">"{r.comment}"</p>
                       </div>
                     ))}
                   </div>
