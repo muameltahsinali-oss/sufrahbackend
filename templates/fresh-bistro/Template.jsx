@@ -442,9 +442,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   const [activeTab, setActiveTab] = useState("explore");
   const [selectedCategoryId, setSelectedCategoryId] = useState("all");
 
-  // ── Promo code ──
-  const [promoCode, setPromoCode] = useState("");
-  const [promoApplied, setPromoApplied] = useState(false);
+
 
   // General Review states
   const [generalRestaurantRating, setGeneralRestaurantRating] = useState(0);
@@ -1016,7 +1014,12 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
 
           {/* Location Map Placeholder */}
           {extras.restaurantLocation && (
-            <div className="bg-white rounded-[24px] p-4 shadow-[0_5px_20px_rgba(0,0,0,0.03)] border border-gray-50 mb-6 relative overflow-hidden">
+            <a 
+              href={extras.restaurantLocation.startsWith('http') ? extras.restaurantLocation : `https://maps.google.com/?q=${encodeURIComponent(extras.restaurantLocation)}`}
+              target="_blank" 
+              rel="noreferrer" 
+              className="block bg-white rounded-[24px] p-4 shadow-[0_5px_20px_rgba(0,0,0,0.03)] border border-gray-50 mb-6 relative overflow-hidden active:scale-[0.98] transition-transform"
+            >
                <div className="w-full h-32 bg-gray-100 rounded-[16px] overflow-hidden relative">
                  <div className="absolute inset-0 opacity-50 bg-[url('https://maps.gstatic.com/mapfiles/api-3/images/cb_default.png')] bg-cover bg-center" />
                  <div className="absolute inset-0 flex items-center justify-center">
@@ -1025,8 +1028,8 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
                    </div>
                  </div>
                </div>
-               <p className="text-center font-bold text-sm text-gray-700 mt-4">{extras.restaurantLocation}</p>
-            </div>
+               <p className="text-center font-bold text-sm text-gray-700 mt-4 line-clamp-1">{extras.restaurantLocation}</p>
+            </a>
           )}
 
           {extras.aboutStory && (
@@ -1046,8 +1049,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   function renderCartPage() {
     const lines = runtime?.cartLines || [];
     const subtotal = runtime?.cartTotal || 0;
-    const discount = promoApplied ? subtotal * 0.15 : 0;
-    const total = subtotal - discount;
+    const total = subtotal;
 
     if (lines.length === 0) {
       return (
@@ -1087,39 +1089,12 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           ))}
         </div>
 
-        {/* Promo code */}
-        <div className="relative mb-6">
-          <input
-            type="text" value={promoCode} onChange={e => setPromoCode(e.target.value.toUpperCase())}
-            placeholder="ادخل كود الخصم هنا"
-            disabled={promoApplied}
-            className="w-full bg-white border border-gray-100 rounded-2xl pr-4 pl-32 py-4 text-sm font-bold text-gray-900 shadow-sm outline-none uppercase"
-            dir="rtl"
-          />
-          <button
-            onClick={() => {
-              if (promoApplied) { setPromoApplied(false); setPromoCode(""); }
-              else if (promoCode.length > 3) setPromoApplied(true);
-            }}
-            className="absolute left-2 top-1/2 -translate-y-1/2 px-4 py-2 rounded-xl text-xs font-bold text-white transition-all active:scale-95"
-            style={{ backgroundColor: promoApplied ? "#EF4444" : primaryColor }}
-          >
-            {promoApplied ? "إزالة" : "تطبيق الكود"}
-          </button>
-        </div>
-
         {/* Summary */}
         <div className="space-y-3 mb-8">
           <div className="flex justify-between text-sm font-semibold text-gray-500">
             <span>المجموع</span>
             <span>{formatPrice(subtotal, settings, "en")}</span>
           </div>
-          {promoApplied && (
-            <div className="flex justify-between text-sm font-semibold" style={{ color: primaryColor }}>
-              <span>كود الخصم</span>
-              <span>-{formatPrice(discount, settings, "en")}</span>
-            </div>
-          )}
           <div className="flex justify-between text-base font-black text-gray-900 pt-3 border-t border-gray-100">
             <span>الإجمالي</span>
             <span>{formatPrice(total, settings, "en")}</span>
