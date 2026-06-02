@@ -621,37 +621,72 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   if (showOnboarding) {
     const featuredItem = allItems.find(i => i.image) || allItems[0];
     return (
-      <div dir="rtl" className="fixed inset-0 z-[200] flex flex-col overflow-hidden text-center bg-white">
-        <div className="relative w-full h-[60%] flex-shrink-0" style={{ background: primaryColor, borderBottomLeftRadius: '30%', borderBottomRightRadius: '30%' }}>
-          <div className="absolute inset-0 opacity-10 pointer-events-none" style={{ backgroundImage: "url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><path d=%22M10,10 Q50,90 90,10%22 stroke=%22white%22 fill=%22none%22 stroke-width=%221%22/></svg>')", backgroundSize: '200px' }} />
-          <div className="absolute -bottom-24 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full border-8 border-white overflow-hidden shadow-xl bg-white">
-            {featuredItem?.image 
-              ? <img src={resolveAssetUrl(featuredItem.image)} alt="" className="w-full h-full object-cover" />
-              : <div className="w-full h-full bg-gray-100 flex items-center justify-center text-7xl">🥗</div>
-            }
+      <div dir="rtl" className="fixed inset-0 z-[200] flex flex-col bg-white overflow-y-auto md:overflow-hidden text-center select-none">
+        {/* Top curved banner with brand color */}
+        <div 
+          className="relative w-full h-[45%] flex-shrink-0 flex items-center justify-center overflow-hidden shadow-md" 
+          style={{ 
+            background: `linear-gradient(135deg, ${primaryColor} 0%, ${primaryColor}dd 100%)`, 
+            borderBottomLeftRadius: '15%', 
+            borderBottomRightRadius: '15%' 
+          }}
+        >
+          {/* Subtle elegant pattern background */}
+          <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ backgroundImage: "url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><path d=%22M10,10 Q50,90 90,10%22 stroke=%22white%22 fill=%22none%22 stroke-width=%221.5%22/></svg>')", backgroundSize: '120px' }} />
+          
+          {/* Decorative floating blurred circles for premium look */}
+          <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-white/10 blur-xl" />
+          <div className="absolute -bottom-16 -left-16 w-64 h-64 rounded-full bg-black/10 blur-2xl" />
+
+          {/* Centralized Featured Image with modern shadow and double border */}
+          <div className="absolute -bottom-16 left-1/2 -translate-x-1/2 w-40 h-40 sm:w-48 sm:h-48 rounded-full border-4 border-white overflow-hidden shadow-[0_15px_35px_rgba(0,0,0,0.12)] bg-white p-1 transform transition-transform duration-500 hover:scale-105 z-10">
+            <div className="w-full h-full rounded-full overflow-hidden">
+              {featuredItem?.image 
+                ? <img src={resolveAssetUrl(featuredItem.image)} alt="" className="w-full h-full object-cover" />
+                : <div className="w-full h-full bg-gray-50 flex items-center justify-center text-6xl">🥗</div>
+              }
+            </div>
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col items-center justify-end px-8 pb-12 pt-32">
-          <h1 className="text-[28px] font-black text-gray-900 leading-[1.3] mb-4 text-center">
-            تصفح قائمتنا<br/>بكل سهولة!
-          </h1>
-          <p className="text-gray-500 text-sm leading-relaxed mb-8 text-center max-w-[280px]">
-            {extras.heroTagline || "اطلب وجباتك المفضلة من سلطات وعصائر وأطباق صحية بنقرة واحدة."}
-          </p>
+        {/* Text and Actions Section */}
+        <div className="flex-1 flex flex-col justify-between px-6 pt-20 pb-6 min-h-0">
+          <div className="flex-1 flex flex-col justify-center items-center max-w-sm mx-auto">
+            {/* Elegant visual indicator */}
+            <div className="w-10 h-10 rounded-2xl flex items-center justify-center mb-4 shadow-sm border border-gray-100 bg-[#F9F9F9] text-emerald-500" style={{ color: primaryColor }}>
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007zM8.625 10.5a.375.375 0 11-.75 0 .375.375 0 01.75 0zm7.5 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+              </svg>
+            </div>
 
-          <button
-            onClick={dismissOnboarding}
-            className="w-full h-14 rounded-full font-bold text-lg text-white shadow-lg active:scale-95 transition-transform"
-            style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}
-          >
-            ابدأ الطلب
-          </button>
-          
-          <div className="flex justify-center gap-1.5 mt-6">
-            <div className="w-6 h-1.5 rounded-full" style={{ backgroundColor: primaryColor }} />
-            <div className="w-1.5 h-1.5 rounded-full bg-gray-200" />
-            <div className="w-1.5 h-1.5 rounded-full bg-gray-200" />
+            <h1 className="text-2xl sm:text-3xl font-black text-gray-900 leading-snug mb-2 text-center">
+              تصفح قائمتنا بكل سهولة!
+            </h1>
+            
+            <p className="text-gray-500 text-xs sm:text-sm leading-relaxed text-center max-w-[280px]">
+              {extras.heroTagline || "اطلب وجباتك المفضلة من سلطات وعصائر وأطباق صحية بنقرة واحدة."}
+            </p>
+          </div>
+
+          <div className="w-full max-w-xs mx-auto flex-shrink-0 mt-4">
+            {/* CTA Button */}
+            <button
+              onClick={dismissOnboarding}
+              className="w-full h-12 sm:h-14 rounded-full font-bold text-sm sm:text-base text-white shadow-lg active:scale-95 hover:brightness-105 transition-all duration-200 flex items-center justify-center gap-2"
+              style={{ backgroundColor: primaryColor, boxShadow: `0 8px 20px -8px ${primaryColor}` }}
+            >
+              <span>ابدأ الطلب</span>
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4 transform rotate-180">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              </svg>
+            </button>
+            
+            {/* Pagination Dots */}
+            <div className="flex justify-center gap-1.5 mt-4">
+              <div className="w-6 h-1.5 rounded-full" style={{ backgroundColor: primaryColor }} />
+              <div className="w-1.5 h-1.5 rounded-full bg-gray-200" />
+              <div className="w-1.5 h-1.5 rounded-full bg-gray-200" />
+            </div>
           </div>
         </div>
       </div>
