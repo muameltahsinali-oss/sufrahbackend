@@ -415,6 +415,38 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   const [promoCode, setPromoCode] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
 
+  // General Review states
+  const [generalRestaurantRating, setGeneralRestaurantRating] = useState(0);
+  const [generalComment, setGeneralComment] = useState("");
+  const [submittingGeneral, setSubmittingGeneral] = useState(false);
+  const [generalError, setGeneralError] = useState("");
+  const [generalSuccess, setGeneralSuccess] = useState(false);
+
+  const handleSubmitGeneralRating = async () => {
+    setGeneralError("");
+    if (generalRestaurantRating < 1) {
+      setGeneralError("يرجى اختيار التقييم بالنجوم");
+      return;
+    }
+    setSubmittingGeneral(true);
+    try {
+      await menuApi.submitPublicRating({
+        menu_id: Number(menu?.id),
+        restaurant_rating: generalRestaurantRating,
+        service_rating: generalRestaurantRating, // simplified to one rating for bistro
+        comment: generalComment.trim() || undefined,
+        source: "fresh-bistro:general",
+      });
+      setGeneralSuccess(true);
+      setGeneralRestaurantRating(0);
+      setGeneralComment("");
+    } catch (err) {
+      setGeneralError(err?.message || "حدث خطأ أثناء إرسال التقييم");
+    } finally {
+      setSubmittingGeneral(false);
+    }
+  };
+
   const { favorites, toggleFav } = useFavorites(menu?.id, isBuilder);
   const { show: showOnboarding, dismiss: dismissOnboarding } = useOnboarding(menu?.id, isBuilder);
 
@@ -720,21 +752,47 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
     return (
       <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-6 pb-28 px-6">
         <h2 className="text-xl font-black text-gray-900 mb-6">تقييم المطعم</h2>
-        <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 flex flex-col items-center text-center mb-6">
-           <h3 className="text-lg font-bold text-gray-900 mb-2">ما رأيك في تجربتك؟</h3>
-           <p className="text-sm text-gray-500 mb-6">شاركنا رأيك لنتمكن من تحسين خدماتنا</p>
-           <div className="flex items-center gap-3 mb-6" dir="ltr">
-             {[1,2,3,4,5].map(star => (
-                <button key={star} className="active:scale-90 transition-transform">
-                  <StarIcon className="w-10 h-10 text-gray-200 hover:text-yellow-400 transition-colors" />
-                </button>
-             ))}
-           </div>
-           <textarea placeholder="اكتب تعليقك هنا..." className="w-full bg-[#F9F9F9] rounded-2xl p-4 text-sm outline-none resize-none mb-4 focus:ring-2 transition-all" style={{ "--tw-ring-color": `${primaryColor}40` }} rows={4} />
-           <button className="w-full h-12 rounded-full font-bold text-white shadow-lg active:scale-95 transition-all" style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}>
-             إرسال التقييم
-           </button>
-        </div>
+        
+        {generalSuccess ? (
+          <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 flex flex-col items-center text-center mb-6 animate-in fade-in">
+             <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center text-3xl mb-4">
+               ❤️
+             </div>
+             <h3 className="text-lg font-black text-gray-900 mb-2">شكراً جزيلاً لتقييمك!</h3>
+             <p className="text-sm text-gray-500 mb-6">تم استلام تقييمك بنجاح. نحن نقدر وقتك وملاحظاتك القيمة.</p>
+             <button onClick={() => setGeneralSuccess(false)} className="px-6 py-2.5 rounded-full font-bold text-white text-xs shadow-md active:scale-95 transition-transform" style={{ backgroundColor: primaryColor }}>
+               تقديم تقييم آخر
+             </button>
+          </div>
+        ) : (
+          <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 flex flex-col items-center text-center mb-6">
+             <h3 className="text-lg font-bold text-gray-900 mb-2">ما رأيك في تجربتك؟</h3>
+             <p className="text-sm text-gray-500 mb-6">شاركنا رأيك لنتمكن من تحسين خدماتنا</p>
+             <div className="flex items-center gap-3 mb-6" dir="ltr">
+               {[1,2,3,4,5].map(star => (
+                  <button key={star} onClick={() => setGeneralRestaurantRating(star)} className="active:scale-90 transition-transform">
+                    <StarIcon className={`w-10 h-10 transition-colors ${generalRestaurantRating >= star ? "text-yellow-400" : "text-gray-200"}`} />
+                  </button>
+               ))}
+             </div>
+             <textarea 
+               value={generalComment} onChange={(e) => setGeneralComment(e.target.value)}
+               placeholder="اكتب تعليقك هنا..." 
+               className="w-full bg-[#F9F9F9] rounded-2xl p-4 text-sm outline-none resize-none mb-4 focus:ring-2 transition-all" 
+               style={{ "--tw-ring-color": `${primaryColor}40` }} 
+               rows={4} 
+             />
+             {generalError && <div className="text-red-500 text-xs font-bold mb-3">{generalError}</div>}
+             <button 
+               disabled={submittingGeneral}
+               onClick={handleSubmitGeneralRating}
+               className="w-full h-12 rounded-full font-bold text-white shadow-lg active:scale-95 transition-all disabled:opacity-50" 
+               style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}
+             >
+               {submittingGeneral ? "جاري الإرسال..." : "إرسال التقييم"}
+             </button>
+          </div>
+        )}
         
         <h3 className="text-base font-black text-gray-900 mb-4">آراء العملاء</h3>
         <div className="flex flex-col gap-4">
@@ -929,7 +987,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
         </div>
 
         <button
-          onClick={() => { if (!isBuilder) runtime?.checkout(); }}
+          onClick={() => { if (!isBuilder) runtime?.setCheckoutOpen?.(true); }}
           className="w-full h-14 rounded-full font-bold text-white text-base flex justify-center items-center shadow-lg active:scale-95 transition-all"
           style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}
         >
