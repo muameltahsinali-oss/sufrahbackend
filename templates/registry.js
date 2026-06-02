@@ -12,6 +12,7 @@
 
 import MarketplaceModernTemplate from "./marketplace-modern/Template";
 import FastFoodModernTemplate from "./fast-food-modern/TemplateMain";
+import FreshBistroTemplate from "./fresh-bistro/Template";
 import { SOLID_SECTIONS, STANDARD_BOTTOM_NAV } from "./_shared/solidDefaults.js";
 
 /** Optional location chip beside hero badge (menu settings → hero section). */
@@ -137,6 +138,59 @@ export const TEMPLATE_REGISTRY = [
       { kind: "image", path: "logo", label: "Logo" },
     ],
     aliases: ["fastfood-modern", "fast-food-app", "mobile-fast-food", "universal", "minimal", "modern", "classic", "default"],
+  },
+  {
+    id: "fresh-bistro",
+    editingMode: "limited",
+    experienceType: "app",
+    layoutType: "app",
+    capabilities: { colors: true, branding: true, typography: false, pages: false, sections: false, layoutEditing: false },
+    component: FreshBistroTemplate,
+    plan: "free",
+    meta: {
+      hidden: false,
+      nameKey: "tmpl.catalog.fresh-bistro.name",
+      descKey: "tmpl.catalog.fresh-bistro.desc",
+      tags: ["Fresh", "App", "Bistro", "Healthy"],
+      categories: ["all", "app"],
+      previewSrc: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Fresh bistro food app experience",
+      recommended: true,
+      targeting: "Healthy food restaurants, bistros, fresh food concepts",
+      paletteHint: ["#FF6B35", "#FFFFFF"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#FF6B35",
+      fontFamily: "inter",
+      radius: "2xl",
+      experienceNavigation: { type: "bottom-nav" },
+      layoutEngine: { type: "app" },
+      extras: {
+        bannerEnabled: true,
+        bannerTitle: "خصم حتى 70%\nعلى طلبك الأول",
+        bannerBadge: "عرض محدود",
+        bannerButtonText: "اطلب الآن",
+        bannerEmoji: "🥗",
+        heroTagline: "صحة ولذة في كل وجبة",
+        openingHours: "9:00 ص — 11:00 م",
+      },
+    },
+    editableFields: [
+      { kind: "image", path: "cover", label: "صورة الغلاف" },
+      { kind: "image", path: "logo", label: "اللوغو" },
+      { kind: "text", path: "extras.heroTagline", label: "الشعار الترحيبي" },
+      { kind: "select", path: "extras.bannerEnabled", label: "عرض البانر", options: [{ value: "true", label: "تفعيل" }, { value: "false", label: "تعطيل" }] },
+      { kind: "text", path: "extras.bannerTitle", label: "عنوان البانر" },
+      { kind: "text", path: "extras.bannerBadge", label: "شارة البانر" },
+      { kind: "text", path: "extras.bannerButtonText", label: "نص زر البانر" },
+      { kind: "text", path: "extras.bannerEmoji", label: "إيموجي البانر" },
+      { kind: "text", path: "extras.restaurantLocation", label: "موقع المطعم" },
+      { kind: "text", path: "extras.openingHours", label: "أوقات العمل" },
+      { kind: "text", path: "extras.aboutStory", label: "قصة المطعم" },
+      { kind: "text", path: "extras.instagramUrl", label: "رابط انستغرام" },
+    ],
+    aliases: ["bistro", "fresh", "healthy-food", "snap-eats", "fresh-food"],
   }
 ];
 
