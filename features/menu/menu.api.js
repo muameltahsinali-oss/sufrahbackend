@@ -124,7 +124,7 @@ export const menuApi = {
     api.get(`/menus/${idSeg(menuId)}/analytics?days=${encodeURIComponent(String(days))}`),
   getAiInsights: (menuId, days = 30, locale = 'ar') =>
     api.get(`/menus/${idSeg(menuId)}/analytics/ai-insights?days=${encodeURIComponent(String(days))}&locale=${locale}`),
-  postMenuEvent: (menuId, payload) => api.post(`/menus/${idSeg(menuId)}/events`, payload, { skipAuth: true }),
+  postMenuEvent: (menuId, payload) => api.post(`/menus/${idSeg(menuId)}/interactions`, payload, { skipAuth: true }),
   getCustomers: (menuId) => api.get(`/menus/${idSeg(menuId)}/customers`),
   getCustomerProfile: (menuId, phone) => api.get(`/menus/${idSeg(menuId)}/customers/${encodeURIComponent(phone)}`),
 
