@@ -13,12 +13,12 @@ const SearchIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="
 const HeartOutlineIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>;
 const HeartSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>;
 const StarIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
+const StarOutlineIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
+const StarSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
 const PlusIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>;
 const MinusIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/></svg>;
 const ArrowLeftIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>;
 const XIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>;
-const BellOutlineIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>;
-const BellSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>;
 const MapPinIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>;
 const ClockIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
 const TrashIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>;
@@ -30,7 +30,10 @@ const UserOutlineIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" wi
 const UserSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
 const BikeIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg>;
 const ShoppingBagOutline = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>;
+const ShoppingBagSolid = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>;
 const GridIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>;
+const BellOutlineIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>;
+const BellSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>;
 
 
 // ─────────────────────────────────────────────
@@ -125,12 +128,6 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   const itemPrice = Number(item?.price || 0);
   const totalPrice = (itemPrice + optionsPrice) * qty;
 
-  const selectionValid = useMemo(() => {
-    if (!item) return false;
-    return (runtime?.validateOptionSelection?.(item, selectedOptionIds)?.ok ?? true) &&
-           (runtime?.validatePreferenceSelection?.(item, preferencesMap)?.ok ?? true);
-  }, [item, preferencesMap, runtime, selectedOptionIds]);
-
   function pick(group, optionId, checked) {
     const gid = String(group.id), max = Math.max(1, Number(group.max_select ?? 1)), multi = max > 1;
     setSelectedMap(prev => {
@@ -157,7 +154,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   }
 
   async function handleAdd() {
-    if (!item || !selectionValid || adding) return;
+    if (!item || adding) return;
     setAdding(true);
     for (let i = 0; i < qty; i++) runtime?.addToCart?.(item.id, { optionIds: selectedOptionIds, preferences: preferencesMap });
     setTimeout(() => { setAdding(false); onAdded?.(); }, 350);
@@ -310,7 +307,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
           </button>
         </div>
         <button
-          disabled={!selectionValid || adding}
+          disabled={adding}
           onClick={handleAdd}
           className="flex-1 h-14 rounded-full font-bold text-white flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-50"
           style={{ backgroundColor: primaryColor, boxShadow: `0 10px 20px -10px ${primaryColor}` }}
@@ -412,6 +409,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   const activePage = history[history.length - 1] || "explore";
   const [searchQ, setSearchQ] = useState("");
   const [activeTab, setActiveTab] = useState("explore");
+  const [selectedCategoryId, setSelectedCategoryId] = useState("all");
 
   // ── Promo code ──
   const [promoCode, setPromoCode] = useState("");
@@ -431,10 +429,16 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   );
 
   const filteredItems = useMemo(() => {
-    if (!searchQ.trim()) return allItems;
-    const q = searchQ.toLowerCase();
-    return allItems.filter(i => i.name.toLowerCase().includes(q) || (i.description || "").toLowerCase().includes(q));
-  }, [allItems, searchQ]);
+    let items = allItems;
+    if (selectedCategoryId !== "all") {
+      items = items.filter(i => String(i.categoryId) === selectedCategoryId);
+    }
+    if (searchQ.trim()) {
+      const q = searchQ.toLowerCase();
+      items = items.filter(i => i.name.toLowerCase().includes(q) || (i.description || "").toLowerCase().includes(q));
+    }
+    return items;
+  }, [allItems, searchQ, selectedCategoryId]);
 
   const navigateTo = useCallback((page) => {
     setHistory(prev => [...prev, page]);
@@ -450,15 +454,6 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
     setSearchQ("");
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
-
-  // Category anchor scrolling
-  const scrollToCategory = (id) => {
-    const el = document.getElementById(`cat-${id}`);
-    if (el) {
-      const y = el.getBoundingClientRect().top + window.scrollY - 120; // Offset for sticky header
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
-  };
 
   // ─────────────────────────────────────────────
   // PAGE: ONBOARDING (SnapEats style)
@@ -510,25 +505,33 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
     return (
       <div className="flex flex-col gap-0 pb-28 pt-4 px-6 bg-[#FCFCFC] min-h-screen">
         
-        {/* Header: Location & Logo */}
+        {/* Header: Location & Logo & Bell */}
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2 max-w-[60%]">
-            <MapPinIcon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
-            <span className="font-bold text-sm text-gray-900 truncate">{extras.restaurantLocation || "الموقع غير متوفر"}</span>
-          </div>
+          {extras.restaurantLocation ? (
+            <div className="flex items-center gap-2 max-w-[60%]">
+              <MapPinIcon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
+              <span className="font-bold text-sm text-gray-900 truncate">{extras.restaurantLocation}</span>
+            </div>
+          ) : <div />}
           
-          {logoUrl ? (
-            <div className="w-10 h-10 rounded-full overflow-hidden bg-white border border-gray-100 shadow-sm flex-shrink-0">
-              <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" />
-            </div>
-          ) : (
-            <div className="flex items-center gap-1 bg-[#F9F9F9] rounded-full p-1 border border-gray-100 shadow-sm">
-              <div className="flex items-center gap-1 bg-white px-3 py-1.5 rounded-full shadow-sm text-xs font-bold text-gray-900">
-                <BikeIcon className="w-4 h-4" style={{ color: primaryColor }} />
-                توصيل
-              </div>
-            </div>
-          )}
+          <div className="flex items-center gap-3">
+             <button onClick={() => navTab("notifications")} className="w-10 h-10 rounded-full bg-white border border-gray-100 shadow-sm flex items-center justify-center relative active:scale-90 transition-transform">
+                <BellOutlineIcon className="w-5 h-5 text-gray-700" />
+                <span className="absolute top-2 right-2.5 w-2 h-2 rounded-full border-2 border-white" style={{ backgroundColor: primaryColor }} />
+             </button>
+             {logoUrl ? (
+               <div className="w-10 h-10 rounded-full overflow-hidden bg-white border border-gray-100 shadow-sm flex-shrink-0">
+                 <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" />
+               </div>
+             ) : (
+               <div className="flex items-center gap-1 bg-[#F9F9F9] rounded-full p-1 border border-gray-100 shadow-sm">
+                 <div className="flex items-center gap-1 bg-white px-3 py-1.5 rounded-full shadow-sm text-xs font-bold text-gray-900">
+                   <BikeIcon className="w-4 h-4" style={{ color: primaryColor }} />
+                   توصيل
+                 </div>
+               </div>
+             )}
+          </div>
         </div>
 
         {/* Banner */}
@@ -563,48 +566,62 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
         {/* Categories Chips */}
         {!searchQ && categories?.length > 0 && (
           <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar mb-2 px-1 sticky top-0 bg-[#FCFCFC] z-10 py-2">
-            <div onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex flex-col items-center gap-2 cursor-pointer flex-shrink-0 group">
-              <div className="w-14 h-14 rounded-full flex items-center justify-center transition-all bg-white border border-gray-50 shadow-sm group-active:scale-95">
-                <GridIcon className="w-6 h-6 text-gray-500" />
+            <div onClick={() => setSelectedCategoryId("all")} className="flex flex-col items-center gap-2 cursor-pointer flex-shrink-0 group">
+              <div className={`w-14 h-14 rounded-full flex items-center justify-center transition-all border shadow-sm group-active:scale-95 ${selectedCategoryId === 'all' ? 'border-transparent text-white' : 'bg-white border-gray-50'}`} style={selectedCategoryId === 'all' ? { backgroundColor: primaryColor } : {}}>
+                <GridIcon className={`w-6 h-6 ${selectedCategoryId === 'all' ? 'text-white' : 'text-gray-500'}`} />
               </div>
-              <span className="text-[11px] font-bold text-gray-500">الكل</span>
+              <span className={`text-[11px] font-bold ${selectedCategoryId === 'all' ? 'text-gray-900' : 'text-gray-500'}`}>الكل</span>
             </div>
             {categories.map(c => {
+              const active = selectedCategoryId === String(c.id);
               return (
-                <div key={c.id} onClick={() => scrollToCategory(c.id)} className="flex flex-col items-center gap-2 cursor-pointer flex-shrink-0 group">
-                  <div className="w-14 h-14 rounded-full flex items-center justify-center transition-all bg-white border border-gray-50 shadow-sm group-active:scale-95">
+                <div key={c.id} onClick={() => setSelectedCategoryId(String(c.id))} className="flex flex-col items-center gap-2 cursor-pointer flex-shrink-0 group">
+                  <div className={`w-14 h-14 rounded-full flex items-center justify-center transition-all border shadow-sm group-active:scale-95 ${active ? 'border-transparent text-white' : 'bg-white border-gray-50'}`} style={active ? { backgroundColor: primaryColor } : {}}>
                     {c.image 
-                      ? <img src={resolveAssetUrl(c.image)} alt={c.name} className="w-8 h-8 object-contain" />
+                      ? <img src={resolveAssetUrl(c.image)} alt={c.name} className="w-8 h-8 object-contain" style={active ? { filter: 'brightness(0) invert(1)' } : {}} />
                       : <span className="text-2xl">{c.emoji || "🍽️"}</span>
                     }
                   </div>
-                  <span className="text-[11px] font-bold text-gray-500">{c.name}</span>
+                  <span className={`text-[11px] font-bold ${active ? 'text-gray-900' : 'text-gray-500'}`}>{c.name}</span>
                 </div>
               );
             })}
           </div>
         )}
 
-        {/* Products Display */}
-        {searchQ ? (
-          <div>
-            <h2 className="text-lg font-black text-gray-900 mb-4 px-1">نتائج البحث ({filteredItems.length})</h2>
-            <div className="grid grid-cols-2 gap-4 pb-8">
-              {filteredItems.map(item => (
-                <ProductCard 
-                  key={item.id} item={item} primaryColor={primaryColor} settings={settings}
-                  isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
-                  onPress={() => navigateTo(`product:${item.id}`)}
-                />
-              ))}
+        {/* Products Display (Filtered or All) */}
+        <div className="flex flex-col gap-8 pb-8 mt-4">
+          {searchQ ? (
+            <div>
+              <h2 className="text-lg font-black text-gray-900 mb-4 px-1">نتائج البحث ({filteredItems.length})</h2>
+              <div className="grid grid-cols-2 gap-4 pb-8">
+                {filteredItems.map(item => (
+                  <ProductCard 
+                    key={item.id} item={item} primaryColor={primaryColor} settings={settings}
+                    isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
+                    onPress={() => navigateTo(`product:${item.id}`)}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-8 pb-8 mt-4">
-            {categories?.map(cat => {
+          ) : selectedCategoryId !== "all" ? (
+            <div>
+              <h2 className="text-lg font-black text-gray-900 mb-4 px-1">{categories.find(c => String(c.id) === selectedCategoryId)?.name}</h2>
+              <div className="grid grid-cols-2 gap-4 pb-8">
+                {filteredItems.map(item => (
+                  <ProductCard 
+                    key={item.id} item={item} primaryColor={primaryColor} settings={settings}
+                    isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
+                    onPress={() => navigateTo(`product:${item.id}`)}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : (
+            categories?.map(cat => {
               if (!cat.items || cat.items.length === 0) return null;
               return (
-                <div key={cat.id} id={`cat-${cat.id}`}>
+                <div key={cat.id}>
                   <h2 className="text-lg font-black text-gray-900 mb-4 px-1">{cat.name}</h2>
                   <div className="grid grid-cols-2 gap-4">
                     {cat.items.map(item => (
@@ -617,9 +634,46 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
                   </div>
                 </div>
               );
-            })}
-          </div>
-        )}
+            })
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────
+  // PAGE: NOTIFICATIONS
+  // ─────────────────────────────────────────────
+  function renderNotificationsPage() {
+    const notifications = [
+      { id: 1, title: "تم تأكيد طلبك!", time: "منذ 5 دقائق", desc: "طلبك قيد التحضير الآن وسيكون جاهزاً قريباً.", unread: true },
+      { id: 2, title: "خصم خاص لك 🎉", time: "منذ ساعتين", desc: "استخدم كود WELCOME للحصول على خصم 15% على طلبك القادم.", unread: false },
+    ];
+    return (
+      <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-6 pb-28 px-6">
+        <div className="flex items-center gap-4 mb-6">
+           <button onClick={() => navTab("explore")} className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-50 text-gray-900 active:scale-90 transition-transform">
+             <ArrowLeftIcon className="w-5 h-5 rotate-180" />
+           </button>
+           <h2 className="text-xl font-black text-gray-900">الإشعارات</h2>
+        </div>
+        
+        <div className="flex flex-col gap-4">
+          {notifications.map(n => (
+             <div key={n.id} className={`p-4 rounded-[20px] border ${n.unread ? "bg-white border-transparent shadow-sm" : "bg-[#F9F9F9] border-gray-100"} flex items-start gap-4 transition-all cursor-pointer`}>
+                <div className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: `${primaryColor}15` }}>
+                   <BellSolidIcon className="w-5 h-5" style={{ color: primaryColor }} />
+                </div>
+                <div className="flex-1">
+                   <div className="flex items-center justify-between mb-1">
+                      <h4 className="font-bold text-sm text-gray-900">{n.title}</h4>
+                      <span className="text-[10px] text-gray-400 font-medium">{n.time}</span>
+                   </div>
+                   <p className="text-xs text-gray-500 leading-relaxed">{n.desc}</p>
+                </div>
+             </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -660,61 +714,127 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   }
 
   // ─────────────────────────────────────────────
+  // PAGE: REVIEWS
+  // ─────────────────────────────────────────────
+  function renderReviewsPage() {
+    return (
+      <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-6 pb-28 px-6">
+        <h2 className="text-xl font-black text-gray-900 mb-6">تقييم المطعم</h2>
+        <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 flex flex-col items-center text-center mb-6">
+           <h3 className="text-lg font-bold text-gray-900 mb-2">ما رأيك في تجربتك؟</h3>
+           <p className="text-sm text-gray-500 mb-6">شاركنا رأيك لنتمكن من تحسين خدماتنا</p>
+           <div className="flex items-center gap-3 mb-6" dir="ltr">
+             {[1,2,3,4,5].map(star => (
+                <button key={star} className="active:scale-90 transition-transform">
+                  <StarIcon className="w-10 h-10 text-gray-200 hover:text-yellow-400 transition-colors" />
+                </button>
+             ))}
+           </div>
+           <textarea placeholder="اكتب تعليقك هنا..." className="w-full bg-[#F9F9F9] rounded-2xl p-4 text-sm outline-none resize-none mb-4 focus:ring-2 transition-all" style={{ "--tw-ring-color": `${primaryColor}40` }} rows={4} />
+           <button className="w-full h-12 rounded-full font-bold text-white shadow-lg active:scale-95 transition-all" style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}>
+             إرسال التقييم
+           </button>
+        </div>
+        
+        <h3 className="text-base font-black text-gray-900 mb-4">آراء العملاء</h3>
+        <div className="flex flex-col gap-4">
+           {[{n: "أحمد ك.", d:"طعام لذيذ جداً وخدمة سريعة، من أفضل المطاعم التي جربتها.", r:5}, {n: "سارة م.", d:"التجربة كانت ممتازة والتغليف رائع، شكراً لكم.", r:4}].map((rev, i) => (
+             <div key={i} className="bg-white p-4 rounded-[20px] shadow-sm border border-gray-50">
+                <div className="flex items-center justify-between mb-2">
+                   <h4 className="font-bold text-sm text-gray-900">{rev.n}</h4>
+                   <div className="flex items-center gap-1" dir="ltr">
+                      {[...Array(5)].map((_, idx) => (
+                         <StarIcon key={idx} className={`w-3 h-3 ${idx < rev.r ? "text-yellow-400" : "text-gray-200"}`} />
+                      ))}
+                   </div>
+                </div>
+                <p className="text-xs text-gray-500 leading-relaxed">{rev.d}</p>
+             </div>
+           ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ─────────────────────────────────────────────
   // PAGE: PROFILE / ABOUT
   // ─────────────────────────────────────────────
   function renderProfilePage() {
     return (
-      <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-8 pb-28 px-6">
-        <div className="flex flex-col items-center mb-8">
-          <div className="w-24 h-24 rounded-[30px] overflow-hidden bg-white shadow-lg border border-gray-100 flex justify-center items-center mb-4">
-            {logoUrl ? <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" /> : <span className="text-4xl">🥗</span>}
-          </div>
-          <h2 className="text-2xl font-black text-gray-900">{menu?.name || "مطعمنا"}</h2>
-          {extras.restaurantLocation && <p className="text-gray-500 text-sm mt-1">{extras.restaurantLocation}</p>}
+      <div className="flex flex-col bg-[#FCFCFC] min-h-screen pb-28">
+        {/* Rich Header */}
+        <div className="relative w-full h-48 bg-gray-900 flex-shrink-0">
+          <div className="absolute inset-0 opacity-40 bg-cover bg-center" style={{ backgroundImage: `url('https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&q=80')` }} />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#FCFCFC] to-transparent" />
         </div>
 
-        <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 mb-6 space-y-6">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-[#F9F9F9] flex items-center justify-center">
-              <ClockIcon className="w-5 h-5 text-gray-500" />
+        <div className="px-6 -mt-16 relative z-10">
+          <div className="flex flex-col items-center mb-8">
+            <div className="w-28 h-28 rounded-[30px] overflow-hidden bg-white shadow-xl border-4 border-white flex justify-center items-center mb-4">
+              {logoUrl ? <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" /> : <span className="text-5xl">🥗</span>}
             </div>
-            <div>
-              <p className="text-xs text-gray-400 font-bold mb-0.5">أوقات العمل</p>
-              <p className="text-sm font-semibold text-gray-900">{extras.openingHours || "مفتوح على مدار الساعة"}</p>
-            </div>
+            <h2 className="text-2xl font-black text-gray-900">{menu?.name || "مطعمنا"}</h2>
+            {extras.restaurantLocation && <p className="text-gray-500 text-sm mt-1">{extras.restaurantLocation}</p>}
           </div>
-          <div className="w-full h-px bg-gray-50" />
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-full bg-[#F9F9F9] flex items-center justify-center">
-              <PhoneIcon className="w-5 h-5 text-gray-500" />
+
+          <div className="bg-white rounded-[24px] p-6 shadow-[0_5px_20px_rgba(0,0,0,0.03)] border border-gray-50 mb-6 space-y-6">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-[#F9F9F9] flex items-center justify-center">
+                <ClockIcon className="w-5 h-5 text-gray-500" />
+              </div>
+              <div>
+                <p className="text-xs text-gray-400 font-bold mb-0.5">أوقات العمل</p>
+                <p className="text-sm font-semibold text-gray-900">{extras.openingHours || "مفتوح على مدار الساعة"}</p>
+              </div>
             </div>
-            <div>
-              <p className="text-xs text-gray-400 font-bold mb-0.5">رقم التواصل</p>
-              <p className="text-sm font-semibold text-gray-900">{extras.contactPhone || "غير متوفر"}</p>
+            <div className="w-full h-px bg-gray-50" />
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-[#F9F9F9] flex items-center justify-center">
+                <PhoneIcon className="w-5 h-5 text-gray-500" />
+              </div>
+              <div>
+                <p className="text-xs text-gray-400 font-bold mb-0.5">رقم التواصل</p>
+                <p className="text-sm font-semibold text-gray-900">{extras.contactPhone || "غير متوفر"}</p>
+              </div>
             </div>
+            {extras.instagramUrl && (
+              <>
+                <div className="w-full h-px bg-gray-50" />
+                <a href={extras.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center gap-4 group">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500 flex items-center justify-center shadow-sm">
+                    <InstagramIcon className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-400 font-bold mb-0.5">انستغرام</p>
+                    <p className="text-sm font-semibold text-gray-900">تابعنا على انستغرام</p>
+                  </div>
+                </a>
+              </>
+            )}
           </div>
-          {extras.instagramUrl && (
-            <>
-              <div className="w-full h-px bg-gray-50" />
-              <a href={extras.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center gap-4 group">
-                <div className="w-12 h-12 rounded-full bg-[#F9F9F9] flex items-center justify-center group-hover:bg-gray-100 transition-colors">
-                  <InstagramIcon className="w-5 h-5 text-gray-500" />
-                </div>
-                <div>
-                  <p className="text-xs text-gray-400 font-bold mb-0.5">انستغرام</p>
-                  <p className="text-sm font-semibold text-gray-900" style={{ color: primaryColor }}>تابعنا على انستغرام</p>
-                </div>
-              </a>
-            </>
+
+          {/* Location Map Placeholder */}
+          {extras.restaurantLocation && (
+            <div className="bg-white rounded-[24px] p-4 shadow-[0_5px_20px_rgba(0,0,0,0.03)] border border-gray-50 mb-6 relative overflow-hidden">
+               <div className="w-full h-32 bg-gray-100 rounded-[16px] overflow-hidden relative">
+                 <div className="absolute inset-0 opacity-50 bg-[url('https://maps.gstatic.com/mapfiles/api-3/images/cb_default.png')] bg-cover bg-center" />
+                 <div className="absolute inset-0 flex items-center justify-center">
+                   <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-lg">
+                     <MapPinIcon className="w-5 h-5 text-red-500" />
+                   </div>
+                 </div>
+               </div>
+               <p className="text-center font-bold text-sm text-gray-700 mt-4">{extras.restaurantLocation}</p>
+            </div>
+          )}
+
+          {extras.aboutStory && (
+            <div className="bg-white rounded-[24px] p-6 shadow-[0_5px_20px_rgba(0,0,0,0.03)] border border-gray-50">
+              <h3 className="font-black text-gray-900 mb-3">قصتنا</h3>
+              <p className="text-sm text-gray-500 leading-relaxed text-justify">{extras.aboutStory}</p>
+            </div>
           )}
         </div>
-
-        {extras.aboutStory && (
-          <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50">
-            <h3 className="font-black text-gray-900 mb-3">قصتنا</h3>
-            <p className="text-sm text-gray-500 leading-relaxed">{extras.aboutStory}</p>
-          </div>
-        )}
       </div>
     );
   }
@@ -841,11 +961,13 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
       {activeTab === "explore" && renderExplorePage()}
       {activeTab === "cart" && renderCartPage()}
       {activeTab === "favorites" && renderFavoritesPage()}
+      {activeTab === "reviews" && renderReviewsPage()}
       {activeTab === "profile" && renderProfilePage()}
+      {activeTab === "notifications" && renderNotificationsPage()}
 
-      {/* SnapEats Style Bottom Nav */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-50 flex items-center justify-between px-8 py-4 pb-safe shadow-[0_-5px_15px_rgba(0,0,0,0.02)] z-50">
-        <button onClick={() => navTab("explore")} className="relative flex flex-col items-center justify-center w-12 h-12 transition-all">
+      {/* SnapEats Style Bottom Nav - 5 Tabs */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-50 flex items-center justify-between px-6 py-4 pb-safe shadow-[0_-5px_15px_rgba(0,0,0,0.02)] z-50">
+        <button onClick={() => navTab("explore")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
           {activeTab === "explore" 
             ? <>
                 <HomeSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
@@ -854,7 +976,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
             : <HomeOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
           }
         </button>
-        <button onClick={() => navTab("favorites")} className="relative flex flex-col items-center justify-center w-12 h-12 transition-all">
+        <button onClick={() => navTab("favorites")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
           {activeTab === "favorites"
             ? <>
                 <HeartSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
@@ -863,17 +985,26 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
             : <HeartOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
           }
         </button>
-        <button onClick={() => navTab("cart")} className="relative flex flex-col items-center justify-center w-12 h-12 transition-all">
+        <button onClick={() => navTab("cart")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
           {cartCount > 0 && <span className="absolute top-1 right-2 w-2 h-2 rounded-full border-2 border-white" style={{ backgroundColor: primaryColor }} />}
           {activeTab === "cart"
             ? <>
-                <BellSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
+                <ShoppingBagSolid className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
                 <div className="w-1 h-1 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
               </>
-            : <BellOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
+            : <ShoppingBagOutline className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
           }
         </button>
-        <button onClick={() => navTab("profile")} className="relative flex flex-col items-center justify-center w-12 h-12 transition-all">
+        <button onClick={() => navTab("reviews")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
+          {activeTab === "reviews"
+            ? <>
+                <StarSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
+                <div className="w-1 h-1 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
+              </>
+            : <StarOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
+          }
+        </button>
+        <button onClick={() => navTab("profile")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
           {activeTab === "profile"
             ? <>
                 <UserSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
