@@ -31,6 +31,8 @@ const UserSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" widt
 const BikeIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg>;
 const ShoppingBagOutline = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>;
 const ShoppingBagSolid = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>;
+const CartOutlineIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>;
+const CartSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12Z"/></svg>;
 const GridIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>;
 const BellOutlineIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>;
 const BellSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>;
@@ -1198,16 +1200,39 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
             : <HeartOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
           }
         </button>
-        <button onClick={() => navTab("cart")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
-          {cartCount > 0 && <span className="absolute top-1 right-2 w-2 h-2 rounded-full border-2 border-white" style={{ backgroundColor: primaryColor }} />}
-          {activeTab === "cart"
-            ? <>
-                <ShoppingBagSolid className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
-                <div className="w-1 h-1 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
-              </>
-            : <ShoppingBagOutline className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
-          }
-        </button>
+        <div className="relative flex flex-col items-center justify-center w-14 h-10">
+          <button 
+            onClick={() => navTab("cart")} 
+            className="relative flex items-center justify-center rounded-full transition-all duration-300 active:scale-90 hover:scale-105"
+            style={{ 
+              width: activeTab === "cart" ? "56px" : "48px",
+              height: activeTab === "cart" ? "56px" : "48px",
+              transform: activeTab === "cart" ? "translateY(-22px)" : "translateY(-14px)",
+              backgroundColor: activeTab === "cart" ? primaryColor : "#FFFFFF",
+              border: `2px solid ${primaryColor}`,
+              boxShadow: activeTab === "cart" 
+                ? `0 10px 25px -6px ${primaryColor}80, 0 4px 12px ${primaryColor}20` 
+                : `0 4px 14px rgba(0, 0, 0, 0.06)`,
+            }}
+          >
+            {activeTab === "cart"
+              ? <CartSolidIcon className="w-6 h-6 text-white" />
+              : <CartOutlineIcon className="w-5.5 h-5.5" style={{ color: primaryColor }} />
+            }
+            
+            {cartCount > 0 && (
+              <span 
+                className="absolute -top-1 -right-1 min-w-[20px] h-5 rounded-full px-1.5 flex items-center justify-center text-[10px] font-black text-white border-2 border-white shadow-sm"
+                style={{ backgroundColor: "#E11D48" }}
+              >
+                {cartCount}
+              </span>
+            )}
+          </button>
+          {activeTab === "cart" && (
+            <div className="w-1 h-1 rounded-full absolute bottom-0" style={{ backgroundColor: primaryColor }} />
+          )}
+        </div>
         <button onClick={() => navTab("reviews")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
           {activeTab === "reviews"
             ? <>
