@@ -703,10 +703,15 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
         {/* Header: Location & Logo & Bell */}
         <div className="flex items-center justify-between mb-6">
           {extras.restaurantLocation ? (
-            <div className="flex items-center gap-2 max-w-[60%]">
+            <a 
+              href={extras.locationUrl || (extras.restaurantLocation.startsWith('http') ? extras.restaurantLocation : `https://maps.google.com/?q=${encodeURIComponent(extras.restaurantLocation)}`)}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-2 max-w-[60%] hover:opacity-80 active:scale-98 transition-all"
+            >
               <MapPinIcon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
               <span className="font-bold text-sm text-gray-900 truncate">{extras.restaurantLocation}</span>
-            </div>
+            </a>
           ) : <div />}
           
           <div className="flex items-center gap-3">
