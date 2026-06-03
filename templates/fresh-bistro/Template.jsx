@@ -1180,77 +1180,102 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
       {activeTab === "profile" && renderProfilePage()}
       {activeTab === "notifications" && renderNotificationsPage()}
 
-      {/* SnapEats Style Bottom Nav - 5 Tabs */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-50 flex items-center justify-between px-6 py-4 pb-safe shadow-[0_-5px_15px_rgba(0,0,0,0.02)] z-50">
-        <button onClick={() => navTab("explore")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
-          {activeTab === "explore" 
-            ? <>
-                <HomeSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
-                <div className="w-1 h-1 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
-              </>
-            : <HomeOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
-          }
-        </button>
-        <button onClick={() => navTab("favorites")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
-          {activeTab === "favorites"
-            ? <>
-                <HeartSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
-                <div className="w-1 h-1 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
-              </>
-            : <HeartOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
-          }
-        </button>
-        <div className="relative flex flex-col items-center justify-center w-14 h-10">
-          <button 
-            onClick={() => navTab("cart")} 
-            className="relative flex items-center justify-center rounded-full transition-all duration-300 active:scale-90 hover:scale-105"
-            style={{ 
-              width: activeTab === "cart" ? "56px" : "48px",
-              height: activeTab === "cart" ? "56px" : "48px",
-              transform: activeTab === "cart" ? "translateY(-22px)" : "translateY(-14px)",
-              backgroundColor: activeTab === "cart" ? primaryColor : "#FFFFFF",
-              border: `2px solid ${primaryColor}`,
-              boxShadow: activeTab === "cart" 
-                ? `0 10px 25px -6px ${primaryColor}80, 0 4px 12px ${primaryColor}20` 
-                : `0 4px 14px rgba(0, 0, 0, 0.06)`,
-            }}
-          >
-            {activeTab === "cart"
-              ? <CartSolidIcon className="w-6 h-6 text-white" />
-              : <CartOutlineIcon className="w-5.5 h-5.5" style={{ color: primaryColor }} />
-            }
-            
-            {cartCount > 0 && (
-              <span 
-                className="absolute -top-1 -right-1 min-w-[20px] h-5 rounded-full px-1.5 flex items-center justify-center text-[10px] font-black text-white border-2 border-white shadow-sm"
-                style={{ backgroundColor: "#E11D48" }}
-              >
-                {cartCount}
-              </span>
-            )}
-          </button>
-          {activeTab === "cart" && (
-            <div className="w-1 h-1 rounded-full absolute bottom-0" style={{ backgroundColor: primaryColor }} />
-          )}
+      {/* Premium Curved Bottom Bar - Native App Style */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 pb-safe">
+        {/* Backdrop Layer with filter drop-shadow to trace the curve */}
+        <div 
+          className="absolute top-0 left-0 right-0 h-[64px] flex items-end pointer-events-none select-none"
+          style={{ filter: 'drop-shadow(0px -8px 20px rgba(0, 0, 0, 0.03))' }}
+        >
+          <div className="flex-1 h-[64px] bg-white border-t border-[#F3F4F6]" />
+          <div className="w-24 h-[64px] flex-shrink-0 relative">
+            <svg viewBox="0 0 96 64" xmlns="http://www.w3.org/2000/svg" className="w-full h-full" preserveAspectRatio="none">
+              <path d="M0 0 C 18 0, 24 36, 48 36 C 72 36, 78 0, 96 0 L 96 64 L 0 64 Z" fill="white" />
+              <path d="M0 0 C 18 0, 24 36, 48 36 C 72 36, 78 0, 96 0" fill="none" stroke="#F3F4F6" strokeWidth="1.5" />
+            </svg>
+          </div>
+          <div className="flex-1 h-[64px] bg-white border-t border-[#F3F4F6]" />
         </div>
-        <button onClick={() => navTab("reviews")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
-          {activeTab === "reviews"
-            ? <>
-                <StarSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
-                <div className="w-1 h-1 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
-              </>
-            : <StarOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
-          }
-        </button>
-        <button onClick={() => navTab("profile")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all">
-          {activeTab === "profile"
-            ? <>
-                <UserSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
-                <div className="w-1 h-1 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
-              </>
-            : <UserOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
-          }
-        </button>
+        
+        {/* Safe Area Backdrop Fill */}
+        <div className="absolute top-[64px] bottom-0 left-0 right-0 bg-white pointer-events-none" />
+
+        {/* Buttons Layer */}
+        <div className="relative w-full h-[64px] flex items-center justify-between px-6">
+          <button onClick={() => navTab("explore")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
+            {activeTab === "explore" 
+              ? <>
+                  <HomeSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
+                  <div className="w-1.5 h-1.5 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
+                </>
+              : <HomeOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
+            }
+          </button>
+          
+          <button onClick={() => navTab("favorites")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
+            {activeTab === "favorites"
+              ? <>
+                  <HeartSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
+                  <div className="w-1.5 h-1.5 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
+                </>
+              : <HeartOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
+            }
+          </button>
+
+          {/* Central Floating Cart Button */}
+          <div className="relative flex flex-col items-center justify-center w-14 h-14 -mt-10">
+            <button 
+              onClick={() => navTab("cart")} 
+              className="relative flex items-center justify-center rounded-full transition-all duration-300 active:scale-90 hover:scale-105"
+              style={{ 
+                width: activeTab === "cart" ? "58px" : "52px",
+                height: activeTab === "cart" ? "58px" : "52px",
+                backgroundColor: activeTab === "cart" ? primaryColor : "#FFFFFF",
+                border: `2.5px solid ${primaryColor}`,
+                boxShadow: activeTab === "cart" 
+                  ? `0 12px 28px -4px ${primaryColor}80, 0 4px 12px ${primaryColor}20` 
+                  : `0 4px 16px rgba(0, 0, 0, 0.08)`,
+              }}
+            >
+              {activeTab === "cart"
+                ? <CartSolidIcon className="w-6.5 h-6.5 text-white" />
+                : <CartOutlineIcon className="w-6 h-6" style={{ color: primaryColor }} />
+              }
+              
+              {cartCount > 0 && (
+                <span 
+                  className="absolute -top-1 -right-1 min-w-[20px] h-5 rounded-full px-1.5 flex items-center justify-center text-[10px] font-black text-white border-2 border-white shadow-md animate-pulse"
+                  style={{ backgroundColor: "#EF4444" }}
+                >
+                  {cartCount}
+                </span>
+              )}
+            </button>
+            {activeTab === "cart" && (
+              <div className="w-1.5 h-1.5 rounded-full absolute -bottom-1" style={{ backgroundColor: primaryColor }} />
+            )}
+          </div>
+
+          <button onClick={() => navTab("reviews")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
+            {activeTab === "reviews"
+              ? <>
+                  <StarSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
+                  <div className="w-1.5 h-1.5 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
+                </>
+              : <StarOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
+            }
+          </button>
+          
+          <button onClick={() => navTab("profile")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
+            {activeTab === "profile"
+              ? <>
+                  <UserSolidIcon className="w-6 h-6 mb-1 transition-all" style={{ color: primaryColor }} />
+                  <div className="w-1.5 h-1.5 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
+                </>
+              : <UserOutlineIcon className="w-6 h-6 text-gray-300 hover:text-gray-400 transition-colors" />
+            }
+          </button>
+        </div>
       </div>
     </div>
   );
