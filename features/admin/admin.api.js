@@ -84,4 +84,17 @@ export const adminApi = {
   createSalesRep: (body) => api.post("/admin/sales-reps", body),
 
   updateSalesRep: (repId, body) => api.patch(`/admin/sales-reps/${idSeg(repId)}`, body),
+
+  // —— Malls ——
+  listMalls: (params = {}) => api.get(`/admin/malls${qs(params)}`),
+
+  createMall: (body) => api.post("/admin/malls", body),
+
+  getMall: (mallId) => api.get(`/admin/malls/${idSeg(mallId)}`),
+
+  suspendMall: (mallId) => api.post(`/admin/malls/${idSeg(mallId)}/suspend`),
+
+  reactivateMall: (mallId) => api.post(`/admin/malls/${idSeg(mallId)}/reactivate`),
+
+  transferMallOwnership: (mallId, body) => api.post(`/admin/malls/${idSeg(mallId)}/transfer`, body),
 };
