@@ -578,8 +578,6 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder }) {
   const lines = runtime?.cartLines || [];
   const subtotal = runtime?.cartTotal || 0;
   const total = subtotal;
-  const [instructions, setInstructions] = useState("");
-  const [promoCode, setPromoCode] = useState("");
 
   if (lines.length === 0) {
     return (
@@ -668,36 +666,6 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder }) {
               </div>
             );
           })}
-        </div>
-
-        {/* Promo code & Notes */}
-        <div className="space-y-4 mb-6">
-          <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-50">
-            <h3 className="text-xs font-black text-gray-900 mb-3">رمز ترويجي / كوبون</h3>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={promoCode}
-                onChange={(e) => setPromoCode(e.target.value)}
-                placeholder="أدخل رمز الكوبون..."
-                className="flex-1 bg-gray-50 border border-gray-100 rounded-full px-4 py-2.5 text-xs outline-none focus:border-emerald-500 transition-colors"
-              />
-              <button className="bg-gray-900 text-white rounded-full px-6 py-2.5 text-xs font-black active:scale-95 transition-transform">
-                تطبيق
-              </button>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-50">
-            <h3 className="text-xs font-black text-gray-900 mb-3">تعليمات خاصة بالطلب</h3>
-            <textarea
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
-              placeholder="اكتب أي ملاحظة للمطبخ هنا..."
-              className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-xs outline-none resize-none focus:border-emerald-500 transition-colors"
-              rows={3}
-            />
-          </div>
         </div>
       </div>
 
