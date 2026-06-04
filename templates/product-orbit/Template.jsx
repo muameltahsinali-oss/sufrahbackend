@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
@@ -81,6 +81,8 @@ const CartSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" widt
 const BellOutlineIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>;
 const MenuIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="14" y1="6" y2="6"/><line x1="4" x2="18" y1="18" y2="18"/></svg>;
 const ChevronRightIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>;
+const XIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>;
+const CheckCircleIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>;
 
 // ─────────────────────────────────────────────
 // HELPERS
@@ -150,6 +152,65 @@ function useOnboarding(menuId, isBuilder) {
   }, [menuId, isBuilder]);
 
   return { show, dismiss };
+}
+
+// ─────────────────────────────────────────────
+// ORDER STATUS TOAST HOOK
+// ─────────────────────────────────────────────
+function useOrderStatusToast() {
+  const [toast, setToast] = useState(null);
+  const timerRef = useRef(null);
+
+  const showToast = useCallback((data) => {
+    setToast(data);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setToast(null), 4800);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    clearTimeout(timerRef.current);
+    setToast(null);
+  }, []);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
+  return { toast, showToast, dismissToast };
+}
+
+// ─────────────────────────────────────────────
+// ORDER STATUS TOAST COMPONENT
+// ─────────────────────────────────────────────
+function StatusToast({ toast, dismiss }) {
+  return (
+    <AnimatePresence>
+      {toast && (
+        <motion.div
+          key={toast.id}
+          initial={{ opacity: 0, y: -72, scale: 0.92 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -56, scale: 0.94 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 26 }}
+          className="fixed top-4 left-3 right-3 z-[300] mx-auto max-w-sm"
+          dir="rtl"
+        >
+          <div className="bg-gray-900/96 backdrop-blur-md text-white rounded-[22px] pl-3 pr-4 py-3.5 flex items-center gap-3 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
+            <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 text-lg">
+              {toast.emoji}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[13px] font-black leading-tight">{toast.title}</p>
+              {toast.message && <p className="text-[10px] text-white/60 mt-0.5 line-clamp-1">{toast.message}</p>}
+            </div>
+            <button
+              onClick={dismiss}
+              className="w-7 h-7 rounded-full bg-white/12 flex items-center justify-center flex-shrink-0 active:scale-90 transition-transform"
+            >
+              <XIcon className="w-3.5 h-3.5 text-white/80" />
+            </button>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 }
 
 // ─────────────────────────────────────────────
@@ -1112,6 +1173,25 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     sheetOpen: true,
   });
 
+  // Order status toast
+  const { toast: statusToast, showToast, dismissToast } = useOrderStatusToast();
+  const prevStatusRef = useRef(null);
+
+  useEffect(() => {
+    if (!tracker.status || isBuilder || tracker.status === prevStatusRef.current) return;
+    prevStatusRef.current = tracker.status;
+    const messages = {
+      sent:      { title: 'تم إرسال طلبك بنجاح', message: 'جاري مراجعة الطلب من قبل المطبخ.', emoji: '📝' },
+      accepted:  { title: 'تم قبول طلبك', message: 'طلبك بانتظار التحضير الآن.', emoji: '👍' },
+      preparing: { title: 'طلبك قيد التحضير', message: 'طاهينا يحضّر طبقك بكل حب.', emoji: '🍳' },
+      ready:     { title: 'طلبك جاهز!', message: 'تفضّل، طلبك لذيذ وبانتظارك.', emoji: '🛍️' },
+      done:      { title: 'تم تسليم الطلب', message: 'بالهناء والشفاء! نتطلع لخدمتك.', emoji: '🎉' },
+      cancelled: { title: 'تم إلغاء الطلب', message: 'للأسف تم إلغاء طلبك من قبل المطعم.', emoji: '❌' },
+    };
+    const info = messages[tracker.status];
+    if (info) showToast({ id: tracker.status, ...info });
+  }, [tracker.status, isBuilder, showToast]);
+
   const [unreadNotifications, setUnreadNotifications] = useState(false);
 
   const dynamicNotifications = useMemo(() => {
@@ -1370,18 +1450,25 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
       <BasilLeaf className="absolute top-20 right-[-24px] w-24 h-24 opacity-15 pointer-events-none rotate-45" />
       <BasilLeaf className="absolute bottom-[22%] left-[-20px] w-20 h-20 opacity-10 pointer-events-none -rotate-12" />
 
-      {/* ── Dark Background Oval — left-center, ~70% wide, ~82% tall ── */}
+      {/* ── Order Status Toast ── */}
+      <StatusToast toast={statusToast} dismiss={dismissToast} />
+
+      {/* ── Dark Background Oval
+           Width  65% → right edge at: -28% + 65% = 37%
+           Active item at dx=+18 from center: ~52% of screen ✓
+           Near items at dx=-18 from center: inside dark area ✓
+      ── */}
       <div
-        className="absolute z-0 pointer-events-none transition-colors duration-500"
+        className="absolute z-0 pointer-events-none transition-colors duration-700"
         style={{
           backgroundColor: curvedShapeColor,
-          width: '72%',
-          height: '82%',
-          left: '-22%',
+          width: '65%',
+          height: '90%',
+          left: '-28%',
           top: '50%',
-          transform: 'translateY(-52%) rotate(-6deg)',
+          transform: 'translateY(-50%) rotate(-3deg)',
           borderRadius: '50%',
-          boxShadow: 'inset -12px 0 36px rgba(0,0,0,0.18)',
+          boxShadow: '18px 0 55px rgba(0,0,0,0.07), inset -10px 0 30px rgba(0,0,0,0.12)',
         }}
       />
 
@@ -1446,19 +1533,25 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
               All offsets are in px applied via Framer Motion `x` / `y`.
             */}
             {(() => {
-              const BASE = 148; // base circle diameter in px
+              const shouldReduce = false; // useReducedMotion() not called in IIFE
+              const BASE = 152; // base plate diameter in px
+
+              // Slot positions — active item (offset 0) shifts RIGHT by +18px
+              // to visually "pop" off the right edge of the dark oval.
+              // Near/far items shift LEFT into the dark area.
               const slots = [
-                { dy: -196, dx: -30, scale: 0.40, opacity: 0.22, blur: 3.5 },
-                { dy: -104, dx: -15, scale: 0.63, opacity: 0.58, blur: 1.5 },
-                { dy:    0, dx:   0, scale: 1.00, opacity: 1.00, blur: 0   },
-                { dy:  104, dx: -15, scale: 0.63, opacity: 0.58, blur: 1.5 },
-                { dy:  196, dx: -30, scale: 0.40, opacity: 0.22, blur: 3.5 },
+                { dy: -210, dx: -42, scale: 0.33, opacity: 0.16, blur: 5.0 }, // far top
+                { dy: -112, dx: -22, scale: 0.60, opacity: 0.52, blur: 1.8 }, // near top
+                { dy:    0, dx: +18, scale: 1.00, opacity: 1.00, blur: 0   }, // ACTIVE
+                { dy:  112, dx: -22, scale: 0.60, opacity: 0.52, blur: 1.8 }, // near bottom
+                { dy:  210, dx: -42, scale: 0.33, opacity: 0.16, blur: 5.0 }, // far bottom
               ];
 
+              const SPRING = { type: 'spring', stiffness: 52, damping: 22, mass: 1.05 };
               const count = orbitItems.length;
 
               return slots.map((slot, slotIdx) => {
-                const offset = slotIdx - 2; // -2, -1, 0, +1, +2
+                const offset = slotIdx - 2;
                 const itemIdx = (activeIndex + offset + count * 100) % count;
                 const item = orbitItems[itemIdx];
                 if (!item) return null;
@@ -1466,7 +1559,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
 
                 return (
                   <motion.div
-                    key={`slot${slotIdx}-${item.id}`}
+                    key={`slot-${slotIdx}-${item.id}`}
                     className="absolute cursor-pointer"
                     style={{
                       width: `${BASE}px`,
@@ -1480,7 +1573,8 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                       opacity: slot.opacity,
                       filter: `blur(${slot.blur}px)`,
                     }}
-                    transition={{ type: 'spring', stiffness: 85, damping: 16 }}
+                    transition={SPRING}
+                    whileTap={isActive ? { scale: 0.96 } : { scale: slot.scale * 1.05 }}
                     onClick={() => {
                       if (isActive) {
                         navigateTo(`product:${item.id}`);
@@ -1489,8 +1583,18 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                       }
                     }}
                   >
-                    {/* Plate */}
-                    <div className="w-full h-full rounded-full overflow-hidden bg-white border-[5px] border-white shadow-2xl">
+                    {/* Plate shadow glow for active */}
+                    {isActive && (
+                      <div
+                        className="absolute inset-0 rounded-full pointer-events-none"
+                        style={{
+                          boxShadow: `0 20px 60px -8px ${primaryColor}40, 0 8px 24px rgba(0,0,0,0.18)`,
+                        }}
+                      />
+                    )}
+
+                    {/* Plate image */}
+                    <div className="w-full h-full rounded-full overflow-hidden bg-white border-[6px] border-white relative">
                       {item.image ? (
                         <img
                           src={resolveAssetUrl(item.image)}
@@ -1503,13 +1607,13 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                       )}
                     </div>
 
-                    {/* Spinning dashed ring for active */}
+                    {/* Spinning dashed ring — active only */}
                     {isActive && (
                       <motion.div
-                        className="absolute inset-[-9px] rounded-full border-2 border-dashed pointer-events-none"
+                        className="absolute inset-[-10px] rounded-full border-[2px] border-dashed pointer-events-none"
                         style={{ borderColor: primaryColor }}
                         animate={{ rotate: 360 }}
-                        transition={{ repeat: Infinity, duration: 24, ease: 'linear' }}
+                        transition={{ repeat: Infinity, duration: 28, ease: 'linear' }}
                       />
                     )}
                   </motion.div>
@@ -1547,26 +1651,31 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
         {activeProduct && (
           <motion.div
             key={activeProduct.id}
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -18 }}
-            transition={{ duration: 0.26, ease: 'easeOut' }}
-            className="relative z-10 px-6 pb-4 text-right flex-shrink-0"
+            exit={{ opacity: 0, y: -14 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 px-5 pb-4 text-right flex-shrink-0"
           >
-            <div className="flex items-center gap-1.5 mb-1 justify-end">
+            {/* Rating row */}
+            <div className="flex items-center gap-1.5 mb-1.5 justify-end">
               <span className="text-xs font-black text-gray-700">{getItemMeta(activeProduct.id).rating}</span>
-              <StarIcon className="w-4 h-4 fill-amber-500 text-amber-500" />
+              <StarIcon className="w-4 h-4 fill-amber-400 text-amber-400" />
+              <span className="text-[10px] text-gray-400">({getItemMeta(activeProduct.id).reviews})</span>
             </div>
 
-            <h2 className="text-[22px] font-black text-gray-900 mb-1.5 leading-tight line-clamp-1">
+            {/* Product name */}
+            <h2 className="text-[23px] font-black text-gray-900 mb-1.5 leading-tight line-clamp-1">
               {activeProduct.name}
             </h2>
 
+            {/* Description */}
             <p className="text-[11px] text-gray-400 leading-relaxed mb-4 line-clamp-2">
               {activeProduct.description || 'استمتع بمذاق طبقنا الخاص المحضّر طازجاً بمكونات فاخرة وتوابل سرية.'}
             </p>
 
-            <div className="flex items-center justify-between gap-3">
+            {/* Price + Actions row */}
+            <div className="flex items-center justify-between gap-2">
               <div className="flex flex-col">
                 <span className="text-[9px] text-gray-400 font-bold mb-0.5">السعر</span>
                 <span className="text-xl font-black" style={{ color: primaryColor }}>
@@ -1574,67 +1683,127 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                 </span>
               </div>
 
-              <button
-                onClick={() => navigateTo(`product:${activeProduct.id}`)}
-                className="bg-gray-900 text-white font-black text-xs px-6 h-11 rounded-full shadow-lg active:scale-95 transition-transform flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>تفاصيل الطبق</span>
-                <ArrowLeftIcon className="w-3.5 h-3.5" strokeWidth={3} />
-              </button>
+              <div className="flex items-center gap-2">
+                {/* Quick-add: only when no required option groups */}
+                {!isBuilder && !(activeProduct.optionGroups ?? []).some(g => g.required || Number(g.min_select) > 0) && (
+                  <motion.button
+                    whileTap={{ scale: 0.93 }}
+                    onClick={() => {
+                      runtime?.addToCart?.(activeProduct.id, { optionIds: [], preferences: {} });
+                    }}
+                    className="w-11 h-11 rounded-full flex items-center justify-center shadow-lg border-2 transition-all active:scale-90"
+                    style={{ borderColor: primaryColor, backgroundColor: `${primaryColor}14` }}
+                  >
+                    <PlusIcon className="w-5 h-5" style={{ color: primaryColor }} />
+                  </motion.button>
+                )}
+
+                {/* Details button */}
+                <motion.button
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => navigateTo(`product:${activeProduct.id}`)}
+                  className="bg-gray-900 text-white font-black text-xs px-5 h-11 rounded-full shadow-lg flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>تفاصيل الطبق</span>
+                  <ArrowLeftIcon className="w-3.5 h-3.5" />
+                </motion.button>
+              </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* ── Bottom Navigation Bar ── */}
+      {/* ── Bottom Navigation Bar — reference style ── */}
       <div
-        className="relative z-50 flex-shrink-0 bg-white border-t border-gray-100"
+        className="relative z-50 flex-shrink-0"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <div className="w-full h-16 flex items-center justify-between px-8">
-          <button onClick={() => navTab("explore")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
+        {/* Bar background with premium top shadow */}
+        <div
+          className="absolute inset-0 bg-white"
+          style={{ boxShadow: '0 -8px 32px rgba(0,0,0,0.07)' }}
+        />
+
+        <div className="relative w-full h-[68px] flex items-center justify-between px-7">
+          {/* Home */}
+          <motion.button
+            whileTap={{ scale: 0.88 }}
+            onClick={() => navTab("explore")}
+            className="flex flex-col items-center justify-center gap-0.5 w-11 h-11"
+          >
             {activeTab === "explore" ? (
-              <HomeSolidIcon className="w-[22px] h-[22px]" style={{ color: primaryColor }} />
+              <HomeSolidIcon className="w-6 h-6" style={{ color: primaryColor }} />
             ) : (
-              <HomeOutlineIcon className="w-[22px] h-[22px] text-gray-300" />
+              <HomeOutlineIcon className="w-6 h-6 text-gray-300" />
             )}
             {activeTab === "explore" && (
-              <div className="w-1 h-1 rounded-full mt-0.5" style={{ backgroundColor: primaryColor }} />
+              <div className="w-1 h-1 rounded-full" style={{ backgroundColor: primaryColor }} />
             )}
-          </button>
+          </motion.button>
 
-          <button onClick={() => navigateTo("favorites")} className="flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
-            <HeartOutlineIcon className="w-[22px] h-[22px] text-gray-300" />
-          </button>
+          {/* Favorites */}
+          <motion.button
+            whileTap={{ scale: 0.88 }}
+            onClick={() => navigateTo("favorites")}
+            className="flex flex-col items-center justify-center gap-0.5 w-11 h-11"
+          >
+            <HeartOutlineIcon className="w-6 h-6 text-gray-300" />
+          </motion.button>
 
-          <button
+          {/* Central Cart — elevated, larger, with layered shadow */}
+          <motion.button
+            whileTap={{ scale: 0.90 }}
             onClick={() => navigateTo("cart")}
-            className="relative flex items-center justify-center rounded-full -mt-5 transition-all active:scale-95 flex-shrink-0"
+            className="relative flex items-center justify-center rounded-full flex-shrink-0"
             style={{
-              width: '52px',
-              height: '52px',
+              width: '58px',
+              height: '58px',
+              marginTop: '-22px',
               backgroundColor: primaryColor,
-              boxShadow: `0 8px 22px -4px ${primaryColor}80`,
+              boxShadow: `0 4px 6px rgba(0,0,0,0.06), 0 10px 28px -4px ${primaryColor}70`,
             }}
           >
-            <CartSolidIcon className="w-[22px] h-[22px] text-white" />
-            {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full px-1 flex items-center justify-center text-[9px] font-black text-white bg-red-500 border-2 border-white shadow-sm">
-                {cartCount}
-              </span>
-            )}
-          </button>
+            <CartSolidIcon className="w-6 h-6 text-white" />
+            <AnimatePresence>
+              {cartCount > 0 && (
+                <motion.span
+                  key="badge"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  exit={{ scale: 0 }}
+                  className="absolute -top-1 -right-1 min-w-[20px] h-5 rounded-full px-1.5 flex items-center justify-center text-[9px] font-black text-white bg-red-500 border-2 border-white shadow"
+                >
+                  {cartCount}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
 
-          <button onClick={() => navigateTo("notifications")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
-            <BellOutlineIcon className="w-[22px] h-[22px] text-gray-300" />
+          {/* Notifications */}
+          <motion.button
+            whileTap={{ scale: 0.88 }}
+            onClick={() => navigateTo("notifications")}
+            className="relative flex flex-col items-center justify-center gap-0.5 w-11 h-11"
+          >
+            <BellOutlineIcon className="w-6 h-6 text-gray-300" />
             {unreadNotifications && (
-              <span className="absolute top-2 right-2.5 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primaryColor }} />
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                className="absolute top-2 right-2 w-2 h-2 rounded-full border-2 border-white"
+                style={{ backgroundColor: primaryColor }}
+              />
             )}
-          </button>
+          </motion.button>
 
-          <button onClick={() => navigateTo("profile")} className="flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
-            <UserOutlineIcon className="w-[22px] h-[22px] text-gray-300" />
-          </button>
+          {/* Profile */}
+          <motion.button
+            whileTap={{ scale: 0.88 }}
+            onClick={() => navigateTo("profile")}
+            className="flex flex-col items-center justify-center gap-0.5 w-11 h-11"
+          >
+            <UserOutlineIcon className="w-6 h-6 text-gray-300" />
+          </motion.button>
         </div>
       </div>
 
