@@ -13,6 +13,7 @@
 import MarketplaceModernTemplate from "./marketplace-modern/Template";
 import FastFoodModernTemplate from "./fast-food-modern/TemplateMain";
 import FreshBistroTemplate from "./fresh-bistro/Template";
+import ProductOrbitTemplate from "./product-orbit/Template";
 import { SOLID_SECTIONS, STANDARD_BOTTOM_NAV } from "./_shared/solidDefaults.js";
 
 /** Optional location chip beside hero badge (menu settings → hero section). */
@@ -193,6 +194,62 @@ export const TEMPLATE_REGISTRY = [
       { kind: "text", path: "extras.instagramUrl", label: "رابط انستغرام" },
     ],
     aliases: ["bistro", "fresh", "healthy-food", "snap-eats", "fresh-food"],
+  },
+  {
+    id: "product-orbit",
+    editingMode: "limited",
+    experienceType: "app",
+    layoutType: "showcase",
+    capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
+    component: ProductOrbitTemplate,
+    plan: "free",
+    meta: {
+      hidden: false,
+      nameKey: "tmpl.catalog.product-orbit.name",
+      descKey: "tmpl.catalog.product-orbit.desc",
+      tags: ["Showcase", "Orbit", "Premium", "Food App"],
+      categories: ["all", "app", "premium"],
+      previewSrc: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Premium circular orbit product showcase experience",
+      recommended: true,
+      targeting: "Luxury restaurants, signature food brands, immersive product showcases",
+      paletteHint: ["#10B981", "#0D0D0C"],
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#10B981",
+      fontFamily: "inter",
+      radius: "3xl",
+      experienceNavigation: { type: "bottom-nav" },
+      layoutEngine: { type: "showcase" },
+      extras: {
+        backgroundStyle: "light-neutral",
+        curvedShapeColor: "#0D0D0C",
+        onboardingTitle: "باستا برو",
+        onboardingTagline: "صحة ولذة في كل وجبة، اطلب أطباقك المفضلة بنقرة واحدة.",
+        onboardingHeroImage: "",
+        openingHours: "09:00 ص — 11:00 م",
+        restaurantLocation: "شارع المتنبي، بغداد",
+        contactPhone: "+964 770 123 4567",
+        aboutStory: "نقدم أشهى أنواع المكرونة المحضرة يدوياً بلمسة شيف فاخرة ومكونات صحية وعضوية 100%.",
+        instagramUrl: "https://instagram.com",
+      },
+    },
+    editableFields: [
+      { kind: "image", path: "cover", label: "صورة الغلاف" },
+      { kind: "image", path: "logo", label: "اللوغو" },
+      { kind: "color", path: "extras.curvedShapeColor", label: "لون الخلفية المنحنية" },
+      { kind: "select", path: "extras.backgroundStyle", label: "نمط الخلفية العامة", options: [{ value: "light-neutral", label: "فاتح" }, { value: "dark", label: "داكن" }] },
+      { kind: "text", path: "extras.onboardingTitle", label: "عنوان شاشة الترحيب" },
+      { kind: "text", path: "extras.onboardingTagline", label: "شعار شاشة الترحيب" },
+      { kind: "image", path: "extras.onboardingHeroImage", label: "صورة شاشة الترحيب" },
+      { kind: "text", path: "extras.restaurantLocation", label: "موقع المطعم" },
+      { kind: "text", path: "extras.openingHours", label: "أوقات العمل" },
+      { kind: "text", path: "extras.contactPhone", label: "رقم التواصل" },
+      { kind: "textarea", path: "extras.aboutStory", label: "قصة المطعم" },
+      { kind: "text", path: "extras.instagramUrl", label: "رابط انستغرام" },
+    ],
+    aliases: ["orbit", "product-orbit", "showcase-orbit"],
   }
 ];
 

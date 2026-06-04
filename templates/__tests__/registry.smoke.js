@@ -58,7 +58,7 @@ function readRegistryText() {
 const { ids, aliases, plans } = readRegistryText();
 
 // 1. Required count + presence
-const EXPECTED_COUNT = 3;
+const EXPECTED_COUNT = 4;
 if (ids.length !== EXPECTED_COUNT) {
   fail(`expected ${EXPECTED_COUNT} templates, got ${ids.length}`);
 } else {
@@ -69,6 +69,7 @@ const expected = [
   "marketplace-modern",
   "fast-food-modern",
   "fresh-bistro",
+  "product-orbit",
 ];
 for (const id of expected) {
   if (!ids.includes(id)) fail(`missing template id: ${id}`);
