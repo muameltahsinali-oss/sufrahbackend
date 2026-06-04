@@ -1,4 +1,4 @@
-import MallRenderer from "../../../../../components/mall/MallRenderer";
+import MallRenderer from "../../../../../../components/mall/MallRenderer";
 import Link from "next/link";
 
 export default async function MallCategoryPage({ params }) {
