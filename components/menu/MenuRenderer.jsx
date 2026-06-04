@@ -112,7 +112,7 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
         </div>
       </div>
       {!hideChrome ? <CheckoutModal runtime={runtime} /> : null}
-      {!hideChrome && resolvedId !== "marketplace-modern" && resolvedId !== "fresh-bistro" ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
+      {!hideChrome && resolvedId !== "marketplace-modern" && resolvedId !== "fresh-bistro" && resolvedId !== "product-orbit" ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
       {!hideChrome ? (
         <ItemDetailModal
           open={runtime.customizeOpen}

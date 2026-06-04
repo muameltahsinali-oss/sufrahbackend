@@ -913,6 +913,161 @@ function NotificationsPage({ dynamicNotifications, unreadNotifications, onBack, 
 }
 
 // ─────────────────────────────────────────────
+// RATING PAGE (Dedicated Premium View)
+// ─────────────────────────────────────────────
+function RatingPage({ menu, settings, primaryColor, onBack }) {
+  const [restaurantRating, setRestaurantRating] = useState(0);
+  const [serviceRating, setServiceRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+
+  const handleSubmit = async () => {
+    setError("");
+    if (restaurantRating < 1 || serviceRating < 1) {
+      setError("يرجى تحديد تقييم الطعام والخدمة بالنجوم");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await menuApi.submitPublicRating({
+        menu_id: Number(menu?.id),
+        restaurant_rating: restaurantRating,
+        service_rating: serviceRating,
+        comment: comment.trim() || undefined,
+        source: "product-orbit:rating-page",
+      });
+      setSuccess(true);
+    } catch (err) {
+      setError(err?.message || "حدث خطأ أثناء إرسال تقييمك");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (success) {
+    return (
+      <div className="absolute inset-0 bg-[#F8F8F6] flex flex-col items-center justify-center p-8 text-center relative overflow-hidden">
+        {/* Background Decor */}
+        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+        <BasilLeaf className="absolute -top-12 -left-12 w-48 h-48 opacity-10 blur-[1px] pointer-events-none rotate-45" />
+        <BasilLeaf className="absolute -bottom-12 -right-12 w-48 h-48 opacity-10 blur-[1px] pointer-events-none rotate-90" />
+
+        <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mb-6 shadow-md border border-emerald-100 text-4xl relative z-10 animate-bounce">
+          🎉
+        </div>
+        <h2 className="text-xl font-black text-gray-900 mb-2 relative z-10">شكراً لتقييمك!</h2>
+        <p className="text-xs text-gray-500 mb-8 max-w-[260px] leading-relaxed relative z-10">
+          يسعدنا تلقي ملاحظاتك القيمة دائماً لتحسين جودة خدمتنا.
+        </p>
+        <button
+          onClick={() => {
+            setSuccess(false);
+            setRestaurantRating(0);
+            setServiceRating(0);
+            setComment("");
+          }}
+          className="px-8 py-3.5 rounded-full font-black text-white text-xs shadow-lg active:scale-95 transition-all relative z-10"
+          style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
+        >
+          تقديم تقييم آخر
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+      {/* Background Decor */}
+      <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+      <BasilLeaf className="absolute -top-12 -left-12 w-48 h-48 opacity-10 blur-[1px] pointer-events-none rotate-45" />
+      <BasilLeaf className="absolute -bottom-12 -right-12 w-48 h-48 opacity-10 blur-[1px] pointer-events-none rotate-90" />
+
+      {/* Header */}
+      <div className="flex items-center justify-between px-6 py-5 bg-[#F8F8F6] relative z-10 border-b border-gray-100">
+        <button onClick={onBack} className="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-md active:scale-95 transition-transform text-gray-900 border border-gray-100">
+          <ArrowLeftIcon className="w-5 h-5 rotate-180" />
+        </button>
+        <h2 className="text-lg font-black text-gray-900">تقييم التجربة</h2>
+        <div className="w-11" />
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-6 py-6 pb-28 relative z-10">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100 mb-6 flex flex-col items-center text-center">
+          <div className="w-14 h-14 bg-amber-50 rounded-2xl flex items-center justify-center text-2xl mb-3 shadow-inner">
+            ⭐
+          </div>
+          <h3 className="font-black text-sm text-gray-900 mb-1">ساعدنا في تحسين جودة الطعام والخدمة</h3>
+          <p className="text-[10px] text-gray-400">رأيك يهمنا لبناء تجربة طعام استثنائية</p>
+        </div>
+
+        {/* Restaurant Rating */}
+        <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 mb-4">
+          <h4 className="font-black text-xs text-gray-800 mb-3">تقييم المطعم والطعام</h4>
+          <div className="flex gap-3.5 justify-center" dir="ltr">
+            {[1, 2, 3, 4, 5].map(star => {
+              const active = restaurantRating >= star;
+              return (
+                <button key={star} onClick={() => setRestaurantRating(star)} className="active:scale-90 transition-all duration-150">
+                  {active ? (
+                    <StarSolidIcon className="w-9 h-9 text-amber-400 fill-amber-400 filter drop-shadow-[0_2px_4px_rgba(251,191,36,0.2)]" />
+                  ) : (
+                    <StarOutlineIcon className="w-9 h-9 text-gray-300" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Service Rating */}
+        <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 mb-4">
+          <h4 className="font-black text-xs text-gray-800 mb-3">تقييم الخدمة والتوصيل</h4>
+          <div className="flex gap-3.5 justify-center" dir="ltr">
+            {[1, 2, 3, 4, 5].map(star => {
+              const active = serviceRating >= star;
+              return (
+                <button key={star} onClick={() => setServiceRating(star)} className="active:scale-90 transition-all duration-150">
+                  {active ? (
+                    <StarSolidIcon className="w-9 h-9 text-amber-400 fill-amber-400 filter drop-shadow-[0_2px_4px_rgba(251,191,36,0.2)]" />
+                  ) : (
+                    <StarOutlineIcon className="w-9 h-9 text-gray-300" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Comment field */}
+        <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 mb-6">
+          <h4 className="font-black text-xs text-gray-800 mb-3">ملاحظات إضافية</h4>
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="اكتب ملاحظة سريعة حول تجربتك (اختياري)..."
+            className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-xs outline-none resize-none transition-all text-right focus:bg-white focus:border-gray-300"
+            rows={3}
+          />
+        </div>
+
+        {error && <p className="text-red-500 text-[10px] font-bold mb-4 text-center">{error}</p>}
+
+        <button
+          disabled={submitting}
+          onClick={handleSubmit}
+          className="w-full h-13.5 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-40"
+          style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
+        >
+          {submitting ? "جاري الإرسال..." : "إرسال التقييم"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
 // MAIN PREMIUM TEMPLATE COMPONENT
 // ─────────────────────────────────────────────
 export default function ProductOrbitTemplate({ menu, categories, settings, runtime, builder }) {
@@ -1276,16 +1431,33 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
           {menu?.name || "Delicious Pasta"}
         </h1>
 
-        <button
-          onClick={() => navigateTo("profile")}
-          className="w-10 h-10 bg-white border border-gray-100 shadow-sm rounded-full overflow-hidden flex items-center justify-center text-gray-900 active:scale-90 transition-transform"
-        >
-          {logoUrl ? (
-            <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" />
-          ) : (
-            <UserOutlineIcon className="w-[18px] h-[18px]" />
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          {/* Notifications Button */}
+          <button
+            onClick={() => navigateTo("notifications")}
+            className="relative w-10 h-10 bg-white border border-gray-100 shadow-sm rounded-full flex items-center justify-center text-gray-900 active:scale-90 transition-transform"
+          >
+            <BellOutlineIcon className="w-[18px] h-[18px]" />
+            {unreadNotifications && (
+              <span
+                className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full border border-white"
+                style={{ backgroundColor: primaryColor }}
+              />
+            )}
+          </button>
+
+          {/* Profile Button */}
+          <button
+            onClick={() => navigateTo("profile")}
+            className="w-10 h-10 bg-white border border-gray-100 shadow-sm rounded-full overflow-hidden flex items-center justify-center text-gray-900 active:scale-90 transition-transform"
+          >
+            {logoUrl ? (
+              <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" />
+            ) : (
+              <UserOutlineIcon className="w-[18px] h-[18px]" />
+            )}
+          </button>
+        </div>
       </header>
 
       {/* ── Category bubble — left edge, inside dark oval area ── */}
@@ -1612,6 +1784,24 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
               />
             </motion.div>
           )}
+
+          {activePage === "rating" && (
+            <motion.div
+              key="rating"
+              initial={{ opacity: 0, x: "30%" }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: "30%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 220 }}
+              className="absolute inset-0 z-10"
+            >
+              <RatingPage
+                menu={menu}
+                settings={settings}
+                primaryColor={primaryColor}
+                onBack={navigateBack}
+              />
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
 
@@ -1688,25 +1878,18 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
             </AnimatePresence>
           </motion.button>
 
-          {/* Notifications */}
+          {/* Rating */}
           <motion.button
             whileTap={{ scale: 0.88 }}
-            onClick={() => navigateTo("notifications")}
-            className="relative flex flex-col items-center justify-center gap-0.5 w-11 h-11"
+            onClick={() => navigateTo("rating")}
+            className="flex flex-col items-center justify-center gap-0.5 w-11 h-11"
           >
-            <BellOutlineIcon
-              className="w-6 h-6"
-              style={{ color: currentTab === "notifications" ? primaryColor : "#D1D5DB" }}
-            />
-            {unreadNotifications && (
-              <motion.span
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                className="absolute top-2 right-2 w-2 h-2 rounded-full border-2 border-white"
-                style={{ backgroundColor: primaryColor }}
-              />
+            {currentTab === "rating" ? (
+              <StarIcon className="w-6 h-6" style={{ color: primaryColor }} />
+            ) : (
+              <StarOutlineIcon className="w-6 h-6 text-gray-300" />
             )}
-            {currentTab === "notifications" && (
+            {currentTab === "rating" && (
               <div className="w-1 h-1 rounded-full" style={{ backgroundColor: primaryColor }} />
             )}
           </motion.button>
