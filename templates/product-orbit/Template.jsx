@@ -328,7 +328,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   }
 
   return (
-    <div dir="rtl" className="fixed inset-0 z-[100] bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       {/* Background Decor */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
       <BasilLeaf className="absolute -top-12 -left-12 w-48 h-48 opacity-10 blur-[1px] pointer-events-none rotate-45" />
@@ -596,7 +596,7 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder }) {
   }
 
   return (
-    <div dir="rtl" className="fixed inset-0 z-[80] bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-5 bg-[#F8F8F6] relative z-10 border-b border-gray-100">
         <button onClick={onBack} className="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-md active:scale-95 transition-transform text-gray-900 border border-gray-100">
@@ -670,7 +670,7 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder }) {
       </div>
 
       {/* Fixed Checkout Summary Bar */}
-      <div className="absolute bottom-0 left-0 right-0 bg-white shadow-[0_-12px_30px_rgba(0,0,0,0.06)] rounded-t-[36px] p-6 z-20 pb-safe">
+      <div className="absolute bottom-0 left-0 right-0 bg-white shadow-[0_-12px_30px_rgba(0,0,0,0.06)] rounded-t-[32px] p-5 z-20">
         <div className="space-y-3.5 mb-6">
           <div className="flex justify-between text-xs font-bold text-gray-400">
             <span>مجموع الطلبات</span>
@@ -708,7 +708,7 @@ function FavoritesPage({ favorites, allItems, settings, primaryColor, onBack, to
   const favItems = allItems.filter(i => favorites.includes(String(i.id)));
 
   return (
-    <div dir="rtl" className="fixed inset-0 z-[80] bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       <BasilLeaf className="absolute -bottom-12 -right-12 w-48 h-48 opacity-5 blur-[1px] pointer-events-none rotate-90" />
       
       {/* Header */}
@@ -785,55 +785,8 @@ function ProfilePage({ menu, settings, primaryColor, onBack, activeTab, navTab, 
   const extras = settings?.extras ?? {};
   const logoUrl = settings?.logo || menu?.settings?.logo;
 
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
-  const [publicReviews, setPublicReviews] = useState([]);
-  const [loadingReviews, setLoadingReviews] = useState(false);
-
-  useEffect(() => {
-    if (activeTab === "profile" && menu?.id) {
-      setLoadingReviews(true);
-      menuApi.getMenuRatings(menu.id, { per_page: 6 })
-        .then(res => {
-          if (res && Array.isArray(res.data)) {
-            setPublicReviews(res.data);
-          }
-        })
-        .catch(() => {})
-        .finally(() => setLoadingReviews(false));
-    }
-  }, [activeTab, menu?.id]);
-
-  const handleSubmitRating = async () => {
-    setError("");
-    if (rating < 1) {
-      setError("يرجى تحديد التقييم بالنجوم");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      await menuApi.submitPublicRating({
-        menu_id: Number(menu?.id),
-        restaurant_rating: rating,
-        service_rating: rating,
-        comment: comment.trim() || undefined,
-        source: "product-orbit:profile",
-      });
-      setSuccess(true);
-      setRating(0);
-      setComment("");
-    } catch (err) {
-      setError(err?.message || "حدث خطأ أثناء إرسال تقييمك");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <div dir="rtl" className="fixed inset-0 z-[80] bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       {/* Cover Image Banner */}
       <div className="relative w-full h-44 bg-gray-900 flex-shrink-0">
         <div
@@ -907,75 +860,6 @@ function ProfilePage({ menu, settings, primaryColor, onBack, activeTab, navTab, 
             <p className="text-xs text-gray-500 leading-relaxed text-justify">{extras.aboutStory}</p>
           </div>
         )}
-
-        {/* Submit Review */}
-        {success ? (
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-50 flex flex-col items-center text-center mb-6 animate-in fade-in">
-            <span className="text-4xl mb-3">❤️</span>
-            <h3 className="text-sm font-black text-gray-900 mb-1">شكراً لتقييمك!</h3>
-            <p className="text-xs text-gray-400 mb-4">يسعدنا تلقي ملاحظاتك القيمة دائماً.</p>
-            <button onClick={() => setSuccess(false)} className="px-5 py-2 rounded-full text-white text-[10px] font-bold shadow-md" style={{ backgroundColor: primaryColor }}>
-              تقديم تقييم آخر
-            </button>
-          </div>
-        ) : (
-          <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-50 mb-6">
-            <h3 className="text-sm font-black text-gray-900 mb-1 text-center">شاركنا رأيك وتجربتك</h3>
-            <p className="text-[11px] text-gray-400 mb-4 text-center">رأيك يساعدنا في التميز والتحسن المستمر</p>
-            
-            <div className="flex justify-center gap-2 mb-4" dir="ltr">
-              {[1, 2, 3, 4, 5].map(star => (
-                <button key={star} onClick={() => setRating(star)} className="active:scale-90 transition-transform">
-                  <StarIcon className={`w-8 h-8 transition-colors ${rating >= star ? "text-amber-500 fill-amber-500" : "text-gray-200"}`} />
-                </button>
-              ))}
-            </div>
-
-            <textarea
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="اكتب رأيك هنا..."
-              className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-xs outline-none resize-none mb-4 focus:border-emerald-500 transition-colors"
-              rows={3}
-            />
-
-            {error && <p className="text-red-500 text-[10px] font-bold mb-3">{error}</p>}
-
-            <button
-              disabled={submitting}
-              onClick={handleSubmitRating}
-              className="w-full h-11 bg-gray-900 hover:bg-black text-white text-xs font-black rounded-full shadow-md active:scale-95 transition-transform"
-            >
-              {submitting ? "جاري الإرسال..." : "إرسال التقييم"}
-            </button>
-          </div>
-        )}
-
-        {/* Public Reviews */}
-        <div className="mb-6">
-          <h3 className="font-black text-sm text-gray-900 mb-4 px-1">آراء الزوار</h3>
-          {loadingReviews ? (
-            <p className="text-xs text-gray-400 text-center py-4">جاري تحميل الآراء...</p>
-          ) : publicReviews.length === 0 ? (
-            <div className="bg-white p-6 rounded-3xl text-center border border-gray-100 text-gray-400 text-xs font-semibold">لا توجد تقييمات سابقة. كن أول من يكتب تقييماً!</div>
-          ) : (
-            <div className="space-y-4">
-              {publicReviews.map((rev) => (
-                <div key={rev.id} className="bg-white p-4 rounded-3xl shadow-sm border border-gray-50">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-bold text-xs text-gray-900">{rev.guest_name || "زائر سفرة"}</h4>
-                    <div className="flex items-center gap-0.5" dir="ltr">
-                      {[...Array(5)].map((_, idx) => (
-                        <StarIcon key={idx} className={`w-3 h-3 ${idx < (rev.restaurant_rating || 0) ? "text-amber-500 fill-amber-500" : "text-gray-200"}`} />
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-xs text-gray-500 leading-relaxed">{rev.comment || "تقييم رائع بدون تعليق."}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );
@@ -986,7 +870,7 @@ function ProfilePage({ menu, settings, primaryColor, onBack, activeTab, navTab, 
 // ─────────────────────────────────────────────
 function NotificationsPage({ dynamicNotifications, unreadNotifications, onBack, primaryColor }) {
   return (
-    <div dir="rtl" className="fixed inset-0 z-[80] bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-5 bg-[#F8F8F6] relative z-10 border-b border-gray-100">
         <button onClick={onBack} className="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-md active:scale-95 transition-transform text-gray-900 border border-gray-100">
@@ -1276,7 +1160,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     const onboardingTagline = extras.onboardingTagline || "صحة ولذة في كل وجبة، اطلب أطباقك المفضلة بنقرة واحدة.";
     
     return (
-      <div dir="rtl" className="fixed inset-0 z-[200] flex flex-col bg-[#F5F5F3] overflow-y-auto text-center select-none justify-between px-6 py-12">
+      <div dir="rtl" className="absolute inset-0 z-[200] flex flex-col bg-[#F5F5F3] overflow-y-auto text-center select-none justify-between px-6 py-12">
         {/* Upper floating leaves and hero image */}
         <div className="relative w-full h-[50%] flex items-center justify-center flex-shrink-0">
           <BasilLeaf className="absolute top-2 left-6 w-24 h-24 opacity-80 rotate-45 animate-bounce" style={{ animationDuration: '4s' }} />
@@ -1338,107 +1222,46 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
   // ─────────────────────────────────────────────
   // SUBPAGES NAVIGATION ROUTING
   // ─────────────────────────────────────────────
-  if (activePage.startsWith("product:")) {
-    const id = activePage.split(":")[1];
-    const item = allItems.find(i => String(i.id) === id);
-    if (item) {
-      return (
-        <ProductDetailsPage
-          item={item}
-          runtime={runtime}
-          primaryColor={primaryColor}
-          settings={settings}
-          onBack={navigateBack}
-          onAdded={navigateBack}
-          isFavorite={favorites.includes(String(item.id))}
-          toggleFav={toggleFav}
-          allItems={allItems}
-        />
-      );
-    }
-  }
+  // Routing is now handled inline inside the main viewport content tree below
+  // to ensure the bottom bar remains fixed and persistent.
 
-  if (activePage === "cart") {
-    return (
-      <CartPage
-        runtime={runtime}
-        settings={settings}
-        primaryColor={primaryColor}
-        onBack={navigateBack}
-        isBuilder={isBuilder}
-      />
-    );
-  }
+  const currentTab = activePage.startsWith("product:") ? "explore" : activePage;
 
-  if (activePage === "favorites") {
-    return (
-      <FavoritesPage
-        favorites={favorites}
-        allItems={allItems}
-        settings={settings}
-        primaryColor={primaryColor}
-        onBack={navigateBack}
-        toggleFav={toggleFav}
-        navigateTo={navigateTo}
-      />
-    );
-  }
-
-  if (activePage === "profile") {
-    return (
-      <ProfilePage
-        menu={menu}
-        settings={settings}
-        primaryColor={primaryColor}
-        onBack={navigateBack}
-        activeTab={activeTab}
-        navTab={navTab}
-        isBuilder={isBuilder}
-      />
-    );
-  }
-
-  if (activePage === "notifications") {
-    return (
-      <NotificationsPage
-        dynamicNotifications={dynamicNotifications}
-        unreadNotifications={unreadNotifications}
-        onBack={navigateBack}
-        primaryColor={primaryColor}
-      />
-    );
-  }
-
-  // ─────────────────────────────────────────────
-  // MAIN SHOWCASE (Orbit Layout)
-  // ─────────────────────────────────────────────
   return (
-    <div dir="rtl" className={`h-screen ${bgClass} font-sans relative overflow-hidden flex flex-col select-none`}>
-      {/* Decorative Leaves */}
-      <BasilLeaf className="absolute top-20 right-[-24px] w-24 h-24 opacity-15 pointer-events-none rotate-45" />
-      <BasilLeaf className="absolute bottom-[22%] left-[-20px] w-20 h-20 opacity-10 pointer-events-none -rotate-12" />
+    <div dir="rtl" className={`absolute inset-0 ${bgClass} font-sans overflow-hidden flex flex-col select-none touch-none`}>
+      {/* Main Viewport Content Area */}
+      <div className="flex-1 relative overflow-hidden bg-transparent">
+        <AnimatePresence>
+          {activePage === "explore" && (
+            <motion.div
+              key="explore"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              className="absolute inset-0 flex flex-col overflow-hidden"
+            >
+              {/* Decorative Leaves */}
+              <BasilLeaf className="absolute top-20 right-[-24px] w-24 h-24 opacity-15 pointer-events-none rotate-45" />
+              <BasilLeaf className="absolute bottom-[22%] left-[-20px] w-20 h-20 opacity-10 pointer-events-none -rotate-12" />
 
-      {/* ── Order Status Toast ── */}
-      <StatusToast toast={statusToast} dismiss={dismissToast} />
+              {/* ── Order Status Toast ── */}
+              <StatusToast toast={statusToast} dismiss={dismissToast} />
 
-      {/* ── Dark Background Oval
-           Width  65% → right edge at: -28% + 65% = 37%
-           Active item at dx=+18 from center: ~52% of screen ✓
-           Near items at dx=-18 from center: inside dark area ✓
-      ── */}
-      <div
-        className="absolute z-0 pointer-events-none transition-colors duration-700"
-        style={{
-          backgroundColor: curvedShapeColor,
-          width: '65%',
-          height: '90%',
-          left: '-28%',
-          top: '50%',
-          transform: 'translateY(-50%) rotate(-3deg)',
-          borderRadius: '50%',
-          boxShadow: '18px 0 55px rgba(0,0,0,0.07), inset -10px 0 30px rgba(0,0,0,0.12)',
-        }}
-      />
+              {/* ── Dark Background Oval ── */}
+              <div
+                className="absolute z-0 pointer-events-none transition-colors duration-700"
+                style={{
+                  backgroundColor: curvedShapeColor,
+                  width: '65%',
+                  height: '90%',
+                  left: '-28%',
+                  top: '50%',
+                  transform: 'translateY(-50%) rotate(-3deg)',
+                  borderRadius: '50%',
+                  boxShadow: '18px 0 55px rgba(0,0,0,0.07), inset -10px 0 30px rgba(0,0,0,0.12)',
+                }}
+              />
 
       {/* ── Header ── */}
       <header className="relative z-10 px-5 py-4 flex items-center justify-between flex-shrink-0">
@@ -1515,7 +1338,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                 { dy:  210, dx: -42, scale: 0.33, opacity: 0.16, blur: 5.0 }, // far bottom
               ];
 
-              const SPRING = { type: 'spring', stiffness: 52, damping: 22, mass: 1.05 };
+              const ORBIT_TRANSITION = { duration: 0.65, ease: [0.16, 1, 0.3, 1] };
               const count = orbitItems.length;
 
               return slots.map((slot, slotIdx) => {
@@ -1541,7 +1364,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                       opacity: slot.opacity,
                       filter: `blur(${slot.blur}px)`,
                     }}
-                    transition={SPRING}
+                    transition={ORBIT_TRANSITION}
                     whileTap={isActive ? { scale: 0.96 } : { scale: slot.scale * 1.05 }}
                     onClick={() => {
                       if (isActive) {
@@ -1680,6 +1503,117 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
           </motion.div>
         )}
       </AnimatePresence>
+            </motion.div>
+          )}
+
+          {activePage.startsWith("product:") && (() => {
+            const id = activePage.split(":")[1];
+            const item = allItems.find(i => String(i.id) === id);
+            if (!item) return null;
+            return (
+              <motion.div
+                key={`product-${id}`}
+                initial={{ opacity: 0, y: "30%" }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: "30%" }}
+                transition={{ type: "spring", damping: 28, stiffness: 220 }}
+                className="absolute inset-0 z-10"
+              >
+                <ProductDetailsPage
+                  item={item}
+                  runtime={runtime}
+                  primaryColor={primaryColor}
+                  settings={settings}
+                  onBack={navigateBack}
+                  onAdded={navigateBack}
+                  isFavorite={favorites.includes(String(item.id))}
+                  toggleFav={toggleFav}
+                  allItems={allItems}
+                />
+              </motion.div>
+            );
+          })()}
+
+          {activePage === "cart" && (
+            <motion.div
+              key="cart"
+              initial={{ opacity: 0, y: "30%" }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: "30%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 220 }}
+              className="absolute inset-0 z-10"
+            >
+              <CartPage
+                runtime={runtime}
+                settings={settings}
+                primaryColor={primaryColor}
+                onBack={navigateBack}
+                isBuilder={isBuilder}
+              />
+            </motion.div>
+          )}
+
+          {activePage === "favorites" && (
+            <motion.div
+              key="favorites"
+              initial={{ opacity: 0, x: "30%" }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: "30%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 220 }}
+              className="absolute inset-0 z-10"
+            >
+              <FavoritesPage
+                favorites={favorites}
+                allItems={allItems}
+                settings={settings}
+                primaryColor={primaryColor}
+                onBack={navigateBack}
+                toggleFav={toggleFav}
+                navigateTo={navigateTo}
+              />
+            </motion.div>
+          )}
+
+          {activePage === "profile" && (
+            <motion.div
+              key="profile"
+              initial={{ opacity: 0, x: "30%" }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: "30%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 220 }}
+              className="absolute inset-0 z-10"
+            >
+              <ProfilePage
+                menu={menu}
+                settings={settings}
+                primaryColor={primaryColor}
+                onBack={navigateBack}
+                activeTab={activeTab}
+                navTab={navTab}
+                isBuilder={isBuilder}
+              />
+            </motion.div>
+          )}
+
+          {activePage === "notifications" && (
+            <motion.div
+              key="notifications"
+              initial={{ opacity: 0, x: "30%" }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: "30%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 220 }}
+              className="absolute inset-0 z-10"
+            >
+              <NotificationsPage
+                dynamicNotifications={dynamicNotifications}
+                unreadNotifications={unreadNotifications}
+                onBack={navigateBack}
+                primaryColor={primaryColor}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* ── Bottom Navigation Bar — reference style ── */}
       <div
@@ -1699,12 +1633,12 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
             onClick={() => navTab("explore")}
             className="flex flex-col items-center justify-center gap-0.5 w-11 h-11"
           >
-            {activeTab === "explore" ? (
+            {currentTab === "explore" ? (
               <HomeSolidIcon className="w-6 h-6" style={{ color: primaryColor }} />
             ) : (
               <HomeOutlineIcon className="w-6 h-6 text-gray-300" />
             )}
-            {activeTab === "explore" && (
+            {currentTab === "explore" && (
               <div className="w-1 h-1 rounded-full" style={{ backgroundColor: primaryColor }} />
             )}
           </motion.button>
@@ -1715,7 +1649,14 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
             onClick={() => navigateTo("favorites")}
             className="flex flex-col items-center justify-center gap-0.5 w-11 h-11"
           >
-            <HeartOutlineIcon className="w-6 h-6 text-gray-300" />
+            {currentTab === "favorites" ? (
+              <HeartSolidIcon className="w-6 h-6" style={{ color: primaryColor }} />
+            ) : (
+              <HeartOutlineIcon className="w-6 h-6 text-gray-300" />
+            )}
+            {currentTab === "favorites" && (
+              <div className="w-1 h-1 rounded-full" style={{ backgroundColor: primaryColor }} />
+            )}
           </motion.button>
 
           {/* Central Cart — elevated, larger, with layered shadow */}
@@ -1753,7 +1694,10 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
             onClick={() => navigateTo("notifications")}
             className="relative flex flex-col items-center justify-center gap-0.5 w-11 h-11"
           >
-            <BellOutlineIcon className="w-6 h-6 text-gray-300" />
+            <BellOutlineIcon
+              className="w-6 h-6"
+              style={{ color: currentTab === "notifications" ? primaryColor : "#D1D5DB" }}
+            />
             {unreadNotifications && (
               <motion.span
                 initial={{ scale: 0 }}
@@ -1761,6 +1705,9 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                 className="absolute top-2 right-2 w-2 h-2 rounded-full border-2 border-white"
                 style={{ backgroundColor: primaryColor }}
               />
+            )}
+            {currentTab === "notifications" && (
+              <div className="w-1 h-1 rounded-full" style={{ backgroundColor: primaryColor }} />
             )}
           </motion.button>
 
@@ -1770,7 +1717,14 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
             onClick={() => navigateTo("profile")}
             className="flex flex-col items-center justify-center gap-0.5 w-11 h-11"
           >
-            <UserOutlineIcon className="w-6 h-6 text-gray-300" />
+            {currentTab === "profile" ? (
+              <UserSolidIcon className="w-6 h-6" style={{ color: primaryColor }} />
+            ) : (
+              <UserOutlineIcon className="w-6 h-6 text-gray-300" />
+            )}
+            {currentTab === "profile" && (
+              <div className="w-1 h-1 rounded-full" style={{ backgroundColor: primaryColor }} />
+            )}
           </motion.button>
         </div>
       </div>
