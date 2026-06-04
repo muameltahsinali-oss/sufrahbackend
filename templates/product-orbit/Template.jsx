@@ -1228,7 +1228,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
   const currentTab = activePage.startsWith("product:") ? "explore" : activePage;
 
   return (
-    <div dir="rtl" className={`absolute inset-0 w-full max-w-md mx-auto left-0 right-0 border-x border-gray-200/10 shadow-[0_0_50px_rgba(0,0,0,0.15)] ${bgClass} font-sans overflow-hidden flex flex-col select-none touch-none`}>
+    <div dir="rtl" className={`absolute inset-y-0 h-[100dvh] w-full max-w-md mx-auto left-0 right-0 border-x border-gray-200/10 shadow-[0_0_50px_rgba(0,0,0,0.15)] ${bgClass} font-sans overflow-hidden flex flex-col select-none touch-none`}>
       {/* Main Viewport Content Area */}
       <div className="flex-1 relative overflow-hidden bg-transparent">
         <AnimatePresence>
