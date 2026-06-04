@@ -189,7 +189,7 @@ function StatusToast({ toast, dismiss }) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -56, scale: 0.94 }}
           transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-          className="fixed top-4 left-3 right-3 z-[300] mx-auto max-w-sm"
+          className="absolute top-4 left-3 right-3 z-[300] mx-auto max-w-sm"
           dir="rtl"
         >
           <div className="bg-gray-900/96 backdrop-blur-md text-white rounded-[22px] pl-3 pr-4 py-3.5 flex items-center gap-3 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
@@ -1228,7 +1228,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
   const currentTab = activePage.startsWith("product:") ? "explore" : activePage;
 
   return (
-    <div dir="rtl" className={`absolute inset-0 ${bgClass} font-sans overflow-hidden flex flex-col select-none touch-none`}>
+    <div dir="rtl" className={`absolute inset-0 w-full max-w-md mx-auto left-0 right-0 border-x border-gray-200/10 shadow-[0_0_50px_rgba(0,0,0,0.15)] ${bgClass} font-sans overflow-hidden flex flex-col select-none touch-none`}>
       {/* Main Viewport Content Area */}
       <div className="flex-1 relative overflow-hidden bg-transparent">
         <AnimatePresence>
@@ -1736,7 +1736,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[120] bg-black/40 backdrop-blur-sm flex items-end justify-center"
+            className="absolute inset-0 z-[120] bg-black/40 backdrop-blur-sm flex items-end justify-center"
             onClick={() => setShowCategoryPicker(false)}
           >
             <motion.div
