@@ -1365,218 +1365,218 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
   // MAIN SHOWCASE (Orbit Layout)
   // ─────────────────────────────────────────────
   return (
-    <div dir="rtl" className={`min-h-screen ${bgClass} font-sans relative overflow-hidden flex flex-col justify-between select-none`}>
-      {/* Decorative Leaves for Premium Luxury feeling */}
-      <BasilLeaf className="absolute top-20 right-[-30px] w-28 h-28 opacity-20 pointer-events-none rotate-45" />
-      <BasilLeaf className="absolute bottom-[20%] left-[-40px] w-32 h-32 opacity-15 pointer-events-none -rotate-12" />
+    <div dir="rtl" className={`h-screen ${bgClass} font-sans relative overflow-hidden flex flex-col select-none`}>
+      {/* Decorative Leaves */}
+      <BasilLeaf className="absolute top-20 right-[-24px] w-24 h-24 opacity-15 pointer-events-none rotate-45" />
+      <BasilLeaf className="absolute bottom-[22%] left-[-20px] w-20 h-20 opacity-10 pointer-events-none -rotate-12" />
 
-      {/* Background Curved Dark Shape */}
+      {/* ── Dark Background Oval — left-center, ~70% wide, ~82% tall ── */}
       <div
-        className="absolute left-[-55%] top-[15%] w-[105%] aspect-square rounded-full z-0 pointer-events-none shadow-[inset_-20px_0_50px_rgba(0,0,0,0.2)] transition-colors duration-500"
-        style={{ backgroundColor: curvedShapeColor }}
+        className="absolute z-0 pointer-events-none transition-colors duration-500"
+        style={{
+          backgroundColor: curvedShapeColor,
+          width: '72%',
+          height: '82%',
+          left: '-22%',
+          top: '50%',
+          transform: 'translateY(-52%) rotate(-6deg)',
+          borderRadius: '50%',
+          boxShadow: 'inset -12px 0 36px rgba(0,0,0,0.18)',
+        }}
       />
 
-      {/* Header Area */}
-      <header className="relative z-10 px-6 py-5 flex items-center justify-between">
+      {/* ── Header ── */}
+      <header className="relative z-10 px-5 py-4 flex items-center justify-between flex-shrink-0">
         <button
           onClick={() => setShowCategoryPicker(true)}
-          className="w-11 h-11 bg-white shadow-sm border border-gray-100 rounded-full flex items-center justify-center text-gray-900 active:scale-90 transition-transform"
+          className="w-10 h-10 bg-white shadow-sm border border-gray-100 rounded-full flex items-center justify-center text-gray-900 active:scale-90 transition-transform"
         >
-          <MenuIcon className="w-5 h-5" />
+          <MenuIcon className="w-[18px] h-[18px]" />
         </button>
 
-        <h1 className="text-lg font-black tracking-tight text-gray-900 bg-white/40 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/20">
+        <h1 className="text-base font-black tracking-tight text-gray-900 bg-white/50 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/30 shadow-sm">
           {menu?.name || "Delicious Pasta"}
         </h1>
 
         <button
           onClick={() => navigateTo("profile")}
-          className="w-11 h-11 bg-white border border-gray-100 shadow-sm rounded-full overflow-hidden flex items-center justify-center text-gray-900 active:scale-90 transition-transform"
+          className="w-10 h-10 bg-white border border-gray-100 shadow-sm rounded-full overflow-hidden flex items-center justify-center text-gray-900 active:scale-90 transition-transform"
         >
           {logoUrl ? (
             <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" />
           ) : (
-            <UserOutlineIcon className="w-5 h-5" />
+            <UserOutlineIcon className="w-[18px] h-[18px]" />
           )}
         </button>
       </header>
 
-      {/* Category selector bubble on the left sticking out from the dark circle */}
-      <div className="absolute left-0 top-[28%] z-10">
+      {/* ── Category bubble — left edge, inside dark oval area ── */}
+      <div className="absolute left-0 z-20" style={{ top: '30%' }}>
         <button
           onClick={() => setShowCategoryPicker(true)}
-          className="flex items-center gap-2 bg-white text-gray-900 font-black text-xs px-5 py-3.5 rounded-r-full shadow-lg border border-l-0 border-gray-100 active:scale-95 transition-transform"
+          className="flex items-center gap-1.5 bg-white text-gray-900 font-black text-xs px-4 py-3 rounded-r-full shadow-lg border border-l-0 border-gray-100 active:scale-95 transition-transform"
         >
           <span>{currentCategoryName}</span>
-          <ChevronRightIcon className="w-4 h-4 text-gray-400 rotate-180" />
+          <ChevronRightIcon className="w-3.5 h-3.5 text-gray-400 rotate-180" />
         </button>
       </div>
 
-      {/* Orbit Interaction Area */}
+      {/* ── ORBIT SHOWCASE AREA ── */}
       <main
-        className="flex-1 relative flex items-center justify-center min-h-[360px]"
+        className="relative flex-1 flex items-center justify-center overflow-hidden"
+        style={{ minHeight: 0 }}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
         {orbitItems.length === 0 ? (
-          <div className="text-center z-10 p-6 bg-white/80 backdrop-blur-md rounded-3xl border border-gray-100 max-w-xs">
+          <div className="text-center z-10 p-6 bg-white/80 backdrop-blur-md rounded-3xl border border-gray-100 max-w-xs mx-4">
             <p className="text-xs text-gray-500 font-bold mb-2">لا توجد أطباق متاحة حالياً</p>
             {searchQuery && (
-              <button onClick={() => setSearchQuery("")} className="text-xs font-bold text-emerald-600 underline">
+              <button onClick={() => setSearchQuery("")} className="text-xs font-bold text-emerald-600 underline mt-1">
                 إلغاء البحث
               </button>
             )}
           </div>
         ) : (
           <>
-            {/* The circular path line (decorative) */}
-            <div className="absolute left-[-55%] top-[15%] w-[105%] aspect-square rounded-full border-2 border-white/5 pointer-events-none z-0" />
+            {/*
+              Orbit slots — 5 visible positions.
+              Slot 2 (offset 0) = active item, centered in the orbit area.
+              Items drift left and up/down to create the orbital arc effect.
+              All offsets are in px applied via Framer Motion `x` / `y`.
+            */}
+            {(() => {
+              const BASE = 148; // base circle diameter in px
+              const slots = [
+                { dy: -196, dx: -30, scale: 0.40, opacity: 0.22, blur: 3.5 },
+                { dy: -104, dx: -15, scale: 0.63, opacity: 0.58, blur: 1.5 },
+                { dy:    0, dx:   0, scale: 1.00, opacity: 1.00, blur: 0   },
+                { dy:  104, dx: -15, scale: 0.63, opacity: 0.58, blur: 1.5 },
+                { dy:  196, dx: -30, scale: 0.40, opacity: 0.22, blur: 3.5 },
+              ];
 
-            {/* Orbit Plates Carousel */}
-            {orbitItems.map((item, index) => {
-              // Mathematical orbital coordinates
-              // Center of circle: cx, cy (in percentage of parent)
-              // Radius: R (percentage)
-              const cx = -55;
-              const cy = 40;
-              const R = 95;
+              const count = orbitItems.length;
 
-              // Angle calculation based on active index
-              const angleStep = 45; // degrees step
-              const angleDegrees = (index - activeIndex) * angleStep;
-              const angleRadians = (angleDegrees * Math.PI) / 180;
+              return slots.map((slot, slotIdx) => {
+                const offset = slotIdx - 2; // -2, -1, 0, +1, +2
+                const itemIdx = (activeIndex + offset + count * 100) % count;
+                const item = orbitItems[itemIdx];
+                if (!item) return null;
+                const isActive = offset === 0;
 
-              // Absolute coordinates
-              const x = cx + R * Math.cos(angleRadians);
-              const y = cy + R * Math.sin(angleRadians);
+                return (
+                  <motion.div
+                    key={`slot${slotIdx}-${item.id}`}
+                    className="absolute cursor-pointer"
+                    style={{
+                      width: `${BASE}px`,
+                      height: `${BASE}px`,
+                      zIndex: isActive ? 30 : 20 - Math.abs(offset),
+                    }}
+                    animate={{
+                      x: slot.dx,
+                      y: slot.dy,
+                      scale: slot.scale,
+                      opacity: slot.opacity,
+                      filter: `blur(${slot.blur}px)`,
+                    }}
+                    transition={{ type: 'spring', stiffness: 85, damping: 16 }}
+                    onClick={() => {
+                      if (isActive) {
+                        navigateTo(`product:${item.id}`);
+                      } else {
+                        setActiveIndex(itemIdx);
+                      }
+                    }}
+                  >
+                    {/* Plate */}
+                    <div className="w-full h-full rounded-full overflow-hidden bg-white border-[5px] border-white shadow-2xl">
+                      {item.image ? (
+                        <img
+                          src={resolveAssetUrl(item.image)}
+                          alt={item.name}
+                          className="w-full h-full object-cover pointer-events-none"
+                          draggable={false}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-[#FAF9F5] flex items-center justify-center text-5xl">🍝</div>
+                      )}
+                    </div>
 
-              // Highlights/Effects for Active plate
-              const isActive = (index % orbitItems.length) === (activeIndex % orbitItems.length);
-              
-              // Only render items within a visible window to prevent clutter
-              const relativeDiff = Math.abs(index - activeIndex);
-              if (relativeDiff > 3) return null;
-
-              const scale = isActive ? 1.35 : 0.72;
-              const opacity = isActive ? 1.0 : 0.55 - relativeDiff * 0.12;
-              const zIndex = isActive ? 30 : 20 - relativeDiff;
-              const blurVal = isActive ? 0 : relativeDiff * 1.5;
-
-              return (
-                <motion.div
-                  key={item.id}
-                  style={{
-                    position: "absolute",
-                    left: `calc(50% + ${x}%)`,
-                    top: `calc(50% + ${y}%)`,
-                    transform: "translate(-50%, -50%)",
-                  }}
-                  animate={{
-                    scale,
-                    opacity,
-                    zIndex,
-                    filter: `blur(${blurVal}px)`,
-                  }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 90,
-                    damping: 14,
-                  }}
-                  onClick={() => {
-                    if (isActive) {
-                      navigateTo(`product:${item.id}`);
-                    } else {
-                      setActiveIndex(index);
-                    }
-                  }}
-                  className={`w-36 h-36 rounded-full cursor-pointer flex items-center justify-center select-none ${
-                    isActive ? "shadow-[0_20px_50px_rgba(0,0,0,0.3)]" : "shadow-[0_8px_20px_rgba(0,0,0,0.15)]"
-                  }`}
-                >
-                  <div className="w-full h-full rounded-full overflow-hidden border-[6px] border-white bg-white relative">
-                    {item.image ? (
-                      <img
-                        src={resolveAssetUrl(item.image)}
-                        alt={item.name}
-                        className="w-full h-full object-cover pointer-events-none"
+                    {/* Spinning dashed ring for active */}
+                    {isActive && (
+                      <motion.div
+                        className="absolute inset-[-9px] rounded-full border-2 border-dashed pointer-events-none"
+                        style={{ borderColor: primaryColor }}
+                        animate={{ rotate: 360 }}
+                        transition={{ repeat: Infinity, duration: 24, ease: 'linear' }}
                       />
-                    ) : (
-                      <div className="w-full h-full bg-[#FAF9F5] flex items-center justify-center text-5xl">🍝</div>
                     )}
-                  </div>
+                  </motion.div>
+                );
+              });
+            })()}
 
-                  {/* Active Indicator Border */}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeOrbitBorder"
-                      className="absolute inset-[-8px] rounded-full border-2 border-dashed pointer-events-none"
-                      style={{ borderColor: primaryColor }}
-                      animate={{ rotate: 360 }}
-                      transition={{ repeat: Infinity, duration: 25, ease: "linear" }}
-                    />
-                  )}
-                </motion.div>
-              );
-            })}
-
-            {/* Orbit Navigation Arrow Buttons */}
-            <div className="absolute right-5 flex flex-col gap-4 z-20">
+            {/* Up / Down navigation arrows */}
+            <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-30">
               <button
                 onClick={rotatePrev}
-                className="w-10 h-10 bg-white/90 backdrop-blur-md border border-gray-100 rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform"
+                className="w-10 h-10 bg-white/92 backdrop-blur-sm border border-gray-100 rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform"
+                aria-label="السابق"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="rotate-90"><path d="m15 18-6-6 6-6"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m18 15-6-6-6 6"/>
+                </svg>
               </button>
               <button
                 onClick={rotateNext}
-                className="w-10 h-10 bg-white/90 backdrop-blur-md border border-gray-100 rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform"
+                className="w-10 h-10 bg-white/92 backdrop-blur-sm border border-gray-100 rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform"
+                aria-label="التالي"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="-rotate-90"><path d="m15 18-6-6 6-6"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
               </button>
             </div>
           </>
         )}
       </main>
 
-      {/* Active Product Details Area */}
+      {/* ── Active Product Info Panel ── */}
       <AnimatePresence mode="wait">
         {activeProduct && (
           <motion.div
             key={activeProduct.id}
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.3 }}
-            className="relative z-10 px-6 pb-28 text-right max-w-sm ml-auto mr-4"
+            exit={{ opacity: 0, y: -18 }}
+            transition={{ duration: 0.26, ease: 'easeOut' }}
+            className="relative z-10 px-6 pb-4 text-right flex-shrink-0"
           >
-            {/* Rating if available */}
-            <div className="flex items-center gap-1.5 mb-1.5 text-amber-500">
-              <StarIcon className="w-4.5 h-4.5 fill-amber-500 text-amber-500" />
-              <span className="text-xs font-black text-gray-800">{getItemMeta(activeProduct.id).rating}</span>
+            <div className="flex items-center gap-1.5 mb-1 justify-end">
+              <span className="text-xs font-black text-gray-700">{getItemMeta(activeProduct.id).rating}</span>
+              <StarIcon className="w-4 h-4 fill-amber-500 text-amber-500" />
             </div>
 
-            {/* Product Name */}
-            <h2 className="text-2xl font-black text-gray-900 mb-1 leading-tight truncate">
+            <h2 className="text-[22px] font-black text-gray-900 mb-1.5 leading-tight line-clamp-1">
               {activeProduct.name}
             </h2>
 
-            {/* Description */}
-            <p className="text-[11px] text-gray-500 leading-relaxed mb-4 line-clamp-2 max-w-[260px]">
-              {activeProduct.description || "استمتع بمذاق طبقنا الخاص المحضّر طازجاً بمكونات فاخرة وتوابل سرية."}
+            <p className="text-[11px] text-gray-400 leading-relaxed mb-4 line-clamp-2">
+              {activeProduct.description || 'استمتع بمذاق طبقنا الخاص المحضّر طازجاً بمكونات فاخرة وتوابل سرية.'}
             </p>
 
-            {/* Price & CTA row */}
-            <div className="flex items-center justify-between gap-4 mt-2">
+            <div className="flex items-center justify-between gap-3">
               <div className="flex flex-col">
                 <span className="text-[9px] text-gray-400 font-bold mb-0.5">السعر</span>
-                <span className="text-lg font-black" style={{ color: primaryColor }}>
-                  {formatPrice(activeProduct.price, settings, "en")}
+                <span className="text-xl font-black" style={{ color: primaryColor }}>
+                  {formatPrice(activeProduct.price, settings, 'en')}
                 </span>
               </div>
 
               <button
                 onClick={() => navigateTo(`product:${activeProduct.id}`)}
-                className="bg-gray-900 text-white font-black text-xs px-6 h-11 rounded-full shadow-md active:scale-95 transition-transform flex items-center gap-1.5 cursor-pointer"
+                className="bg-gray-900 text-white font-black text-xs px-6 h-11 rounded-full shadow-lg active:scale-95 transition-transform flex items-center gap-1.5 cursor-pointer"
               >
                 <span>تفاصيل الطبق</span>
                 <ArrowLeftIcon className="w-3.5 h-3.5" strokeWidth={3} />
@@ -1586,77 +1586,59 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
         )}
       </AnimatePresence>
 
-      {/* Premium Minimal Bottom Navigation Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-50 pb-safe">
-        {/* Curved visual background overlay */}
-        <div className="absolute top-0 left-0 right-0 h-[64px] flex items-end pointer-events-none select-none drop-shadow-[0_-5px_15px_rgba(0,0,0,0.02)]">
-          <div className="flex-1 h-[64px] bg-white border-t border-gray-100" />
-          <div className="w-20 h-[64px] flex-shrink-0 relative">
-            <svg viewBox="0 0 96 64" xmlns="http://www.w3.org/2000/svg" className="w-full h-full" preserveAspectRatio="none">
-              <path d="M0 0 C 18 0, 24 32, 48 32 C 72 32, 78 0, 96 0 L 96 64 L 0 64 Z" fill="white" />
-              <path d="M0 0 C 18 0, 24 32, 48 32 C 72 32, 78 0, 96 0" fill="none" stroke="#F3F4F6" strokeWidth="1.5" />
-            </svg>
-          </div>
-          <div className="flex-1 h-[64px] bg-white border-t border-gray-100" />
-        </div>
-        <div className="absolute top-[64px] bottom-0 left-0 right-0 bg-white pointer-events-none" />
-
-        {/* Icons Layer */}
-        <div className="relative w-full h-[64px] flex items-center justify-between px-8">
-          {/* Home button */}
+      {/* ── Bottom Navigation Bar ── */}
+      <div
+        className="relative z-50 flex-shrink-0 bg-white border-t border-gray-100"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
+        <div className="w-full h-16 flex items-center justify-between px-8">
           <button onClick={() => navTab("explore")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
             {activeTab === "explore" ? (
-              <>
-                <HomeSolidIcon className="w-5.5 h-5.5 mb-1" style={{ color: primaryColor }} />
-                <div className="w-1 h-1 rounded-full absolute bottom-1" style={{ backgroundColor: primaryColor }} />
-              </>
+              <HomeSolidIcon className="w-[22px] h-[22px]" style={{ color: primaryColor }} />
             ) : (
-              <HomeOutlineIcon className="w-5.5 h-5.5 text-gray-300" />
+              <HomeOutlineIcon className="w-[22px] h-[22px] text-gray-300" />
+            )}
+            {activeTab === "explore" && (
+              <div className="w-1 h-1 rounded-full mt-0.5" style={{ backgroundColor: primaryColor }} />
             )}
           </button>
 
-          {/* Favorites Button */}
-          <button onClick={() => navigateTo("favorites")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
-            <HeartOutlineIcon className="w-5.5 h-5.5 text-gray-300" />
+          <button onClick={() => navigateTo("favorites")} className="flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
+            <HeartOutlineIcon className="w-[22px] h-[22px] text-gray-300" />
           </button>
 
-          {/* Central Floating Cart Button */}
-          <div className="relative flex flex-col items-center justify-center w-14 h-14 -mt-8">
-            <button
-              onClick={() => navigateTo("cart")}
-              className="relative flex items-center justify-center rounded-full transition-all active:scale-95"
-              style={{
-                width: "50px",
-                height: "50px",
-                backgroundColor: primaryColor,
-                boxShadow: `0 8px 20px -4px ${primaryColor}80`,
-              }}
-            >
-              <CartSolidIcon className="w-5 h-5 text-white" />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-4.5 rounded-full px-1 flex items-center justify-center text-[9px] font-black text-white bg-red-500 border-2 border-white shadow-sm">
-                  {cartCount}
-                </span>
-              )}
-            </button>
-          </div>
+          <button
+            onClick={() => navigateTo("cart")}
+            className="relative flex items-center justify-center rounded-full -mt-5 transition-all active:scale-95 flex-shrink-0"
+            style={{
+              width: '52px',
+              height: '52px',
+              backgroundColor: primaryColor,
+              boxShadow: `0 8px 22px -4px ${primaryColor}80`,
+            }}
+          >
+            <CartSolidIcon className="w-[22px] h-[22px] text-white" />
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full px-1 flex items-center justify-center text-[9px] font-black text-white bg-red-500 border-2 border-white shadow-sm">
+                {cartCount}
+              </span>
+            )}
+          </button>
 
-          {/* Notifications Button */}
           <button onClick={() => navigateTo("notifications")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
-            <BellOutlineIcon className="w-5.5 h-5.5 text-gray-300" />
+            <BellOutlineIcon className="w-[22px] h-[22px] text-gray-300" />
             {unreadNotifications && (
-              <span className="absolute top-2.5 right-3 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primaryColor }} />
+              <span className="absolute top-2 right-2.5 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primaryColor }} />
             )}
           </button>
 
-          {/* Profile Button */}
-          <button onClick={() => navigateTo("profile")} className="relative flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
-            <UserOutlineIcon className="w-5.5 h-5.5 text-gray-300" />
+          <button onClick={() => navigateTo("profile")} className="flex flex-col items-center justify-center w-10 h-10 transition-all active:scale-90">
+            <UserOutlineIcon className="w-[22px] h-[22px] text-gray-300" />
           </button>
         </div>
       </div>
 
-      {/* Category Overlay Picker Picker Drawer */}
+      {/* ── Category Overlay Picker Drawer ── */}
       <AnimatePresence>
         {showCategoryPicker && (
           <motion.div
