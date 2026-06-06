@@ -32,7 +32,8 @@ function normalizeNextPath(nextPathRaw) {
     value.startsWith("/dashboard") ||
     value.startsWith("/admin") ||
     value.startsWith("/rep") ||
-    value.startsWith("/sales")
+    value.startsWith("/sales") ||
+    value.startsWith("/mall-dashboard")
   ) {
     return value;
   }

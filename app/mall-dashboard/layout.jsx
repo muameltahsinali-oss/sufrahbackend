@@ -8,11 +8,56 @@ import { menuApi } from "../../features/menu/menu.api";
 import { BrandLogo } from "../../components/ui/BrandLogo";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
 
+function NavIcon({ name }) {
+  if (name === "overview")
+    return (
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" aria-hidden>
+        <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      </svg>
+    );
+  if (name === "restaurants")
+    return (
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" aria-hidden>
+        <path d="M3 9h18M3 15h18M8 3v18M16 3v18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  if (name === "categories")
+    return (
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" aria-hidden>
+        <rect x="3" y="3" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="13" y="3" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="3" y="13" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="13" y="13" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+    );
+  if (name === "announcements")
+    return (
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" aria-hidden>
+        <path d="M18 8a4 4 0 0 0-8 0c0 7-3 9-3 9h14s-3-2-3-9" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  if (name === "analytics")
+    return (
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" aria-hidden>
+        <path d="M18 20V10M12 20V4M6 20v-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  if (name === "menu-link")
+    return (
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" aria-hidden>
+        <path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  return null;
+}
+
 export default function MallDashboardLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
   const [authed, setAuthed] = useState(false);
   const [user, setUser] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     const ok = isAuthenticated();
@@ -27,8 +72,8 @@ export default function MallDashboardLayout({ children }) {
         if (res?.data?.user) {
           setAuthUser(res.data.user);
           setUser(res.data.user);
-          if (res.data.user.role !== 'mall_owner') {
-             router.replace('/dashboard');
+          if (res.data.user.role !== "mall_owner") {
+            router.replace("/dashboard");
           }
         }
       }).catch(() => {});
@@ -38,55 +83,126 @@ export default function MallDashboardLayout({ children }) {
   if (!authed) return null;
 
   const links = [
-    { href: "/mall-dashboard", label: "Overview" },
-    { href: "/mall-dashboard/restaurants", label: "Restaurants" },
-    { href: "/mall-dashboard/categories", label: "Categories" },
-    { href: "/mall-dashboard/announcements", label: "Announcements" },
-    { href: "/mall-dashboard/analytics", label: "Analytics" },
+    { href: "/mall-dashboard", label: "Overview", icon: "overview" },
+    { href: "/mall-dashboard/restaurants", label: "Restaurants", icon: "restaurants" },
+    { href: "/mall-dashboard/categories", label: "Categories", icon: "categories" },
+    { href: "/mall-dashboard/announcements", label: "Announcements", icon: "announcements" },
+    { href: "/mall-dashboard/analytics", label: "Analytics", icon: "analytics" },
   ];
 
+  const isActive = (href) => {
+    if (href === "/mall-dashboard") return pathname === "/mall-dashboard";
+    return pathname.startsWith(href);
+  };
+
+  const initials = user?.name
+    ? user.name.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase()
+    : "M";
+
   return (
-    <div className="flex min-h-screen bg-gray-50 text-gray-900" dir="ltr">
-      <aside className="w-64 border-r border-gray-200 bg-white p-6 shadow-sm">
-        <div className="mb-8 flex items-center">
-          <BrandLogo className="h-8 w-auto" />
-          <span className="ml-3 text-lg font-bold text-gray-800">Mall Admin</span>
+    <div className="flex min-h-screen bg-paper text-ink" dir="ltr">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-20 bg-black/30 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 flex w-64 flex-col border-r border-black/8 bg-white transition-transform duration-300 lg:relative lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        {/* Logo */}
+        <div className="flex h-16 items-center gap-3 border-b border-black/8 px-5">
+          <BrandLogo className="h-7 w-auto" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-graphite">
+              Mall Admin
+            </p>
+          </div>
         </div>
-        <nav className="space-y-2">
-          {links.map((link) => {
-            const active = pathname === link.href;
-            return (
-              <Link 
-                key={link.href} 
-                href={link.href} 
-                className={`block rounded-lg px-4 py-2 text-sm font-medium transition ${active ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'}`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-          <div className="pt-4 mt-4 border-t border-gray-100">
-            <Link 
-              href="/dashboard" 
-              className="flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50 transition"
+
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          <div className="space-y-0.5">
+            {links.map(({ href, label, icon }) => {
+              const active = isActive(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setSidebarOpen(false)}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                    active
+                      ? "bg-brand/10 text-brand"
+                      : "text-graphite hover:bg-black/5 hover:text-ink"
+                  }`}
+                >
+                  <NavIcon name={icon} />
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="mt-6 border-t border-black/8 pt-4 space-y-0.5">
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-graphite hover:bg-black/5 hover:text-ink transition-all"
             >
-              <span>←</span>
-              <span>إدارة قائمة الطعام</span>
+              <NavIcon name="menu-link" />
+              Manage Menu
             </Link>
-            <button
-              onClick={() => {
-                router.push("/auth/logout");
-              }}
-              className="w-full flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 transition mt-1 text-left"
-            >
-              <span>تسجيل الخروج</span>
-            </button>
           </div>
         </nav>
+
+        {/* User Footer */}
+        <div className="border-t border-black/8 p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand/15 text-sm font-bold text-brand">
+              {initials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-ink">{user?.name || "Mall Owner"}</p>
+              <p className="truncate text-xs text-graphite">{user?.phone || user?.email || ""}</p>
+            </div>
+          </div>
+          <button
+            onClick={() => router.push("/auth/logout")}
+            className="mt-3 w-full rounded-xl border border-black/8 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-all"
+          >
+            Sign Out
+          </button>
+        </div>
       </aside>
-      <main className="flex-1 p-8 overflow-y-auto">
-        {children}
-      </main>
+
+      {/* Main content */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar */}
+        <header className="flex h-16 items-center gap-3 border-b border-black/8 bg-white px-4 lg:px-6">
+          <button
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-black/8 text-graphite hover:bg-mist transition-all lg:hidden"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open navigation"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24">
+              <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </button>
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-ink">
+              {links.find(l => isActive(l.href))?.label || "Mall Dashboard"}
+            </p>
+          </div>
+        </header>
+
+        <main className="flex-1 overflow-y-auto p-4 lg:p-8">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

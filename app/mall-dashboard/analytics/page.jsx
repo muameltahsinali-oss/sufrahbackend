@@ -3,66 +3,95 @@
 import { useEffect, useState } from "react";
 import { menuApi } from "../../../features/menu/menu.api";
 
+function MetricCard({ label, value, icon, color = "brand" }) {
+  return (
+    <div className="rounded-2xl border border-black/8 bg-white p-5 shadow-sm">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-graphite">{label}</p>
+          <p className="mt-2 text-3xl font-bold tabular-nums text-ink">{value?.toLocaleString() ?? 0}</p>
+        </div>
+        <span className="text-2xl">{icon}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function MallAnalyticsPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     menuApi.getMallAnalytics()
       .then(res => {
-          setData(res);
-          setLoading(false);
+        setData(res);
+        setLoading(false);
       })
       .catch(err => {
-          console.error(err);
-          setLoading(false);
+        console.error(err);
+        setError(err?.message || "Failed to load analytics.");
+        setLoading(false);
       });
   }, []);
 
-  if (loading) return <div className="p-8 text-gray-500">Loading analytics...</div>;
-  if (!data) return <div className="p-8 text-red-500">Failed to load analytics. Please verify your subscription.</div>;
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-48 animate-pulse rounded-xl bg-black/5" />
+        <div className="grid grid-cols-3 gap-4">
+          {[1,2,3].map(i => <div key={i} className="h-28 animate-pulse rounded-2xl bg-black/5" />)}
+        </div>
+      </div>
+    );
+  }
 
-  const { metrics, popular_categories, traffic_trends } = data;
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 px-6 py-5 text-sm text-rose-800">
+        <p className="font-semibold">Unable to load analytics</p>
+        <p className="mt-1">{error}</p>
+      </div>
+    );
+  }
+
+  const { metrics, popular_categories = [], traffic_trends = [] } = data ?? {};
+  const maxVisits = traffic_trends.length > 0 ? Math.max(...traffic_trends.map(t => t.visits)) : 1;
+  const maxCatViews = popular_categories.length > 0 ? Math.max(...popular_categories.map(c => c.views)) : 1;
 
   return (
-    <div className="max-w-6xl space-y-8" dir="ltr">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Mall Traffic Analytics</h1>
-      </div>
-      
-      {/* Top Metrics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-gray-500">Total QR Scans</p>
-          <p className="mt-2 text-4xl font-bold text-blue-600">{metrics?.qr_visits || 0}</p>
-        </div>
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-gray-500">Restaurant Views</p>
-          <p className="mt-2 text-4xl font-bold text-indigo-600">{metrics?.restaurant_views || 0}</p>
-        </div>
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-gray-500">Search Queries</p>
-          <p className="mt-2 text-4xl font-bold text-teal-600">{metrics?.search_activity || 0}</p>
-        </div>
+    <div className="max-w-5xl space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold text-ink">Mall Analytics</h1>
+        <p className="mt-1 text-sm text-graphite">Traffic and engagement metrics for your mall.</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        
-        {/* Traffic Trends Chart (CSS Mock) */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-gray-900 mb-6">Traffic Trends (This Week)</h2>
-          <div className="flex items-end justify-between h-48 space-x-2">
-            {traffic_trends && traffic_trends.map((trend, idx) => {
-              const max = Math.max(...traffic_trends.map(t => t.visits));
-              const heightPct = max > 0 ? (trend.visits / max) * 100 : 0;
+      {/* Metric Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <MetricCard label="QR Scans" value={metrics?.qr_visits} icon="📱" />
+        <MetricCard label="Restaurant Views" value={metrics?.restaurant_views} icon="👁️" />
+        <MetricCard label="Search Queries" value={metrics?.search_activity} icon="🔍" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Traffic Trends */}
+        <div className="rounded-2xl border border-black/8 bg-white p-6 shadow-sm">
+          <h2 className="mb-6 text-sm font-semibold text-ink">Traffic Trends (This Week)</h2>
+          <div className="flex h-40 items-end justify-between gap-1.5">
+            {traffic_trends.map((trend, idx) => {
+              const heightPct = maxVisits > 0 ? (trend.visits / maxVisits) * 100 : 0;
               return (
-                <div key={idx} className="flex flex-col items-center flex-1 group">
-                  <div className="w-full bg-blue-100 rounded-t-md relative group-hover:bg-blue-200 transition" style={{ height: `${heightPct}%` }}>
-                      <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition">
-                          {trend.visits}
-                      </div>
+                <div key={idx} className="group flex flex-1 flex-col items-center gap-1.5">
+                  <div className="relative w-full">
+                    <div
+                      className="w-full rounded-t-lg bg-brand/20 transition-all duration-300 group-hover:bg-brand/40"
+                      style={{ height: `${Math.max(heightPct * 1.4, 4)}px` }}
+                    />
+                    <div className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-ink px-2 py-1 text-[10px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
+                      {trend.visits}
+                    </div>
                   </div>
-                  <span className="text-xs text-gray-500 mt-2 font-medium">{trend.day}</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-graphite">{trend.day}</span>
                 </div>
               );
             })}
@@ -70,27 +99,28 @@ export default function MallAnalyticsPage() {
         </div>
 
         {/* Popular Categories */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-gray-900 mb-6">Popular Categories</h2>
+        <div className="rounded-2xl border border-black/8 bg-white p-6 shadow-sm">
+          <h2 className="mb-6 text-sm font-semibold text-ink">Popular Categories</h2>
           <div className="space-y-4">
-            {popular_categories && popular_categories.map((cat, idx) => {
-              const max = Math.max(...popular_categories.map(c => c.views));
-              const widthPct = max > 0 ? (cat.views / max) * 100 : 0;
+            {popular_categories.map((cat, idx) => {
+              const widthPct = maxCatViews > 0 ? (cat.views / maxCatViews) * 100 : 0;
               return (
                 <div key={idx}>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="font-medium text-gray-700">{cat.name}</span>
-                    <span className="text-gray-500">{cat.views} views</span>
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-medium text-ink">{cat.name}</span>
+                    <span className="tabular-nums text-graphite">{cat.views?.toLocaleString()} views</span>
                   </div>
-                  <div className="w-full bg-gray-100 rounded-full h-2.5">
-                    <div className="bg-indigo-600 h-2.5 rounded-full" style={{ width: `${widthPct}%` }}></div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-black/5">
+                    <div
+                      className="h-full rounded-full bg-brand/60 transition-all duration-700"
+                      style={{ width: `${widthPct}%` }}
+                    />
                   </div>
                 </div>
               );
             })}
           </div>
         </div>
-
       </div>
     </div>
   );

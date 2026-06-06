@@ -8,6 +8,7 @@ import { AdminTabs } from "../../../../components/admin/AdminTabs";
 import { DataTable } from "../../../../components/admin/DataTable";
 import { StatusBadge } from "../../../../components/admin/StatusBadge";
 import { Button } from "../../../../components/ui/Button";
+import { Modal } from "../../../../components/ui/Modal";
 
 export default function AdminMallDetailPage() {
   const params = useParams();
@@ -15,6 +16,14 @@ export default function AdminMallDetailPage() {
   const [mall, setMall] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  // Transfer ownership modal
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferEmail, setTransferEmail] = useState("");
+  const [transferLoading, setTransferLoading] = useState(false);
+  const [transferError, setTransferError] = useState("");
+  const [users, setUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -49,26 +58,78 @@ export default function AdminMallDetailPage() {
     }
   }
 
-  if (!id) {
-    return null;
+  async function openTransferModal() {
+    setTransferOpen(true);
+    setTransferEmail("");
+    setTransferError("");
+    setUsersLoading(true);
+    try {
+      const res = await adminApi.listUsers({ role: "mall_owner", per_page: 50 });
+      const list = res?.data?.data ?? res?.data ?? [];
+      setUsers(Array.isArray(list) ? list : []);
+    } catch {
+      setUsers([]);
+    } finally {
+      setUsersLoading(false);
+    }
   }
+
+  async function handleTransfer(e) {
+    e.preventDefault();
+    setTransferError("");
+    if (!transferEmail.trim()) {
+      setTransferError("Please select a user or enter a user ID.");
+      return;
+    }
+    setTransferLoading(true);
+    try {
+      // Try to match by email or id from the fetched users list
+      const matched = users.find(
+        (u) => u.email === transferEmail.trim() || String(u.id) === transferEmail.trim()
+      );
+      if (!matched) {
+        setTransferError("No mall_owner user found with that email or ID.");
+        setTransferLoading(false);
+        return;
+      }
+      await adminApi.transferMallOwnership(id, { new_owner_user_id: matched.id });
+      setTransferOpen(false);
+      await load();
+    } catch (err) {
+      setTransferError(err?.message || "Transfer failed.");
+    } finally {
+      setTransferLoading(false);
+    }
+  }
+
+  if (!id) return null;
 
   const owner = mall?.owner;
   const sub = owner?.subscription;
   const plan = sub?.plan;
   const menus = Array.isArray(mall?.menus) ? mall.menus : [];
 
+  function formatDate(iso) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? "—" : d.toLocaleString();
+  }
+
   return (
     <div className="space-y-6">
+      {/* Back + header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <Link href="/admin/malls" className="text-xs font-medium text-graphite hover:text-ink">
+          <Link href="/admin/malls" className="text-xs font-medium text-graphite hover:text-ink transition-colors">
             ← Back to Malls
           </Link>
           <h1 className="mt-2 text-xl font-semibold text-ink">{mall?.name || "—"}</h1>
+          {mall?.slug && (
+            <p className="mt-0.5 text-xs text-graphite font-mono">/{mall.slug}</p>
+          )}
         </div>
         {mall ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge
               status={mall.status}
               label={mall.status === "suspended" ? "Suspended" : "Active"}
@@ -82,6 +143,14 @@ export default function AdminMallDetailPage() {
             >
               {mall.status === "suspended" ? "Reactivate" : "Suspend"}
             </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={openTransferModal}
+            >
+              Transfer Ownership
+            </Button>
           </div>
         ) : null}
       </div>
@@ -90,10 +159,19 @@ export default function AdminMallDetailPage() {
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div>
       ) : null}
 
-      {!mall && !error ? <p className="text-sm text-graphite">Loading...</p> : null}
+      {!mall && !error ? (
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[1,2,3,4].map(i => (
+              <div key={i} className="h-24 animate-pulse rounded-2xl bg-black/5" />
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {mall ? (
         <>
+          {/* KPI Cards */}
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-ink">Summary</h2>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -139,33 +217,52 @@ export default function AdminMallDetailPage() {
                     </div>
                     <div>
                       <dt className="text-graphite">Slug</dt>
-                      <dd className="font-medium">{mall.slug}</dd>
+                      <dd className="font-medium font-mono">{mall.slug}</dd>
                     </div>
                     <div>
                       <dt className="text-graphite">Created At</dt>
-                      <dd>{mall.created_at ? new Date(mall.created_at).toLocaleString() : "—"}</dd>
+                      <dd>{formatDate(mall.created_at)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-graphite">Status</dt>
+                      <dd><StatusBadge status={mall.status} /></dd>
                     </div>
                     <div className="sm:col-span-2 mt-4">
                       <h3 className="font-semibold text-ink mb-2">Owner Details</h3>
-                      <div className="rounded-xl border border-black/5 bg-mist/40 px-4 py-3 text-sm">
-                        <p><span className="text-graphite">Name:</span> {owner?.name}</p>
-                        <p><span className="text-graphite">Email:</span> {owner?.email}</p>
-                        <p><span className="text-graphite">Phone:</span> {owner?.phone}</p>
+                      <div className="rounded-xl border border-black/5 bg-mist/40 px-4 py-3 text-sm space-y-1">
+                        <p><span className="text-graphite">Name:</span> <span className="font-medium">{owner?.name || "—"}</span></p>
+                        <p><span className="text-graphite">Email:</span> <span className="font-medium">{owner?.email || "—"}</span></p>
+                        <p><span className="text-graphite">Phone:</span> <span className="font-medium font-mono">{owner?.phone || "—"}</span></p>
+                        <p><span className="text-graphite">User ID:</span> <span className="font-medium font-mono text-xs">{owner?.id || "—"}</span></p>
                       </div>
                     </div>
+                    {sub ? (
+                      <div className="sm:col-span-2">
+                        <h3 className="font-semibold text-ink mb-2">Subscription</h3>
+                        <div className="rounded-xl border border-black/5 bg-mist/40 px-4 py-3 text-sm space-y-1">
+                          <p><span className="text-graphite">Plan:</span> <span className="font-medium">{plan?.name || "—"}</span></p>
+                          <p><span className="text-graphite">Status:</span> <StatusBadge status={sub.status} /></p>
+                          <p><span className="text-graphite">Starts:</span> {sub.starts_at ? new Date(sub.starts_at).toLocaleDateString() : "—"}</p>
+                          <p><span className="text-graphite">Expires:</span> {sub.expires_at ? new Date(sub.expires_at).toLocaleDateString() : "—"}</p>
+                        </div>
+                      </div>
+                    ) : null}
                   </dl>
                 ),
               },
               {
                 id: "restaurants",
-                label: "Restaurants",
+                label: `Restaurants (${menus.length})`,
                 content: (
                   <DataTable
-                    emptyLabel={"No restaurants currently registered in this mall."}
+                    emptyLabel="No restaurants currently registered in this mall."
                     getRowKey={(r) => r.id}
                     rows={menus}
                     columns={[
                       { key: "name", header: "Restaurant Name", cell: (r) => r.name || "—" },
+                      { key: "slug", header: "Slug", cell: (r) => <span className="font-mono text-xs">{r.slug || "—"}</span> },
+                      { key: "pivot_status", header: "Status", cell: (r) => <StatusBadge status={r.pivot?.status || "unknown"} /> },
+                      { key: "joined_at", header: "Joined", cell: (r) => r.pivot?.joined_at ? new Date(r.pivot.joined_at).toLocaleDateString() : "—" },
                     ]}
                   />
                 ),
@@ -174,6 +271,64 @@ export default function AdminMallDetailPage() {
           />
         </>
       ) : null}
+
+      {/* Transfer Ownership Modal */}
+      <Modal
+        open={transferOpen}
+        onClose={() => setTransferOpen(false)}
+        title="Transfer Mall Ownership"
+      >
+        <form onSubmit={handleTransfer} className="space-y-4">
+          <p className="text-sm text-graphite">
+            Transfer ownership of <strong className="text-ink">{mall?.name}</strong> to another mall_owner account.
+          </p>
+
+          {transferError ? (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              {transferError}
+            </div>
+          ) : null}
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wide text-graphite mb-1.5">
+              New Owner Email or User ID
+            </label>
+            {usersLoading ? (
+              <div className="h-10 animate-pulse rounded-xl bg-black/5" />
+            ) : (
+              <>
+                <input
+                  type="text"
+                  value={transferEmail}
+                  onChange={(e) => setTransferEmail(e.target.value)}
+                  placeholder="Email address or user ID..."
+                  className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                  list="transfer-users-list"
+                />
+                {users.length > 0 && (
+                  <datalist id="transfer-users-list">
+                    {users.filter(u => u.id !== mall?.owner?.id).map(u => (
+                      <option key={u.id} value={u.email}>{u.name} ({u.email})</option>
+                    ))}
+                  </datalist>
+                )}
+                {users.length === 0 && (
+                  <p className="mt-1.5 text-xs text-graphite">No other mall_owner accounts found. Enter a user ID manually.</p>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setTransferOpen(false)} disabled={transferLoading}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={transferLoading}>
+              Transfer
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
