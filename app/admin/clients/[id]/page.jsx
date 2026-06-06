@@ -12,7 +12,7 @@ import { Button } from "../../../../components/ui/Button";
 import { formatAdminMinorUnits } from "../../../../lib/currencyFormat";
 import { buildClientWarningFlags, getLastPayment } from "../../../../lib/admin/clientSignals";
 import { cn } from "../../../../components/ui/cn";
-import { pickPreferredPaidPlanId } from "../../../../lib/admin/planPicker";
+import { filterAssignablePlans, pickPreferredPaidPlanId } from "../../../../lib/admin/planPicker";
 
 export default function AdminClientDetailPage() {
   const { t, locale } = useI18n();
@@ -32,7 +32,7 @@ export default function AdminClientDetailPage() {
       setBundle(cRes?.data ?? cRes);
       const planList = pRes?.data;
       const raw = Array.isArray(planList) ? planList : [];
-      setPlans(raw.filter((p) => p?.is_active !== false));
+      setPlans(filterAssignablePlans(raw));
     } catch (e) {
       setError(e?.message || "Error");
     }

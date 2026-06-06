@@ -24,7 +24,7 @@ function formatKpiValue(k, raw, locale) {
       maximumFractionDigits: 2,
     }).format(n);
   }
-  if (k === "growth_percent" || k === "total_clients" || k === "active_subscriptions") {
+  if (k === "growth_percent" || k === "total_clients" || k === "active_subscriptions" || k === "total_malls") {
     const n = typeof raw === "number" ? raw : Number(raw);
     if (Number.isNaN(n)) return String(raw);
     if (k === "growth_percent") return `${n.toFixed(1)}%`;
@@ -158,7 +158,7 @@ export default function AdminOverviewPage() {
                   {t("admin.overview.kpisEmpty")}
                 </p>
               ) : null}
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                 {kpis.map((kpi) => (
                   <KpiCard
                     key={kpi.key}

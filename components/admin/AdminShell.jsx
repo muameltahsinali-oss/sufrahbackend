@@ -35,7 +35,10 @@ const NAV_GROUPS = [
   },
   {
     titleKey: "admin.nav.group.operationsNav",
-    items: [{ href: "/admin/operations", key: "admin.nav.operations" }],
+    items: [
+      { href: "/admin/operations", key: "admin.nav.operations" },
+      { href: "/admin/malls", key: "admin.nav.malls" },
+    ],
   },
   {
     titleKey: "admin.nav.group.tools",
@@ -51,6 +54,7 @@ const MOBILE_NAV = [
   { href: "/admin", key: "admin.nav.overview" },
   { href: "/admin/clients", key: "admin.nav.clients" },
   { href: "/admin/operations", key: "admin.nav.operations" },
+  { href: "/admin/malls", key: "admin.nav.malls" },
   { href: "/admin/analytics", key: "admin.nav.analytics" },
   { href: "/admin/subscriptions/plans", key: "admin.nav.plans" },
   { href: "/admin/subscriptions/payments", key: "admin.nav.payments" },

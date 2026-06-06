@@ -30,7 +30,14 @@ export default function LeadKanbanCard({ lead, checked, onToggle, statusLabel, d
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate font-medium text-ink">{lead.restaurant_name}</p>
+          <p className="truncate font-medium text-ink flex items-center gap-2">
+            {lead.restaurant_name}
+            {lead.lead_type === "mall" ? (
+              <span className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                Mall 🏬
+              </span>
+            ) : null}
+          </p>
           <p className="truncate text-sm text-graphite">{lead.contact_name || lead.phone || "—"}</p>
         </div>
         <label className="inline-flex items-center gap-1 text-xs text-graphite">

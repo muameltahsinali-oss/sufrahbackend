@@ -43,6 +43,7 @@ export const salesApi = {
   createLead: (body) => api.post("/sales/leads", body),
   bulkAssignLeads: (body) => api.post("/sales/leads/bulk-assign", body),
   updateLead: (id, body) => api.patch(`/sales/leads/${idSeg(id)}`, body),
+  convertLead: (id, body) => api.post(`/sales/leads/${idSeg(id)}/convert`, body),
 
   listTasks: (params = {}) => api.get(`/sales/tasks${qs(params)}`),
   createTask: (body) => api.post("/sales/tasks", body),
