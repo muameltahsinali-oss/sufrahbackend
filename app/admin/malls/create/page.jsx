@@ -49,7 +49,7 @@ export default function CreateMallPage() {
       };
 
       const res = await adminApi.createMall(payload);
-      router.push(`/admin/malls/${res.data.data.id}`);
+      router.push(`/admin/malls/${res.data.id}`);
     } catch (err) {
       setError(err?.message || "Failed to create mall");
       setLoading(false);
