@@ -172,9 +172,11 @@ export default function DashboardHomePage() {
   const isPlatformAdminUser = isPlatformAdmin(account);
   const roleValue = isPlatformAdminUser
     ? t("admin.role.platformAdmin")
-    : isCashier
-      ? t("dash.role.cashier")
-      : t("dash.role.owner");
+    : account?.role === "mall_owner"
+      ? t("dash.role.mallOwner")
+      : isCashier
+        ? t("dash.role.cashier")
+        : t("dash.role.owner");
   const accountName = account?.name || account?.email || "—";
   const activeMenuLabel = activeMenu?.name || t("dash.overview.noActiveMenu");
   const lastUpdatedLabel = lastUpdated ? lastUpdated.toLocaleTimeString(locale === "ar" ? "ar-IQ" : "en-US") : "—";

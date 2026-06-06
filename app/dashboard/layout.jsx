@@ -534,9 +534,11 @@ function DashboardLayoutInner({ children }) {
   );
   const roleLabel = isPlatformAdminUser
     ? t("admin.role.platformAdmin")
-    : isCashier
-      ? t("dash.role.cashier")
-      : t("dash.role.owner");
+    : authUser?.role === "mall_owner"
+      ? t("dash.role.mallOwner")
+      : isCashier
+        ? t("dash.role.cashier")
+        : t("dash.role.owner");
 
   const menuOptions = useMemo(() => {
     return (menus ?? []).map((m) => ({
@@ -961,15 +963,24 @@ function DashboardLayoutInner({ children }) {
                         <div className="absolute end-0 top-full z-50 mt-2 w-[min(calc(100vw-2rem),18rem)] rounded-2xl border border-black/10 bg-white p-2 shadow-card">
                           <div className="border-b border-black/5 px-3 py-2 text-xs font-semibold text-graphite">{roleLabel}</div>
                           <div className="flex flex-col gap-1 pt-2">
-                            {isPlatformAdminUser ? (
-                              <Link
-                                href="/admin"
-                                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-brand hover:bg-mist"
-                                onClick={() => setMobileNavOpen(false)}
-                              >
-                                {t("dash.platformAdmin.open")}
-                              </Link>
-                            ) : null}
+                             {isPlatformAdminUser ? (
+                               <Link
+                                 href="/admin"
+                                 className="rounded-xl px-3 py-2.5 text-sm font-semibold text-brand hover:bg-mist"
+                                 onClick={() => setMobileNavOpen(false)}
+                               >
+                                 {t("dash.platformAdmin.open")}
+                               </Link>
+                             ) : null}
+                             {authUser?.role === "mall_owner" ? (
+                               <Link
+                                 href="/mall-dashboard"
+                                 className="rounded-xl px-3 py-2.5 text-sm font-semibold text-brand hover:bg-mist"
+                                 onClick={() => setMobileNavOpen(false)}
+                               >
+                                 {t("dash.mallDashboard.open")}
+                               </Link>
+                             ) : null}
                             <div className="border-t border-black/5 px-2 pt-2">
                               <LanguageToggle variant="segmented" className="w-full justify-center" />
                             </div>
@@ -1008,6 +1019,14 @@ function DashboardLayoutInner({ children }) {
                           className="inline-flex shrink-0 items-center rounded-xl border border-brand/25 bg-brand/5 px-3 py-2 text-xs font-semibold text-brand transition hover:bg-brand/10"
                         >
                           {t("dash.platformAdmin.open")}
+                        </Link>
+                      ) : null}
+                      {authUser?.role === "mall_owner" ? (
+                        <Link
+                          href="/mall-dashboard"
+                          className="inline-flex shrink-0 items-center rounded-xl border border-brand/25 bg-brand/5 px-3 py-2 text-xs font-semibold text-brand transition hover:bg-brand/10"
+                        >
+                          {t("dash.mallDashboard.open")}
                         </Link>
                       ) : null}
 
