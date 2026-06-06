@@ -1,21 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { menuApi } from "../../../features/menu/menu.api";
 
 export default function MallAnalyticsPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('safrah_api_token_v1') : null;
-    fetch("/api/v2/mall-dashboard/analytics", {
-        headers: {
-            "Authorization": `Bearer ${token}`
-        }
-    })
-      .then(res => res.json())
-      .then(json => {
-          setData(json);
+    menuApi.getMallAnalytics()
+      .then(res => {
+          setData(res);
           setLoading(false);
       })
       .catch(err => {
@@ -25,7 +20,7 @@ export default function MallAnalyticsPage() {
   }, []);
 
   if (loading) return <div className="p-8 text-gray-500">Loading analytics...</div>;
-  if (!data) return <div className="p-8 text-red-500">Failed to load analytics</div>;
+  if (!data) return <div className="p-8 text-red-500">Failed to load analytics. Please verify your subscription.</div>;
 
   const { metrics, popular_categories, traffic_trends } = data;
 
@@ -59,7 +54,7 @@ export default function MallAnalyticsPage() {
           <div className="flex items-end justify-between h-48 space-x-2">
             {traffic_trends && traffic_trends.map((trend, idx) => {
               const max = Math.max(...traffic_trends.map(t => t.visits));
-              const heightPct = (trend.visits / max) * 100;
+              const heightPct = max > 0 ? (trend.visits / max) * 100 : 0;
               return (
                 <div key={idx} className="flex flex-col items-center flex-1 group">
                   <div className="w-full bg-blue-100 rounded-t-md relative group-hover:bg-blue-200 transition" style={{ height: `${heightPct}%` }}>
@@ -80,7 +75,7 @@ export default function MallAnalyticsPage() {
           <div className="space-y-4">
             {popular_categories && popular_categories.map((cat, idx) => {
               const max = Math.max(...popular_categories.map(c => c.views));
-              const widthPct = (cat.views / max) * 100;
+              const widthPct = max > 0 ? (cat.views / max) * 100 : 0;
               return (
                 <div key={idx}>
                   <div className="flex justify-between text-sm mb-1">

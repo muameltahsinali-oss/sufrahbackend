@@ -182,4 +182,19 @@ export const menuApi = {
   adminListSalesReps: () => api.get("/admin/sales-reps"),
   adminCreateSalesRep: (body) => api.post("/admin/sales-reps", body),
   adminUpdateSalesRep: (id, body) => api.patch(`/admin/sales-reps/${idSeg(id)}`, body),
+
+  // —— Mall Dashboard ——
+  getMallOverview: () => api.get("/v2/mall-dashboard/overview"),
+  getMallAnalytics: () => api.get("/v2/mall-dashboard/analytics"),
+  getMallRestaurants: () => api.get("/v2/mall-dashboard/restaurants"),
+  createMallRestaurant: (body) => api.post("/v2/mall-dashboard/restaurants/create", body),
+  updateMallRestaurantStatus: (menuId, body) => api.put(`/v2/mall-dashboard/restaurants/${idSeg(menuId)}/status`, body),
+  getMallCategories: () => api.get("/v2/mall-dashboard/categories"),
+  createMallCategory: (body) => api.post("/v2/mall-dashboard/categories", body),
+  updateMallCategory: (id, body) => api.put(`/v2/mall-dashboard/categories/${idSeg(id)}`, body),
+  deleteMallCategory: (id) => api.delete(`/v2/mall-dashboard/categories/${idSeg(id)}`),
+  getMallAnnouncements: () => api.get("/v2/mall-dashboard/announcements"),
+  createMallAnnouncement: (body) => api.post("/v2/mall-dashboard/announcements", body),
+  updateMallAnnouncement: (id, body) => api.put(`/v2/mall-dashboard/announcements/${idSeg(id)}`, body),
+  deleteMallAnnouncement: (id) => api.delete(`/v2/mall-dashboard/announcements/${idSeg(id)}`),
 };
