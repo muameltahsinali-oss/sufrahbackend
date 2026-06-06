@@ -6,6 +6,7 @@ const PROTECTED_PREFIXES = [
   { prefix: "/sales", login: "/auth/login" },
   { prefix: "/rep", login: "/auth/login" },
   { prefix: "/admin", login: "/auth/admin-login" },
+  { prefix: "/mall-dashboard", login: "/auth/login" },
 ];
 
 function isProtectedPath(pathname) {
@@ -29,5 +30,11 @@ export function middleware(request) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/sales/:path*", "/rep/:path*", "/admin/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/sales/:path*",
+    "/rep/:path*",
+    "/admin/:path*",
+    "/mall-dashboard/:path*",
+  ],
 };

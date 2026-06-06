@@ -8,6 +8,21 @@ import { Card, CardContent, CardHeader } from "../../../../components/ui/Card";
 import { FloatingInput } from "../../../../components/ui/FloatingInput";
 import { filterAssignablePlans } from "../../../../lib/admin/planPicker";
 
+const PHONE_REGEX = /^\+[1-9][0-9]{7,14}$/;
+
+function normalizePhone(value) {
+  const cleaned = String(value || "").trim().replace(/[^\d+]/g, "");
+  if (!cleaned) return "";
+  if (cleaned.startsWith("+")) return cleaned;
+  if (cleaned.startsWith("0")) {
+    return `+964${cleaned.slice(1)}`;
+  }
+  if (cleaned.startsWith("964")) {
+    return `+${cleaned}`;
+  }
+  return `+964${cleaned}`;
+}
+
 export default function CreateMallPage() {
   const router = useRouter();
   const [step, setStep] = useState(1);
@@ -40,11 +55,14 @@ export default function CreateMallPage() {
     setLoading(true);
     setError("");
     try {
+      const phoneRaw = form.owner_phone.trim();
+      const normalizedPhone = phoneRaw ? normalizePhone(phoneRaw) : "";
+
       const payload = {
         name: form.name.trim(),
         owner_name: form.owner_name.trim(),
         owner_email: form.owner_email.trim(),
-        owner_phone: form.owner_phone.trim(),
+        owner_phone: normalizedPhone || null,
         plan_id: form.plan_id ? Number(form.plan_id) : null,
       };
 
@@ -58,7 +76,13 @@ export default function CreateMallPage() {
 
   const isStepValid = () => {
     if (step === 1) return form.name.trim().length >= 2;
-    if (step === 2) return form.owner_name.trim().length >= 2 && form.owner_email.includes("@");
+    if (step === 2) {
+      const nameOk = form.owner_name.trim().length >= 2;
+      const emailOk = form.owner_email.includes("@");
+      const phoneRaw = form.owner_phone.trim();
+      const phoneOk = !phoneRaw || PHONE_REGEX.test(normalizePhone(phoneRaw));
+      return nameOk && emailOk && phoneOk;
+    }
     if (step === 3) return true; // Plan is optional
     return true;
   };
@@ -128,6 +152,9 @@ export default function CreateMallPage() {
                   value={form.owner_phone}
                   onChange={(e) => setForm({ ...form, owner_phone: e.target.value })}
                 />
+                {form.owner_phone.trim() && !PHONE_REGEX.test(normalizePhone(form.owner_phone)) && (
+                  <p className="text-xs text-rose-600 font-medium">Please enter a valid phone number (e.g. +9647736600855 or 07736600855)</p>
+                )}
               </div>
             )}
 

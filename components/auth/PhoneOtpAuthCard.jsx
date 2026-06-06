@@ -43,6 +43,10 @@ function resolvePostLoginPath(userRole, nextPath) {
   const role = String(userRole || "").toLowerCase();
   if (role === "cashier") return "/dashboard/orders";
   if (role === "platform_admin") return nextPath.startsWith("/admin") ? nextPath : "/admin";
+  if (role === "mall_owner") {
+    if (nextPath.startsWith("/mall-dashboard")) return nextPath;
+    return "/mall-dashboard";
+  }
   if (role === "sales_manager") {
     if (nextPath.startsWith("/dashboard")) return nextPath;
     return nextPath.startsWith("/sales") ? nextPath : "/sales";
