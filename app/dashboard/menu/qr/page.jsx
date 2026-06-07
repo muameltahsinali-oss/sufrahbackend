@@ -43,8 +43,12 @@ export default function MenuQrPage() {
   const url = useMemo(() => {
     if (!activeMenu?.slug) return "";
     if (typeof window === "undefined") return "";
+    const isMallRest = activeMenu.malls_count > 0 || (activeMenu.malls && activeMenu.malls.length > 0);
+    if (isMallRest && activeMenu.malls?.[0]?.slug) {
+      return `${window.location.origin}/menu/${encodeURIComponent(activeMenu.slug)}?mall=${encodeURIComponent(activeMenu.malls[0].slug)}`;
+    }
     return `${window.location.origin}/${encodeURIComponent(activeMenu.slug)}`;
-  }, [activeMenu?.slug]);
+  }, [activeMenu?.slug, activeMenu?.malls_count, activeMenu?.malls]);
 
   useEffect(() => {
     const menuId = activeMenu?.id;
@@ -122,6 +126,18 @@ export default function MenuQrPage() {
           {t("qr.subtitle")}
         </p>
       </div>
+
+      {activeMenu?.malls?.length > 0 && (
+        <div className="rounded-xl border border-indigo-150 bg-indigo-50/50 p-4 text-sm text-indigo-900 flex items-start gap-2" dir="rtl">
+          <span className="text-lg">ℹ️</span>
+          <div>
+            <p className="font-semibold text-indigo-950">رمز الاستجابة السريع مرتبط بالمول</p>
+            <p className="mt-0.5 text-indigo-800 text-xs">
+              هذا الرمز سيوجه الزوار مباشرة إلى صفحة مطعمك داخل المول الموحد <span className="font-bold">({activeMenu.malls[0].name})</span> لضمان تجربة تصفح متكاملة بدون طلبات خارجية.
+            </p>
+          </div>
+        </div>
+      )}
 
       {error ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

@@ -193,6 +193,9 @@ export default function DashboardHomePage() {
   });
   const showGuidedSetup = !isCashier && !loading && !setupProgress.allComplete;
 
+  const isMallRestaurant = activeMenu?.malls_count > 0 || (activeMenu?.malls && activeMenu.malls.length > 0);
+  const activeMall = isMallRestaurant ? activeMenu.malls?.[0] : null;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -210,6 +213,27 @@ export default function DashboardHomePage() {
         </div>
       </div>
 
+      {isMallRestaurant && activeMall && (
+        <div className="rounded-2xl border border-indigo-150 bg-indigo-50/50 p-5 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4" dir="rtl">
+          <div className="space-y-1">
+            <h3 className="font-bold text-indigo-950 flex items-center gap-2 text-base">
+              <span>🏪</span> هذا المطعم مرتبط بمول: <span className="underline decoration-indigo-300">{activeMall.name}</span>
+            </h3>
+            <p className="text-sm text-indigo-800 leading-relaxed">
+              قائمة طعام مطعمك معروضة حالياً للعرض فقط وتصفح الوجبات داخل تجربة المول الموحدة. يتم إدارة القالب والمظهر بشكل كامل من قبل إدارة المول.
+            </p>
+          </div>
+          <a
+            href={`/menu/${activeMenu.slug}?mall=${activeMall.slug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 active:scale-95 cursor-pointer"
+          >
+            👁️ عرض المنيو في المول
+          </a>
+        </div>
+      )}
+
       {error ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
@@ -225,6 +249,15 @@ export default function DashboardHomePage() {
             <Skeleton className="h-24" />
             <Skeleton className="h-24" />
             <Skeleton className="h-24" />
+          </>
+        ) : isMallRestaurant ? (
+          <>
+            <StatCard label="زيارات المنيو (عبر المول)" value={String(analytics?.funnel?.menu_views ?? 0)} />
+            <StatCard label="قراءات الرمز (QR Scans)" value={String(analytics?.funnel?.qr_scans ?? 0)} />
+            <StatCard label="مشاهدات المنتجات" value={String(analytics?.funnel?.product_views ?? 0)} />
+            <StatCard label="متوسط التقييم" value={ratingAvg.toFixed(1)} hint={t("dash.overview.ratingCount", { count: ratingCount })} />
+            <StatCard label="إجمالي الأصناف" value={String(menuItems.length)} />
+            <StatCard label="اسم المول التابع له" value={activeMall?.name || "المول"} />
           </>
         ) : (
           <>
@@ -321,6 +354,77 @@ export default function DashboardHomePage() {
             </div>
           </CardContent>
         </Card>
+      ) : isMallRestaurant ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* Mall Information & Instructions */}
+          <Card>
+            <CardHeader>
+              <div className="text-sm font-semibold text-zinc-900">إرشادات الشراكة مع المول</div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="rounded-xl bg-slate-50 p-4 border border-zinc-100 text-sm space-y-3" dir="rtl">
+                <div className="flex items-start gap-2.5">
+                  <span className="text-emerald-600">✓</span>
+                  <div>
+                    <p className="font-semibold text-zinc-900">الهوية البصرية الموحدة</p>
+                    <p className="text-xs text-zinc-500 mt-0.5">شكل القالب وألوان الأزرار يتم التحكم بها من قبل مدير المول لتوحيد هوية صالة الطعام.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <span className="text-emerald-600">✓</span>
+                  <div>
+                    <p className="font-semibold text-zinc-900">قائمة تصفح متبادلة</p>
+                    <p className="text-xs text-zinc-500 mt-0.5">عند تصفح الزوار لقائمتك، سيظهر شريط سفلي يسمح لهم بالانتقال للمطاعم المجاورة بسهولة.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <span className="text-emerald-600">✓</span>
+                  <div>
+                    <p className="font-semibold text-zinc-900">الطلبات المباشرة مغلقة</p>
+                    <p className="text-xs text-zinc-500 mt-0.5">المنيو حالياً يعمل للعرض فقط، ولا يمكن استقبال طلبات أو دفع عبر المنصة ليتماشى مع تجربة صالة الطعام.</p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="secondary" className="w-full" onClick={() => router.push("/dashboard/menu/qr")}>
+                  🖨️ طباعة ملصق الـ QR
+                </Button>
+                <Button variant="secondary" className="w-full" onClick={() => router.push("/dashboard/menu/settings")}>
+                  ⚙️ إعدادات المطعم
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Most Viewed Items */}
+          <Card>
+            <CardHeader>
+              <div className="text-sm font-semibold text-zinc-900">الوجبات الأكثر مشاهدة داخل المول</div>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12" />
+                  <Skeleton className="h-12" />
+                </div>
+              ) : !analytics?.products?.most_viewed || analytics.products.most_viewed.length === 0 ? (
+                <div className="text-sm text-zinc-500 py-6 text-center">لا توجد بيانات مشاهدات متوفرة للوجبات حتى الآن.</div>
+              ) : (
+                <div className="space-y-2">
+                  {analytics.products.most_viewed.slice(0, 5).map((item) => (
+                    <div key={item.item_id} className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200/70 px-3 py-2 text-sm">
+                      <div className="truncate font-medium text-zinc-900">{item.name}</div>
+                      <div className="shrink-0 flex items-center gap-2">
+                        <span className="text-xs text-zinc-400">مشاهدة</span>
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 border border-indigo-100">{item.views}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
