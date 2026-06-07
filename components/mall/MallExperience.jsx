@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Search, X, ChevronRight, Info } from "lucide-react";
 
 export default function MallExperience({ mall }) {
-    const { name, cover_image, logo, description, categories, announcements, menus, trending_products, popular_restaurants } = mall;
+    const { name = "Mall", cover_image = null, logo = null, description = "", categories = [], announcements = [], menus = [], trending_products = [], popular_restaurants = [] } = mall || {};
     
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState(null);
@@ -230,7 +230,7 @@ export default function MallExperience({ mall }) {
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                             {(searchQuery || selectedCategory ? filteredMenus : (popular_restaurants || menus)).map(menu => (
                                 <Link 
-                                    href={`/menu/${menu.slug}?mall=${mall.slug}`} 
+                                    href={`/${menu.slug}?mall=${mall.slug}`}
                                     key={menu.id} 
                                     aria-label={`Open menu for ${menu.name}`}
                                     className="group bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition duration-300 block focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -311,7 +311,7 @@ export default function MallExperience({ mall }) {
                             )}
 
                             <Link 
-                                href={selectedProduct.category?.menu ? `/menu/${selectedProduct.category.menu.slug}?mall=${mall.slug}` : "#"}
+                                href={selectedProduct.category?.menu ? `/${selectedProduct.category.menu.slug}?mall=${mall.slug}` : "#"}
                                 className="block w-full text-center bg-black hover:bg-gray-800 text-white py-3.5 rounded-xl font-bold text-base transition duration-300 shadow-md focus:outline-none focus:ring-2 focus:ring-black focus:ring-offset-2"
                             >
                                 View Restaurant Menu
