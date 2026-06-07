@@ -320,7 +320,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
                     key={item.id}
                     onClick={() => {
                       if (!isCurrent) {
-                        router.push(`/menu/${item.slug}?mall=${mallSlug}`);
+                        router.push(`/${item.slug}?mall=${mallSlug}`);
                       }
                     }}
                     className={`flex items-center gap-1.5 rounded-full py-1.5 px-3 whitespace-nowrap transition-all cursor-pointer active:scale-95 ${

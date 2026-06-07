@@ -29,7 +29,7 @@ export function buildTenantTaskNavSchema({ t, activeMenu, activeMall }) {
     {
       kind: "link",
       href: activeMenu?.slug
-        ? `/menu/${activeMenu.slug}?mall=${activeMall?.slug || ""}`
+        ? `/${activeMenu.slug}?mall=${activeMall?.slug || ""}`
         : "#",
       target: activeMenu?.slug ? "_blank" : undefined,
       icon: "eye",

@@ -61,12 +61,7 @@ function TenantDashboardLayoutInner({ children }) {
   const isMallRestaurant = Boolean(hasActiveMenu && activeMenu?.is_mall_restaurant);
   const activeMall = isMallRestaurant && Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0 ? activeMenu.malls[0] : null;
 
-  useEffect(() => {
-    // If the selected menu is NOT a mall menu, redirect to the normal dashboard
-    if (mounted && hydrated && activeMenu?.id && !isMallRestaurant && pathname?.startsWith("/tenant-dashboard")) {
-      router.replace("/dashboard");
-    }
-  }, [mounted, hydrated, activeMenu, isMallRestaurant, pathname, router]);
+  // Removing automatic redirect to /dashboard. Handled via Role Boundary Screen below.
 
   useEffect(() => {
     if (!mounted) return;
@@ -195,7 +190,26 @@ function TenantDashboardLayoutInner({ children }) {
         {/* Content */}
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-            {children}
+            {!isMallRestaurant && hasActiveMenu ? (
+              <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-soft sm:p-6 text-center py-10">
+                <div className="text-xl font-bold tracking-tight text-ink">
+                  مطعم خارجي (Standard)
+                </div>
+                <div className="mt-2 text-sm text-ash max-w-md mx-auto">
+                  هذا المطعم غير مرتبط بمول. يرجى استخدام لوحة التحكم الأساسية لإدارة هذا المطعم.
+                </div>
+                <div className="mt-6">
+                  <button 
+                    onClick={() => router.push("/dashboard")}
+                    className="inline-flex items-center justify-center rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-ink/90 focus:outline-none focus:ring-2 focus:ring-ink/20"
+                  >
+                    الانتقال إلى لوحة التحكم الأساسية
+                  </button>
+                </div>
+              </div>
+            ) : (
+              children
+            )}
           </div>
         </main>
       </div>

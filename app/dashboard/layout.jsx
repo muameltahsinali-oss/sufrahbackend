@@ -374,11 +374,7 @@ function DashboardLayoutInner({ children }) {
   const isMallRestaurant = Boolean(hasActiveMenu && activeMenu?.is_mall_restaurant);
   const activeMall = isMallRestaurant && Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0 ? activeMenu.malls[0] : null;
 
-  useEffect(() => {
-    if (isMallRestaurant && pathname?.startsWith("/dashboard")) {
-      router.replace("/tenant-dashboard");
-    }
-  }, [isMallRestaurant, pathname, router]);
+  // Removing automatic redirect to /tenant-dashboard. Handled via Role Boundary Screen below.
 
   const menuItemCount = useMenuStore((s) => (Array.isArray(s.items) ? s.items.length : 0));
   const fetchMenu = useMenuStore((s) => s.fetchMenu);
@@ -1091,7 +1087,23 @@ function DashboardLayoutInner({ children }) {
           {/* Page content */}
           <main className={cn("mx-auto px-4 py-6 sm:px-6 lg:px-8", isEditorFullscreen ? "max-w-none" : "max-w-7xl")}>
             <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-soft sm:p-6">
-              {showActiveMenuGate ? (
+              {isMallRestaurant ? (
+                <Card className="border-none shadow-none text-center py-10">
+                  <CardHeader className="px-0 pt-0">
+                    <div className="text-xl font-bold tracking-tight text-ink">
+                      مطعم داخل مول (Tenant)
+                    </div>
+                    <div className="mt-2 text-sm text-ash max-w-md mx-auto">
+                      هذا المطعم مرتبط بمول. يرجى استخدام لوحة تحكم المول المخصصة لإدارة هذا المطعم.
+                    </div>
+                  </CardHeader>
+                  <CardContent className="px-0 pb-0 mt-6">
+                    <Button onClick={() => router.push("/tenant-dashboard")} className="mx-auto">
+                      الانتقال إلى لوحة تحكم المول
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : showActiveMenuGate ? (
                 <Card className="border-none shadow-none">
                   <CardHeader className="px-0 pt-0">
                     <div className="text-base font-semibold tracking-tight text-ink">
