@@ -387,7 +387,13 @@ function DashboardLayoutInner({ children }) {
 
   useEffect(() => {
     const cached = getAuthUser();
-    if (cached) setAuthUserState(cached);
+    if (cached) {
+      setAuthUserState(cached);
+      if (cached.role === "mall_owner") {
+        router.replace("/mall-dashboard");
+        return;
+      }
+    }
 
     if (!authed) return;
     (async () => {
@@ -397,6 +403,10 @@ function DashboardLayoutInner({ children }) {
         if (nextUser) {
           setAuthUser(nextUser);
           setAuthUserState(nextUser);
+          if (nextUser.role === "mall_owner") {
+            router.replace("/mall-dashboard");
+            return;
+          }
           const extractedPlan = typeof nextUser?.plan === "string" 
             ? nextUser.plan 
             : nextUser?.plan?.slug 
@@ -422,7 +432,7 @@ function DashboardLayoutInner({ children }) {
         // keep cached user if /auth/me is temporarily unavailable
       }
     })();
-  }, [authed, setPlanUser]);
+  }, [authed, setPlanUser, router]);
 
   const loadMenus = useCallback(async () => {
     if (!authed) {

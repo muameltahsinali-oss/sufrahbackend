@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { getTemplateEntry, resolveTemplateId } from "../../templates/registry";
 import { mergeWithTemplateDefaults, normalizeMenuSettings, themeStyleFromSettings } from "../../lib/menuSettings";
 import { useOrderRuntime } from "./useOrderRuntime";
@@ -42,7 +43,9 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
   const menu = normalizedData.menu;
   const categories = normalizedData.categories;
 
-  const requestedTemplate = String(previewTemplate || menu?.template || "").trim();
+  const searchParams = useSearchParams();
+  const mallSlug = searchParams?.get("mall");
+  const requestedTemplate = mallSlug ? "mall-browse" : String(previewTemplate || menu?.template || "").trim();
   const resolvedId = resolveTemplateId(requestedTemplate);
   const entry = getTemplateEntry(resolvedId);
   const TemplateComponent = entry.component;
@@ -111,9 +114,9 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
           />
         </div>
       </div>
-      {!hideChrome ? <CheckoutModal runtime={runtime} /> : null}
-      {!hideChrome && resolvedId !== "marketplace-modern" && resolvedId !== "fresh-bistro" && resolvedId !== "product-orbit" ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
-      {!hideChrome ? (
+      {!hideChrome && resolvedId !== "mall-browse" ? <CheckoutModal runtime={runtime} /> : null}
+      {!hideChrome && resolvedId !== "marketplace-modern" && resolvedId !== "fresh-bistro" && resolvedId !== "product-orbit" && resolvedId !== "mall-browse" ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
+      {!hideChrome && resolvedId !== "mall-browse" ? (
         <ItemDetailModal
           open={runtime.customizeOpen}
           item={runtime.customizingItem}
@@ -121,7 +124,7 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
           onClose={runtime.closeCustomize}
         />
       ) : null}
-      {!hideChrome ? (
+      {!hideChrome && resolvedId !== "mall-browse" ? (
         <FloatingCartButton
           runtime={runtime}
           alwaysVisible={isAlwaysVisible}

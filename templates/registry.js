@@ -14,6 +14,7 @@ import MarketplaceModernTemplate from "./marketplace-modern/Template";
 import FastFoodModernTemplate from "./fast-food-modern/TemplateMain";
 import FreshBistroTemplate from "./fresh-bistro/Template";
 import ProductOrbitTemplate from "./product-orbit/Template";
+import MallBrowseTemplate from "./mall-browse/Template";
 import { SOLID_SECTIONS, STANDARD_BOTTOM_NAV } from "./_shared/solidDefaults.js";
 
 /** Optional location chip beside hero badge (menu settings → hero section). */
@@ -250,6 +251,33 @@ export const TEMPLATE_REGISTRY = [
       { kind: "text", path: "extras.instagramUrl", label: "رابط انستغرام" },
     ],
     aliases: ["orbit", "product-orbit", "showcase-orbit"],
+  },
+  {
+    id: "mall-browse",
+    editingMode: "limited",
+    experienceType: "app",
+    layoutType: "app",
+    capabilities: { colors: true, branding: true, typography: false, pages: false, sections: false, layoutEditing: false },
+    component: MallBrowseTemplate,
+    plan: "free",
+    scope: "mall",
+    meta: {
+      hidden: true,
+      nameKey: "tmpl.catalog.mall-browse.name",
+      descKey: "tmpl.catalog.mall-browse.desc",
+      tags: ["Mall", "Browse", "View-Only"],
+      categories: ["mall"],
+      previewSrc: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800&q=80&auto=format&fit=crop",
+      previewAlt: "Mall browse view-only template",
+      targeting: "Mall food court menus",
+      tone: "light",
+    },
+    defaultSettings: {
+      primaryColor: "#6366F1",
+      fontFamily: "system",
+      radius: "2xl",
+    },
+    editableFields: [],
   }
 ];
 

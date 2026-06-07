@@ -47,6 +47,9 @@ export const menuApi = {
   /** Public published menu JSON (no Bearer). */
   getPublishedMenuBySlug: (slug) => publicJson(`/menu/${idSeg(slug)}`),
 
+  /** Fetch public mall details including restaurants list. */
+  getPublicMall: (slug) => publicJson(`/public/malls/${idSeg(slug)}`),
+
   /** Multipart: kind + file */
   uploadMenuAsset: (menuId, formData) => uploadForm(`/menus/${idSeg(menuId)}/uploads`, formData),
 
