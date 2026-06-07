@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../../../store/menuContext";
+import { useUserPlanStore } from "../../../../store/userPlanStore";
 import { menuApi } from "../../../../features/menu/menu.api";
 import { Button } from "../../../../components/ui/Button";
 import { FloatingInput } from "../../../../components/ui/FloatingInput";
 import { cn } from "../../../../components/ui/cn";
 import { useToastStore } from "../../../../components/ui/toastStore";
 import MenuRenderer from "../../../../components/menu/MenuRenderer";
+import { isTemplateAllowed } from "../../../../lib/permissions";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import { listTemplateIds } from "../../../../templates/registry";
@@ -94,7 +96,7 @@ function SelectField({ value, onChange, label, disabled, children }) {
   );
 }
 
-export default function TenantMenuSettingsPage() {
+export default function MenuSettingsPage() {
   const router = useRouter();
   const { t } = useI18n();
   const pushToast = useToastStore((s) => s.push);
@@ -102,6 +104,9 @@ export default function TenantMenuSettingsPage() {
   const activeMenu = useMenuContext((s) => s.activeMenu);
   const hydrate = useMenuContext((s) => s.hydrate);
   const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
+
+  const planUser = useUserPlanStore((s) => s.user);
+  const hydratePlan = useUserPlanStore((s) => s.hydrate);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -123,7 +128,11 @@ export default function TenantMenuSettingsPage() {
   }, [hydrate]);
 
   useEffect(() => {
-    if (hydrated && !activeMenu?.id) router.replace("/tenant-dashboard");
+    hydratePlan();
+  }, [hydratePlan]);
+
+  useEffect(() => {
+    if (hydrated && !activeMenu?.id) router.replace("/dashboard");
   }, [hydrated, activeMenu, router]);
 
   const applyMenuData = useCallback((m) => {
@@ -176,20 +185,21 @@ export default function TenantMenuSettingsPage() {
 
   const publicMenuUrl = useMemo(() => {
     if (typeof window === "undefined" || !slug.trim()) return "";
-    const isMallRest = activeMenu?.is_mall_restaurant;
-    if (isMallRest && activeMenu?.malls?.[0]?.slug) {
-      return `${window.location.origin}/menu/${encodeURIComponent(slug.trim())}?mall=${encodeURIComponent(activeMenu.malls[0].slug)}`;
+    const isMallRest = Boolean(activeMenu?.is_mall_restaurant);
+    const activeMall = isMallRest && Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0 ? activeMenu.malls[0] : null;
+    if (activeMall?.slug) {
+      return `${window.location.origin}/${encodeURIComponent(slug.trim())}?mall=${encodeURIComponent(activeMall.slug)}`;
     }
     return `${window.location.origin}/${encodeURIComponent(slug.trim())}`;
   }, [slug, activeMenu]);
 
   const templateSelectOptions = useMemo(() => {
-    let opts = [...TEMPLATE_IDS];
+    let opts = TEMPLATE_IDS.filter((tid) => isTemplateAllowed(planUser, tid));
+    if (!opts.length) opts = [...TEMPLATE_IDS];
     const cur = String(template || "");
     if (cur && !opts.includes(cur)) opts = [cur, ...opts];
     return opts;
-  }, [template]);
-  
+  }, [planUser, template]);
   const previewSettings = useMemo(() => normalizeMenuSettings(baseSettings), [baseSettings]);
 
   async function onSubmit(e) {
@@ -315,7 +325,7 @@ export default function TenantMenuSettingsPage() {
             label={t("settings.templateLabel")}
             value={template}
             onChange={(e) => setTemplate(e.target.value)}
-            disabled={true}
+            disabled={activeMenu?.is_mall_restaurant}
           >
             {templateSelectOptions.map((tid) => (
               <option key={tid} value={tid}>
@@ -323,22 +333,23 @@ export default function TenantMenuSettingsPage() {
               </option>
             ))}
           </SelectField>
-          
-          <p className="text-xs text-amber-600 font-semibold" dir="rtl">
-            ⚠️ يتم تحديد القالب وإدارته بواسطة إدارة المول ولا يمكن تغييره.
-          </p>
+          {activeMenu?.is_mall_restaurant ? (
+            <p className="text-xs text-amber-600 font-semibold">
+              ⚠️ يتم تحديد القالب وإدارته بواسطة إدارة المول ولا يمكن تغييره.
+            </p>
+          ) : !isTemplateAllowed(planUser, template) ? (
+            <p className="text-xs text-amber-800">
+              {t("settings.templateWarn")}
+            </p>
+          ) : null}
 
-          <SelectField label={t("settings.orderingMode")} value={mode} onChange={(e) => setMode(e.target.value)} disabled={true}>
+          <SelectField label={t("settings.orderingMode")} value={mode} onChange={(e) => setMode(e.target.value)}>
             {MODE_IDS.map((mid) => (
               <option key={mid} value={mid}>
                 {t(`settings.mode.${mid}`)}
               </option>
             ))}
           </SelectField>
-
-          <p className="text-xs text-amber-600 font-semibold" dir="rtl">
-            ⚠️ وضع استقبال الطلبات معطل لدعم تجربة صالة الطعام المركزية.
-          </p>
 
           <div className="relative">
             <div

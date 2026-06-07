@@ -1,48 +1,68 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { isAuthenticated } from "../../lib/auth";
+import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../store/menuContext";
-import { useMenuStore } from "../../store/menuStore";
-import TenantTaskNav, { buildTenantTaskNavSchema } from "../../components/tenant-dashboard/sidebar/TenantTaskNav";
-import { Skeleton } from "../../components/ui/Skeleton";
-import { cn } from "../../components/ui/cn";
-import { getAuthUser, setAuthUser } from "../../lib/authSession";
-import { BrandLogo } from "../../components/ui/BrandLogo";
-import { LanguageToggle } from "../../components/ui/LanguageToggle";
-import { useI18n } from "../../lib/i18n/useI18n";
-import { pathRequiresActiveMenu } from "../../lib/dashboard/menuRouteGuard";
 import { menuApi } from "../../features/menu/menu.api";
+import { BrandLogo } from "../../components/ui/BrandLogo";
+import LanguageToggle from "../../components/ui/LanguageToggle";
+import { useI18n } from "../../lib/i18n/useI18n";
+import { cn } from "../../components/ui/cn";
+import TenantSidebar from "../../components/tenant-dashboard/TenantSidebar";
 
 function TenantDashboardLayoutInner({ children }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const { t, locale } = useI18n();
-  const isAr = locale === "ar";
-
+  const { t, lang } = useI18n();
+  const isAr = lang === "ar";
+  
+  const [mounted, setMounted] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  
   const hydrated = useMenuContext((s) => s.hydrated);
   const activeMenu = useMenuContext((s) => s.activeMenu);
   const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
-
-  const hydrate = useMenuStore((s) => s.hydrate);
-  const fetchMenu = useMenuStore((s) => s.fetchMenu);
+  const hydrate = useMenuContext((s) => s.hydrate);
 
   const [menus, setMenus] = useState([]);
   const [menusLoaded, setMenusLoaded] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [authed, setAuthed] = useState(false);
-  const [authUser, setAuthUserState] = useState(null);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   useEffect(() => {
-    setMobileNavOpen(false);
-  }, [pathname]);
+    hydrate();
+  }, [hydrate]);
+
+  const loadMenus = useCallback(async () => {
+    try {
+      const res = await menuApi.listMenus();
+      const loadedMenus = Array.isArray(res?.data) ? res.data : [];
+      setMenus(loadedMenus);
+      setMenusLoaded(true);
+    } catch (err) {
+      if (err?.response?.status === 401 || err?.response?.status === 403) {
+        router.push("/login");
+      }
+    }
+  }, [router]);
+
+  useEffect(() => {
+    void loadMenus();
+  }, [loadMenus]);
+
+  useEffect(() => {
+    if (menusLoaded && menus.length > 0) {
+      if (!activeMenu?.id) {
+        const mallMenus = menus.filter(m => Boolean(m.is_mall_restaurant));
+        if (mallMenus.length > 0) {
+          setActiveMenu(mallMenus[0]);
+        } else {
+          router.replace("/dashboard");
+        }
+      }
+    }
+  }, [menusLoaded, menus, activeMenu, setActiveMenu, router]);
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -53,83 +73,7 @@ function TenantDashboardLayoutInner({ children }) {
     };
   }, [mobileNavOpen]);
 
-  useEffect(() => {
-    hydrate();
-  }, [hydrate]);
-
-  const hasActiveMenu = Boolean(hydrated && activeMenu?.id);
-  const isMallRestaurant = Boolean(hasActiveMenu && activeMenu?.is_mall_restaurant);
-  const activeMall = isMallRestaurant && Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0 ? activeMenu.malls[0] : null;
-
-  // Removing automatic redirect to /dashboard. Handled via Role Boundary Screen below.
-
-  useEffect(() => {
-    if (!mounted) return;
-    const ok = isAuthenticated();
-    if (!ok) {
-      const nextPath = pathname?.startsWith("/tenant-dashboard") ? pathname : "/tenant-dashboard";
-      router.replace(`/auth/login?next=${encodeURIComponent(nextPath)}`);
-    }
-    setAuthed(ok);
-  }, [mounted, pathname, router]);
-
-  useEffect(() => {
-    const cached = getAuthUser();
-    if (cached) {
-      setAuthUserState(cached);
-      if (cached.role === "mall_owner") {
-        router.replace("/mall-dashboard");
-        return;
-      }
-    }
-  }, [authed, router]);
-
-  const loadMenus = useCallback(async () => {
-    if (!authed) {
-      setMenus([]);
-      setMenusLoaded(false);
-      return;
-    }
-    try {
-      const res = await menuApi.listMenus();
-      setMenus(Array.isArray(res?.data) ? res.data : []);
-    } catch {
-      setMenus([]);
-    } finally {
-      setMenusLoaded(true);
-    }
-  }, [authed]);
-
-  useEffect(() => {
-    void loadMenus();
-  }, [loadMenus]);
-
-  useEffect(() => {
-    if (menusLoaded && menus.length > 0) {
-      if (!activeMenu?.id) {
-        const mallMenus = menus.filter(m => m.is_mall_restaurant);
-        if (mallMenus.length > 0) {
-          setActiveMenu(mallMenus[0]);
-        } else {
-          router.replace("/dashboard");
-        }
-      } else {
-        // Sync activeMenu with fresh data from server to ensure it has malls_count and malls
-        const freshActive = menus.find(m => String(m.id) === String(activeMenu.id));
-        if (freshActive && JSON.stringify(freshActive) !== JSON.stringify(activeMenu)) {
-          setActiveMenu(freshActive);
-        }
-      }
-    }
-  }, [menusLoaded, menus, activeMenu, setActiveMenu, router]);
-
   if (!mounted) return null;
-
-  const sidebarSchema = buildTenantTaskNavSchema({
-    t,
-    activeMenu,
-    activeMall,
-  });
 
   return (
     <div className="flex min-h-dvh bg-[#F9FAFB]" dir={isAr ? "rtl" : "ltr"}>
@@ -139,8 +83,7 @@ function TenantDashboardLayoutInner({ children }) {
           <BrandLogo />
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-4">
-          <TenantTaskNav
-            schema={sidebarSchema}
+          <TenantSidebar
             menus={menus}
             activeMenu={activeMenu}
             onSwitchMenu={setActiveMenu}
@@ -173,14 +116,6 @@ function TenantDashboardLayoutInner({ children }) {
 
               {/* Desktop Header Items */}
               <div className="hidden min-w-0 flex-wrap items-center justify-end gap-2.5 lg:flex lg:shrink-0">
-                {hasActiveMenu && activeMall ? (
-                  <div className="flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-1.5">
-                    <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-700 uppercase">
-                      🏪 تابع لمول: {activeMall.name}
-                    </span>
-                  </div>
-                ) : null}
-
                 <LanguageToggle variant="icon" />
               </div>
             </div>
@@ -190,26 +125,7 @@ function TenantDashboardLayoutInner({ children }) {
         {/* Content */}
         <main className="flex-1 overflow-y-auto">
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-            {!isMallRestaurant && hasActiveMenu ? (
-              <div className="rounded-2xl border border-black/10 bg-white p-5 shadow-soft sm:p-6 text-center py-10">
-                <div className="text-xl font-bold tracking-tight text-ink">
-                  مطعم خارجي (Standard)
-                </div>
-                <div className="mt-2 text-sm text-ash max-w-md mx-auto">
-                  هذا المطعم غير مرتبط بمول. يرجى استخدام لوحة التحكم الأساسية لإدارة هذا المطعم.
-                </div>
-                <div className="mt-6">
-                  <button 
-                    onClick={() => router.push("/dashboard")}
-                    className="inline-flex items-center justify-center rounded-xl bg-ink px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-ink/90 focus:outline-none focus:ring-2 focus:ring-ink/20"
-                  >
-                    الانتقال إلى لوحة التحكم الأساسية
-                  </button>
-                </div>
-              </div>
-            ) : (
-              children
-            )}
+            {children}
           </div>
         </main>
       </div>
@@ -236,8 +152,7 @@ function TenantDashboardLayoutInner({ children }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-4">
-              <TenantTaskNav
-                schema={sidebarSchema}
+              <TenantSidebar
                 menus={menus}
                 activeMenu={activeMenu}
                 onSwitchMenu={(m) => {
@@ -259,8 +174,8 @@ function TenantLayoutFallback() {
   return (
     <div className="min-h-dvh bg-[#F9FAFB] px-4 py-6">
       <div className="mx-auto max-w-7xl space-y-4">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-64 w-full" />
+        <div className="h-16 w-full animate-pulse bg-gray-200 rounded-xl" />
+        <div className="h-64 w-full animate-pulse bg-gray-200 rounded-xl" />
       </div>
     </div>
   );
