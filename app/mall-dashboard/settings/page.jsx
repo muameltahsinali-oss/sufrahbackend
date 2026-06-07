@@ -214,6 +214,7 @@ export default function MallSettingsPage() {
             className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none bg-white transition focus:border-brand focus:ring-1 focus:ring-brand"
           >
             <option value="mall-browse">قالب تصفح مطاعم المول الافتراضي (mall-browse)</option>
+            <option value="mall-list">قالب القائمة المبسطة (mall-list)</option>
           </select>
           <p className="mt-1.5 text-xs text-graphite">
             يطبق هذا القالب تلقائياً على تجربة العرض لجميع المطاعم التابعة للمول.

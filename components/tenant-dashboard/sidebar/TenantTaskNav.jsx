@@ -48,6 +48,14 @@ export function buildTenantTaskNavSchema({ t, activeMenu, activeMall }) {
       requiresMenu: true,
       nested: true,
     },
+    {
+      kind: "link",
+      href: "/tenant-dashboard/settings/staff",
+      icon: "users",
+      label: "إدارة الكاشيرية (Staff)",
+      requiresMenu: false,
+      nested: true,
+    },
   ];
 
   return [

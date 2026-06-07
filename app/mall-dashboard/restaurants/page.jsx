@@ -10,6 +10,8 @@ export default function MallRestaurantsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [subscriptionModalMenuId, setSubscriptionModalMenuId] = useState(null);
+  const [subscriptionDate, setSubscriptionDate] = useState("");
 
   // Form states
   const [ownerName, setOwnerName] = useState("");
@@ -71,13 +73,24 @@ export default function MallRestaurantsPage() {
     setMenuSlug(generated);
   };
 
-  const handleStatusChange = async (menuId, nextStatus) => {
+  const handleStatusChange = async (menuId, nextStatus, endsAt = null) => {
     try {
-      await menuApi.updateMallRestaurantStatus(menuId, { status: nextStatus });
+      await menuApi.updateMallRestaurantStatus(menuId, { status: nextStatus, subscription_ends_at: endsAt });
       loadRestaurants();
     } catch (err) {
       alert(err.message || "Failed to update restaurant status");
     }
+  };
+
+  const handleUpdateSubscription = async (e) => {
+    e.preventDefault();
+    if (!subscriptionModalMenuId) return;
+    const menu = restaurants.find(r => r.id === subscriptionModalMenuId);
+    if (!menu) return;
+    
+    await handleStatusChange(subscriptionModalMenuId, menu.pivot.status, subscriptionDate || null);
+    setSubscriptionModalMenuId(null);
+    setSubscriptionDate("");
   };
 
   const handleCreateRestaurant = async (e) => {
@@ -149,6 +162,7 @@ export default function MallRestaurantsPage() {
                   <th className="p-4">Owner Contact</th>
                   <th className="p-4">Status</th>
                   <th className="p-4">Joined At</th>
+                  <th className="p-4">Subscription</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -177,7 +191,25 @@ export default function MallRestaurantsPage() {
                       <td className="p-4 text-xs text-gray-500">
                         {item.pivot?.joined_at ? new Date(item.pivot.joined_at).toLocaleDateString() : "—"}
                       </td>
+                      <td className="p-4 text-xs">
+                        {item.pivot?.subscription_ends_at ? (
+                          <span className={new Date(item.pivot.subscription_ends_at) < new Date() ? "text-red-600 font-bold" : "text-green-600 font-semibold"}>
+                            {new Date(item.pivot.subscription_ends_at).toLocaleDateString()}
+                          </span>
+                        ) : (
+                          <span className="text-gray-400">Not set</span>
+                        )}
+                      </td>
                       <td className="p-4 text-right space-x-2">
+                        <button
+                          onClick={() => {
+                            setSubscriptionModalMenuId(item.id);
+                            setSubscriptionDate(item.pivot?.subscription_ends_at ? item.pivot.subscription_ends_at.split('T')[0] : "");
+                          }}
+                          className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition"
+                        >
+                          Set Sub.
+                        </button>
                         {status === "active" ? (
                           <button
                             onClick={() => handleStatusChange(item.id, "suspended")}
@@ -285,6 +317,38 @@ export default function MallRestaurantsPage() {
             </Button>
             <Button type="submit" disabled={formLoading}>
               {formLoading ? "Creating..." : "Create Restaurant"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Subscription Modal */}
+      <Modal
+        open={!!subscriptionModalMenuId}
+        onClose={() => setSubscriptionModalMenuId(null)}
+        title="Set Subscription Expiry"
+      >
+        <form onSubmit={handleUpdateSubscription} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold uppercase text-gray-500 mb-1">Expiry Date</label>
+            <input
+              type="date"
+              value={subscriptionDate}
+              onChange={(e) => setSubscriptionDate(e.target.value)}
+              className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
+            />
+            <p className="mt-1 text-xs text-gray-500">Leave blank to have no expiry date.</p>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setSubscriptionModalMenuId(null)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit">
+              Save Expiry Date
             </Button>
           </div>
         </form>
