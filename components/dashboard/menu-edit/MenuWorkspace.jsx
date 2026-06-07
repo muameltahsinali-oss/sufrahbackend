@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { cn } from "../../ui/cn";
 import ItemsTab from "./ItemsTab";
@@ -16,28 +16,31 @@ export default function MenuWorkspace() {
   const searchParams = useSearchParams();
   const { t } = useI18n();
 
+  const pathname = usePathname();
+  const basePath = pathname?.startsWith("/tenant-dashboard") ? "/tenant-dashboard" : "/dashboard";
+
   const rawTab = searchParams.get("tab") || "content";
   const activeTab = TAB_IDS.includes(rawTab) ? rawTab : "content";
 
   useEffect(() => {
     if (rawTab === "design") {
-      router.replace("/dashboard/menu/appearance", { scroll: false });
+      router.replace(`${basePath}/menu/appearance`, { scroll: false });
       return;
     }
     if (!TAB_IDS.includes(rawTab)) {
       const next = new URLSearchParams(searchParams.toString());
       next.set("tab", "content");
-      router.replace(`/dashboard/menu?${next.toString()}`, { scroll: false });
+      router.replace(`${basePath}/menu?${next.toString()}`, { scroll: false });
     }
-  }, [rawTab, router, searchParams]);
+  }, [rawTab, router, searchParams, basePath]);
 
   const setTab = useCallback(
     (tab) => {
       const next = new URLSearchParams(searchParams.toString());
       next.set("tab", tab);
-      router.replace(`/dashboard/menu?${next.toString()}`, { scroll: false });
+      router.replace(`${basePath}/menu?${next.toString()}`, { scroll: false });
     },
-    [router, searchParams],
+    [router, searchParams, basePath],
   );
 
   const tabs = useMemo(

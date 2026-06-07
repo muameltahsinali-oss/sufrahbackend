@@ -7,9 +7,6 @@ import MenuSwitcherDropdown from "./MenuSwitcherDropdown";
 import { navItemIsActive } from "./navUtils";
 
 export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
-  const isMallRestaurant = activeMenu?.malls_count > 0 || (activeMenu?.malls && activeMenu.malls.length > 0);
-  const activeMall = isMallRestaurant ? activeMenu.malls?.[0] : null;
-
   if (isCashier) {
     return [
       {
@@ -26,7 +23,7 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
           },
         ],
       },
-      ...(!isMallRestaurant ? [{
+      {
         id: "orders",
         title: t("dash.sidebar.group.orders"),
         items: [
@@ -39,22 +36,20 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
             nested: true,
           },
         ],
-      }] : []),
+      },
     ];
   }
 
   const homeItems = [
     { kind: "link", href: "/dashboard", icon: "home", label: t("dash.nav.controlPanel") },
-    ...(!isMallRestaurant ? [
-      {
-        kind: "link",
-        href: "/dashboard/orders",
-        icon: "orders",
-        label: t("dash.sidebar.orders.live"),
-        requiresMenu: true,
-        nested: true,
-      }
-    ] : []),
+    {
+      kind: "link",
+      href: "/dashboard/orders",
+      icon: "orders",
+      label: t("dash.sidebar.orders.live"),
+      requiresMenu: true,
+      nested: true,
+    },
     {
       kind: "link",
       href: "/dashboard/analytics",
@@ -91,41 +86,26 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
       requiresMenu: true,
       nested: true,
     },
-    ...(isMallRestaurant ? [
-      {
-        kind: "link",
-        href: "#",
-        icon: "palette",
-        label: "قالب المول (معين)",
-        requiresMenu: true,
-        nested: true,
-        disabled: true,
-        locked: true,
-      }
-    ] : [
-      {
-        kind: "link",
-        href: "/dashboard/menu/appearance",
-        icon: "palette",
-        label: t("dash.sidebar.items.menuDesign"),
-        requiresMenu: true,
-        nested: true,
-      },
-      {
-        kind: "link",
-        href: "/dashboard/templates",
-        icon: "palette",
-        label: t("dash.nav.templates"),
-        requiresMenu: true,
-        nested: true,
-      }
-    ]),
+    {
+      kind: "link",
+      href: "/dashboard/menu/appearance",
+      icon: "palette",
+      label: t("dash.sidebar.items.menuDesign"),
+      requiresMenu: true,
+      nested: true,
+    },
+    {
+      kind: "link",
+      href: "/dashboard/templates",
+      icon: "palette",
+      label: t("dash.nav.templates"),
+      requiresMenu: true,
+      nested: true,
+    },
     {
       kind: "link",
       href: activeMenu?.slug
-        ? (isMallRestaurant && activeMall?.slug
-          ? `/menu/${activeMenu.slug}?mall=${activeMall.slug}`
-          : `/${activeMenu.slug}`)
+        ? `/${activeMenu.slug}`
         : "/dashboard/menu?tab=share&focus=preview",
       target: activeMenu?.slug ? "_blank" : undefined,
       icon: "eye",
@@ -178,16 +158,14 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
       label: t("dash.nav.staff"),
       nested: true,
     },
-    ...(isMallRestaurant ? [] : [
-      { kind: "link", href: "/dashboard/billing", icon: "card", label: t("dash.nav.billing"), nested: true },
-      {
-        kind: "link",
-        href: "/dashboard/create",
-        icon: "settings",
-        label: t("dash.nav.createMenu"),
-        nested: true,
-      }
-    ]),
+    { kind: "link", href: "/dashboard/billing", icon: "card", label: t("dash.nav.billing"), nested: true },
+    {
+      kind: "link",
+      href: "/dashboard/create",
+      icon: "settings",
+      label: t("dash.nav.createMenu"),
+      nested: true,
+    }
   ];
 
   return [

@@ -7,6 +7,7 @@ const PROTECTED_PREFIXES = [
   { prefix: "/rep", login: "/auth/login" },
   { prefix: "/admin", login: "/auth/admin-login" },
   { prefix: "/mall-dashboard", login: "/auth/login" },
+  { prefix: "/tenant-dashboard", login: "/auth/login" },
 ];
 
 function isProtectedPath(pathname) {
@@ -36,5 +37,6 @@ export const config = {
     "/rep/:path*",
     "/admin/:path*",
     "/mall-dashboard/:path*",
+    "/tenant-dashboard/:path*",
   ],
 };
