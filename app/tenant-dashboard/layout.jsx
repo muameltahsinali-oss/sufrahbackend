@@ -14,6 +14,7 @@ import { BrandLogo } from "../../components/ui/BrandLogo";
 import { LanguageToggle } from "../../components/ui/LanguageToggle";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { pathRequiresActiveMenu } from "../../lib/dashboard/menuRouteGuard";
+import { menuApi } from "../../features/menu/menu.api";
 
 function TenantDashboardLayoutInner({ children }) {
   const router = useRouter();
@@ -95,26 +96,34 @@ function TenantDashboardLayoutInner({ children }) {
       return;
     }
     try {
-      const res = await fetchMenu();
+      const res = await menuApi.listMenus();
       setMenus(Array.isArray(res?.data) ? res.data : []);
     } catch {
       setMenus([]);
     } finally {
       setMenusLoaded(true);
     }
-  }, [authed, fetchMenu]);
+  }, [authed]);
 
   useEffect(() => {
     void loadMenus();
   }, [loadMenus]);
 
   useEffect(() => {
-    if (menusLoaded && menus.length > 0 && !activeMenu?.id) {
-      const mallMenus = menus.filter(m => m.malls_count > 0 || (m.malls && m.malls.length > 0));
-      if (mallMenus.length > 0) {
-        setActiveMenu(mallMenus[0]);
+    if (menusLoaded && menus.length > 0) {
+      if (!activeMenu?.id) {
+        const mallMenus = menus.filter(m => m.malls_count > 0 || (m.malls && m.malls.length > 0));
+        if (mallMenus.length > 0) {
+          setActiveMenu(mallMenus[0]);
+        } else {
+          router.replace("/dashboard");
+        }
       } else {
-        router.replace("/dashboard");
+        // Sync activeMenu with fresh data from server to ensure it has malls_count and malls
+        const freshActive = menus.find(m => String(m.id) === String(activeMenu.id));
+        if (freshActive && JSON.stringify(freshActive) !== JSON.stringify(activeMenu)) {
+          setActiveMenu(freshActive);
+        }
       }
     }
   }, [menusLoaded, menus, activeMenu, setActiveMenu, router]);

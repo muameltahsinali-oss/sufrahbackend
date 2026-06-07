@@ -453,13 +453,23 @@ function DashboardLayoutInner({ children }) {
     setMenusError("");
     try {
       const res = await menuApi.listMenus();
-      setMenus(res?.data ?? []);
+      const freshMenus = res?.data ?? [];
+      setMenus(freshMenus);
     } catch (e) {
       setMenusError(e?.message || t("gate.loadError"));
     } finally {
       setMenusLoaded(true);
     }
   }, [authed, t]);
+
+  useEffect(() => {
+    if (menusLoaded && menus.length > 0 && activeMenu?.id) {
+      const freshActive = menus.find(m => String(m.id) === String(activeMenu.id));
+      if (freshActive && JSON.stringify(freshActive) !== JSON.stringify(activeMenu)) {
+        setActiveMenu(freshActive);
+      }
+    }
+  }, [menusLoaded, menus, activeMenu, setActiveMenu]);
 
   useEffect(() => {
     // Re-load menus after login / route changes, so the layout stays reactive.
