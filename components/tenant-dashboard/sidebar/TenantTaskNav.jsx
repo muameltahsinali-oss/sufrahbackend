@@ -57,6 +57,10 @@ export function buildTenantTaskNavSchema({ t, activeMenu, activeMall }) {
   ];
 }
 
+import { useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { navItemIsActive } from "../../../components/dashboard/sidebar/navUtils";
+
 export default function TenantTaskNav({
   schema,
   menus,
@@ -65,15 +69,21 @@ export default function TenantTaskNav({
   t,
   isAr,
 }) {
+  const [expandedGroupId, setExpandedGroupId] = useState(schema[0]?.id || "home");
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   return (
     <div className="flex flex-col gap-6">
       {menus.length > 0 ? (
         <MenuSwitcherDropdown
-          menus={menus}
-          activeMenu={activeMenu}
-          onChange={onSwitchMenu}
-          t={t}
+          label={t("dash.sidebar.group.myMenu")}
+          active={false}
+          options={menus}
+          onPick={onSwitchMenu}
+          emptyLabel={t("gate.noMenus.title")}
           isAr={isAr}
+          activeMenuId={activeMenu?.id}
         />
       ) : null}
 
@@ -82,10 +92,29 @@ export default function TenantTaskNav({
           if (!group.items || group.items.length === 0) return null;
 
           return (
-            <SidebarGroup key={group.id} title={group.title}>
+            <SidebarGroup 
+              key={group.id} 
+              groupId={group.id}
+              title={group.title}
+              expanded={expandedGroupId === group.id}
+              onToggle={setExpandedGroupId}
+            >
               {group.items.map((item, idx) => {
                 if (item.requiresMenu && !activeMenu?.id) return null;
-                return <SidebarItem key={`${group.id}-${idx}`} item={item} />;
+                const isActive = navItemIsActive(pathname, item.href, searchParams);
+                return (
+                  <SidebarItem
+                    key={`${group.id}-${idx}`}
+                    href={item.href}
+                    icon={item.icon}
+                    label={item.label}
+                    active={isActive}
+                    disabled={item.disabled}
+                    locked={item.locked}
+                    nested={item.nested}
+                    target={item.target}
+                  />
+                );
               })}
             </SidebarGroup>
           );
