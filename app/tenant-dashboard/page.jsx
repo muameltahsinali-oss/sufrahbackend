@@ -42,8 +42,8 @@ export default function TenantDashboardOverviewPage() {
       setError(null);
       try {
         const [statsRes, itemsRes] = await Promise.all([
-          menuApi.getMenuStats(activeMenu.id),
-          menuApi.getMenuItems(activeMenu.id)
+          menuApi.getAnalytics(activeMenu.id),
+          menuApi.getItems(activeMenu.id)
         ]);
         if (isMounted) {
           setAnalytics(statsRes?.data || null);
