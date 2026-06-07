@@ -653,6 +653,23 @@ export default function MenuEditorPage() {
     ],
   );
 
+  const isMallRestaurant = activeMenu?.malls_count > 0;
+
+  if (isMallRestaurant) {
+    return (
+      <div className="mx-auto max-w-2xl text-center py-16 px-6 bg-white rounded-3xl border border-zinc-150 shadow-sm mt-8" dir="rtl">
+        <div className="text-4xl mb-4">🔒</div>
+        <h1 className="text-2xl font-bold text-zinc-900 mb-2">تعديل المظهر مخصص بواسطة المول</h1>
+        <p className="text-zinc-600 text-sm leading-relaxed mb-6">
+          هذا المطعم جزء من صالة طعام المول. قالب التصميم وإعدادات المظهر يتم اختيارها وتعديلها من قبل مالك المول مباشرة وتطبق تلقائياً على جميع المطاعم.
+        </p>
+        <Button onClick={() => router.push("/dashboard")}>
+          العودة للوحة التحكم
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3 lg:-mt-4 [color-scheme:light]">
       <div className="flex justify-end">

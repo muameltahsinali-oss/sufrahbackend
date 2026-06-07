@@ -17,12 +17,14 @@ import { useUserPlanStore } from "../../../store/userPlanStore";
 import { isTemplateAllowed } from "../../../lib/permissions";
 import UpgradeModal from "../../../components/saas/UpgradeModal";
 import { useI18n } from "../../../lib/i18n/useI18n";
+import { useMenuContext } from "../../../store/menuContext";
 
 export default function TemplatesPage() {
   const router = useRouter();
   const { t } = useI18n();
   const planUser = useUserPlanStore((s) => s.user);
   const hydratePlan = useUserPlanStore((s) => s.hydrate);
+  const activeMenu = useMenuContext((s) => s.activeMenu);
 
   useEffect(() => {
     hydratePlan();
@@ -30,6 +32,23 @@ export default function TemplatesPage() {
 
   const selectedTemplateId = useTemplateSelectionStore((s) => s.selectedTemplateId);
   const setSelectedTemplateId = useTemplateSelectionStore((s) => s.setSelectedTemplateId);
+
+  const isMallRestaurant = activeMenu?.malls_count > 0;
+
+  if (isMallRestaurant) {
+    return (
+      <div className="mx-auto max-w-2xl text-center py-16 px-6 bg-white rounded-3xl border border-zinc-150 shadow-sm mt-8" dir="rtl">
+        <div className="text-4xl mb-4">🔒</div>
+        <h1 className="text-2xl font-bold text-zinc-900 mb-2">القالب مخصص بواسطة المول</h1>
+        <p className="text-zinc-600 text-sm leading-relaxed mb-6">
+          هذا المطعم جزء من صالة طعام المول. قالب التصميم وإعدادات المظهر يتم اختيارها وتعديلها من قبل مالك المول مباشرة وتطبق تلقائياً على جميع المطاعم.
+        </p>
+        <Button onClick={() => router.push("/dashboard")}>
+          العودة للوحة التحكم
+        </Button>
+      </div>
+    );
+  }
 
   const [filter, setFilter] = useState(
     /** @type {"all" | "fast-food" | "cafe" | "premium" | "creative"} */ ("all"),

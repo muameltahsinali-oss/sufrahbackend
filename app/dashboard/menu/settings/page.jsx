@@ -66,15 +66,17 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
   };
 }
 
-function SelectField({ value, onChange, label, children }) {
+function SelectField({ value, onChange, label, disabled, children }) {
   return (
     <div className="relative">
       <select
         value={value}
         onChange={onChange}
+        disabled={disabled}
         className={cn(
           "h-12 w-full appearance-none rounded-xl border border-zinc-200 bg-white px-3 pt-4 text-sm text-zinc-900 shadow-sm outline-none transition",
           "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
+          disabled && "bg-zinc-50 text-zinc-400 cursor-not-allowed border-zinc-200"
         )}
       >
         {children}
@@ -314,14 +316,23 @@ export default function MenuSettingsPage() {
           />
           <p className="text-xs text-zinc-500">{t("settings.googleMapLinkHint")}</p>
 
-          <SelectField label={t("settings.templateLabel")} value={template} onChange={(e) => setTemplate(e.target.value)}>
+          <SelectField
+            label={t("settings.templateLabel")}
+            value={template}
+            onChange={(e) => setTemplate(e.target.value)}
+            disabled={activeMenu?.malls_count > 0}
+          >
             {templateSelectOptions.map((tid) => (
               <option key={tid} value={tid}>
                 {t(`settings.template.${tid}`)}
               </option>
             ))}
           </SelectField>
-          {!isTemplateAllowed(planUser, template) ? (
+          {activeMenu?.malls_count > 0 ? (
+            <p className="text-xs text-amber-600 font-semibold">
+              ⚠️ يتم تحديد القالب وإدارته بواسطة إدارة المول ولا يمكن تغييره.
+            </p>
+          ) : !isTemplateAllowed(planUser, template) ? (
             <p className="text-xs text-amber-800">
               {t("settings.templateWarn")}
             </p>
