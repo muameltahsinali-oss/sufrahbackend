@@ -63,8 +63,8 @@ export default function TenantDashboardOverviewPage() {
 
   if (!activeMenu?.id) return null;
 
-  const isMallRestaurant = activeMenu?.malls_count > 0 || (activeMenu?.malls && activeMenu.malls.length > 0);
-  const activeMall = isMallRestaurant ? activeMenu.malls?.[0] : null;
+  const isMallRestaurant = Boolean(activeMenu?.malls_count > 0 || (Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0));
+  const activeMall = isMallRestaurant && Array.isArray(activeMenu?.malls) ? activeMenu.malls[0] : null;
 
   return (
     <div className="space-y-6">
@@ -128,7 +128,7 @@ export default function TenantDashboardOverviewPage() {
           <>
             <StatCard label="زيارات المنيو (عبر المول)" value={String(analytics?.funnel?.menu_views ?? 0)} />
             <StatCard label="قراءات الرمز (QR Scans)" value={String(analytics?.funnel?.qr_scans ?? 0)} />
-            <StatCard label="إجمالي الأصناف" value={String(menuItems.length)} />
+            <StatCard label="إجمالي الأصناف" value={String(menuItems?.length || 0)} />
           </>
         )}
       </div>
@@ -144,7 +144,7 @@ export default function TenantDashboardOverviewPage() {
                 <Skeleton className="h-12" />
                 <Skeleton className="h-12" />
               </div>
-            ) : !analytics?.products?.most_viewed || analytics.products.most_viewed.length === 0 ? (
+            ) : !analytics?.products?.most_viewed || !Array.isArray(analytics.products.most_viewed) || analytics.products.most_viewed.length === 0 ? (
               <div className="text-sm text-zinc-500 py-6 text-center">لا توجد بيانات مشاهدات متوفرة للوجبات حتى الآن.</div>
             ) : (
               <div className="space-y-2">
