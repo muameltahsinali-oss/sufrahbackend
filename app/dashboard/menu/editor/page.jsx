@@ -653,7 +653,7 @@ export default function MenuEditorPage() {
     ],
   );
 
-  const isMallRestaurant = activeMenu?.malls_count > 0;
+  const isMallRestaurant = activeMenu?.is_mall_restaurant;
 
   if (isMallRestaurant) {
     return (

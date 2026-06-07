@@ -58,8 +58,8 @@ function TenantDashboardLayoutInner({ children }) {
   }, [hydrate]);
 
   const hasActiveMenu = Boolean(hydrated && activeMenu?.id);
-  const isMallRestaurant = Boolean(hasActiveMenu && (activeMenu?.malls_count > 0 || (activeMenu?.malls && activeMenu.malls.length > 0)));
-  const activeMall = isMallRestaurant ? activeMenu.malls?.[0] : null;
+  const isMallRestaurant = Boolean(hasActiveMenu && activeMenu?.is_mall_restaurant);
+  const activeMall = isMallRestaurant && Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0 ? activeMenu.malls[0] : null;
 
   useEffect(() => {
     // If the selected menu is NOT a mall menu, redirect to the normal dashboard
@@ -112,7 +112,7 @@ function TenantDashboardLayoutInner({ children }) {
   useEffect(() => {
     if (menusLoaded && menus.length > 0) {
       if (!activeMenu?.id) {
-        const mallMenus = menus.filter(m => m.malls_count > 0 || (m.malls && m.malls.length > 0));
+        const mallMenus = menus.filter(m => m.is_mall_restaurant);
         if (mallMenus.length > 0) {
           setActiveMenu(mallMenus[0]);
         } else {

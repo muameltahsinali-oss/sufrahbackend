@@ -43,7 +43,7 @@ export default function TenantMenuQrPage() {
   const url = useMemo(() => {
     if (!activeMenu?.slug) return "";
     if (typeof window === "undefined") return "";
-    const isMallRest = activeMenu.malls_count > 0 || (activeMenu.malls && activeMenu.malls.length > 0);
+    const isMallRest = activeMenu?.is_mall_restaurant;
     if (isMallRest && activeMenu.malls?.[0]?.slug) {
       return `${window.location.origin}/menu/${encodeURIComponent(activeMenu.slug)}?mall=${encodeURIComponent(activeMenu.malls[0].slug)}`;
     }

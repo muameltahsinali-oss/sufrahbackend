@@ -371,8 +371,8 @@ function DashboardLayoutInner({ children }) {
   }, [hydrateUx]);
 
   const hasActiveMenu = Boolean(hydrated && activeMenu?.id);
-  const isMallRestaurant = Boolean(hasActiveMenu && (activeMenu?.malls_count > 0 || (activeMenu?.malls && activeMenu.malls.length > 0)));
-  const activeMall = isMallRestaurant ? activeMenu.malls?.[0] : null;
+  const isMallRestaurant = Boolean(hasActiveMenu && activeMenu?.is_mall_restaurant);
+  const activeMall = isMallRestaurant && Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0 ? activeMenu.malls[0] : null;
 
   useEffect(() => {
     if (isMallRestaurant && pathname?.startsWith("/dashboard")) {

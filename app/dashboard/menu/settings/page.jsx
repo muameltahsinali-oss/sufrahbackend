@@ -320,7 +320,7 @@ export default function MenuSettingsPage() {
             label={t("settings.templateLabel")}
             value={template}
             onChange={(e) => setTemplate(e.target.value)}
-            disabled={activeMenu?.malls_count > 0}
+            disabled={activeMenu?.is_mall_restaurant}
           >
             {templateSelectOptions.map((tid) => (
               <option key={tid} value={tid}>
@@ -328,7 +328,7 @@ export default function MenuSettingsPage() {
               </option>
             ))}
           </SelectField>
-          {activeMenu?.malls_count > 0 ? (
+          {activeMenu?.is_mall_restaurant ? (
             <p className="text-xs text-amber-600 font-semibold">
               ⚠️ يتم تحديد القالب وإدارته بواسطة إدارة المول ولا يمكن تغييره.
             </p>

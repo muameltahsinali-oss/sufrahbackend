@@ -176,7 +176,7 @@ export default function TenantMenuSettingsPage() {
 
   const publicMenuUrl = useMemo(() => {
     if (typeof window === "undefined" || !slug.trim()) return "";
-    const isMallRest = activeMenu?.malls_count > 0 || (activeMenu?.malls && activeMenu.malls.length > 0);
+    const isMallRest = activeMenu?.is_mall_restaurant;
     if (isMallRest && activeMenu?.malls?.[0]?.slug) {
       return `${window.location.origin}/menu/${encodeURIComponent(slug.trim())}?mall=${encodeURIComponent(activeMenu.malls[0].slug)}`;
     }

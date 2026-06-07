@@ -193,7 +193,7 @@ export default function DashboardHomePage() {
   });
   const showGuidedSetup = !isCashier && !loading && !setupProgress.allComplete;
 
-  const isMallRestaurant = activeMenu?.malls_count > 0 || (activeMenu?.malls && activeMenu.malls.length > 0);
+  const isMallRestaurant = activeMenu?.is_mall_restaurant;
   const activeMall = isMallRestaurant ? activeMenu.malls?.[0] : null;
 
   return (

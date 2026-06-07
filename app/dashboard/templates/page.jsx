@@ -33,7 +33,7 @@ export default function TemplatesPage() {
   const selectedTemplateId = useTemplateSelectionStore((s) => s.selectedTemplateId);
   const setSelectedTemplateId = useTemplateSelectionStore((s) => s.setSelectedTemplateId);
 
-  const isMallRestaurant = activeMenu?.malls_count > 0;
+  const isMallRestaurant = activeMenu?.is_mall_restaurant;
 
   if (isMallRestaurant) {
     return (

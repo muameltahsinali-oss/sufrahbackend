@@ -63,7 +63,7 @@ export default function TenantDashboardOverviewPage() {
 
   if (!activeMenu?.id) return null;
 
-  const isMallRestaurant = Boolean(activeMenu?.malls_count > 0 || (Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0));
+  const isMallRestaurant = Boolean(activeMenu?.is_mall_restaurant);
   const activeMall = isMallRestaurant && Array.isArray(activeMenu?.malls) ? activeMenu.malls[0] : null;
 
   return (

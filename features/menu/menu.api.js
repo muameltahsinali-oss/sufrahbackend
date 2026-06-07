@@ -45,7 +45,10 @@ export const menuApi = {
   deleteMenu: (menuId) => api.delete(`/menus/${idSeg(menuId)}`),
 
   /** Public published menu JSON (no Bearer). */
-  getPublishedMenuBySlug: (slug) => publicJson(`/menu/${idSeg(slug)}`),
+  getPublishedMenuBySlug: (slug, mallSlug) => {
+    const qs = mallSlug ? `?mall=${encodeURIComponent(mallSlug)}` : "";
+    return publicJson(`/menu/${idSeg(slug)}${qs}`);
+  },
 
   /** Fetch public mall details including restaurants list. */
   getPublicMall: (slug) => publicJson(`/public/malls/${idSeg(slug)}`),

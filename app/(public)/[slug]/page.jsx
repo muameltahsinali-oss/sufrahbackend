@@ -4,18 +4,20 @@ import { menuApi } from "../../../features/menu/menu.api";
 
 export const dynamic = "force-dynamic";
 
-async function getMenu(slug) {
+async function getMenu(slug, mallSlug) {
   try {
-    const json = await menuApi.getPublishedMenuBySlug(slug);
+    const json = await menuApi.getPublishedMenuBySlug(slug, mallSlug);
     return json?.data ?? null;
   } catch {
     return null;
   }
 }
 
-export default async function PublicMenuPage({ params }) {
+export default async function PublicMenuPage({ params, searchParams }) {
   const { slug } = await params;
-  const data = await getMenu(slug);
+  const resolvedSearchParams = await searchParams;
+  const mallSlug = resolvedSearchParams?.mall;
+  const data = await getMenu(slug, mallSlug);
 
   if (!data) {
     return <PublicMenuNotFound />;
