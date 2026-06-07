@@ -45,7 +45,7 @@ export default function TenantMenuQrPage() {
     if (typeof window === "undefined") return "";
     const isMallRest = activeMenu?.is_mall_restaurant;
     if (isMallRest && activeMenu.malls?.[0]?.slug) {
-      return `${window.location.origin}/menu/${encodeURIComponent(activeMenu.slug)}?mall=${encodeURIComponent(activeMenu.malls[0].slug)}`;
+      return `${window.location.origin}/${encodeURIComponent(activeMenu.slug)}?mall=${encodeURIComponent(activeMenu.malls[0].slug)}`;
     }
     return `${window.location.origin}/${encodeURIComponent(activeMenu.slug)}`;
   }, [activeMenu?.slug, activeMenu?.malls_count, activeMenu?.malls]);
