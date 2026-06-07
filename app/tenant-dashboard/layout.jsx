@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../store/menuContext";
 import { menuApi } from "../../features/menu/menu.api";
 import { BrandLogo } from "../../components/ui/BrandLogo";
-import LanguageToggle from "../../components/ui/LanguageToggle";
+import { LanguageToggle } from "../../components/ui/LanguageToggle";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../../components/ui/cn";
 import TenantSidebar from "../../components/tenant-dashboard/TenantSidebar";
