@@ -218,8 +218,6 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
         )}
       </div>
 
-      </div>
-
       {/* Sibling Restaurants Navigation (Bottom Bar) */}
       {restaurants.length > 0 && (
         <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/80 backdrop-blur-lg border-t border-slate-200/50 shadow-[0_-8px_24px_rgba(0,0,0,0.04)] px-4 py-3">
