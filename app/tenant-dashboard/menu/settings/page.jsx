@@ -66,7 +66,7 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
   };
 }
 
-function SelectField({ value, onChange, label, disabled, children }) {
+function SelectField({ value, onChange, label, disabled, children, dir }) {
   return (
     <div className="relative">
       <select
@@ -81,12 +81,18 @@ function SelectField({ value, onChange, label, disabled, children }) {
       >
         {children}
       </select>
-      <label className="pointer-events-none absolute left-3 top-2 text-xs font-semibold text-zinc-500">
+      <label className={cn(
+        "pointer-events-none absolute top-2 text-xs font-semibold text-zinc-500",
+        dir === "rtl" ? "right-3" : "left-3"
+      )}>
         {label}
       </label>
       <svg
         viewBox="0 0 24 24"
-        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
+        className={cn(
+          "pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500",
+          dir === "rtl" ? "left-3" : "right-3"
+        )}
         fill="none"
         aria-hidden="true"
       >
@@ -98,7 +104,7 @@ function SelectField({ value, onChange, label, disabled, children }) {
 
 export default function TenantMenuSettingsPage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   const pushToast = useToastStore((s) => s.push);
   const hydrated = useMenuContext((s) => s.hydrated);
   const activeMenu = useMenuContext((s) => s.activeMenu);
@@ -145,9 +151,9 @@ export default function TenantMenuSettingsPage() {
       const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
       const url = json?.data?.url || "";
       setLogo(url);
-      pushToast({ title: "Logo Uploaded", message: "Your brand logo was updated.", variant: "success" });
+      pushToast({ title: t("tenantSettings.toast.logoUploaded"), variant: "success" });
     } catch (err) {
-      pushToast({ title: "Upload Failed", message: err?.message || "Please try again.", variant: "danger" });
+      pushToast({ title: t("mallSettings.toast.uploadFailed"), message: err?.message, variant: "danger" });
     } finally {
       setUploadingLogo(false);
     }
@@ -164,9 +170,9 @@ export default function TenantMenuSettingsPage() {
       const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
       const url = json?.data?.url || "";
       setCover(url);
-      pushToast({ title: "Cover Uploaded", message: "Your banner cover was updated.", variant: "success" });
+      pushToast({ title: t("tenantSettings.toast.coverUploaded"), variant: "success" });
     } catch (err) {
-      pushToast({ title: "Upload Failed", message: err?.message || "Please try again.", variant: "danger" });
+      pushToast({ title: t("mallSettings.toast.uploadFailed"), message: err?.message, variant: "danger" });
     } finally {
       setUploadingCover(false);
     }
@@ -243,7 +249,7 @@ export default function TenantMenuSettingsPage() {
       }
     } catch (e) {
       if (loadRequestRef.current !== requestId) return;
-      setError(e?.message || t("settings.err.load"));
+      setError(e?.message || t("tenantSettings.err.load"));
       applyMenuData(activeMenu);
       setPreviewData(null);
     } finally {
@@ -322,11 +328,11 @@ export default function TenantMenuSettingsPage() {
       if (updated) {
         setActiveMenu(updated);
         applyMenuData(updated);
-        pushToast({ title: "Saved successfully", message: updated.name || "Restaurant profile updated.", variant: "success" });
+        pushToast({ title: t("tenantSettings.toast.saved"), variant: "success" });
       }
     } catch (e2) {
-      setError(e2?.message || "Failed to save restaurant settings.");
-      pushToast({ title: "Error saving settings", message: e2?.message || "Please try again.", variant: "danger" });
+      setError(e2?.message || t("tenantSettings.toast.error"));
+      pushToast({ title: t("tenantSettings.toast.error"), message: e2?.message, variant: "danger" });
     } finally {
       setSaving(false);
     }
@@ -334,7 +340,7 @@ export default function TenantMenuSettingsPage() {
 
   if (!hydrated || loading) {
     return (
-      <div className="text-sm text-zinc-600">{t("settings.loading")}</div>
+      <div className="text-sm text-zinc-600">{t("tenantSettings.loading")}</div>
     );
   }
 
@@ -346,9 +352,9 @@ export default function TenantMenuSettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-zinc-900">Restaurant Settings & Brand Profile</h1>
+          <h1 className="text-xl font-bold tracking-tight text-zinc-900">{t("tenantSettings.title")}</h1>
           <p className="mt-1 text-sm text-zinc-600">
-            Manage your brand identity, contact details, and operating hours within the mall.
+            {t("tenantSettings.subtitle")}
           </p>
         </div>
       </div>
@@ -363,18 +369,18 @@ export default function TenantMenuSettingsPage() {
         <form onSubmit={onSubmit} className="min-w-0 max-w-xl space-y-6">
           {/* Identity Section */}
           <div className="space-y-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Brand Info</h2>
-            <FloatingInput id="menu-name" label="Brand Name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">{t("tenantSettings.brandInfo")}</h2>
+            <FloatingInput id="menu-name" label={t("tenantSettings.brandName")} value={name} onChange={(e) => setName(e.target.value)} required />
             <FloatingInput
               id="menu-slug"
-              label="URL Slug"
+              label={t("tenantSettings.urlSlug")}
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
               placeholder="my-restaurant"
             />
             {publicMenuUrl ? (
               <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm">
-                <div className="text-xs font-semibold text-zinc-500">Public Link</div>
+                <div className="text-xs font-semibold text-zinc-500">{t("tenantSettings.publicLink")}</div>
                 <a
                   href={publicMenuUrl}
                   target="_blank"
@@ -386,7 +392,7 @@ export default function TenantMenuSettingsPage() {
               </div>
             ) : null}
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-1">Brand Accent Color</label>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">{t("tenantSettings.accentColor")}</label>
               <div className="flex gap-2 items-center">
                 <input
                   type="color"
@@ -399,28 +405,45 @@ export default function TenantMenuSettingsPage() {
                   value={accentColor}
                   onChange={(e) => setAccentColor(e.target.value)}
                   className="h-10 flex-1 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-mono focus:border-zinc-300 focus:outline-none"
+                  dir="ltr"
                 />
               </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-1">Short Description</label>
+            {/* Description Textarea */}
+            <div className="relative">
               <textarea
+                id="menu-desc"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Briefly tell customers about your restaurant brand..."
+                placeholder=" "
                 rows={2}
-                className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-300 focus:outline-none"
+                className={cn(
+                  "peer w-full rounded-xl border border-zinc-200 bg-white px-3 pt-5 pb-2 text-sm text-zinc-900 shadow-sm outline-none transition resize-none",
+                  "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
+                )}
               />
+              <label
+                htmlFor="menu-desc"
+                className={cn(
+                  "pointer-events-none absolute top-3 text-sm text-zinc-500 transition-all duration-200",
+                  "left-3 origin-left rtl:left-auto rtl:right-3 rtl:origin-right",
+                  "peer-placeholder-shown:translate-y-0 peer-placeholder-shown:scale-100",
+                  "peer-focus:-translate-y-2 peer-focus:scale-90 peer-focus:text-zinc-700",
+                  description ? "-translate-y-2 scale-90 text-zinc-700" : ""
+                )}
+              >
+                {t("tenantSettings.description")}
+              </label>
             </div>
           </div>
 
           {/* Logo & Cover Upload */}
           <div className="space-y-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Logos & Banners</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">{t("tenantSettings.logosBanners")}</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Logo Field */}
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-semibold text-zinc-500 font-sans">Brand Logo</label>
+                <label className="text-xs font-semibold text-zinc-500">{t("tenantSettings.brandLogo")}</label>
                 <div className="flex items-center gap-3 p-3 border border-zinc-200 rounded-xl bg-zinc-50">
                   <div className="relative w-14 h-14 rounded-xl border border-zinc-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                     {logo ? (
@@ -449,16 +472,16 @@ export default function TenantMenuSettingsPage() {
                       disabled={uploadingLogo}
                       className="px-3 py-1.5 text-xs font-semibold bg-white border border-zinc-200 hover:bg-zinc-100 rounded-lg shadow-sm transition active:scale-[0.98] disabled:opacity-50 hover:cursor-pointer"
                     >
-                      {uploadingLogo ? "Uploading..." : "Select Logo"}
+                      {uploadingLogo ? t("tenantSettings.loading") : t("tenantSettings.selectLogo")}
                     </button>
-                    <p className="mt-1 text-[9px] text-zinc-400 font-sans">PNG, JPG, WEBP. Max 10MB.</p>
+                    <p className="mt-1 text-[9px] text-zinc-400">{t("tenantSettings.uploadHint")}</p>
                   </div>
                 </div>
               </div>
 
               {/* Cover Field */}
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-semibold text-zinc-500 font-sans">Cover Banner</label>
+                <label className="text-xs font-semibold text-zinc-500">{t("tenantSettings.coverBanner")}</label>
                 <div className="flex items-center gap-3 p-3 border border-zinc-200 rounded-xl bg-zinc-50">
                   <div className="relative w-20 h-14 rounded-xl border border-zinc-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                     {cover ? (
@@ -487,9 +510,9 @@ export default function TenantMenuSettingsPage() {
                       disabled={uploadingCover}
                       className="px-3 py-1.5 text-xs font-semibold bg-white border border-zinc-200 hover:bg-zinc-100 rounded-lg shadow-sm transition active:scale-[0.98] disabled:opacity-50 hover:cursor-pointer"
                     >
-                      {uploadingCover ? "Uploading..." : "Select Cover"}
+                      {uploadingCover ? t("tenantSettings.loading") : t("tenantSettings.selectCover")}
                     </button>
-                    <p className="mt-1 text-[9px] text-zinc-400 font-sans">PNG, JPG, WEBP. Max 10MB.</p>
+                    <p className="mt-1 text-[9px] text-zinc-400">{t("tenantSettings.uploadHint")}</p>
                   </div>
                 </div>
               </div>
@@ -498,17 +521,17 @@ export default function TenantMenuSettingsPage() {
 
           {/* Contacts & Socials */}
           <div className="space-y-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Contacts & Social Links</h2>
-            <FloatingInput id="menu-phone" label="Contact Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <FloatingInput id="menu-whatsapp" label="WhatsApp Contact" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
-            <FloatingInput id="menu-instagram" label="Instagram URL" value={instagram} onChange={(e) => setInstagram(e.target.value)} />
-            <FloatingInput id="menu-website" label="Website URL" value={website} onChange={(e) => setWebsite(e.target.value)} />
-            <FloatingInput id="menu-google-map" label="Google Maps Link" value={googleMapLink} onChange={(e) => setGoogleMapLink(e.target.value)} />
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">{t("tenantSettings.contactsSocials")}</h2>
+            <FloatingInput id="menu-phone" label={t("tenantSettings.phone")} value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <FloatingInput id="menu-whatsapp" label={t("tenantSettings.whatsapp")} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
+            <FloatingInput id="menu-instagram" label={t("tenantSettings.instagram")} value={instagram} onChange={(e) => setInstagram(e.target.value)} />
+            <FloatingInput id="menu-website" label={t("tenantSettings.website")} value={website} onChange={(e) => setWebsite(e.target.value)} />
+            <FloatingInput id="menu-google-map" label={t("tenantSettings.googleMaps")} value={googleMapLink} onChange={(e) => setGoogleMapLink(e.target.value)} />
           </div>
 
           {/* Operating Hours */}
           <div className="space-y-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Operating Hours</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">{t("tenantSettings.operatingHours")}</h2>
             <div className="space-y-2.5 rounded-2xl border border-zinc-200 bg-zinc-50 p-4">
               {operatingHours.map((h, idx) => (
                 <div key={h.day} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/50 pb-2.5 last:border-0 last:pb-0">
@@ -521,7 +544,7 @@ export default function TenantMenuSettingsPage() {
                         onChange={(e) => handleHoursChange(idx, "closed", e.target.checked)}
                         className="rounded border-zinc-300 text-zinc-900 focus:ring-zinc-950"
                       />
-                      <span>Closed</span>
+                      <span>{t("tenantSettings.closed")}</span>
                     </label>
                     {!h.closed && (
                       <div className="flex items-center gap-1.5">
@@ -532,7 +555,7 @@ export default function TenantMenuSettingsPage() {
                           placeholder="09:00"
                           className="w-16 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-center text-xs outline-none"
                         />
-                        <span className="text-zinc-400">to</span>
+                        <span className="text-zinc-400">{t("tenantSettings.to")}</span>
                         <input
                           type="text"
                           value={h.close}
@@ -550,12 +573,13 @@ export default function TenantMenuSettingsPage() {
 
           {/* Restrictions Indicator */}
           <div className="space-y-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Mall Policies</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">{t("tenantSettings.mallPolicies")}</h2>
             <SelectField
-              label="Template Style"
+              label={t("tenantSettings.templateStyle")}
               value={template}
               onChange={(e) => setTemplate(e.target.value)}
               disabled={true}
+              dir={dir}
             >
               {TEMPLATE_IDS.map((tid) => (
                 <option key={tid} value={tid}>
@@ -564,22 +588,22 @@ export default function TenantMenuSettingsPage() {
               ))}
             </SelectField>
             <p className="text-xs text-amber-600 font-semibold">
-              ⚠️ template style is locked because this restaurant is operating under a mall food court. Mall layout, navigation, and discovery are controlled by the Mall Manager.
+              {t("tenantSettings.templateLocked")}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" loading={saving} disabled={saving || !name.trim()}>
-              Save Changes
+              {t("tenantSettings.saveBtn")}
             </Button>
             <Button type="button" variant="secondary" onClick={() => loadMenu()} disabled={saving}>
-              Reload
+              {t("tenantSettings.reloadBtn")}
             </Button>
           </div>
         </form>
 
         <div className="rounded-2xl border border-zinc-200/70 bg-white p-3 shadow-soft md:sticky md:top-24 md:self-start">
-          <div className="mb-2 text-xs font-semibold text-zinc-500">Live Preview</div>
+          <div className="mb-2 text-xs font-semibold text-zinc-500">{t("tenantSettings.livePreview")}</div>
           <div className="mx-auto w-[min(100%,360px)] rounded-[2.7rem] border-[12px] border-zinc-800 bg-zinc-800 p-1.5 shadow-2xl">
             <div className="h-[680px] overflow-y-auto overflow-x-hidden rounded-[1.8rem] bg-white [scrollbar-gutter:stable]">
               {previewData ? (
@@ -591,11 +615,11 @@ export default function TenantMenuSettingsPage() {
                   hideChrome
                 />
               ) : loading ? (
-                <div className="p-4 text-sm text-zinc-600">Loading preview...</div>
+                <div className="p-4 text-sm text-zinc-600">{t("tenantSettings.loadingPreview")}</div>
               ) : error ? (
-                <div className="p-4 text-sm text-red-700">Error loading preview.</div>
+                <div className="p-4 text-sm text-red-700">{t("tenantSettings.errorPreview")}</div>
               ) : (
-                <div className="p-4 text-sm text-zinc-600">No menu items added.</div>
+                <div className="p-4 text-sm text-zinc-600">{t("tenantSettings.noItems")}</div>
               )}
             </div>
           </div>
