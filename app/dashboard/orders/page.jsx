@@ -17,15 +17,17 @@ import { normalizeMenuSettings } from "../../../lib/menuSettings";
 import { createOrdersRealtime } from "../../../lib/realtime";
 import { isAuthenticated } from "../../../lib/auth";
 
-const STATUS_RANK = { pending: 0, accepted: 1, preparing: 2, done: 3, cancelled: 4 };
+const STATUS_RANK = { submitted: 0, payment_pending: 1, paid: 2, preparing: 3, ready: 4, completed: 5, cancelled: 6 };
 
 function StatusPill({ status, label }) {
   const s = String(status || "").toLowerCase();
   const styles = {
-    pending: "bg-zinc-100 text-zinc-700",
-    accepted: "bg-blue-50 text-blue-700 border-blue-100",
-    preparing: "bg-amber-50 text-amber-800 border-amber-100",
-    done: "bg-emerald-50 text-emerald-700 border-emerald-100",
+    submitted: "bg-zinc-100 text-zinc-700",
+    payment_pending: "bg-amber-50 text-amber-700 border-amber-100",
+    paid: "bg-blue-50 text-blue-700 border-blue-100",
+    preparing: "bg-orange-50 text-orange-800 border-orange-100",
+    ready: "bg-emerald-50 text-emerald-800 border-emerald-100",
+    completed: "bg-green-50 text-green-700 border-green-100",
     cancelled: "bg-red-50 text-red-800 border-red-100",
   };
   const cls = styles[s] || "bg-zinc-100 text-zinc-700";
@@ -84,9 +86,16 @@ export default function OrdersPage() {
 
   function statusLabelLoc(status) {
     const s = String(status || "").toLowerCase();
-    const key = `order.status.${s}`;
-    const out = t(key);
-    return out === key ? status : out;
+    const map = {
+      submitted: "جديد",
+      payment_pending: "بانتظار الدفع",
+      paid: "تم الدفع",
+      preparing: "قيد التحضير",
+      ready: "جاهز",
+      completed: "مكتمل",
+      cancelled: "ملغي",
+    };
+    return map[s] || s;
   }
 
   useEffect(() => {
@@ -232,7 +241,7 @@ export default function OrdersPage() {
 
   function requestStatusChange(orderId, nextStatus) {
     const st = String(nextStatus || "").toLowerCase();
-    if (st === "done" || st === "cancelled") {
+    if (st === "completed" || st === "cancelled") {
       const order = orders.find((o) => o.id === orderId);
       setConfirm({ orderId, nextStatus: st, order });
       return;
@@ -353,19 +362,29 @@ export default function OrdersPage() {
                     <Button type="button" variant="secondary" size="sm" onClick={() => setSelectedOrder(order)}>
                       {t("common.details")}
                     </Button>
-                    {canTransition(st, "accepted") ? (
-                      <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => requestStatusChange(order.id, "accepted")}>
-                        {t("orders.action.accept")}
+                    {canTransition(st, "payment_pending") ? (
+                      <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => requestStatusChange(order.id, "payment_pending")}>
+                        قيد الدفع
+                      </Button>
+                    ) : null}
+                    {canTransition(st, "paid") ? (
+                      <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => requestStatusChange(order.id, "paid")}>
+                        تم الدفع
                       </Button>
                     ) : null}
                     {canTransition(st, "preparing") ? (
                       <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => requestStatusChange(order.id, "preparing")}>
-                        {t("orders.action.preparing")}
+                        قيد التحضير
                       </Button>
                     ) : null}
-                    {canTransition(st, "done") ? (
-                      <Button type="button" size="sm" disabled={busy} onClick={() => requestStatusChange(order.id, "done")}>
-                        {t("orders.action.done")}
+                    {canTransition(st, "ready") ? (
+                      <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => requestStatusChange(order.id, "ready")}>
+                        جاهز
+                      </Button>
+                    ) : null}
+                    {canTransition(st, "completed") ? (
+                      <Button type="button" size="sm" disabled={busy} onClick={() => requestStatusChange(order.id, "completed")}>
+                        مكتمل
                       </Button>
                     ) : null}
                     {canTransition(st, "cancelled") ? (
@@ -377,7 +396,7 @@ export default function OrdersPage() {
                         disabled={busy}
                         onClick={() => requestStatusChange(order.id, "cancelled")}
                       >
-                        {t("orders.action.cancel")}
+                        إلغاء
                       </Button>
                     ) : null}
                   </div>
@@ -430,10 +449,10 @@ export default function OrdersPage() {
 
       <Modal
         open={confirm != null}
-        title={confirm?.nextStatus === "done" ? t("orders.confirm.doneTitle") : t("orders.confirm.cancelTitle")}
+        title={confirm?.nextStatus === "completed" ? "إنهاء الطلب؟" : t("orders.confirm.cancelTitle")}
         description={
-          confirm?.nextStatus === "done"
-            ? t("orders.confirm.doneDesc")
+          confirm?.nextStatus === "completed"
+            ? "هل أنت متأكد من تغيير حالة الطلب إلى مكتمل؟"
             : t("orders.confirm.cancelDesc")
         }
         onClose={() => setConfirm(null)}
@@ -450,7 +469,7 @@ export default function OrdersPage() {
               void setStatus(confirm.orderId, confirm.nextStatus);
             }}
           >
-            {confirm?.nextStatus === "done" ? t("orders.confirm.yesDone") : t("orders.confirm.yesCancel")}
+            {confirm?.nextStatus === "completed" ? "تأكيد الاكتمال" : t("orders.confirm.yesCancel")}
           </Button>
         </div>
       </Modal>

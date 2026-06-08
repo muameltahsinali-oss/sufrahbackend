@@ -125,6 +125,8 @@ export const menuApi = {
     throw lastErr ?? new Error("Order lookup failed.");
   },
 
+  getPublicTrackingOrder: (trackingId) => publicJson(`/public/orders/${idSeg(trackingId)}`),
+
   // —— Analytics ——
   getAnalytics: (menuId, days = 30) =>
     api.get(`/menus/${idSeg(menuId)}/analytics?days=${encodeURIComponent(String(days))}`),

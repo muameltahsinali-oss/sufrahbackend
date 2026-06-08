@@ -55,7 +55,7 @@ export default function CheckoutModal({ runtime }) {
           ) : null}
           <FloatingInput
             id="cust-phone"
-            label={t("checkout.phone")}
+            label={`${t("checkout.phone")} (${t("checkout.optional") || "اختياري"})`}
             value={runtime.phone}
             onChange={(e) => runtime.setPhone(e.target.value)}
           />
@@ -68,6 +68,9 @@ export default function CheckoutModal({ runtime }) {
             </div>
             <div className="flex flex-wrap gap-2">
               {[
+                { id: "counter_pickup", label: "الاستلام من الكاونتر" },
+                { id: "takeaway", label: "سفري (Takeaway)" },
+                { id: "table_delivery", label: "توصيل للطاولة" },
                 { id: "delivery", label: t("checkout.delivery") },
                 { id: "dine_in", label: t("checkout.dineIn") },
               ].map((o) => (
@@ -90,19 +93,21 @@ export default function CheckoutModal({ runtime }) {
               ))}
             </div>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-500">
-              {runtime.fulfillmentType === "dine_in" ? t("checkout.tableNumber") : t("checkout.address")}
-            </label>
-            <Textarea
-              value={runtime.address}
-              onChange={(e) => runtime.setAddress(e.target.value)}
-              placeholder={runtime.fulfillmentType === "dine_in" ? t("checkout.phTableNumber") : t("checkout.phDelivery")}
-            />
-            {runtime.fieldErrors?.address ? (
-              <div className="mt-1 text-xs text-red-600">{runtime.fieldErrors.address}</div>
-            ) : null}
-          </div>
+          {runtime.fulfillmentType === "delivery" || runtime.fulfillmentType === "dine_in" || runtime.fulfillmentType === "table_delivery" ? (
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-zinc-500">
+                {runtime.fulfillmentType === "dine_in" || runtime.fulfillmentType === "table_delivery" ? t("checkout.tableNumber") : t("checkout.address")}
+              </label>
+              <Textarea
+                value={runtime.address}
+                onChange={(e) => runtime.setAddress(e.target.value)}
+                placeholder={runtime.fulfillmentType === "dine_in" || runtime.fulfillmentType === "table_delivery" ? t("checkout.phTableNumber") : t("checkout.phDelivery")}
+              />
+              {runtime.fieldErrors?.address ? (
+                <div className="mt-1 text-xs text-red-600">{runtime.fieldErrors.address}</div>
+              ) : null}
+            </div>
+          ) : null}
           <FloatingInput
             id="cust-time"
             label={t("checkout.time")}
@@ -113,7 +118,7 @@ export default function CheckoutModal({ runtime }) {
             <div className="-mt-2 text-xs text-red-600">{runtime.fieldErrors.requestedTime}</div>
           ) : null}
           <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-500">{t("checkout.note")}</label>
+            <label className="mb-1 block text-xs font-semibold text-zinc-500">{t("checkout.note")} ({t("checkout.optional") || "اختياري"})</label>
             <Textarea
               value={runtime.customerNote}
               onChange={(e) => runtime.setCustomerNote(e.target.value)}

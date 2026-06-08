@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { menuApi } from "../../features/menu/menu.api";
 import { useToastStore } from "../ui/toastStore";
 import { normalizeMenuSettings } from "../../lib/menuSettings";
@@ -43,6 +44,10 @@ function writePersistedLastOrder(menuId, payload) {
 function extractOrderId(response) {
   if (!response || typeof response !== "object") return null;
   const candidates = [
+    response.tracking_id,
+    response.data?.tracking_id,
+    response.order?.tracking_id,
+    response.data?.order?.tracking_id,
     response.id,
     response.order_id,
     response.orderId,
@@ -161,6 +166,7 @@ ${lines}
 }
 
 export function useOrderRuntime({ menu, categories, lightweight = false }) {
+  const router = useRouter();
   const pushToast = useToastStore((s) => s.push);
   const { t } = useI18n();
   const uiLocale = useLocaleStore((s) => s.locale);
@@ -206,7 +212,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [customerNote, setCustomerNote] = useState("");
-  const [fulfillmentType, setFulfillmentType] = useState("delivery");
+  const [fulfillmentType, setFulfillmentType] = useState("counter_pickup");
   const [requestedTime, setRequestedTime] = useState("");
 
   const [placing, setPlacing] = useState(false);
@@ -538,9 +544,10 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     setCartLinesState([]);
   }
 
-  const isDineIn = fulfillmentType === "dine_in";
+  const isDineIn = fulfillmentType === "dine_in" || fulfillmentType === "table_delivery";
+  const needsAddress = fulfillmentType === "delivery" || isDineIn;
   const addressOk = address.trim().length > 0;
-  const normalizedAddress = isDineIn ? address.trim() : address.trim();
+  const normalizedAddress = address.trim();
   const normalizedName = customerName.trim();
   const normalizedPhone = normalizePhone(phone);
   const normalizedNote = customerNote.trim();
@@ -551,11 +558,14 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     if (!normalizedName) errs.customerName = t("checkout.hint.name");
     else if (normalizedName.length > 100) errs.customerName = "الاسم طويل جداً (الحد الأقصى 100 حرف).";
 
-    if (!normalizedPhone) errs.phone = t("checkout.hint.phone");
-    else if (normalizedPhone.length > 50 || !/^[0-9+\-\s]+$/.test(normalizedPhone)) errs.phone = "صيغة رقم الهاتف غير صحيحة.";
+    if (normalizedPhone && (normalizedPhone.length > 50 || !/^[0-9+\-\s]+$/.test(normalizedPhone))) {
+      errs.phone = "صيغة رقم الهاتف غير صحيحة.";
+    }
 
-    if (!addressOk) errs.address = isDineIn ? t("checkout.hint.tableNumber") : t("checkout.hint.address");
-    else if (normalizedAddress.length > 255) errs.address = "العنوان طويل جداً (الحد الأقصى 255 حرف).";
+    if (needsAddress) {
+      if (!addressOk) errs.address = isDineIn ? t("checkout.hint.tableNumber") : t("checkout.hint.address");
+      else if (normalizedAddress.length > 255) errs.address = "العنوان طويل جداً (الحد الأقصى 255 حرف).";
+    }
 
     if (normalizedNote.length > 2000) errs.customerNote = "الملاحظة طويلة جداً (الحد الأقصى 2000 حرف).";
     if (normalizedTime.length > 255) errs.requestedTime = "الوقت المفضل طويل جداً (الحد الأقصى 255 حرف).";
@@ -629,7 +639,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
       });
 
       const newOrderId = extractOrderId(placedResponse);
-      const newOrderStatus = extractOrderStatus(placedResponse) || "sent";
+      const newOrderStatus = extractOrderStatus(placedResponse) || "submitted";
       if (newOrderId) {
         const placedAt = Date.now();
         setLastOrderIdState(newOrderId);
@@ -641,6 +651,10 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
           placedAt,
         });
       }
+
+      // Check if tracking_id is available (usually it's the newOrderId now due to priority)
+      // Actually we prioritize tracking_id in extractOrderId
+      const trackingId = placedResponse?.data?.tracking_id || placedResponse?.tracking_id;
 
       const totalFormatted = formatMoney(cartTotal);
 
@@ -671,9 +685,13 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
       setPhone("");
       setAddress("");
       setCustomerNote("");
-      setFulfillmentType("delivery");
+      setFulfillmentType("counter_pickup");
       setRequestedTime("");
       idempotencyKeyRef.current = "";
+
+      if (trackingId) {
+        router.push(`/mall/order/${trackingId}`);
+      }
     } catch (e) {
       if (e?.name !== "AbortError") {
         setError(e?.message || "تعذّر إرسال الطلب.");

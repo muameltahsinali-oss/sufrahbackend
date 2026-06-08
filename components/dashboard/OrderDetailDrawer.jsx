@@ -192,28 +192,38 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
         </div>
 
         <div className="border-t border-zinc-200 p-4">
-          <div className="flex flex-wrap gap-2">
-            {canTransition(st, "accepted") ? (
-              <Button type="button" disabled={busy} onClick={() => onStatusChange(id, "accepted")}>
-                {t("orders.action.accept")}
-              </Button>
-            ) : null}
-            {canTransition(st, "preparing") ? (
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => onStatusChange(id, "preparing")}>
-                {t("orders.action.preparing")}
-              </Button>
-            ) : null}
-            {canTransition(st, "done") ? (
-              <Button type="button" disabled={busy} onClick={() => onStatusChange(id, "done")}>
-                {t("orders.action.done")}
-              </Button>
-            ) : null}
-            {canTransition(st, "cancelled") ? (
-              <Button type="button" variant="ghost" className="text-red-700" disabled={busy} onClick={() => onStatusChange(id, "cancelled")}>
-                {t("orders.action.rejectCancel")}
-              </Button>
-            ) : null}
-          </div>
+            <div className="flex flex-wrap gap-2">
+              {canTransition(st, "payment_pending") ? (
+                <Button type="button" disabled={busy} onClick={() => onStatusChange(id, "payment_pending")}>
+                  قيد الدفع
+                </Button>
+              ) : null}
+              {canTransition(st, "paid") ? (
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => onStatusChange(id, "paid")}>
+                  تم الدفع
+                </Button>
+              ) : null}
+              {canTransition(st, "preparing") ? (
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => onStatusChange(id, "preparing")}>
+                  قيد التحضير
+                </Button>
+              ) : null}
+              {canTransition(st, "ready") ? (
+                <Button type="button" variant="secondary" disabled={busy} onClick={() => onStatusChange(id, "ready")}>
+                  جاهز
+                </Button>
+              ) : null}
+              {canTransition(st, "completed") ? (
+                <Button type="button" disabled={busy} onClick={() => onStatusChange(id, "completed")}>
+                  مكتمل
+                </Button>
+              ) : null}
+              {canTransition(st, "cancelled") ? (
+                <Button type="button" variant="ghost" className="text-red-700" disabled={busy} onClick={() => onStatusChange(id, "cancelled")}>
+                  إلغاء
+                </Button>
+              ) : null}
+            </div>
         </div>
       </div>
     </>
