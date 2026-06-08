@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { Search, Bell, Home, Receipt, User, SlidersHorizontal } from "lucide-react";
 import { menuApi } from "../../features/menu/menu.api";
+import MallThemeStyles from "./MallThemeStyles";
 
 export default function MallExperience({ mall }) {
     const { 
@@ -57,8 +58,11 @@ export default function MallExperience({ mall }) {
         );
     }
 
+    const themeColor = mall?.settings?.theme_color || mall?.settings?.themeColor;
+
     return (
-        <div className="min-h-screen bg-[#F9FAFB] pb-24 font-sans text-slate-900" dir="rtl">
+        <div className="min-h-screen bg-[#F9FAFB] pb-24 font-sans text-slate-900 mall-theme" dir="rtl">
+            <MallThemeStyles color={themeColor} />
             {/* Top Header */}
             <header className="bg-white px-4 py-3 sticky top-0 z-40 flex items-center justify-between">
                 <div className="flex-1"></div>

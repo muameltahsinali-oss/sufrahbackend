@@ -11,7 +11,8 @@ export default function MallSettingsPage() {
     logo: "",
     cover_image: "",
     settings: {
-      template: "mall-browse"
+      template: "mall-browse",
+      theme_color: "#00A082"
     }
   });
 
@@ -19,6 +20,8 @@ export default function MallSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
 
   useEffect(() => {
     menuApi.getMallSettings()
@@ -31,7 +34,8 @@ export default function MallSettingsPage() {
             logo: res.mall.logo || "",
             cover_image: res.mall.cover_image || "",
             settings: {
-              template: res.mall.settings?.template || "mall-browse"
+              template: res.mall.settings?.template || "mall-browse",
+              theme_color: res.mall.settings?.theme_color || "#00A082"
             }
           });
         }
@@ -61,6 +65,67 @@ export default function MallSettingsPage() {
         template: value
       }
     }));
+  };
+
+  const handleColorChange = (e) => {
+    const { value } = e.target;
+    setMall(prev => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        theme_color: value
+      }
+    }));
+  };
+
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    setErrorMsg("");
+    try {
+      const formData = new FormData();
+      formData.append("kind", "logo");
+      formData.append("file", file);
+      
+      const res = await menuApi.uploadMallAsset(formData);
+      if (res?.url) {
+        setMall(prev => ({
+          ...prev,
+          logo: res.url
+        }));
+      }
+    } catch (err) {
+      console.error(err);
+      setErrorMsg(err?.message || "فشل رفع الشعار.");
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleCoverUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCover(true);
+    setErrorMsg("");
+    try {
+      const formData = new FormData();
+      formData.append("kind", "cover");
+      formData.append("file", file);
+      
+      const res = await menuApi.uploadMallAsset(formData);
+      if (res?.url) {
+        setMall(prev => ({
+          ...prev,
+          cover_image: res.url
+        }));
+      }
+    } catch (err) {
+      console.error(err);
+      setErrorMsg(err?.message || "فشل رفع صورة الغلاف.");
+    } finally {
+      setUploadingCover(false);
+    }
   };
 
   const handleSubmit = (e) => {
@@ -170,37 +235,111 @@ export default function MallSettingsPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Logo */}
-          <div>
+          {/* Logo Upload */}
+          <div className="flex flex-col">
             <label className="block text-xs font-semibold uppercase tracking-wider text-graphite mb-2">
-              رابط الشعار (Logo URL)
+              شعار المول (Logo)
             </label>
-            <input
-              type="text"
-              name="logo"
-              value={mall.logo}
-              onChange={handleChange}
-              placeholder="https://example.com/logo.png"
-              className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none transition focus:border-brand focus:ring-1 focus:ring-brand"
-              dir="ltr"
-            />
+            <div className="flex items-center gap-4 p-4 border border-black/8 rounded-xl bg-slate-50">
+              <div className="relative w-16 h-16 rounded-full border border-black/12 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                {mall.logo ? (
+                  <img src={mall.logo} alt="Logo" className="w-full h-full object-contain" />
+                ) : (
+                  <span className="text-2xl">🏪</span>
+                )}
+                {uploadingLogo && (
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  </div>
+                )}
+              </div>
+              <div className="flex-1">
+                <input
+                  type="file"
+                  id="logo-upload-input"
+                  accept="image/*"
+                  onChange={handleLogoUpload}
+                  className="hidden"
+                  disabled={uploadingLogo}
+                />
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("logo-upload-input").click()}
+                  disabled={uploadingLogo}
+                  className="px-4 py-2 text-xs font-bold bg-white border border-black/12 hover:bg-slate-100 rounded-lg shadow-sm transition active:scale-[0.98] disabled:opacity-50 hover:cursor-pointer"
+                >
+                  {uploadingLogo ? "جاري الرفع..." : "اختر صورة الشعار"}
+                </button>
+                <p className="mt-1.5 text-[10px] text-graphite">صيغة PNG, JPG, WEBP. الحد الأقصى 10MB.</p>
+              </div>
+            </div>
           </div>
 
-          {/* Cover */}
-          <div>
+          {/* Cover Upload */}
+          <div className="flex flex-col">
             <label className="block text-xs font-semibold uppercase tracking-wider text-graphite mb-2">
-              رابط غلاف المول (Cover Image URL)
+              صورة الغلاف (Cover Image)
             </label>
+            <div className="flex items-center gap-4 p-4 border border-black/8 rounded-xl bg-slate-50">
+              <div className="relative w-24 h-16 rounded-xl border border-black/12 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                {mall.cover_image ? (
+                  <img src={mall.cover_image} alt="Cover" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-xl">🖼️</span>
+                )}
+                {uploadingCover && (
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  </div>
+                )}
+              </div>
+              <div className="flex-1">
+                <input
+                  type="file"
+                  id="cover-upload-input"
+                  accept="image/*"
+                  onChange={handleCoverUpload}
+                  className="hidden"
+                  disabled={uploadingCover}
+                />
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("cover-upload-input").click()}
+                  disabled={uploadingCover}
+                  className="px-4 py-2 text-xs font-bold bg-white border border-black/12 hover:bg-slate-100 rounded-lg shadow-sm transition active:scale-[0.98] disabled:opacity-50 hover:cursor-pointer"
+                >
+                  {uploadingCover ? "جاري الرفع..." : "اختر صورة الغلاف"}
+                </button>
+                <p className="mt-1.5 text-[10px] text-graphite">صيغة PNG, JPG, WEBP. الحد الأقصى 10MB.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Theme Color Picker */}
+        <div>
+          <label className="block text-xs font-semibold uppercase tracking-wider text-graphite mb-2">
+            اللون الرئيسي للمول (Theme Color)
+          </label>
+          <div className="flex gap-3 items-center max-w-sm">
+            <input
+              type="color"
+              value={mall.settings?.theme_color || "#00A082"}
+              onChange={handleColorChange}
+              className="h-11 w-14 cursor-pointer rounded-xl border border-black/12 bg-white p-1 outline-none transition focus:border-brand"
+            />
             <input
               type="text"
-              name="cover_image"
-              value={mall.cover_image}
-              onChange={handleChange}
-              placeholder="https://example.com/cover.png"
-              className="w-full rounded-xl border border-black/12 px-4 py-2.5 text-sm outline-none transition focus:border-brand focus:ring-1 focus:ring-brand"
+              value={mall.settings?.theme_color || "#00A082"}
+              onChange={handleColorChange}
+              placeholder="#00A082"
+              className="flex-1 rounded-xl border border-black/12 px-4 py-2.5 text-sm font-mono outline-none transition focus:border-brand focus:ring-1 focus:ring-brand"
               dir="ltr"
             />
           </div>
+          <p className="mt-1.5 text-xs text-graphite">
+            يُطبّق هذا اللون كلون رئيسي لجميع الأزرار، الروابط، وعناصر التحكم عبر صفحات المول والمطاعم التابعة له.
+          </p>
         </div>
 
         {/* Template Selector */}

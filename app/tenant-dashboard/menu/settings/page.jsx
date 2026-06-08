@@ -131,6 +131,46 @@ export default function TenantMenuSettingsPage() {
   const [instagram, setInstagram] = useState("");
   const [website, setWebsite] = useState("");
   const [operatingHours, setOperatingHours] = useState([]);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+
+  const handleLogoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    try {
+      const form = new FormData();
+      form.set("kind", "logo");
+      form.set("file", file);
+      const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
+      const url = json?.data?.url || "";
+      setLogo(url);
+      pushToast({ title: "Logo Uploaded", message: "Your brand logo was updated.", variant: "success" });
+    } catch (err) {
+      pushToast({ title: "Upload Failed", message: err?.message || "Please try again.", variant: "danger" });
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleCoverUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCover(true);
+    try {
+      const form = new FormData();
+      form.set("kind", "cover");
+      form.set("file", file);
+      const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
+      const url = json?.data?.url || "";
+      setCover(url);
+      pushToast({ title: "Cover Uploaded", message: "Your banner cover was updated.", variant: "success" });
+    } catch (err) {
+      pushToast({ title: "Upload Failed", message: err?.message || "Please try again.", variant: "danger" });
+    } finally {
+      setUploadingCover(false);
+    }
+  };
 
   useEffect(() => {
     hydrate();
@@ -374,11 +414,86 @@ export default function TenantMenuSettingsPage() {
             </div>
           </div>
 
-          {/* Logo & Cover */}
+          {/* Logo & Cover Upload */}
           <div className="space-y-4">
             <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Logos & Banners</h2>
-            <FloatingInput id="menu-logo" label="Logo Image URL" value={logo} onChange={(e) => setLogo(e.target.value)} />
-            <FloatingInput id="menu-cover" label="Cover Image URL" value={cover} onChange={(e) => setCover(e.target.value)} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Logo Field */}
+              <div className="flex flex-col gap-2">
+                <label className="text-xs font-semibold text-zinc-500 font-sans">Brand Logo</label>
+                <div className="flex items-center gap-3 p-3 border border-zinc-200 rounded-xl bg-zinc-50">
+                  <div className="relative w-14 h-14 rounded-xl border border-zinc-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                    {logo ? (
+                      <img src={logo} alt="Logo" className="w-full h-full object-contain" />
+                    ) : (
+                      <span className="text-xl">🏪</span>
+                    )}
+                    {uploadingLogo && (
+                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <input
+                      type="file"
+                      id="tenant-logo-input"
+                      accept="image/*"
+                      onChange={handleLogoUpload}
+                      className="hidden"
+                      disabled={uploadingLogo}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById("tenant-logo-input").click()}
+                      disabled={uploadingLogo}
+                      className="px-3 py-1.5 text-xs font-semibold bg-white border border-zinc-200 hover:bg-zinc-100 rounded-lg shadow-sm transition active:scale-[0.98] disabled:opacity-50 hover:cursor-pointer"
+                    >
+                      {uploadingLogo ? "Uploading..." : "Select Logo"}
+                    </button>
+                    <p className="mt-1 text-[9px] text-zinc-400 font-sans">PNG, JPG, WEBP. Max 10MB.</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Cover Field */}
+              <div className="flex flex-col gap-2">
+                <label className="text-xs font-semibold text-zinc-500 font-sans">Cover Banner</label>
+                <div className="flex items-center gap-3 p-3 border border-zinc-200 rounded-xl bg-zinc-50">
+                  <div className="relative w-20 h-14 rounded-xl border border-zinc-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                    {cover ? (
+                      <img src={cover} alt="Cover" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-lg">🖼️</span>
+                    )}
+                    {uploadingCover && (
+                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <input
+                      type="file"
+                      id="tenant-cover-input"
+                      accept="image/*"
+                      onChange={handleCoverUpload}
+                      className="hidden"
+                      disabled={uploadingCover}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById("tenant-cover-input").click()}
+                      disabled={uploadingCover}
+                      className="px-3 py-1.5 text-xs font-semibold bg-white border border-zinc-200 hover:bg-zinc-100 rounded-lg shadow-sm transition active:scale-[0.98] disabled:opacity-50 hover:cursor-pointer"
+                    >
+                      {uploadingCover ? "Uploading..." : "Select Cover"}
+                    </button>
+                    <p className="mt-1 text-[9px] text-zinc-400 font-sans">PNG, JPG, WEBP. Max 10MB.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Contacts & Socials */}

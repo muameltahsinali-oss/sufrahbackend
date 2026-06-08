@@ -19,6 +19,7 @@ import TrackingPage from "./TrackingPage";
 import RatingsPage from "./RatingsPage";
 import AboutPage from "./AboutPage";
 import BottomNavigationBar from "../mall/BottomNavigationBar";
+import MallThemeStyles from "../mall/MallThemeStyles";
 
 function MenuRendererInner({ data, previewTemplate, previewSettings, builder, draftSettingsOnly, hideChrome, previewMode }) {
   const normalizedData = useMemo(() => {
@@ -51,6 +52,9 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
 
   const searchParams = useSearchParams();
   const mallSlug = searchParams?.get("mall");
+  const isMallMode = Boolean(menu?.is_mall_mode || mallSlug);
+  const themeColor = menu?.mall?.settings?.theme_color || menu?.mall?.settings?.themeColor;
+
   const requestedTemplate = mallSlug ? "mall-browse" : String(previewTemplate || menu?.template || "").trim();
   const resolvedId = resolveTemplateId(requestedTemplate);
   const entry = getTemplateEntry(resolvedId);
@@ -87,13 +91,14 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
 
   return (
     <div
-      className="relative"
+      className={`relative ${isMallMode && themeColor ? "mall-theme" : ""}`}
       style={{
         ...theme.cssVars,
         fontFamily: theme.fontFamily,
         "--safrah-tpl-dur": `${dur}ms`,
       }}
     >
+      {isMallMode && themeColor ? <MallThemeStyles color={themeColor} /> : null}
       <PageLoaderHost
         settings={theme.settings}
         templateId={resolvedId}

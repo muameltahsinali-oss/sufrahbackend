@@ -195,6 +195,7 @@ export const menuApi = {
   getMallOverview: () => api.get("/v2/mall-dashboard/overview"),
   getMallSettings: () => api.get("/v2/mall-dashboard/settings"),
   updateMallSettings: (body) => api.put("/v2/mall-dashboard/settings", body),
+  uploadMallAsset: (formData) => uploadForm("/v2/mall-dashboard/uploads", formData),
   getMallAnalytics: () => api.get("/v2/mall-dashboard/analytics"),
   getMallRestaurants: () => api.get("/v2/mall-dashboard/restaurants"),
   createMallRestaurant: (body) => api.post("/v2/mall-dashboard/restaurants/create", body),
