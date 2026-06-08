@@ -1,19 +1,22 @@
 "use client";
 
+import { useEffect } from "react";
 import { cn } from "../ui/cn";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { ArrowRight, Trash2, Clock } from "lucide-react";
 
 export default function CartPage({ runtime }) {
-  // For the new UI we prioritize these fulfillment types for the mall context:
-  const isPickup = runtime.fulfillmentType === "counter_pickup" || runtime.fulfillmentType === "takeaway";
+  // Force pickup for mall
+  const isPickup = true;
   
-  const handleToggleFulfillment = (type) => {
-      runtime.setFulfillmentType(type);
-  };
+  const finalTotal = runtime.cartTotal;
 
-  const taxAmount = runtime.cartTotal * 0.05; // Dummy 5% tax for display matching screenshot
-  const finalTotal = runtime.cartTotal + taxAmount;
+  // Set dummy customer name to bypass validation since mall counter orders don't require names
+  useEffect(() => {
+      if (!runtime.customerName) {
+          runtime.setCustomerName("عميل المجمع");
+      }
+  }, [runtime.customerName, runtime.setCustomerName]);
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] pb-32 font-sans" dir="rtl">
@@ -37,44 +40,6 @@ export default function CartPage({ runtime }) {
 
         <div className="max-w-md mx-auto px-5 py-6 space-y-6">
           
-          {/* Toggle Fulfillment */}
-          <div className="flex items-center gap-2 bg-white p-1 rounded-xl shadow-sm border border-slate-100">
-            <button 
-                onClick={() => handleToggleFulfillment("counter_pickup")}
-                className={cn(
-                    "flex-1 py-2 text-xs font-bold rounded-lg transition-colors",
-                    isPickup ? "bg-[#00A082] text-white" : "bg-transparent text-slate-500 hover:bg-slate-50"
-                )}
-            >
-                استلام من المطعم
-            </button>
-            <button 
-                onClick={() => handleToggleFulfillment("table_delivery")}
-                className={cn(
-                    "flex-1 py-2 text-xs font-bold rounded-lg transition-colors",
-                    !isPickup ? "bg-[#00A082] text-white" : "bg-transparent text-slate-500 hover:bg-slate-50"
-                )}
-            >
-                طلب إلى الطاولة
-            </button>
-          </div>
-
-          {!isPickup && (
-             <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
-                 <label className="text-xs font-bold text-slate-700 mb-2 block">رقم الطاولة</label>
-                 <input 
-                    type="text"
-                    value={runtime.address}
-                    onChange={(e) => runtime.setAddress(e.target.value)}
-                    placeholder="أدخل رقم الطاولة هنا..."
-                    className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-[#00A082] focus:ring-1 focus:ring-[#00A082] outline-none transition-colors"
-                 />
-                 {runtime.fieldErrors?.address && (
-                     <p className="text-red-500 text-xs mt-1">{runtime.fieldErrors.address}</p>
-                 )}
-             </div>
-          )}
-
           {runtime.cartLines.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
                 <span className="text-5xl mb-4 opacity-50">🛒</span>
@@ -169,15 +134,7 @@ export default function CartPage({ runtime }) {
               <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
                   <h3 className="text-sm font-extrabold text-slate-900 mb-4">ملخص الفاتورة</h3>
                   <div className="space-y-3">
-                      <div className="flex justify-between text-xs font-semibold text-slate-500">
-                          <span>المجموع الفرعي</span>
-                          <span>{runtime?.formatMoney?.(runtime.cartTotal)}</span>
-                      </div>
-                      <div className="flex justify-between text-xs font-semibold text-slate-500">
-                          <span>الضريبة (5%)</span>
-                          <span>{runtime?.formatMoney?.(taxAmount)}</span>
-                      </div>
-                      <div className="pt-3 mt-3 border-t border-slate-100 flex justify-between items-center">
+                      <div className="flex justify-between items-center">
                           <span className="text-sm font-extrabold text-slate-900">الإجمالي</span>
                           <span className="text-base font-extrabold text-[#00A082]">{runtime?.formatMoney?.(finalTotal)}</span>
                       </div>
@@ -192,9 +149,12 @@ export default function CartPage({ runtime }) {
         {runtime.cartLines.length > 0 && (
             <div className="fixed bottom-[60px] left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-8px_20px_rgba(0,0,0,0.03)] z-40 pb-safe">
                 <div className="max-w-md mx-auto">
+                    {runtime.error && (
+                        <p className="text-red-500 text-xs font-bold mb-2 text-center">{runtime.error}</p>
+                    )}
                     <button
                         onClick={() => runtime.placeOrder()}
-                        disabled={runtime.placing || runtime.checkoutError}
+                        disabled={runtime.placing}
                         className="w-full bg-[#00A082] hover:bg-[#008c72] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold py-4 px-6 rounded-2xl flex items-center justify-between transition-colors shadow-sm"
                     >
                         <span>{runtime.placing ? "جاري التأكيد..." : "تأكيد الطلب"}</span>

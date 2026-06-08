@@ -130,7 +130,7 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
           {runtime.mallView === "tracking" && <TrackingPage runtime={runtime} />}
           {runtime.mallView === "ratings" && <RatingsPage runtime={runtime} />}
           {runtime.mallView === "about" && <AboutPage runtime={runtime} />}
-          {!hideChrome && <BottomNavigationBar runtime={runtime} mallSlug={mallSlug} />}
+          {!hideChrome && runtime.mallView !== "item" && <BottomNavigationBar runtime={runtime} mallSlug={mallSlug} />}
         </>
       ) : (
         <div className="safrah-anim" data-motion={motionOff ? "off" : "on"}>
