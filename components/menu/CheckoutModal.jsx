@@ -2,230 +2,225 @@
 
 import { cn } from "../ui/cn";
 import { Modal } from "../ui/Modal";
-import { Card } from "../ui/Card";
-import { Button } from "../ui/Button";
-import { FloatingInput } from "../ui/FloatingInput";
 import { useI18n } from "../../lib/i18n/useI18n";
-
-function Textarea({ className = "", ...props }) {
-  return (
-    <textarea
-      className={cn(
-        "min-h-[72px] w-full resize-y sm:min-h-[96px] rounded-[var(--safrah-radius)] border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm outline-none placeholder:text-zinc-400 transition",
-        "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+import { resolveAssetUrl } from "../../lib/api/assetUrl";
+import { ArrowRight, Trash2, Clock } from "lucide-react";
+import React from "react";
 
 export default function CheckoutModal({ runtime }) {
   const { t } = useI18n();
+
+  // For the new UI we prioritize these fulfillment types for the mall context:
+  const isPickup = runtime.fulfillmentType === "counter_pickup" || runtime.fulfillmentType === "takeaway";
+  
+  const handleToggleFulfillment = (type) => {
+      runtime.setFulfillmentType(type);
+  };
+
+  const taxAmount = runtime.cartTotal * 0.05; // Dummy 5% tax for display matching screenshot
+  const finalTotal = runtime.cartTotal + taxAmount;
+
   return (
     <Modal
       open={runtime.checkoutOpen && runtime.orderingEnabled}
-      title={t("checkout.title")}
-      description={t("checkout.subtitle")}
       onClose={() => {
         if (runtime.placing) return;
         runtime.setCheckoutOpen(false);
       }}
+      className="max-w-[min(480px,calc(100%-1rem))] p-0 overflow-hidden bg-[#F9FAFB]"
     >
-      {runtime.error ? (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          {runtime.error}
-        </div>
-      ) : null}
-      {!runtime.canPlace && runtime.checkoutHint ? (
-        <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          {runtime.checkoutHint}
-        </div>
-      ) : null}
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="space-y-3">
-          <FloatingInput
-            id="cust-name"
-            label={t("checkout.name")}
-            value={runtime.customerName}
-            onChange={(e) => runtime.setCustomerName(e.target.value)}
-          />
-          {runtime.fieldErrors?.customerName ? (
-            <div className="-mt-2 text-xs text-red-600">{runtime.fieldErrors.customerName}</div>
-          ) : null}
-          <FloatingInput
-            id="cust-phone"
-            label={`${t("checkout.phone")} (${t("checkout.optional") || "اختياري"})`}
-            value={runtime.phone}
-            onChange={(e) => runtime.setPhone(e.target.value)}
-          />
-          {runtime.fieldErrors?.phone ? (
-            <div className="-mt-2 text-xs text-red-600">{runtime.fieldErrors.phone}</div>
-          ) : null}
-          <div role="radiogroup" aria-labelledby="checkout-order-type-label">
-            <div id="checkout-order-type-label" className="mb-1 block text-xs font-semibold text-zinc-500">
-              {t("checkout.orderType")}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { id: "counter_pickup", label: "الاستلام من الكاونتر" },
-                { id: "takeaway", label: "سفري (Takeaway)" },
-                { id: "table_delivery", label: "توصيل للطاولة" },
-                { id: "delivery", label: t("checkout.delivery") },
-                { id: "dine_in", label: t("checkout.dineIn") },
-              ].map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={runtime.fulfillmentType === o.id}
-                  onClick={() => runtime.setFulfillmentType(o.id)}
-                  disabled={runtime.placing}
-                  className={cn(
-                    "min-h-11 rounded-[calc(var(--safrah-radius)-8px)] border px-3 py-2 text-sm font-medium transition",
-                    runtime.fulfillmentType === o.id
-                      ? "border-zinc-900 bg-zinc-900 text-white"
-                      : "border-zinc-200 text-zinc-700 hover:bg-zinc-50",
-                  )}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          {runtime.fulfillmentType === "delivery" || runtime.fulfillmentType === "dine_in" || runtime.fulfillmentType === "table_delivery" ? (
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-zinc-500">
-                {runtime.fulfillmentType === "dine_in" || runtime.fulfillmentType === "table_delivery" ? t("checkout.tableNumber") : t("checkout.address")}
-              </label>
-              <Textarea
-                value={runtime.address}
-                onChange={(e) => runtime.setAddress(e.target.value)}
-                placeholder={runtime.fulfillmentType === "dine_in" || runtime.fulfillmentType === "table_delivery" ? t("checkout.phTableNumber") : t("checkout.phDelivery")}
-              />
-              {runtime.fieldErrors?.address ? (
-                <div className="mt-1 text-xs text-red-600">{runtime.fieldErrors.address}</div>
-              ) : null}
-            </div>
-          ) : null}
-          <FloatingInput
-            id="cust-time"
-            label={t("checkout.time")}
-            value={runtime.requestedTime}
-            onChange={(e) => runtime.setRequestedTime(e.target.value)}
-          />
-          {runtime.fieldErrors?.requestedTime ? (
-            <div className="-mt-2 text-xs text-red-600">{runtime.fieldErrors.requestedTime}</div>
-          ) : null}
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-500">{t("checkout.note")} ({t("checkout.optional") || "اختياري"})</label>
-            <Textarea
-              value={runtime.customerNote}
-              onChange={(e) => runtime.setCustomerNote(e.target.value)}
-              placeholder={t("checkout.notePlaceholder")}
-            />
-            {runtime.fieldErrors?.customerNote ? (
-              <div className="mt-1 text-xs text-red-600">{runtime.fieldErrors.customerNote}</div>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          <Card>
-            <div className="p-4">
-              <div className="text-sm font-semibold text-zinc-900">{t("checkout.cart")}</div>
-              <div className="mt-3 space-y-3">
-                {runtime.cartLines.length === 0 ? (
-                  <div className="text-sm text-zinc-600">{t("checkout.cartEmpty")}</div>
-                ) : (
-                  <div className="max-h-[320px] space-y-3 overflow-auto pr-1">
-                    {runtime.cartLines.map((l) => (
-                      <div key={l.id} className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold text-zinc-900">{l.item.name}</div>
-                          {(l.optionSelections ?? []).length ? (
-                            <div className="mt-0.5 text-[11px] text-zinc-500">
-                              {(l.optionSelections ?? []).map((opt) => opt.name).join(" · ")}
-                            </div>
-                          ) : null}
-                          {(l.preferenceSelections ?? []).length ? (
-                            <div className="mt-0.5 text-[11px] text-zinc-500">
-                              {(l.preferenceSelections ?? [])
-                                .map((entry) => {
-                                  if (entry.text) return `${entry.groupName}: ${entry.text}`;
-                                  return `${entry.groupName}: ${(entry.values ?? []).join(" / ")}`;
-                                })
-                                .join(" · ")}
-                            </div>
-                          ) : null}
-                          <div className="text-xs text-zinc-500">
-                            {runtime.formatMoney(l.unitPrice)} · {l.item.categoryName}
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                          <button
-                            type="button"
-                            className="h-9 w-9 rounded-[calc(var(--safrah-radius)-8px)] border border-zinc-200 text-sm transition hover:bg-zinc-50"
-                            onClick={() => runtime.setQty(l.id, l.quantity - 1)}
-                            disabled={runtime.placing}
-                          >
-                            −
-                          </button>
-                          <div className="w-8 text-center text-sm font-semibold text-zinc-900">{l.quantity}</div>
-                          <button
-                            type="button"
-                            className="h-9 w-9 rounded-[calc(var(--safrah-radius)-8px)] border border-zinc-200 text-sm transition hover:bg-zinc-50"
-                            onClick={() => runtime.setQty(l.id, l.quantity + 1)}
-                            disabled={runtime.placing}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between border-t border-zinc-200/70 pt-3 text-sm">
-                  <div className="font-semibold text-zinc-900">{t("checkout.total")}</div>
-                  <div className="font-semibold text-zinc-900">{runtime.formatMoney(runtime.cartTotal)}</div>
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          <div
-            className={cn(
-              "flex flex-wrap gap-2",
-              "sticky bottom-0 z-[1] -mx-1 mt-2 border-t border-zinc-200/80 bg-white/95 px-1 pb-1 pt-3 backdrop-blur-sm sm:static sm:z-0 sm:m-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none",
-            )}
+      <div className="flex flex-col h-[85vh] bg-[#F9FAFB] rounded-t-3xl overflow-hidden relative" dir="rtl">
+        {/* Header */}
+        <header className="bg-white px-5 py-4 flex items-center justify-between border-b border-slate-100 shrink-0">
+          <button 
+            onClick={() => runtime.setCheckoutOpen(false)}
+            className="text-slate-800 hover:bg-slate-50 p-1 rounded-full transition-colors"
           >
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={runtime.clearCart}
-              disabled={runtime.placing || runtime.cartLines.length === 0}
+             <ArrowRight className="w-5 h-5" />
+          </button>
+          <h1 className="text-base font-extrabold text-slate-900">سلة الطلبات</h1>
+          <button 
+            onClick={runtime.clearCart}
+            disabled={runtime.cartLines.length === 0 || runtime.placing}
+            className="text-slate-400 hover:text-red-500 disabled:opacity-50 transition-colors p-1"
+          >
+            <Trash2 className="w-5 h-5" />
+          </button>
+        </header>
+
+        <div className="flex-1 overflow-y-auto px-5 py-6 pb-24 space-y-6">
+          
+          {/* Toggle Fulfillment */}
+          <div className="flex items-center gap-2 bg-white p-1 rounded-xl shadow-sm border border-slate-100">
+            <button 
+                onClick={() => handleToggleFulfillment("counter_pickup")}
+                className={cn(
+                    "flex-1 py-2 text-xs font-bold rounded-lg transition-colors",
+                    isPickup ? "bg-[#00A082] text-white" : "bg-transparent text-slate-500 hover:bg-slate-50"
+                )}
             >
-              {t("checkout.clear")}
-            </Button>
-            <button
-              type="button"
-              onClick={runtime.placeOrder}
-              disabled={!runtime.canPlace}
-              aria-busy={runtime.placing ? "true" : "false"}
-              className={cn(
-                "inline-flex h-10 min-h-[44px] flex-1 items-center justify-center rounded-[calc(var(--safrah-radius)-6px)] px-4 text-sm font-semibold text-white transition sm:flex-initial",
-                "focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50",
-                "hover:opacity-95",
-              )}
-              style={{ background: "var(--safrah-primary)" }}
+                استلام من المطعم
+            </button>
+            <button 
+                onClick={() => handleToggleFulfillment("table_delivery")}
+                className={cn(
+                    "flex-1 py-2 text-xs font-bold rounded-lg transition-colors",
+                    !isPickup ? "bg-[#00A082] text-white" : "bg-transparent text-slate-500 hover:bg-slate-50"
+                )}
             >
-              {runtime.placing ? t("checkout.placing") : t("checkout.place")}
+                طلب إلى الطاولة
             </button>
           </div>
+
+          {!isPickup && (
+             <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+                 <label className="text-xs font-bold text-slate-700 mb-2 block">رقم الطاولة</label>
+                 <input 
+                    type="text"
+                    value={runtime.address}
+                    onChange={(e) => runtime.setAddress(e.target.value)}
+                    placeholder="أدخل رقم الطاولة هنا..."
+                    className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-[#00A082] focus:ring-1 focus:ring-[#00A082] outline-none transition-colors"
+                 />
+                 {runtime.fieldErrors?.address && (
+                     <p className="text-red-500 text-xs mt-1">{runtime.fieldErrors.address}</p>
+                 )}
+             </div>
+          )}
+
+          {runtime.cartLines.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+                <span className="text-4xl mb-4">🛒</span>
+                <p className="text-sm font-bold text-slate-500">سلة الطلبات فارغة</p>
+            </div>
+          ) : (
+            <>
+              {/* Order Items List */}
+              <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+                  {/* Restaurant Header (Dummy info if not available) */}
+                  <div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
+                      <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-xs border border-slate-200">
+                              M
+                          </div>
+                          <span className="text-sm font-extrabold text-slate-900">المطعم</span>
+                      </div>
+                      <div className="text-[10px] text-slate-500 flex flex-col items-end">
+                          <span className="font-semibold text-slate-400">وقت التحضير المتوقع</span>
+                          <span className="font-bold text-slate-700 mt-0.5">20 - 25 دقيقة</span>
+                      </div>
+                  </div>
+
+                  <div className="space-y-5">
+                      {runtime.cartLines.map((l) => (
+                          <div key={l.id} className="flex gap-3">
+                              {/* Left: Image (Optional) */}
+                              <div className="w-16 h-16 rounded-xl bg-slate-50 border border-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+                                  {l.item.image ? (
+                                      <img src={resolveAssetUrl(l.item.image)} alt="" className="w-full h-full object-cover" />
+                                  ) : (
+                                      <span className="text-xl">🍔</span>
+                                  )}
+                              </div>
+                              
+                              <div className="flex-1 flex flex-col justify-between py-0.5">
+                                  <div>
+                                      <h4 className="text-sm font-bold text-slate-900 line-clamp-1">{l.item.name}</h4>
+                                      {(l.optionSelections ?? []).length > 0 && (
+                                          <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">
+                                              {l.optionSelections.map(opt => opt.name).join(" - ")}
+                                          </p>
+                                      )}
+                                      {(l.preferenceSelections ?? []).length > 0 && (
+                                          <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">
+                                            {(l.preferenceSelections ?? [])
+                                                .map((entry) => {
+                                                if (entry.text) return `${entry.groupName}: ${entry.text}`;
+                                                return `${entry.groupName}: ${(entry.values ?? []).join(" / ")}`;
+                                                })
+                                                .join(" · ")}
+                                          </p>
+                                      )}
+                                  </div>
+                                  
+                                  <div className="flex items-center justify-between mt-2">
+                                      <span className="text-xs font-extrabold text-slate-900">{runtime.formatMoney(l.unitPrice)}</span>
+                                      
+                                      {/* Quantity Controls */}
+                                      <div className="flex items-center gap-3 bg-slate-50 border border-slate-100 rounded-lg px-2 py-1">
+                                          <button 
+                                            onClick={() => runtime.setQty(l.id, l.quantity - 1)}
+                                            className="text-slate-500 hover:text-[#00A082] transition-colors"
+                                          >
+                                            −
+                                          </button>
+                                          <span className="text-xs font-bold text-slate-900 min-w-[12px] text-center">{l.quantity}</span>
+                                          <button 
+                                            onClick={() => runtime.setQty(l.id, l.quantity + 1)}
+                                            className="text-slate-500 hover:text-[#00A082] transition-colors"
+                                          >
+                                            +
+                                          </button>
+                                      </div>
+                                  </div>
+                              </div>
+                          </div>
+                      ))}
+                  </div>
+              </div>
+
+              {/* Order Notes */}
+              <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                  <label className="text-xs font-bold text-slate-700 mb-2 block">ملاحظات (اختياري)</label>
+                  <textarea 
+                    value={runtime.customerNote}
+                    onChange={(e) => runtime.setCustomerNote(e.target.value)}
+                    placeholder="اكتب ملاحظاتك هنا..."
+                    className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-xs outline-none focus:border-[#00A082] transition-colors min-h-[80px]"
+                  />
+              </div>
+
+              {/* Order Summary */}
+              <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-3">
+                  <div className="flex justify-between items-center text-xs">
+                      <span className="text-slate-500 font-semibold">المجموع الفرعي</span>
+                      <span className="text-slate-900 font-bold">{runtime.formatMoney(runtime.cartTotal)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                      <span className="text-slate-500 font-semibold">الضريبة (5%)</span>
+                      <span className="text-slate-900 font-bold">{runtime.formatMoney(taxAmount)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm pt-3 border-t border-slate-100">
+                      <span className="text-slate-900 font-extrabold">المجموع الكلي</span>
+                      <span className="text-[#00A082] font-extrabold text-base">{runtime.formatMoney(finalTotal)}</span>
+                  </div>
+              </div>
+            </>
+          )}
+
         </div>
+
+        {/* Bottom Bar Checkout Button */}
+        <div className="absolute bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-8px_20px_rgba(0,0,0,0.03)] z-10 pb-safe">
+            <button
+                onClick={runtime.placeOrder}
+                disabled={!runtime.canPlace || runtime.cartLines.length === 0}
+                className="w-full bg-[#00A082] hover:bg-[#008c72] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold py-4 px-6 rounded-2xl flex items-center justify-between transition-colors shadow-sm"
+            >
+                <span>{runtime.placing ? "جاري الإرسال..." : "إتمام الطلب"}</span>
+                <span>{runtime.formatMoney(finalTotal)}</span>
+            </button>
+            {runtime.error && (
+                <p className="text-red-500 text-xs text-center mt-2 font-semibold">{runtime.error}</p>
+            )}
+        </div>
+
+        <style jsx global>{`
+              .pb-safe {
+                  padding-bottom: env(safe-area-inset-bottom, 16px);
+              }
+        `}</style>
       </div>
     </Modal>
   );
 }
-

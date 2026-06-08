@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { cn } from "../ui/cn";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { resolveAssetUrl } from "../../lib/api/assetUrl";
+import { Check } from "lucide-react";
 
 function normalizeOptionId(value) {
   const n = Number(value);
@@ -65,14 +67,6 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
   const optionsPrice = selectedOptions.reduce((sum, opt) => sum + Number(opt.price_delta || 0), 0);
   const itemPrice = Number(item?.price || 0);
   const finalPrice = itemPrice + optionsPrice;
-  const contentsLines = useMemo(
-    () =>
-      String(item?.contents ?? "")
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean),
-    [item?.contents],
-  );
 
   function pick(group, optionId, checked) {
     const gid = String(group.id);
@@ -144,235 +138,182 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
     return optionValid && prefValid;
   }, [item, preferencesMap, runtime, selectedOptionIds]);
 
-  const optionProgress = useMemo(() => {
-    let totalRequired = 0;
-    let satisfiedRequired = 0;
-    for (const group of optionOnlyGroups) {
-      const pickedCount = (selectedMap.get(String(group.id)) ?? []).length;
-      const min = Math.max(0, Number(group.min_select ?? 0), group.required ? 1 : 0);
-      if (min > 0) {
-        totalRequired += 1;
-        if (pickedCount >= min) satisfiedRequired += 1;
-      }
-    }
-    return { totalRequired, satisfiedRequired };
-  }, [optionOnlyGroups, selectedMap]);
-
-  const preferenceProgress = useMemo(() => {
-    let totalRequired = 0;
-    let satisfiedRequired = 0;
-    for (const group of preferenceGroups) {
-      const required = Boolean(group.required) || Number(group.min_select ?? 0) > 0;
-      if (!required) continue;
-      totalRequired += 1;
-      const key = preferenceKey(group);
-      const inputType = group.preference_input_type ?? "single";
-      if (inputType === "text") {
-        if (String(preferencesMap[key] ?? "").trim()) satisfiedRequired += 1;
-      } else if (Array.isArray(preferencesMap[key]) && preferencesMap[key].length > 0) {
-        satisfiedRequired += 1;
-      }
-    }
-    return { totalRequired, satisfiedRequired };
-  }, [preferenceGroups, preferencesMap]);
-
-  const allRequiredCount = optionProgress.totalRequired + preferenceProgress.totalRequired;
-  const allSatisfiedCount = optionProgress.satisfiedRequired + preferenceProgress.satisfiedRequired;
-
   return (
     <Modal
       open={open && !!item}
       onClose={onClose}
-      title={item?.name || t("customizeSheet.titleDefault")}
-      description={t("customizeSheet.subtitle")}
-      className="max-w-[min(720px,calc(100%-1rem))]"
+      title={item?.name || "تخصيص الطلب"}
+      className="max-w-[min(480px,calc(100%-1rem))] p-0 overflow-hidden bg-[#F9FAFB]"
     >
       {!item ? null : (
-        <div className="space-y-5">
-          <div className="grid gap-3 rounded-2xl border border-zinc-200/80 bg-white p-3 sm:grid-cols-[120px_1fr]">
-            <div className="h-28 w-full overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
-              {item?.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={String(item.image)} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <div className="grid h-full w-full place-items-center text-xs font-semibold text-zinc-500">
-                  {item?.name || "-"}
-                </div>
-              )}
-            </div>
-            <div className="space-y-2">
-              <div className="text-base font-semibold text-zinc-900">{item?.name}</div>
-              <div className="text-sm font-semibold text-zinc-700">{runtime?.formatMoney?.(itemPrice)}</div>
-              {item?.description ? (
-                <p className="text-sm leading-relaxed text-zinc-600">{String(item.description)}</p>
-              ) : null}
-              {contentsLines.length > 0 ? (
-                <div>
-                  <div className="text-xs font-semibold text-zinc-700">{t("item.modal.contents")}</div>
-                  <ul className="mt-1 list-inside list-disc space-y-0.5 text-xs text-zinc-600">
-                    {contentsLines.map((line) => (
-                      <li key={line}>{line}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs font-semibold text-zinc-700">
-                {t("customizeSheet.progress", { done: allSatisfiedCount, total: allRequiredCount })}
+        <div className="flex flex-col max-h-[85vh] bg-white rounded-t-3xl overflow-hidden relative pb-safe" dir="rtl">
+          
+          <div className="flex-1 overflow-y-auto pb-24">
+              {/* Header Image */}
+              <div className="w-full h-56 bg-slate-100 relative">
+                  {item.image ? (
+                      <img src={resolveAssetUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
+                  ) : (
+                      <div className="w-full h-full flex items-center justify-center text-4xl">🍕</div>
+                  )}
+                  {/* Gradient Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-transparent"></div>
               </div>
-              <div
-                className={cn(
-                  "rounded-full px-2.5 py-1 text-[11px] font-semibold",
-                  selectionValid
-                    ? "bg-emerald-100 text-emerald-700"
-                    : "bg-amber-100 text-amber-700",
-                )}
-              >
-                {selectionValid ? t("customizeSheet.ready") : t("customizeSheet.needMore")}
+
+              {/* Item Info */}
+              <div className="px-5 pt-2 pb-5 bg-white">
+                  <h2 className="text-xl font-extrabold text-slate-900">{item.name}</h2>
+                  {item.description && (
+                      <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+                          {item.description}
+                      </p>
+                  )}
+                  <div className="text-lg font-extrabold text-[#00A082] mt-3">
+                      {runtime?.formatMoney?.(itemPrice)}
+                  </div>
               </div>
-            </div>
-          </div>
 
-          {optionOnlyGroups.map((group) => {
-            const picked = new Set(selectedMap.get(String(group.id)) ?? []);
-            const pickedCount = picked.size;
-            const min = Math.max(0, Number(group.min_select ?? 0), group.required ? 1 : 0);
-            const max = Math.max(1, Number(group.max_select ?? 1));
-            const multi = max > 1;
-            const required = min > 0;
-            return (
-              <section key={group.id} className="space-y-2 rounded-2xl border border-zinc-200/70 bg-white p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="text-sm font-semibold text-zinc-900">{group.name}</div>
-                  <div className="text-xs text-zinc-500">
-                    {required ? t("customizeSheet.required", { min, max }) : t("customizeSheet.optional", { max })}
-                  </div>
-                </div>
-                <div className="text-[11px] text-zinc-500">
-                  {t("customizeSheet.selectedCount", { count: pickedCount, max })}
-                </div>
-                <div className="space-y-2">
-                  {(group.options ?? []).map((option) => {
-                    const id = normalizeOptionId(option.id);
-                    const checked = picked.has(id);
-                    return (
-                      <label
-                        key={option.id}
-                        className={cn(
-                          "flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm transition",
-                          checked
-                            ? "border-zinc-900 bg-zinc-900 text-white"
-                            : "border-zinc-200 text-zinc-800 hover:bg-zinc-50",
-                        )}
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate font-medium">{option.name}</div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs tabular-nums opacity-80">+{runtime?.formatMoney?.(option.price_delta ?? 0)}</span>
-                          <input
-                            type={multi ? "checkbox" : "radio"}
-                            name={`opt-${group.id}`}
-                            checked={checked}
-                            onChange={(e) => pick(group, id, e.target.checked)}
-                            className="h-4 w-4 accent-zinc-900"
-                          />
-                        </div>
-                      </label>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
+              {/* Options */}
+              <div className="px-5 pb-6 space-y-6 bg-white">
+                  {optionOnlyGroups.map((group) => {
+                      const picked = new Set(selectedMap.get(String(group.id)) ?? []);
+                      const max = Math.max(1, Number(group.max_select ?? 1));
+                      const multi = max > 1;
 
-          {preferenceGroups.map((group) => {
-            const key = preferenceKey(group);
-            const inputType = group.preference_input_type ?? "single";
-            const required = Boolean(group.required) || Number(group.min_select ?? 0) > 0;
-            const max = Math.max(1, Number(group.max_select ?? 1));
-            return (
-              <section key={group.id} className="space-y-2 rounded-2xl border border-zinc-200/70 bg-white p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="text-sm font-semibold text-zinc-900">{group.name}</div>
-                  <div className="text-xs text-zinc-500">
-                    {required ? t("customizeSheet.prefRequired") : t("customizeSheet.prefOptional")} ·{" "}
-                    {inputType === "text"
-                      ? t("customizeSheet.prefTypeText")
-                      : inputType === "multi"
-                        ? t("customizeSheet.prefTypeMulti", { max })
-                        : t("customizeSheet.prefTypeSingle")}
-                  </div>
-                </div>
-                {inputType !== "text" ? (
-                  <div className="text-[11px] text-zinc-500">
-                    {t("customizeSheet.selectedCount", {
-                      count: Array.isArray(preferencesMap[key]) ? preferencesMap[key].length : 0,
-                      max,
-                    })}
-                  </div>
-                ) : null}
-                {inputType === "text" ? (
-                  <textarea
-                    value={String(preferencesMap[key] ?? "")}
-                    onChange={(e) => setTextPreference(group, e.target.value)}
-                    maxLength={Math.max(1, Number(group.preference_max_length ?? 250))}
-                    className="min-h-[84px] w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10"
-                    placeholder={t("customizeSheet.prefTextPlaceholder")}
-                  />
-                ) : (
-                  <div className="space-y-2">
-                    {(group.options ?? []).map((option) => {
-                      const optionValue = String(option.value ?? option.id);
-                      const selectedValues = Array.isArray(preferencesMap[key]) ? preferencesMap[key] : [];
-                      const checked = selectedValues.includes(optionValue);
                       return (
-                        <label
-                          key={option.id}
-                          className={cn(
-                            "flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm transition",
-                            checked
-                              ? "border-zinc-900 bg-zinc-900 text-white"
-                              : "border-zinc-200 text-zinc-800 hover:bg-zinc-50",
-                          )}
-                        >
-                          <div className="min-w-0">
-                            <div className="truncate font-medium">{option.name}</div>
+                          <div key={group.id} className="space-y-3">
+                              <h3 className="font-extrabold text-slate-900">{group.name}</h3>
+                              
+                              {/* If single select with <= 3 options, show as grid boxes */}
+                              {!multi && (group.options?.length || 0) <= 4 ? (
+                                  <div className="grid grid-cols-3 gap-3">
+                                      {(group.options ?? []).map(option => {
+                                          const id = normalizeOptionId(option.id);
+                                          const checked = picked.has(id);
+                                          return (
+                                              <label key={id} className={cn(
+                                                  "flex flex-col items-center justify-center p-3 rounded-2xl border text-center cursor-pointer transition-all",
+                                                  checked ? "border-[#00A082] bg-[#00A082]/5" : "border-slate-200 hover:border-slate-300"
+                                              )}>
+                                                  <input type="radio" className="hidden" checked={checked} onChange={(e) => pick(group, id, e.target.checked)} />
+                                                  <span className={cn("text-sm font-bold", checked ? "text-[#00A082]" : "text-slate-700")}>{option.name}</span>
+                                                  {Number(option.price_delta) > 0 && (
+                                                      <span className="text-[10px] font-semibold text-slate-500 mt-1">+{runtime?.formatMoney?.(option.price_delta)}</span>
+                                                  )}
+                                              </label>
+                                          );
+                                      })}
+                                  </div>
+                              ) : (
+                                  /* List view for multi-select or many options */
+                                  <div className="space-y-3">
+                                      {(group.options ?? []).map(option => {
+                                          const id = normalizeOptionId(option.id);
+                                          const checked = picked.has(id);
+                                          return (
+                                              <label key={id} className="flex items-center justify-between cursor-pointer">
+                                                  <div className="flex items-center gap-3">
+                                                      <div className={cn(
+                                                          "w-5 h-5 rounded flex items-center justify-center border transition-colors",
+                                                          checked ? "bg-[#00A082] border-[#00A082]" : "border-slate-300 bg-white"
+                                                      )}>
+                                                          {checked && <Check className="w-3.5 h-3.5 text-white" />}
+                                                      </div>
+                                                      <span className="text-sm font-semibold text-slate-800">{option.name}</span>
+                                                  </div>
+                                                  {Number(option.price_delta) > 0 && (
+                                                      <span className="text-xs font-semibold text-slate-500">
+                                                          +{runtime?.formatMoney?.(option.price_delta)}
+                                                      </span>
+                                                  )}
+                                                  <input
+                                                      type={multi ? "checkbox" : "radio"}
+                                                      className="hidden"
+                                                      checked={checked}
+                                                      onChange={(e) => pick(group, id, e.target.checked)}
+                                                  />
+                                              </label>
+                                          );
+                                      })}
+                                  </div>
+                              )}
                           </div>
-                          <input
-                            type={inputType === "multi" ? "checkbox" : "radio"}
-                            name={`pref-${group.id}`}
-                            checked={checked}
-                            onChange={() => togglePreferenceOption(group, option)}
-                            className="h-4 w-4 accent-zinc-900"
-                          />
-                        </label>
                       );
-                    })}
-                  </div>
-                )}
-              </section>
-            );
-          })}
+                  })}
 
-          <div className="sticky bottom-0 z-[1] flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white/95 p-3 backdrop-blur-sm">
-            <div>
-              <div className="text-xs text-zinc-500">{t("customizeSheet.total")}</div>
-              <div className="text-sm font-semibold text-zinc-900">{runtime?.formatMoney?.(finalPrice)}</div>
-            </div>
-            <button type="button" onClick={submit} disabled={!selectionValid}
-              className="inline-flex h-10 items-center justify-center rounded-xl bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:opacity-95"
-            >
-              {t("customizeSheet.addToCart")}
-            </button>
+                  {/* Preferences */}
+                  {preferenceGroups.map((group) => {
+                      const key = preferenceKey(group);
+                      const inputType = group.preference_input_type ?? "single";
+                      const max = Math.max(1, Number(group.max_select ?? 1));
+                      const multi = inputType === "multi" || max > 1;
+
+                      return (
+                          <div key={group.id} className="space-y-3">
+                              <h3 className="font-extrabold text-slate-900">{group.name}</h3>
+                              
+                              {inputType === "text" ? (
+                                  <textarea
+                                      value={String(preferencesMap[key] ?? "")}
+                                      onChange={(e) => setTextPreference(group, e.target.value)}
+                                      maxLength={Math.max(1, Number(group.preference_max_length ?? 250))}
+                                      placeholder="أكتب ملاحظاتك هنا..."
+                                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-[#00A082] focus:ring-1 focus:ring-[#00A082] outline-none min-h-[100px]"
+                                  />
+                              ) : (
+                                  <div className="space-y-3">
+                                      {(group.options ?? []).map(option => {
+                                          const optionValue = String(option.value ?? option.id);
+                                          const selectedValues = Array.isArray(preferencesMap[key]) ? preferencesMap[key] : [];
+                                          const checked = selectedValues.includes(optionValue);
+                                          
+                                          return (
+                                              <label key={option.id} className="flex items-center justify-between cursor-pointer">
+                                                  <div className="flex items-center gap-3">
+                                                      <div className={cn(
+                                                          "w-5 h-5 rounded flex items-center justify-center border transition-colors",
+                                                          checked ? "bg-[#00A082] border-[#00A082]" : "border-slate-300 bg-white"
+                                                      )}>
+                                                          {checked && <Check className="w-3.5 h-3.5 text-white" />}
+                                                      </div>
+                                                      <span className="text-sm font-semibold text-slate-800">{option.name}</span>
+                                                  </div>
+                                                  <input
+                                                      type={multi ? "checkbox" : "radio"}
+                                                      className="hidden"
+                                                      checked={checked}
+                                                      onChange={() => togglePreferenceOption(group, option)}
+                                                  />
+                                              </label>
+                                          );
+                                      })}
+                                  </div>
+                              )}
+                          </div>
+                      );
+                  })}
+              </div>
           </div>
+
+          {/* Bottom Fixed Button */}
+          <div className="absolute bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-8px_20px_rgba(0,0,0,0.03)] z-10 pb-safe">
+              <button
+                  onClick={submit}
+                  disabled={!selectionValid}
+                  className="w-full bg-[#00A082] hover:bg-[#008c72] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold py-4 px-6 rounded-2xl flex items-center justify-between transition-colors shadow-sm"
+              >
+                  <span>أضف إلى السلة</span>
+                  <span>{runtime?.formatMoney?.(finalPrice)}</span>
+              </button>
+          </div>
+          
+          <style jsx global>{`
+              .pb-safe {
+                  padding-bottom: env(safe-area-inset-bottom, 16px);
+              }
+          `}</style>
         </div>
       )}
     </Modal>
   );
 }
-
