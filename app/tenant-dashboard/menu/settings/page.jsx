@@ -16,8 +16,8 @@ import { useI18n } from "../../../../lib/i18n/useI18n";
 import { listTemplateIds } from "../../../../templates/registry";
 
 const TEMPLATE_IDS = listTemplateIds();
-
 const MODE_IDS = /** @type {const} */ (["online", "internal", "both"]);
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
 function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
   const baseMenu = menu && typeof menu === "object" ? menu : {};
@@ -96,7 +96,7 @@ function SelectField({ value, onChange, label, disabled, children }) {
   );
 }
 
-export default function MenuSettingsPage() {
+export default function TenantMenuSettingsPage() {
   const router = useRouter();
   const { t } = useI18n();
   const pushToast = useToastStore((s) => s.push);
@@ -123,6 +123,15 @@ export default function MenuSettingsPage() {
   const [previewData, setPreviewData] = useState(null);
   const loadRequestRef = useRef(0);
 
+  // New brand customization states
+  const [logo, setLogo] = useState("");
+  const [cover, setCover] = useState("");
+  const [accentColor, setAccentColor] = useState("#4f46e5");
+  const [description, setDescription] = useState("");
+  const [instagram, setInstagram] = useState("");
+  const [website, setWebsite] = useState("");
+  const [operatingHours, setOperatingHours] = useState([]);
+
   useEffect(() => {
     hydrate();
   }, [hydrate]);
@@ -143,9 +152,33 @@ export default function MenuSettingsPage() {
     setWhatsapp(String(m.whatsapp ?? ""));
     setTemplate(String(m.template || "fast-food-modern"));
     setMode(String(m.mode || "online"));
+    
     const normalized = normalizeMenuSettings(m.settings && typeof m.settings === "object" ? m.settings : {});
     setBaseSettings(normalized);
     setGoogleMapLink(normalized.googleMapLink || "");
+    setLogo(normalized.logo || "");
+    setCover(normalized.cover || "");
+    setAccentColor(normalized.accentColor || "#4f46e5");
+    setDescription(normalized.description || "");
+    setInstagram(normalized.instagram || "");
+    setWebsite(normalized.website || "");
+
+    const rawHours = normalized.operating_hours || [];
+    const mergedHours = DAYS.map(day => {
+      const found = rawHours.find(h => String(h.day).toLowerCase() === day);
+      return found ? {
+        day,
+        open: found.open || "09:00",
+        close: found.close || "22:00",
+        closed: Boolean(found.closed),
+      } : {
+        day,
+        open: "09:00",
+        close: "22:00",
+        closed: false,
+      };
+    });
+    setOperatingHours(mergedHours);
   }, []);
 
   const loadMenu = useCallback(async () => {
@@ -193,14 +226,29 @@ export default function MenuSettingsPage() {
     return `${window.location.origin}/${encodeURIComponent(slug.trim())}`;
   }, [slug, activeMenu]);
 
-  const templateSelectOptions = useMemo(() => {
-    let opts = TEMPLATE_IDS.filter((tid) => isTemplateAllowed(planUser, tid));
-    if (!opts.length) opts = [...TEMPLATE_IDS];
-    const cur = String(template || "");
-    if (cur && !opts.includes(cur)) opts = [cur, ...opts];
-    return opts;
-  }, [planUser, template]);
-  const previewSettings = useMemo(() => normalizeMenuSettings(baseSettings), [baseSettings]);
+  const handleHoursChange = (index, field, value) => {
+    setOperatingHours(prev => {
+      const copy = [...prev];
+      copy[index] = {
+        ...copy[index],
+        [field]: value,
+      };
+      return copy;
+    });
+  };
+
+  const previewSettings = useMemo(() => {
+    return normalizeMenuSettings({
+      ...baseSettings,
+      logo,
+      cover,
+      accentColor,
+      description,
+      instagram,
+      website,
+      operating_hours: operatingHours
+    });
+  }, [baseSettings, logo, cover, accentColor, description, instagram, website, operatingHours]);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -212,6 +260,13 @@ export default function MenuSettingsPage() {
       const mergedSettings = normalizeMenuSettings({
         ...baseSettings,
         googleMapLink: googleMapLink.trim(),
+        logo: logo.trim(),
+        cover: cover.trim(),
+        accentColor: accentColor.trim(),
+        description: description.trim(),
+        instagram: instagram.trim(),
+        website: website.trim(),
+        operating_hours: operatingHours,
       });
       const payload = {
         name: name.trim(),
@@ -227,13 +282,11 @@ export default function MenuSettingsPage() {
       if (updated) {
         setActiveMenu(updated);
         applyMenuData(updated);
-        setBaseSettings(mergedSettings);
-        setPreviewData((prev) => (prev ? { ...prev, menu: { ...prev.menu, ...updated } } : prev));
-        pushToast({ title: t("dash.home.saved"), message: updated.name || t("settings.toast.saved"), variant: "success" });
+        pushToast({ title: "Saved successfully", message: updated.name || "Restaurant profile updated.", variant: "success" });
       }
     } catch (e2) {
-      setError(e2?.message || t("dash.home.saveFailed"));
-      pushToast({ title: t("settings.toast.error"), message: e2?.message || t("dash.home.tryAgain"), variant: "danger" });
+      setError(e2?.message || "Failed to save restaurant settings.");
+      pushToast({ title: "Error saving settings", message: e2?.message || "Please try again.", variant: "danger" });
     } finally {
       setSaving(false);
     }
@@ -253,9 +306,9 @@ export default function MenuSettingsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-zinc-900">{t("settings.title")}</h1>
+          <h1 className="text-xl font-bold tracking-tight text-zinc-900">Restaurant Settings & Brand Profile</h1>
           <p className="mt-1 text-sm text-zinc-600">
-            {t("settings.subtitle")}
+            Manage your brand identity, contact details, and operating hours within the mall.
           </p>
         </div>
       </div>
@@ -267,118 +320,153 @@ export default function MenuSettingsPage() {
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,_0.9fr)_22rem] xl:grid-cols-[minmax(0,_0.85fr)_24rem]">
-        <form onSubmit={onSubmit} className="min-w-0 max-w-xl space-y-3.5">
-          <FloatingInput id="menu-name" label={t("settings.menuName")} value={name} onChange={(e) => setName(e.target.value)} required />
-          <FloatingInput
-            id="menu-slug"
-            label={t("settings.slugLabel")}
-            value={slug}
-            onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
-            placeholder="my-restaurant"
-          />
-          <p className="text-xs text-zinc-500">
-            {t("settings.slugHint")}
-          </p>
-          {publicMenuUrl ? (
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm">
-              <div className="text-xs font-semibold text-zinc-500">{t("settings.publicLink")}</div>
-              <a
-                href={publicMenuUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-1 block break-all text-zinc-900 underline decoration-zinc-300 underline-offset-2"
-              >
-                {publicMenuUrl}
-              </a>
+        <form onSubmit={onSubmit} className="min-w-0 max-w-xl space-y-6">
+          {/* Identity Section */}
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Brand Info</h2>
+            <FloatingInput id="menu-name" label="Brand Name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <FloatingInput
+              id="menu-slug"
+              label="URL Slug"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+              placeholder="my-restaurant"
+            />
+            {publicMenuUrl ? (
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm">
+                <div className="text-xs font-semibold text-zinc-500">Public Link</div>
+                <a
+                  href={publicMenuUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 block break-all text-zinc-900 underline decoration-zinc-300 underline-offset-2"
+                >
+                  {publicMenuUrl}
+                </a>
+              </div>
+            ) : null}
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Brand Accent Color</label>
+              <div className="flex gap-2 items-center">
+                <input
+                  type="color"
+                  value={accentColor}
+                  onChange={(e) => setAccentColor(e.target.value)}
+                  className="h-10 w-12 cursor-pointer rounded-xl border border-zinc-200 bg-white"
+                />
+                <input
+                  type="text"
+                  value={accentColor}
+                  onChange={(e) => setAccentColor(e.target.value)}
+                  className="h-10 flex-1 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-mono focus:border-zinc-300 focus:outline-none"
+                />
+              </div>
             </div>
-          ) : null}
-
-          <FloatingInput
-            id="menu-phone"
-            label={t("create.phone")}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            dir="ltr"
-            inputClassName="text-end"
-          />
-          <FloatingInput
-            id="menu-whatsapp"
-            label={t("settings.whatsappLabel")}
-            value={whatsapp}
-            onChange={(e) => setWhatsapp(e.target.value)}
-            dir="ltr"
-            inputClassName="text-end"
-          />
-          <p className="text-xs text-zinc-500">{t("settings.contactHint")}</p>
-
-          <FloatingInput
-            id="menu-google-map-link"
-            label={t("settings.googleMapLink")}
-            value={googleMapLink}
-            onChange={(e) => setGoogleMapLink(e.target.value)}
-            placeholder=" "
-            autoComplete="off"
-          />
-          <p className="text-xs text-zinc-500">{t("settings.googleMapLinkHint")}</p>
-
-          <SelectField
-            label={t("settings.templateLabel")}
-            value={template}
-            onChange={(e) => setTemplate(e.target.value)}
-            disabled={activeMenu?.is_mall_restaurant}
-          >
-            {templateSelectOptions.map((tid) => (
-              <option key={tid} value={tid}>
-                {t(`settings.template.${tid}`)}
-              </option>
-            ))}
-          </SelectField>
-          {activeMenu?.is_mall_restaurant ? (
-            <p className="text-xs text-amber-600 font-semibold">
-              ⚠️ يتم تحديد القالب وإدارته بواسطة إدارة المول ولا يمكن تغييره.
-            </p>
-          ) : !isTemplateAllowed(planUser, template) ? (
-            <p className="text-xs text-amber-800">
-              {t("settings.templateWarn")}
-            </p>
-          ) : null}
-
-          <SelectField label={t("settings.orderingMode")} value={mode} onChange={(e) => setMode(e.target.value)}>
-            {MODE_IDS.map((mid) => (
-              <option key={mid} value={mid}>
-                {t(`settings.mode.${mid}`)}
-              </option>
-            ))}
-          </SelectField>
-
-          <div className="relative">
-            <div
-              className={cn(
-                "flex h-12 w-full items-end rounded-xl border border-zinc-200 bg-zinc-50 px-3 pb-2.5 pt-4 text-sm font-medium text-zinc-900 shadow-sm",
-              )}
-            >
-              {t("settings.currency.iqd")}
+            <div>
+              <label className="block text-xs font-semibold text-zinc-500 mb-1">Short Description</label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Briefly tell customers about your restaurant brand..."
+                rows={2}
+                className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-300 focus:outline-none"
+              />
             </div>
-            <span className="pointer-events-none absolute left-3 top-2 text-xs font-semibold text-zinc-500">
-              {t("settings.currency")}
-            </span>
           </div>
-          <p className="text-xs text-zinc-500">{t("settings.currencyHint")}</p>
+
+          {/* Logo & Cover */}
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Logos & Banners</h2>
+            <FloatingInput id="menu-logo" label="Logo Image URL" value={logo} onChange={(e) => setLogo(e.target.value)} />
+            <FloatingInput id="menu-cover" label="Cover Image URL" value={cover} onChange={(e) => setCover(e.target.value)} />
+          </div>
+
+          {/* Contacts & Socials */}
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Contacts & Social Links</h2>
+            <FloatingInput id="menu-phone" label="Contact Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <FloatingInput id="menu-whatsapp" label="WhatsApp Contact" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />
+            <FloatingInput id="menu-instagram" label="Instagram URL" value={instagram} onChange={(e) => setInstagram(e.target.value)} />
+            <FloatingInput id="menu-website" label="Website URL" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            <FloatingInput id="menu-google-map" label="Google Maps Link" value={googleMapLink} onChange={(e) => setGoogleMapLink(e.target.value)} />
+          </div>
+
+          {/* Operating Hours */}
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Operating Hours</h2>
+            <div className="space-y-2.5 rounded-2xl border border-zinc-200 bg-zinc-50 p-4">
+              {operatingHours.map((h, idx) => (
+                <div key={h.day} className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/50 pb-2.5 last:border-0 last:pb-0">
+                  <span className="text-xs font-bold capitalize text-zinc-700 w-20">{h.day}</span>
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-1.5 text-xs text-zinc-600">
+                      <input
+                        type="checkbox"
+                        checked={h.closed}
+                        onChange={(e) => handleHoursChange(idx, "closed", e.target.checked)}
+                        className="rounded border-zinc-300 text-zinc-900 focus:ring-zinc-950"
+                      />
+                      <span>Closed</span>
+                    </label>
+                    {!h.closed && (
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={h.open}
+                          onChange={(e) => handleHoursChange(idx, "open", e.target.value)}
+                          placeholder="09:00"
+                          className="w-16 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-center text-xs outline-none"
+                        />
+                        <span className="text-zinc-400">to</span>
+                        <input
+                          type="text"
+                          value={h.close}
+                          onChange={(e) => handleHoursChange(idx, "close", e.target.value)}
+                          placeholder="22:00"
+                          className="w-16 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-center text-xs outline-none"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Restrictions Indicator */}
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">Mall Policies</h2>
+            <SelectField
+              label="Template Style"
+              value={template}
+              onChange={(e) => setTemplate(e.target.value)}
+              disabled={true}
+            >
+              {TEMPLATE_IDS.map((tid) => (
+                <option key={tid} value={tid}>
+                  {tid}
+                </option>
+              ))}
+            </SelectField>
+            <p className="text-xs text-amber-600 font-semibold">
+              ⚠️ template style is locked because this restaurant is operating under a mall food court. Mall layout, navigation, and discovery are controlled by the Mall Manager.
+            </p>
+          </div>
 
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" loading={saving} disabled={saving || !name.trim()}>
-              {t("settings.save")}
+              Save Changes
             </Button>
             <Button type="button" variant="secondary" onClick={() => loadMenu()} disabled={saving}>
-              {t("common.reload")}
+              Reload
             </Button>
           </div>
         </form>
 
         <div className="rounded-2xl border border-zinc-200/70 bg-white p-3 shadow-soft md:sticky md:top-24 md:self-start">
-          <div className="mb-2 text-xs font-semibold text-zinc-500">{t("preview.title")}</div>
+          <div className="mb-2 text-xs font-semibold text-zinc-500">Live Preview</div>
           <div className="mx-auto w-[min(100%,360px)] rounded-[2.7rem] border-[12px] border-zinc-800 bg-zinc-800 p-1.5 shadow-2xl">
-            <div className="h-[680px] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[1.8rem] bg-white [scrollbar-gutter:stable]">
+            <div className="h-[680px] overflow-y-auto overflow-x-hidden rounded-[1.8rem] bg-white [scrollbar-gutter:stable]">
               {previewData ? (
                 <MenuRenderer
                   data={previewData}
@@ -388,11 +476,11 @@ export default function MenuSettingsPage() {
                   hideChrome
                 />
               ) : loading ? (
-                <div className="p-4 text-sm text-zinc-600">{t("preview.loading")}</div>
+                <div className="p-4 text-sm text-zinc-600">Loading preview...</div>
               ) : error ? (
-                <div className="p-4 text-sm text-red-700">{t("settings.preview.error")}</div>
+                <div className="p-4 text-sm text-red-700">Error loading preview.</div>
               ) : (
-                <div className="p-4 text-sm text-zinc-600">{t("preview.noCategories.hint")}</div>
+                <div className="p-4 text-sm text-zinc-600">No menu items added.</div>
               )}
             </div>
           </div>

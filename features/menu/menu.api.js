@@ -205,4 +205,9 @@ export const menuApi = {
   createMallAnnouncement: (body) => api.post("/v2/mall-dashboard/announcements", body),
   updateMallAnnouncement: (id, body) => api.put(`/v2/mall-dashboard/announcements/${idSeg(id)}`, body),
   deleteMallAnnouncement: (id) => api.delete(`/v2/mall-dashboard/announcements/${idSeg(id)}`),
+  getMallPromotions: () => api.get("/v2/mall-dashboard/promotions"),
+  createMallPromotion: (body) => api.post("/v2/mall-dashboard/promotions", body),
+  updateMallPromotion: (id, body) => api.put(`/v2/mall-dashboard/promotions/${idSeg(id)}`, body),
+  deleteMallPromotion: (id) => api.delete(`/v2/mall-dashboard/promotions/${idSeg(id)}`),
+  postMallEvent: (slug, body) => api.post(`/public/malls/${idSeg(slug)}/events`, body, { skipAuth: true }),
 };
