@@ -2,6 +2,8 @@ import MallRenderer from "../../../../components/mall/MallRenderer";
 import { menuApi } from "../../../../features/menu/menu.api";
 import Link from "next/link";
 
+export const dynamic = "force-dynamic";
+
 export default async function MallPage({ params }) {
   const { slug } = await params;
   
