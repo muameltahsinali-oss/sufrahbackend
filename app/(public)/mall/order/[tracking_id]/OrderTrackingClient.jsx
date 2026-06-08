@@ -44,25 +44,45 @@ export default function OrderTrackingClient({ trackingId, initialOrder }) {
   useEffect(() => {
     if (!initialOrder) fetchOrder();
 
+    let pusher = null;
+    let channel = null;
+    let pollInterval = null;
+
     const key = process.env.NEXT_PUBLIC_PUSHER_KEY;
     const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
-    if (!key || !cluster) return;
 
-    const pusher = new Pusher(key, { cluster });
-    const channel = pusher.subscribe(`public-orders.${trackingId}`);
-    
-    channel.bind("App\\Events\\OrderStatusUpdated", (data) => {
-      if (data?.order) {
-        setOrder(data.order);
-      } else {
-        fetchOrder();
+    if (key && cluster) {
+      try {
+        pusher = new Pusher(key, { cluster });
+        channel = pusher.subscribe(`public-orders.${trackingId}`);
+        
+        channel.bind("App\\Events\\OrderStatusUpdated", (data) => {
+          if (data?.order) {
+            setOrder(data.order);
+          } else {
+            fetchOrder();
+          }
+        });
+      } catch (err) {
+        console.error("Failed to connect to Pusher, falling back to polling:", err);
+        pollInterval = setInterval(fetchOrder, 4000);
       }
-    });
+    } else {
+      // Fallback to polling if Pusher keys are missing
+      pollInterval = setInterval(fetchOrder, 4000);
+    }
 
     return () => {
-      channel.unbind_all();
-      pusher.unsubscribe(`public-orders.${trackingId}`);
-      pusher.disconnect();
+      if (channel) {
+        channel.unbind_all();
+        pusher.unsubscribe(`public-orders.${trackingId}`);
+      }
+      if (pusher) {
+        pusher.disconnect();
+      }
+      if (pollInterval) {
+        clearInterval(pollInterval);
+      }
     };
   }, [trackingId, initialOrder]);
 
@@ -99,10 +119,10 @@ export default function OrderTrackingClient({ trackingId, initialOrder }) {
 
   // Find the current status to determine progress
   let currentStatusIndex = 0;
-  if (order.status === "submitted" || order.status === "payment_pending" || order.status === "paid") currentStatusIndex = 0;
-  else if (order.status === "preparing") currentStatusIndex = 1;
-  else if (order.status === "ready") currentStatusIndex = 2;
-  else if (order.status === "completed") currentStatusIndex = 3;
+  const currentStatus = order.status || "pending";
+  if (currentStatus === "preparing") currentStatusIndex = 1;
+  else if (currentStatus === "done" || currentStatus === "ready") currentStatusIndex = 2;
+  else if (currentStatus === "completed") currentStatusIndex = 3;
 
   const isCancelled = order.status === "cancelled";
 
@@ -129,58 +149,64 @@ export default function OrderTrackingClient({ trackingId, initialOrder }) {
           </div>
 
           {!isCancelled ? (
-              <div className="relative pl-4 pr-16 mb-12">
-                  {/* Vertical Line */}
-                  <div className="absolute right-[19px] top-4 bottom-6 w-0.5 bg-slate-100 z-0"></div>
-                  
-                  <div className="space-y-8 relative z-10">
-                      {statuses.map((s, idx) => {
-                          const isPast = currentStatusIndex >= idx;
-                          const isCurrent = currentStatusIndex === idx;
-                          const timeText = isPast ? formatTime(order[s.timestampKey] || order.created_at) : "--:--";
-
-                          return (
-                              <div key={s.id} className="flex items-center">
-                                  {/* Status Circle */}
-                                  <div className="absolute right-0 w-10 flex justify-center">
-                                      <div className={`w-6 h-6 rounded-full flex items-center justify-center border-2 bg-white transition-colors ${
-                                          isPast 
-                                            ? 'border-[#00A082] text-[#00A082]' 
-                                            : 'border-slate-200 text-transparent'
-                                      }`}>
-                                          {isPast && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                                      </div>
-                                  </div>
-
-                                  {/* Text & Time */}
-                                  <div className="flex-1 flex justify-between items-center mr-8">
-                                      <span className={`text-sm font-bold ${isPast ? 'text-slate-900' : 'text-slate-400'}`}>
-                                          {s.label}
-                                      </span>
-                                      <span className="text-xs font-semibold text-slate-400" dir="ltr">
-                                          {timeText}
-                                      </span>
-                                  </div>
-                              </div>
-                          );
-                      })}
-                  </div>
+              /* Status Tracker */
+              <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-slate-100 relative mb-10">
+                {/* Progress bar background line */}
+                <div className="absolute right-[2.2rem] left-[2.2rem] top-[42px] h-[3px] bg-slate-100 -z-0 rounded-full"></div>
+                {/* Progress bar active green line */}
+                <div 
+                  className="absolute right-[2.2rem] top-[42px] h-[3px] bg-[#00A082] transition-all duration-700 ease-in-out -z-0 rounded-full"
+                  style={{ width: `${(currentStatusIndex / (statuses.length - 1)) * 100}%` }}
+                ></div>
+                
+                <div className="flex justify-between relative z-10">
+                  {statuses.map((status, index) => {
+                    const isCompleted = index <= currentStatusIndex;
+                    const isActive = index === currentStatusIndex;
+                    
+                    return (
+                      <div key={status.id} className="flex flex-col items-center gap-2">
+                        <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs transition-all duration-500 border-2 z-10 ${
+                          isCompleted 
+                            ? "bg-[#00A082] border-[#00A082] text-white shadow-[0_0_12px_rgba(0,160,130,0.25)] ring-4 ring-white" 
+                            : "bg-white border-slate-200 text-slate-400 ring-4 ring-white"
+                        }`}>
+                          {isCompleted ? (
+                            <Check className="w-4 h-4 stroke-[3]" />
+                          ) : (
+                            <span className="font-extrabold text-[11px]">{index + 1}</span>
+                          )}
+                        </div>
+                        <span className={`text-[10px] font-extrabold text-center w-[74px] transition-colors duration-300 ${
+                          isActive ? "text-[#00A082] font-black" : isCompleted ? "text-slate-800" : "text-slate-400"
+                        }`}>
+                          {status.label}
+                        </span>
+                        <span className="text-[9px] font-bold text-slate-400 min-h-[14px]">
+                          {isCompleted ? formatTime(order[status.timestampKey] || order.created_at) : " "}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
           ) : (
-              <div className="mb-10 p-4 bg-red-50 border border-red-100 text-red-700 rounded-2xl text-center font-bold">
+              <div className="mb-10 p-4 bg-red-50 border border-red-100 text-red-700 rounded-3xl text-center font-bold">
                   تم إلغاء الطلب
               </div>
           )}
 
           {/* QR Code for Counter Pickup */}
-          {order.fulfillment_type === "counter_pickup" && !isCancelled && currentStatusIndex < 3 && (
-              <div className="flex flex-col items-center mb-10 bg-slate-50 p-5 rounded-3xl border border-slate-100">
-                  <div className="p-3 bg-white rounded-2xl shadow-sm border border-slate-50">
-                      <canvas ref={canvasRef} className="block w-32 h-32" />
-                  </div>
-                  <p className="text-xs font-bold text-slate-500 mt-4 text-center">
-                      أبرز هذا الرمز للكاشير عند الاستلام
-                  </p>
+          {order.fulfillment_type === "counter_pickup" && !isCancelled && (
+              <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-slate-100 flex flex-col items-center mb-10">
+                <h3 className="text-sm font-extrabold text-slate-900 mb-2">كود الاستلام</h3>
+                <p className="text-xs text-slate-500 mb-5 text-center">قم بإظهار هذا الرمز للموظف عند الكاونتر لاستلام طلبك</p>
+                <div className="p-5 bg-slate-50/50 rounded-[28px] border border-slate-100 mb-5 w-[190px] h-[190px] flex items-center justify-center">
+                  <canvas ref={canvasRef} className="w-[150px] h-[150px] mix-blend-multiply"></canvas>
+                </div>
+                <div className="text-2xl font-black text-[#0A2540] tracking-widest bg-[#F4F7FC] px-6 py-3 rounded-2xl border border-[#E8EEF9]">
+                  # {order.id.toString().slice(-4)}
+                </div>
               </div>
           )}
 

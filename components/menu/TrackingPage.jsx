@@ -47,25 +47,45 @@ export default function TrackingPage({ runtime }) {
 
     if (!trackingId) return;
 
+    let pusher = null;
+    let channel = null;
+    let pollInterval = null;
+
     const key = process.env.NEXT_PUBLIC_PUSHER_KEY;
     const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
-    if (!key || !cluster) return;
 
-    const pusher = new Pusher(key, { cluster });
-    const channel = pusher.subscribe(`public-orders.${trackingId}`);
-    
-    channel.bind("App\\Events\\OrderStatusUpdated", (data) => {
-      if (data?.order) {
-        setOrder(data.order);
-      } else {
-        fetchOrder();
+    if (key && cluster) {
+      try {
+        pusher = new Pusher(key, { cluster });
+        channel = pusher.subscribe(`public-orders.${trackingId}`);
+        
+        channel.bind("App\\Events\\OrderStatusUpdated", (data) => {
+          if (data?.order) {
+            setOrder(data.order);
+          } else {
+            fetchOrder();
+          }
+        });
+      } catch (err) {
+        console.error("Failed to connect to Pusher, falling back to polling:", err);
+        pollInterval = setInterval(fetchOrder, 4000);
       }
-    });
+    } else {
+      // Fallback to polling if Pusher keys are missing
+      pollInterval = setInterval(fetchOrder, 4000);
+    }
 
     return () => {
-      channel.unbind_all();
-      pusher.unsubscribe(`public-orders.${trackingId}`);
-      pusher.disconnect();
+      if (channel) {
+        channel.unbind_all();
+        pusher.unsubscribe(`public-orders.${trackingId}`);
+      }
+      if (pusher) {
+        pusher.disconnect();
+      }
+      if (pollInterval) {
+        clearInterval(pollInterval);
+      }
     };
   }, [trackingId]);
 
@@ -112,12 +132,10 @@ export default function TrackingPage({ runtime }) {
   let activeIndex = 0;
   if (currentStatus === "preparing") {
     activeIndex = 1;
-  } else if (currentStatus === "done") {
+  } else if (currentStatus === "done" || currentStatus === "ready") {
     activeIndex = 2; // جاهز للاستلام
   } else if (currentStatus === "completed" || currentStatus === "cancelled") {
     activeIndex = 3; // تم الاستلام
-  } else if (currentStatus === "accepted") {
-    activeIndex = 0;
   }
 
   const orderTime = formatTime(order.created_at);
@@ -140,10 +158,14 @@ export default function TrackingPage({ runtime }) {
       <div className="max-w-md mx-auto px-5 py-6 space-y-6">
         
         {/* Status Tracker */}
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 relative">
-          <div className="absolute top-10 left-[2rem] right-[2rem] h-0.5 bg-slate-100 -z-0"></div>
-          <div className="absolute top-10 left-[2rem] right-[2rem] h-0.5 bg-[#00A082] transition-all duration-500 ease-in-out -z-0"
-               style={{ width: `${(activeIndex / (statuses.length - 1)) * 100}%` }}></div>
+        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-slate-100 relative">
+          {/* Progress bar background line */}
+          <div className="absolute right-[2.2rem] left-[2.2rem] top-[42px] h-[3px] bg-slate-100 -z-0 rounded-full"></div>
+          {/* Progress bar active green line */}
+          <div 
+            className="absolute right-[2.2rem] top-[42px] h-[3px] bg-[#00A082] transition-all duration-700 ease-in-out -z-0 rounded-full"
+            style={{ width: `${(activeIndex / (statuses.length - 1)) * 100}%` }}
+          ></div>
           
           <div className="flex justify-between relative z-10">
             {statuses.map((status, index) => {
@@ -152,21 +174,25 @@ export default function TrackingPage({ runtime }) {
               
               return (
                 <div key={status.id} className="flex flex-col items-center gap-2">
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs transition-colors duration-500 ${
-                    isCompleted ? "bg-[#00A082] text-white ring-4 ring-white" : "bg-slate-200 text-slate-400 ring-4 ring-white"
+                  <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs transition-all duration-500 border-2 z-10 ${
+                    isCompleted 
+                      ? "bg-[#00A082] border-[#00A082] text-white shadow-[0_0_12px_rgba(0,160,130,0.25)] ring-4 ring-white" 
+                      : "bg-white border-slate-200 text-slate-400 ring-4 ring-white"
                   }`}>
-                    {isCompleted ? <Check className="w-3.5 h-3.5" /> : (index + 1)}
+                    {isCompleted ? (
+                      <Check className="w-4 h-4 stroke-[3]" />
+                    ) : (
+                      <span className="font-extrabold text-[11px]">{index + 1}</span>
+                    )}
                   </div>
-                  <span className={`text-[10px] font-bold text-center w-16 ${
-                    isActive ? "text-[#00A082]" : isCompleted ? "text-slate-700" : "text-slate-400"
+                  <span className={`text-[10px] font-extrabold text-center w-[74px] transition-colors duration-300 ${
+                    isActive ? "text-[#00A082] font-black" : isCompleted ? "text-slate-800" : "text-slate-400"
                   }`}>
                     {status.label}
                   </span>
-                  {isCompleted && (
-                    <span className="text-[9px] text-slate-400 font-medium">
-                      {formatTime(order[status.timestampKey])}
-                    </span>
-                  )}
+                  <span className="text-[9px] font-bold text-slate-400 min-h-[14px]">
+                    {isCompleted ? formatTime(order[status.timestampKey] || order.created_at) : " "}
+                  </span>
                 </div>
               );
             })}
@@ -175,14 +201,14 @@ export default function TrackingPage({ runtime }) {
 
         {/* Pickup Code (If counter_pickup) */}
         {isCounter && (
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col items-center">
+          <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-slate-100 flex flex-col items-center">
             <h3 className="text-sm font-extrabold text-slate-900 mb-2">كود الاستلام</h3>
-            <p className="text-xs text-slate-500 mb-4 text-center">قم بإظهار هذا الرمز للموظف عند الكاونتر لاستلام طلبك</p>
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 mb-3">
-              <canvas ref={canvasRef} className="w-[150px] h-[150px] mx-auto mix-blend-multiply"></canvas>
+            <p className="text-xs text-slate-500 mb-5 text-center">قم بإظهار هذا الرمز للموظف عند الكاونتر لاستلام طلبك</p>
+            <div className="p-5 bg-slate-50/50 rounded-[28px] border border-slate-100 mb-5 w-[190px] h-[190px] flex items-center justify-center">
+              <canvas ref={canvasRef} className="w-[150px] h-[150px] mix-blend-multiply"></canvas>
             </div>
-            <div className="text-2xl font-black text-slate-900 tracking-widest bg-slate-50 px-4 py-2 rounded-lg border border-slate-100">
-              #{order.id.toString().slice(-4)}
+            <div className="text-2xl font-black text-[#0A2540] tracking-widest bg-[#F4F7FC] px-6 py-3 rounded-2xl border border-[#E8EEF9]">
+              # {order.id.toString().slice(-4)}
             </div>
           </div>
         )}

@@ -23,10 +23,16 @@ export default function BottomNavigationBar({ runtime, mallSlug }) {
     
     if (tab === "home") runtime.setMallView("browse");
     else if (tab === "cart") {
-        // If they already have a last order, maybe go to tracking? 
-        // But for now, just go to cart. If they just placed an order, `cartLines` is 0 but `lastOrderId` exists.
-        // We'll let CartAndTrackingPage handle the logic.
-        runtime.setMallView("cart");
+        const hasActiveOrder = runtime.lastOrderId && 
+                               runtime.lastOrderStatus !== "completed" && 
+                               runtime.lastOrderStatus !== "cancelled" && 
+                               runtime.lastOrderStatus !== "declined" &&
+                               (Date.now() - runtime.lastOrderPlacedAt < 7200000); // 2 hours
+        if (hasActiveOrder) {
+            runtime.setMallView("tracking");
+        } else {
+            runtime.setMallView("cart");
+        }
     }
     else if (tab === "ratings") runtime.setMallView("ratings");
     else if (tab === "about") runtime.setMallView("about");
