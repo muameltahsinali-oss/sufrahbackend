@@ -16,6 +16,11 @@ export default function TenantSidebar({ menus, activeMenu, onSwitchMenu, t, isAr
       label: "نظرة عامة (الرئيسية)",
     },
     {
+      href: "/tenant-dashboard/orders",
+      icon: "orders",
+      label: "إدارة الطلبات",
+    },
+    {
       href: "/tenant-dashboard/menu?tab=content",
       icon: "tag",
       label: "إدارة الأصناف",
