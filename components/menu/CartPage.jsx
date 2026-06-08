@@ -142,7 +142,7 @@ export default function CartPage({ runtime }) {
 
         {/* Bottom Checkout Button */}
         {runtime.cartLines.length > 0 && (
-            <div className="fixed bottom-[60px] left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-8px_20px_rgba(0,0,0,0.03)] z-40 pb-safe">
+            <div className="fixed bottom-[76px] left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-8px_20px_rgba(0,0,0,0.03)] z-40 pb-safe">
                 <div className="max-w-md mx-auto">
                     {runtime.error && (
                         <p className="text-red-500 text-xs font-bold mb-2 text-center">{runtime.error}</p>

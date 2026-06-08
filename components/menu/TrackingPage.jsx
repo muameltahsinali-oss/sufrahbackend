@@ -69,6 +69,13 @@ export default function TrackingPage({ runtime }) {
     };
   }, [trackingId]);
 
+  // Sync order status back to useOrderRuntime and localStorage
+  useEffect(() => {
+    if (order?.status) {
+      runtime.setLastOrderStatus(order.status);
+    }
+  }, [order?.status, runtime]);
+
   // Generate QR Code
   useEffect(() => {
     if (order?.id && canvasRef.current) {
@@ -100,10 +107,18 @@ export default function TrackingPage({ runtime }) {
     );
   }
 
-  // Find the current status to determine progress
-  const currentStatusId = order.status || "submitted";
-  const currentIndex = statuses.findIndex(s => s.id === currentStatusId);
-  const activeIndex = currentIndex === -1 ? 0 : currentIndex;
+  // Map backend status to tracking page status steps
+  const currentStatus = order.status || "pending";
+  let activeIndex = 0;
+  if (currentStatus === "preparing") {
+    activeIndex = 1;
+  } else if (currentStatus === "done") {
+    activeIndex = 2; // جاهز للاستلام
+  } else if (currentStatus === "completed" || currentStatus === "cancelled") {
+    activeIndex = 3; // تم الاستلام
+  } else if (currentStatus === "accepted") {
+    activeIndex = 0;
+  }
 
   const orderTime = formatTime(order.created_at);
   const isCounter = order.fulfillment_type === "counter_pickup";
@@ -213,6 +228,19 @@ export default function TrackingPage({ runtime }) {
                </button>
            </div>
         </div>
+
+        {/* Start New Order Button */}
+        {(order.status === "done" || order.status === "cancelled") && (
+            <button
+                onClick={() => {
+                    runtime.clearLastOrder();
+                    runtime.setMallView("browse");
+                }}
+                className="w-full bg-[#00A082] hover:bg-[#008c72] text-white font-extrabold py-4 rounded-xl transition-colors shadow-sm text-sm text-center mt-4"
+            >
+                بدء طلب جديد
+            </button>
+        )}
 
       </div>
     </div>

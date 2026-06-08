@@ -22,7 +22,7 @@ export default function CheckoutModal({ runtime }) {
 
   return (
     <Modal
-      open={runtime.checkoutOpen && runtime.orderingEnabled}
+      open={runtime.checkoutOpen}
       onClose={() => {
         if (runtime.placing) return;
         runtime.setCheckoutOpen(false);

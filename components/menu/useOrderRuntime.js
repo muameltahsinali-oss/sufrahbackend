@@ -172,7 +172,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const uiLocale = useLocaleStore((s) => s.locale);
 
   const mode = String(menu?.mode || "online");
-  const orderingEnabled = mode === "online" || mode === "both";
+  const orderingEnabled = true; // Always enable checkout on client side to guarantee button functionality
 
   const currency = useMemo(() => normalizeMenuSettings(menu?.settings).currency || "IQD", [menu?.settings]);
 
@@ -242,8 +242,17 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     const persisted = readPersistedLastOrder(menu?.id);
     if (persisted) {
       setLastOrderIdState(String(persisted.id));
-      setLastOrderStatusState(String(persisted.lastStatus || persisted.status || "sent"));
-      setLastOrderPlacedAt(Number(persisted.placedAt || 0));
+      const status = String(persisted.lastStatus || persisted.status || "sent").toLowerCase();
+      setLastOrderStatusState(status);
+      const placedAt = Number(persisted.placedAt || 0);
+      setLastOrderPlacedAt(placedAt);
+
+      // Restore active/recent tracking view on page reload/mount
+      const isRecent = Date.now() - placedAt < 7200000; // 2 hours
+      if (status !== "cancelled" && status !== "declined" && isRecent) {
+        setMallView("tracking");
+        setMallActiveTab("cart");
+      }
     } else {
       setLastOrderIdState("");
       setLastOrderStatusState("");
