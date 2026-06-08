@@ -54,21 +54,31 @@ function adjustColorBrightness(hex, percent) {
 }
 
 export default function MallThemeStyles({ color }) {
-  if (!color || typeof color !== "string" || !color.startsWith("#")) {
+  if (!color || typeof color !== "string") {
     return null;
   }
 
-  const rgb = hexToRgb(color);
+  let activeColor = color.trim();
+  if (!activeColor.startsWith("#")) {
+    activeColor = "#" + activeColor;
+  }
+
+  const hexPattern = /^#([0-9A-F]{3}|[0-9A-F]{6})$/i;
+  if (!hexPattern.test(activeColor)) {
+    return null;
+  }
+
+  const rgb = hexToRgb(activeColor);
   if (!rgb) return null;
 
-  const hoverColor = adjustColorBrightness(color, -12); // Make slightly darker for hover
+  const hoverColor = adjustColorBrightness(activeColor, -12); // Make slightly darker for hover
 
   return (
     <style dangerouslySetInnerHTML={{
       __html: `
-        .mall-theme {
-          --brand-red: ${color} !important;
-          --mall-color: ${color} !important;
+        :root {
+          --brand-red: ${activeColor} !important;
+          --mall-color: ${activeColor} !important;
           --mall-color-hover: ${hoverColor} !important;
           --mall-color-alpha5: rgba(${rgb}, 0.05) !important;
           --mall-color-alpha10: rgba(${rgb}, 0.1) !important;
@@ -76,53 +86,53 @@ export default function MallThemeStyles({ color }) {
         }
 
         /* Override backgrounds */
-        .mall-theme .bg-\\[\\#00A082\\],
-        .mall-theme [class*="bg-[#00A082]"] {
+        .bg-\\[\\#00A082\\],
+        [class*="bg-[#00A082]"] {
           background-color: var(--mall-color) !important;
         }
-        .mall-theme .bg-\\[\\#00A082\\]\\/5 {
+        .bg-\\[\\#00A082\\]\\/5 {
           background-color: var(--mall-color-alpha5) !important;
         }
-        .mall-theme .bg-\\[\\#00A082\\]\\/10 {
+        .bg-\\[\\#00A082\\]\\/10 {
           background-color: var(--mall-color-alpha10) !important;
         }
-        .mall-theme .hover\\:bg-\\[\\#008c72\\]:hover {
+        .hover\\:bg-\\[\\#008c72\\]:hover {
           background-color: var(--mall-color-hover) !important;
         }
 
         /* Override texts */
-        .mall-theme .text-\\[\\#00A082\\],
-        .mall-theme [class*="text-[#00A082]"] {
+        .text-\\[\\#00A082\\],
+        [class*="text-[#00A082]"] {
           color: var(--mall-color) !important;
         }
-        .mall-theme .text-\\[\\#00A082\\]\\/10 {
+        .text-\\[\\#00A082\\]\\/10 {
           color: var(--mall-color-alpha10) !important;
         }
-        .mall-theme .hover\\:text-\\[\\#00A082\\]:hover {
+        .hover\\:text-\\[\\#00A082\\]:hover {
           color: var(--mall-color) !important;
         }
-        .mall-theme .group\\:hover\\:text-\\[\\#00A082\\]:hover {
+        .group\\:hover\\:text-\\[\\#00A082\\]:hover {
           color: var(--mall-color) !important;
         }
-        .mall-theme .group:hover .group-hover\\:text-\\[\\#00A082\\] {
+        .group:hover .group-hover\\:text-\\[\\#00A082\\] {
           color: var(--mall-color) !important;
         }
 
         /* Override borders */
-        .mall-theme .border-\\[\\#00A082\\],
-        .mall-theme [class*="border-[#00A082]"] {
+        .border-\\[\\#00A082\\],
+        [class*="border-[#00A082]"] {
           border-color: var(--mall-color) !important;
         }
-        .mall-theme .focus\\:border-\\[\\#00A082\\]:focus {
+        .focus\\:border-\\[\\#00A082\\]:focus {
           border-color: var(--mall-color) !important;
         }
-        .mall-theme .focus\\:ring-\\[\\#00A082\\]:focus {
+        .focus\\:ring-\\[\\#00A082\\]:focus {
           border-color: var(--mall-color) !important;
           --tw-ring-color: var(--mall-color) !important;
         }
 
         /* Override shadows */
-        .mall-theme .shadow-\\[0_0_12px_rgba\\(0\\,160\\,130\\,0\\.25\\)\\] {
+        .shadow-\\[0_0_12px_rgba\\(0\\,160\\,130\\,0\\.25\\)\\] {
           --tw-shadow: 0 0 12px var(--mall-color-alpha25) !important;
           box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow) !important;
         }
