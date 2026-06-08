@@ -30,7 +30,6 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
   const isBuilder = !!builder?.enabled;
 
   const [mallData, setMallData] = useState(null);
-  const [selectedProduct, setSelectedProduct] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState("all");
 
@@ -80,11 +79,6 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
       dir="rtl"
       className="min-h-screen bg-slate-50 text-right pb-32 font-sans selection:bg-indigo-500 selection:text-white"
     >
-      {/* View-Only Top Announcement Bar */}
-      <div className="bg-amber-500 text-white text-xs font-semibold py-2 px-4 text-center sticky top-0 z-40 shadow-sm flex items-center justify-center gap-1.5 animate-pulse">
-        <span>📢</span>
-        <span>هذه القائمة للعرض فقط — يرجى الطلب مباشرة من الكاونتر أو عبر مسح الرمز الخاص بالطاولة</span>
-      </div>
 
       {/* Header / Banner */}
       <div className="relative h-48 bg-slate-900 overflow-hidden flex flex-col justify-end p-6 text-white">
@@ -179,7 +173,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
               return (
                 <div
                   key={item.id}
-                  onClick={() => setSelectedProduct(item)}
+                  onClick={() => runtime?.openCustomize?.(item)}
                   className="bg-white rounded-3xl p-3 shadow-sm border border-slate-100 flex flex-col justify-between hover:shadow-md transition-all cursor-pointer group active:scale-[0.98]"
                 >
                   <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-slate-100 mb-3 border border-slate-50">
@@ -224,86 +218,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
         )}
       </div>
 
-      {/* Product Detail Modal */}
-      {selectedProduct && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs transition-all animate-fade-in" role="dialog" aria-modal="true">
-          <div className="absolute inset-0" onClick={() => setSelectedProduct(null)} />
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md overflow-hidden shadow-2xl relative z-10 flex flex-col max-h-[85vh] animate-slide-up">
-            {/* Modal Header */}
-            <div className="relative h-56 bg-slate-100">
-              {selectedProduct.image ? (
-                <img
-                  src={resolveAssetUrl(selectedProduct.image)}
-                  alt={selectedProduct.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-7xl bg-indigo-50">🍔</div>
-              )}
-              <button
-                onClick={() => setSelectedProduct(null)}
-                className="absolute top-4 right-4 bg-slate-950/40 hover:bg-slate-950/60 backdrop-blur text-white rounded-full p-2 transition cursor-pointer"
-              >
-                <XIcon className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Modal Content */}
-            <div className="p-6 overflow-y-auto flex-1 text-right">
-              <div className="flex items-start justify-between gap-4 mb-2">
-                <h2 className="text-xl font-bold text-slate-900">{selectedProduct.name}</h2>
-                <span className="text-base font-black text-indigo-600 whitespace-nowrap bg-indigo-50 px-3 py-1 rounded-xl">
-                  {formatPrice(selectedProduct.price, settings, "en")}
-                </span>
-              </div>
-
-              {selectedProduct.description ? (
-                <p className="text-slate-600 text-xs leading-relaxed mb-6 mt-2">
-                  {selectedProduct.description}
-                </p>
-              ) : (
-                <p className="text-slate-400 text-xs italic mb-6 mt-2">لا يوجد وصف متاح لهذه الوجبة.</p>
-              )}
-
-              {/* Option Groups */}
-              {(selectedProduct.option_groups || selectedProduct.optionGroups || []).length > 0 && (
-                <div className="space-y-4 mb-6">
-                  <h3 className="font-bold text-xs text-slate-900 border-b border-slate-100 pb-2">الخيارات المتاحة</h3>
-                  {(selectedProduct.option_groups || selectedProduct.optionGroups || []).map((group) => (
-                    <div key={group.id} className="space-y-2">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="font-bold text-slate-700">{group.name}</span>
-                        <span className="text-[10px] text-slate-400">
-                          {group.required ? "مطلوب" : "اختياري"}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(group.options || []).map((option) => (
-                          <span
-                            key={option.id}
-                            className="bg-slate-50 border border-slate-100 text-slate-600 text-[10px] font-semibold px-2.5 py-1 rounded-lg"
-                          >
-                            {option.name}
-                            {Number(option.price_delta) > 0 && ` (+${formatPrice(option.price_delta, settings, "en")})`}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* View Only Message in Modal */}
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center mt-4">
-                <div className="text-sm font-bold text-slate-800 mb-1">📋 قائمة عرض فقط</div>
-                <div className="text-[10px] text-slate-500 leading-relaxed">
-                  هذا المطعم جزء من صالة طعام المول. لطلب هذه الوجبة، يرجى التوجه إلى كاونتر المطعم وطلبها بالاسم أو مسح رمز الاستجابة السريع (QR) المتواجد على طاولتك.
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* Sibling Restaurants Navigation (Bottom Bar) */}
       {restaurants.length > 0 && (
