@@ -147,7 +147,7 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
         </div>
       )}
 
-      {!hideChrome && resolvedId !== "mall-browse" ? <CheckoutModal runtime={runtime} /> : null}
+      {!hideChrome ? <CheckoutModal runtime={runtime} /> : null}
       {!hideChrome && resolvedId !== "marketplace-modern" && resolvedId !== "fresh-bistro" && resolvedId !== "product-orbit" && resolvedId !== "mall-browse" ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
       {!hideChrome && resolvedId !== "mall-browse" ? (
         <ItemDetailModal

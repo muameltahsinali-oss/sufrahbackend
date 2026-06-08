@@ -11,12 +11,7 @@ export default function CartPage({ runtime }) {
   
   const finalTotal = runtime.cartTotal;
 
-  // Set dummy customer name to bypass validation since mall counter orders don't require names
-  useEffect(() => {
-      if (!runtime.customerName) {
-          runtime.setCustomerName("عميل المجمع");
-      }
-  }, [runtime.customerName, runtime.setCustomerName]);
+
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] pb-32 font-sans" dir="rtl">
@@ -153,11 +148,10 @@ export default function CartPage({ runtime }) {
                         <p className="text-red-500 text-xs font-bold mb-2 text-center">{runtime.error}</p>
                     )}
                     <button
-                        onClick={() => runtime.placeOrder()}
-                        disabled={runtime.placing}
-                        className="w-full bg-[#00A082] hover:bg-[#008c72] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold py-4 px-6 rounded-2xl flex items-center justify-between transition-colors shadow-sm"
+                        onClick={() => runtime.setCheckoutOpen(true)}
+                        className="w-full bg-[#00A082] hover:bg-[#008c72] text-white font-extrabold py-4 px-6 rounded-2xl flex items-center justify-between transition-colors shadow-sm"
                     >
-                        <span>{runtime.placing ? "جاري التأكيد..." : "تأكيد الطلب"}</span>
+                        <span>تأكيد الطلب</span>
                         <span>{runtime?.formatMoney?.(finalTotal)}</span>
                     </button>
                 </div>

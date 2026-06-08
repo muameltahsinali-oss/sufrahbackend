@@ -560,7 +560,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const isDineIn = fulfillmentType === "dine_in" || fulfillmentType === "table_delivery";
   const needsAddress = fulfillmentType === "delivery" || isDineIn;
   const addressOk = address.trim().length > 0;
-  const normalizedAddress = address.trim();
+  const normalizedAddress = address.trim() || (needsAddress ? "" : "استلام من الكاونتر");
   const normalizedName = customerName.trim();
   const normalizedPhone = normalizePhone(phone);
   const normalizedNote = customerNote.trim();
@@ -571,7 +571,9 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     if (!normalizedName) errs.customerName = t("checkout.hint.name");
     else if (normalizedName.length > 100) errs.customerName = "الاسم طويل جداً (الحد الأقصى 100 حرف).";
 
-    if (normalizedPhone && (normalizedPhone.length > 50 || !/^[0-9+\-\s]+$/.test(normalizedPhone))) {
+    if (!normalizedPhone) {
+      errs.phone = t("checkout.hint.phone") || "أدخل رقم الهاتف.";
+    } else if (normalizedPhone.length > 50 || !/^[0-9+\-\s]+$/.test(normalizedPhone)) {
       errs.phone = "صيغة رقم الهاتف غير صحيحة.";
     }
 
@@ -584,6 +586,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     if (normalizedTime.length > 255) errs.requestedTime = "الوقت المفضل طويل جداً (الحد الأقصى 255 حرف).";
     return errs;
   }, [normalizedName, normalizedPhone, addressOk, normalizedAddress, normalizedNote, normalizedTime, isDineIn, t]);
+
 
   const canPlace =
     orderingEnabled &&

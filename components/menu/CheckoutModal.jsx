@@ -50,6 +50,38 @@ export default function CheckoutModal({ runtime }) {
 
         <div className="flex-1 overflow-y-auto px-5 py-6 pb-24 space-y-6">
           
+          {/* Customer Details */}
+          <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+              <div>
+                  <label className="text-xs font-bold text-slate-700 mb-2 block">الاسم الكامل</label>
+                  <input 
+                     type="text"
+                     value={runtime.customerName}
+                     onChange={(e) => runtime.setCustomerName(e.target.value)}
+                     placeholder="أدخل الاسم الكامل..."
+                     className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-[#00A082] focus:ring-1 focus:ring-[#00A082] outline-none transition-colors"
+                  />
+                  {runtime.fieldErrors?.customerName && (
+                      <p className="text-red-500 text-xs mt-1 font-semibold">{runtime.fieldErrors.customerName}</p>
+                  )}
+              </div>
+
+              <div>
+                  <label className="text-xs font-bold text-slate-700 mb-2 block">رقم الهاتف</label>
+                  <input 
+                     type="text"
+                     value={runtime.phone}
+                     onChange={(e) => runtime.setPhone(e.target.value)}
+                     placeholder="أدخل رقم الهاتف..."
+                     className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-[#00A082] focus:ring-1 focus:ring-[#00A082] outline-none transition-colors"
+                     dir="ltr"
+                  />
+                  {runtime.fieldErrors?.phone && (
+                      <p className="text-red-500 text-xs mt-1 font-semibold">{runtime.fieldErrors.phone}</p>
+                  )}
+              </div>
+          </div>
+
           {/* Toggle Fulfillment */}
           <div className="flex items-center gap-2 bg-white p-1 rounded-xl shadow-sm border border-slate-100">
             <button 
