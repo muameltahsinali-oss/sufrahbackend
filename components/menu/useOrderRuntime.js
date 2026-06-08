@@ -203,8 +203,18 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [customizingItemId, setCustomizingItemId] = useState("");
 
+  const [mallView, setMallView] = useState("browse");
+  const [mallActiveTab, setMallActiveTab] = useState("home");
+
   const setCheckoutOpen = useCallback((open) => {
-    if (open) setError("");
+    if (open) {
+      setError("");
+      setMallView("cart");
+      setMallActiveTab("cart");
+    } else {
+      setMallView("browse");
+      setMallActiveTab("home");
+    }
     setCheckoutOpenState(open);
   }, []);
 
@@ -454,10 +464,12 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const tracker = useAnalyticsTracker(menu?.id, lightweight, lightweight);
 
   function openItemDetail(itemId) {
+    if (!itemId) return false;
     const item = itemsFlat.get(String(itemId));
     if (!item) return false;
-    setCustomizingItemId(String(item.id));
+    setCustomizingItemId(String(itemId));
     setCustomizeOpen(true);
+    setMallView("item");
     tracker.trackProductView(itemId);
     return true;
   }
@@ -469,6 +481,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   function closeCustomize() {
     setCustomizeOpen(false);
     setCustomizingItemId("");
+    setMallView("browse");
   }
 
   function addToCart(itemId, config = {}) {
@@ -674,12 +687,22 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
       }
 
       clearCart();
+      setPlacing(false);
       setSuccess(true);
-      pushToast({
-        title: t("toast.orderPlaced.title"),
-        message: t("toast.orderPlaced.msg"),
-        variant: "success",
-      });
+      setCheckoutOpen(false);
+      
+      // Auto-switch to tracking view
+      setMallView("tracking");
+      setMallActiveTab("cart");
+
+      // Auto-switch back after delay (only for standard template, not mall)
+      setTimeout(() => {
+        pushToast({
+          title: t("toast.orderPlaced.title"),
+          message: t("toast.orderPlaced.msg"),
+          variant: "success",
+        });
+      }, 500);
       setCheckoutOpen(false);
       setCustomerName("");
       setPhone("");
@@ -706,6 +729,10 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     orderingEnabled,
     checkoutOpen,
     setCheckoutOpen,
+    mallView,
+    setMallView,
+    mallActiveTab,
+    setMallActiveTab,
     cartLines,
     cartCount,
     cartTotal,
