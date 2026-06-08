@@ -159,7 +159,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
               {filteredItems.map((item) => (
                 <div
                   key={item.id}
-                  onClick={() => runtime?.openCustomize?.(item)}
+                  onClick={() => runtime?.openCustomize?.(item.id)}
                   className="flex gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
                 >
                   {/* Right Side (Text) */}
@@ -174,7 +174,13 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
                         <span className="text-sm font-extrabold text-slate-900">
                             {formatPrice(item.price, settings, "ar")}
                         </span>
-                        <button className="bg-[#00A082] text-white p-1 rounded-full shadow-sm hover:bg-[#008c72] transition-colors">
+                        <button 
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                runtime?.addToCart?.(item.id);
+                            }}
+                            className="bg-[#00A082] text-white p-1 rounded-full shadow-sm hover:bg-[#008c72] transition-colors"
+                        >
                             <Plus className="w-4 h-4" />
                         </button>
                     </div>
