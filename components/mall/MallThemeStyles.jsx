@@ -78,6 +78,7 @@ export default function MallThemeStyles({ color }) {
       __html: `
         :root {
           --brand-red: ${activeColor} !important;
+          --tawlah-brand: ${activeColor} !important;
           --mall-color: ${activeColor} !important;
           --mall-color-hover: ${hoverColor} !important;
           --mall-color-alpha5: rgba(${rgb}, 0.05) !important;
@@ -85,74 +86,120 @@ export default function MallThemeStyles({ color }) {
           --mall-color-alpha25: rgba(${rgb}, 0.25) !important;
         }
 
+        .mall-theme {
+          --brand-red: ${activeColor} !important;
+          --tawlah-brand: ${activeColor} !important;
+          --safrah-primary: ${activeColor} !important;
+          --safrah-secondary: ${hoverColor} !important;
+          --safrah-accent: rgba(${rgb}, 0.1) !important;
+          --safrah-neon: ${activeColor} !important;
+          --safrah-ion: rgba(${rgb}, 0.25) !important;
+        }
+
         /* Override backgrounds */
         html [class*="bg-[#00A082]" i],
         html .bg-\\[\\#00A082\\],
-        html .bg-\\[\\#00a082\\] {
+        html .bg-\\[\\#00a082\\],
+        .mall-theme [class*="bg-[#00A082]" i],
+        .mall-theme .bg-\\[\\#00A082\\],
+        .mall-theme .bg-\\[\\#00a082\\] {
           background-color: var(--mall-color) !important;
         }
         html [class*="bg-[#00A082]/5" i],
         html .bg-\\[\\#00A082\\]\\/5,
-        html .bg-\\[\\#00a082\\]\\/5 {
+        html .bg-\\[\\#00a082\\]\\/5,
+        .mall-theme [class*="bg-[#00A082]/5" i],
+        .mall-theme .bg-\\[\\#00A082\\]\\/5,
+        .mall-theme .bg-\\[\\#00a082\\]\\/5 {
           background-color: var(--mall-color-alpha5) !important;
         }
         html [class*="bg-[#00A082]/10" i],
         html .bg-\\[\\#00A082\\]\\/10,
-        html .bg-\\[\\#00a082\\]\\/10 {
+        html .bg-\\[\\#00a082\\]\\/10,
+        .mall-theme [class*="bg-[#00A082]/10" i],
+        .mall-theme .bg-\\[\\#00A082\\]\\/10,
+        .mall-theme .bg-\\[\\#00a082\\]\\/10 {
           background-color: var(--mall-color-alpha10) !important;
         }
         html [class*="hover:bg-[#008c72]" i],
         html [class*="hover:bg-[#008C72]" i],
         html .hover\\:bg-\\[\\#008c72\\]:hover,
-        html .hover\\:bg-\\[\\#008C72\\]:hover {
+        html .hover\\:bg-\\[\\#008C72\\]:hover,
+        .mall-theme [class*="hover:bg-[#008c72]" i],
+        .mall-theme [class*="hover:bg-[#008C72]" i],
+        .mall-theme .hover\\:bg-\\[\\#008c72\\]:hover,
+        .mall-theme .hover\\:bg-\\[\\#008C72\\]:hover {
           background-color: var(--mall-color-hover) !important;
         }
 
         /* Override texts */
         html [class*="text-[#00A082]" i],
         html .text-\\[\\#00A082\\],
-        html .text-\\[\\#00a082\\] {
+        html .text-\\[\\#00a082\\],
+        .mall-theme [class*="text-[#00A082]" i],
+        .mall-theme .text-\\[\\#00A082\\],
+        .mall-theme .text-\\[\\#00a082\\] {
           color: var(--mall-color) !important;
         }
         html [class*="text-[#00A082]/10" i],
         html .text-\\[\\#00A082\\]\\/10,
-        html .text-\\[\\#00a082\\]\\/10 {
+        html .text-\\[\\#00a082\\]\\/10,
+        .mall-theme [class*="text-[#00A082]/10" i],
+        .mall-theme .text-\\[\\#00A082\\]\\/10,
+        .mall-theme .text-\\[\\#00a082\\]\\/10 {
           color: var(--mall-color-alpha10) !important;
         }
         html [class*="hover:text-[#00A082]" i],
         html .hover\\:text-\\[\\#00A082\\]:hover,
-        html .hover\\:text-\\[\\#00a082\\]:hover {
+        html .hover\\:text-\\[\\#00a082\\]:hover,
+        .mall-theme [class*="hover:text-[#00A082]" i],
+        .mall-theme .hover\\:text-\\[\\#00A082\\]:hover,
+        .mall-theme .hover\\:text-\\[\\#00a082\\]:hover {
           color: var(--mall-color) !important;
         }
-        html [class*="group:hover:text-[#00A082]" i] {
+        html [class*="group:hover:text-[#00A082]" i],
+        .mall-theme [class*="group:hover:text-[#00A082]" i] {
           color: var(--mall-color) !important;
         }
         html .group:hover [class*="group-hover:text-[#00A082]" i],
         html .group:hover .group-hover\\:text-\\[\\#00A082\\],
-        html .group:hover .group-hover\\:text-\\[\\#00a082\\] {
+        html .group:hover .group-hover\\:text-\\[\\#00a082\\],
+        .mall-theme .group:hover [class*="group-hover:text-[#00A082]" i],
+        .mall-theme .group:hover .group-hover\\:text-\\[\\#00A082\\],
+        .mall-theme .group:hover .group-hover\\:text-\\[\\#00a082\\] {
           color: var(--mall-color) !important;
         }
 
         /* Override borders */
         html [class*="border-[#00A082]" i],
         html .border-\\[\\#00A082\\],
-        html .border-\\[\\#00a082\\] {
+        html .border-\\[\\#00a082\\],
+        .mall-theme [class*="border-[#00A082]" i],
+        .mall-theme .border-\\[\\#00A082\\],
+        .mall-theme .border-\\[\\#00a082\\] {
           border-color: var(--mall-color) !important;
         }
         html [class*="focus:border-[#00A082]" i],
         html .focus\\:border-\\[\\#00A082\\]:focus,
-        html .focus\\:border-\\[\\#00a082\\]:focus {
+        html .focus\\:border-\\[\\#00a082\\]:focus,
+        .mall-theme [class*="focus:border-[#00A082]" i],
+        .mall-theme .focus\\:border-\\[\\#00A082\\]:focus,
+        .mall-theme .focus\\:border-\\[\\#00a082\\]:focus {
           border-color: var(--mall-color) !important;
         }
         html [class*="focus:ring-[#00A082]" i],
         html .focus\\:ring-\\[\\#00A082\\]:focus,
-        html .focus\\:ring-\\[\\#00a082\\]:focus {
+        html .focus\\:ring-\\[\\#00a082\\]:focus,
+        .mall-theme [class*="focus:ring-[#00A082]" i],
+        .mall-theme .focus\\:ring-\\[\\#00A082\\]:focus,
+        .mall-theme .focus\\:ring-\\[\\#00a082\\]:focus {
           border-color: var(--mall-color) !important;
           --tw-ring-color: var(--mall-color) !important;
         }
 
         /* Override shadows */
-        html .shadow-\\[0_0_12px_rgba\\(0\\,160\\,130\\,0\\.25\\)\\] {
+        html .shadow-\\[0_0_12px_rgba\\(0\\,160\\,130\\,0\\.25\\)\\],
+        .mall-theme .shadow-\\[0_0_12px_rgba\\(0\\,160\\,130\\,0\\.25\\)\\] {
           --tw-shadow: 0 0 12px var(--mall-color-alpha25) !important;
           box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow) !important;
         }
