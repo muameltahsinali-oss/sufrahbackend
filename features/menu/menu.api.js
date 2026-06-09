@@ -200,6 +200,7 @@ export const menuApi = {
   getMallRestaurants: () => api.get("/v2/mall-dashboard/restaurants"),
   createMallRestaurant: (body) => api.post("/v2/mall-dashboard/restaurants/create", body),
   updateMallRestaurantStatus: (menuId, body) => api.put(`/v2/mall-dashboard/restaurants/${idSeg(menuId)}/status`, body),
+  updateMallRestaurantCategories: (menuId, body) => api.put(`/v2/mall-dashboard/restaurants/${idSeg(menuId)}/categories`, body),
   getMallCategories: () => api.get("/v2/mall-dashboard/categories"),
   createMallCategory: (body) => api.post("/v2/mall-dashboard/categories", body),
   updateMallCategory: (id, body) => api.put(`/v2/mall-dashboard/categories/${idSeg(id)}`, body),

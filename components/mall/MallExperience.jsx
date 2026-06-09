@@ -3,21 +3,8 @@
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Search, Bell, Home, Receipt, User, SlidersHorizontal } from "lucide-react";
-import { menuApi } from "../../features/menu/menu.api";
 import MallThemeStyles from "./MallThemeStyles";
-
-function logMallEvent(mallSlug, eventType, payload = {}) {
-    if (!mallSlug || !eventType) return;
-    menuApi.postMallEvent(mallSlug, { event_type: eventType, payload }).catch(() => {});
-}
-
-function operatingStatusLabel(menu) {
-    const status = menu?.operating_status?.status || menu?.operating_status;
-    if (status === "open_now") return { text: "مفتوح الآن", tone: "open" };
-    if (status === "closing_soon") return { text: menu?.operating_status?.label || "يغلق قريباً", tone: "soon" };
-    if (status === "closed") return { text: menu?.operating_status?.label || "مغلق", tone: "closed" };
-    return null;
-}
+import { getLastMallOrderTracking, logMallEvent, operatingStatusLabel } from "./mallExperienceUtils";
 
 export default function MallExperience({ mall }) {
     const { 
@@ -34,6 +21,11 @@ export default function MallExperience({ mall }) {
     const [selectedCategory, setSelectedCategory] = useState("all");
     const [isMounted, setIsMounted] = useState(false);
     const [announcementsOpen, setAnnouncementsOpen] = useState(false);
+    const [lastOrderTracking, setLastOrderTracking] = useState(null);
+
+    useEffect(() => {
+        setLastOrderTracking(getLastMallOrderTracking());
+    }, []);
 
     useEffect(() => {
         setIsMounted(true);
@@ -41,17 +33,14 @@ export default function MallExperience({ mall }) {
 
     const featuredPromotion = useMemo(() => {
         const active = promotions.filter((p) => String(p?.status || "active") === "active");
-        return (
-            active.find((p) => p.type === "featured" || p.type === "week") ||
-            mall?.featured_promotion ||
-            null
-        );
+        return active.find((p) => p.type === "featured" || p.type === "week") || mall?.featured_promotion || null;
     }, [promotions, mall?.featured_promotion]);
 
     const featuredMenu = useMemo(() => {
+        if (mall?.featured_restaurant) return mall.featured_restaurant;
         if (!featuredPromotion?.menu_id) return null;
         return (menus || []).find((m) => String(m.id) === String(featuredPromotion.menu_id)) || featuredPromotion.menu || null;
-    }, [featuredPromotion, menus]);
+    }, [featuredPromotion, menus, mall?.featured_restaurant]);
 
     const sponsoredMenuIds = useMemo(() => {
         return new Set(
@@ -347,13 +336,24 @@ export default function MallExperience({ mall }) {
                         <Home className="w-6 h-6 mb-1" />
                         <span className="text-[10px] font-bold">الرئيسية</span>
                     </Link>
-                    <button className="flex flex-col items-center p-2 text-slate-400 hover:text-slate-600 transition-colors">
-                        <Receipt className="w-6 h-6 mb-1" />
-                        <span className="text-[10px] font-bold">طلباتي</span>
-                    </button>
-                    <button className="flex flex-col items-center p-2 text-slate-400 hover:text-slate-600 transition-colors">
+                    {lastOrderTracking ? (
+                        <Link href={`/mall/order/${encodeURIComponent(lastOrderTracking)}`} className="flex flex-col items-center p-2 text-slate-500 hover:text-slate-700 transition-colors">
+                            <Receipt className="w-6 h-6 mb-1" />
+                            <span className="text-[10px] font-bold">طلباتي</span>
+                        </Link>
+                    ) : (
+                        <button type="button" disabled className="flex flex-col items-center p-2 text-slate-300 cursor-not-allowed">
+                            <Receipt className="w-6 h-6 mb-1" />
+                            <span className="text-[10px] font-bold">طلباتي</span>
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => setAnnouncementsOpen(true)}
+                        className="flex flex-col items-center p-2 text-slate-400 hover:text-slate-600 transition-colors"
+                    >
                         <User className="w-6 h-6 mb-1" />
-                        <span className="text-[10px] font-bold">حسابي</span>
+                        <span className="text-[10px] font-bold">الإعلانات</span>
                     </button>
                 </div>
             </nav>

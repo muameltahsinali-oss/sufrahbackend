@@ -12,6 +12,10 @@ export default function MallRestaurantsPage() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [subscriptionModalMenuId, setSubscriptionModalMenuId] = useState(null);
   const [subscriptionDate, setSubscriptionDate] = useState("");
+  const [categories, setCategories] = useState([]);
+  const [categoryModalMenuId, setCategoryModalMenuId] = useState(null);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
+  const [categorySaving, setCategorySaving] = useState(false);
 
   // Form states
   const [ownerName, setOwnerName] = useState("");
@@ -35,8 +39,15 @@ export default function MallRestaurantsPage() {
       });
   };
 
+  const loadCategories = () => {
+    menuApi.getMallCategories()
+      .then((res) => setCategories(Array.isArray(res?.data) ? res.data : []))
+      .catch(() => setCategories([]));
+  };
+
   useEffect(() => {
     loadRestaurants();
+    loadCategories();
   }, []);
 
   const handlePhoneChange = (e) => {
@@ -91,6 +102,39 @@ export default function MallRestaurantsPage() {
     await handleStatusChange(subscriptionModalMenuId, menu.pivot.status, subscriptionDate || null);
     setSubscriptionModalMenuId(null);
     setSubscriptionDate("");
+  };
+
+  const openCategoryModal = (item) => {
+    const ids = Array.isArray(item.mall_category_ids)
+      ? item.mall_category_ids
+      : (Array.isArray(item.mall_categories) ? item.mall_categories.map((c) => c.id) : []);
+    setSelectedCategoryIds(ids.map(String));
+    setCategoryModalMenuId(item.id);
+  };
+
+  const toggleCategory = (categoryId) => {
+    const key = String(categoryId);
+    setSelectedCategoryIds((prev) =>
+      prev.includes(key) ? prev.filter((id) => id !== key) : [...prev, key]
+    );
+  };
+
+  const handleSaveCategories = async (e) => {
+    e.preventDefault();
+    if (!categoryModalMenuId) return;
+    setCategorySaving(true);
+    try {
+      await menuApi.updateMallRestaurantCategories(categoryModalMenuId, {
+        category_ids: selectedCategoryIds.map((id) => Number(id)),
+      });
+      setCategoryModalMenuId(null);
+      setSelectedCategoryIds([]);
+      loadRestaurants();
+    } catch (err) {
+      alert(err.message || "Failed to update categories");
+    } finally {
+      setCategorySaving(false);
+    }
   };
 
   const handleCreateRestaurant = async (e) => {
@@ -160,6 +204,7 @@ export default function MallRestaurantsPage() {
                   <th className="p-4">Brand / Restaurant Name</th>
                   <th className="p-4">Slug</th>
                   <th className="p-4">Owner Contact</th>
+                  <th className="p-4">Categories</th>
                   <th className="p-4">Status</th>
                   <th className="p-4">Joined At</th>
                   <th className="p-4">Subscription</th>
@@ -184,6 +229,19 @@ export default function MallRestaurantsPage() {
                         <div className="text-xs text-gray-500 font-mono mt-0.5">{item.user?.phone || "—"}</div>
                       </td>
                       <td className="p-4">
+                        <div className="flex flex-wrap gap-1 max-w-[180px]">
+                          {(item.mall_categories || []).length > 0 ? (
+                            item.mall_categories.map((cat) => (
+                              <span key={cat.id} className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                {cat.name}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-xs text-gray-400">—</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-4">
                         <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${statusColors[status] || 'bg-gray-50'}`}>
                           {status}
                         </span>
@@ -201,6 +259,12 @@ export default function MallRestaurantsPage() {
                         )}
                       </td>
                       <td className="p-4 text-right space-x-2">
+                        <button
+                          onClick={() => openCategoryModal(item)}
+                          className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition"
+                        >
+                          Categories
+                        </button>
                         <button
                           onClick={() => {
                             setSubscriptionModalMenuId(item.id);
@@ -317,6 +381,39 @@ export default function MallRestaurantsPage() {
             </Button>
             <Button type="submit" disabled={formLoading}>
               {formLoading ? "Creating..." : "Create Restaurant"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={!!categoryModalMenuId}
+        onClose={() => setCategoryModalMenuId(null)}
+        title="Assign Mall Categories"
+      >
+        <form onSubmit={handleSaveCategories} className="space-y-4">
+          {categories.length === 0 ? (
+            <p className="text-sm text-gray-500">Create mall categories first from the Categories page.</p>
+          ) : (
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {categories.map((cat) => (
+                <label key={cat.id} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={selectedCategoryIds.includes(String(cat.id))}
+                    onChange={() => toggleCategory(cat.id)}
+                  />
+                  <span>{cat.name}</span>
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="secondary" onClick={() => setCategoryModalMenuId(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={categorySaving || categories.length === 0}>
+              {categorySaving ? "Saving..." : "Save Categories"}
             </Button>
           </div>
         </form>

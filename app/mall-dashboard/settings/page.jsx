@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { menuApi } from "../../../features/menu/menu.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { Button } from "../../../components/ui/Button";
 import { cn } from "../../../components/ui/cn";
-import MallExperience from "../../../components/mall/MallExperience";
+import MallRenderer from "../../../components/mall/MallRenderer";
 
 function SelectField({ value, onChange, label, disabled, children, dir }) {
   return (
@@ -47,6 +48,8 @@ function SelectField({ value, onChange, label, disabled, children, dir }) {
 
 export default function MallSettingsPage() {
   const { t, dir } = useI18n();
+  const searchParams = useSearchParams();
+  const isOnboarding = searchParams?.get("onboarding") === "1";
   const pushToast = useToastStore((s) => s.push);
 
   const [mall, setMall] = useState({
@@ -220,6 +223,12 @@ export default function MallSettingsPage() {
           {t("mallSettings.subtitle")}
         </p>
       </div>
+
+      {isOnboarding ? (
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+          أكمل إعداد ملف المول: أضف الشعار، الوصف، اللون، والقالب ثم احفظ الإعدادات.
+        </div>
+      ) : null}
 
       {errorMsg && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 flex items-center gap-2">
@@ -430,7 +439,7 @@ export default function MallSettingsPage() {
           <div className="mb-2 text-xs font-semibold text-zinc-500">{t("tenantSettings.livePreview")}</div>
           <div className="mx-auto w-[min(100%,360px)] rounded-[2.7rem] border-[12px] border-zinc-800 bg-zinc-800 p-1.5 shadow-2xl">
             <div className="h-[680px] overflow-y-auto overflow-x-hidden rounded-[1.8rem] bg-white [scrollbar-gutter:stable] relative">
-              <MallExperience mall={previewMallData} />
+              <MallRenderer mall={previewMallData} />
             </div>
           </div>
         </div>

@@ -24,13 +24,24 @@ export default function AdminMallDetailPage() {
   const [transferError, setTransferError] = useState("");
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState({ name: "", slug: "", description: "", status: "active" });
 
   const load = useCallback(async () => {
     if (!id) return;
     setError("");
     try {
       const res = await adminApi.getMall(id);
-      setMall(res?.data?.data ?? res?.data);
+      const data = res?.data?.data ?? res?.data;
+      setMall(data);
+      if (data) {
+        setEditForm({
+          name: data.name || "",
+          slug: data.slug || "",
+          description: data.description || "",
+          status: data.status || "active",
+        });
+      }
     } catch (e) {
       setError(e?.message || "Error");
     }
@@ -39,6 +50,22 @@ export default function AdminMallDetailPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  async function saveMallEdits(e) {
+    e.preventDefault();
+    if (!id) return;
+    setSaving(true);
+    setError("");
+    try {
+      await adminApi.updateMall(id, editForm);
+      setEditOpen(false);
+      await load();
+    } catch (err) {
+      setError(err?.message || "Update failed.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function toggleSuspend() {
     if (!id || !mall) return;
@@ -84,15 +111,17 @@ export default function AdminMallDetailPage() {
     setTransferLoading(true);
     try {
       // Try to match by email or id from the fetched users list
+      const input = transferEmail.trim();
       const matched = users.find(
-        (u) => u.email === transferEmail.trim() || String(u.id) === transferEmail.trim()
+        (u) => u.email === input || String(u.id) === input
       );
-      if (!matched) {
+      const userId = matched?.id || (/^\d+$/.test(input) ? Number(input) : null);
+      if (!userId) {
         setTransferError("No mall_owner user found with that email or ID.");
         setTransferLoading(false);
         return;
       }
-      await adminApi.transferMallOwnership(id, { new_owner_user_id: matched.id });
+      await adminApi.transferMallOwnership(id, { new_owner_user_id: userId });
       setTransferOpen(false);
       await load();
     } catch (err) {
@@ -142,6 +171,9 @@ export default function AdminMallDetailPage() {
               onClick={toggleSuspend}
             >
               {mall.status === "suspended" ? "Reactivate" : "Suspend"}
+            </Button>
+            <Button type="button" variant="secondary" size="sm" onClick={() => setEditOpen(true)}>
+              Edit Mall
             </Button>
             <Button
               type="button"
@@ -271,6 +303,44 @@ export default function AdminMallDetailPage() {
           />
         </>
       ) : null}
+
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit Mall">
+        <form onSubmit={saveMallEdits} className="space-y-4">
+          <input
+            type="text"
+            value={editForm.name}
+            onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+            placeholder="Mall name"
+            className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm"
+          />
+          <input
+            type="text"
+            value={editForm.slug}
+            onChange={(e) => setEditForm((f) => ({ ...f, slug: e.target.value }))}
+            placeholder="Slug"
+            className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm font-mono"
+          />
+          <textarea
+            value={editForm.description}
+            onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
+            placeholder="Description"
+            rows={3}
+            className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm"
+          />
+          <select
+            value={editForm.status}
+            onChange={(e) => setEditForm((f) => ({ ...f, status: e.target.value }))}
+            className="w-full rounded-xl border border-black/10 px-4 py-2.5 text-sm"
+          >
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+          </select>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setEditOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={saving}>Save</Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Transfer Ownership Modal */}
       <Modal

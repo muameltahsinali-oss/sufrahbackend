@@ -7,6 +7,7 @@ import { useI18n } from "../../../lib/i18n/useI18n";
 import { Button } from "../../../components/ui/Button";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { useToastStore } from "../../../components/ui/toastStore";
+import { ConvertMallModal } from "../../../components/sales/ConvertMallModal";
 
 export default function RepLeadsPage() {
   const { t } = useI18n();
@@ -20,6 +21,8 @@ export default function RepLeadsPage() {
   const [convertLead, setConvertLead] = useState(null);
   const [convertName, setConvertName] = useState("");
   const [converting, setConverting] = useState(false);
+  const [convertModalOpen, setConvertModalOpen] = useState(false);
+  const [convertingMallLead, setConvertingMallLead] = useState(null);
 
   const statuses = ["new", "contacted", "visit_scheduled", "demo_done", "won", "lost"];
   const statusFilter = String(searchParams?.get("status") || "").trim();
@@ -44,13 +47,20 @@ export default function RepLeadsPage() {
 
   async function updateStatus(lead, next) {
     if (!next || lead.status === next) return;
+
+    if (next === "won" && lead.lead_type === "mall") {
+      setConvertingMallLead(lead);
+      setConvertModalOpen(true);
+      return;
+    }
+
     setSavingId(lead.id);
     setError("");
     try {
       await menuApi.updateSalesRepLead(lead.id, { status: next });
       pushToast({ variant: "success", message: t("rep.leads.toast.statusUpdated") });
       await load();
-      if (next === "won") {
+      if (next === "won" && lead.lead_type !== "mall") {
         setConvertLead(lead);
         setConvertName(lead.restaurant_name || lead.contact_name || "");
       }
@@ -128,7 +138,12 @@ export default function RepLeadsPage() {
             <div key={lead.id} className="rounded-xl border border-black/10 bg-white px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="font-medium text-ink">{lead.restaurant_name}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-medium text-ink">{lead.restaurant_name}</p>
+                    {lead.lead_type === "mall" ? (
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">Mall</span>
+                    ) : null}
+                  </div>
                   <p className="text-sm text-graphite">{lead.contact_name || lead.phone || "—"}</p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -152,7 +167,7 @@ export default function RepLeadsPage() {
                       {t("rep.leads.lost")}
                     </Button>
                   ) : null}
-                  {lead.status === "won" ? (
+                  {lead.status === "won" && lead.lead_type !== "mall" ? (
                     <Button
                       type="button"
                       size="sm"
@@ -197,6 +212,23 @@ export default function RepLeadsPage() {
             </div>
           </form>
         </div>
+      ) : null}
+
+      {convertModalOpen && convertingMallLead ? (
+        <ConvertMallModal
+          lead={convertingMallLead}
+          convertFn={(id, body) => menuApi.convertSalesRepLead(id, body)}
+          onClose={() => {
+            setConvertModalOpen(false);
+            setConvertingMallLead(null);
+          }}
+          onSuccess={() => {
+            setConvertModalOpen(false);
+            setConvertingMallLead(null);
+            pushToast({ variant: "success", message: t("rep.leads.convert.success") });
+            load();
+          }}
+        />
       ) : null}
     </div>
   );

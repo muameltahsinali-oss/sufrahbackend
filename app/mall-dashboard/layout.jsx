@@ -90,17 +90,28 @@ export default function MallDashboardLayout({ children }) {
       const cached = getAuthUser();
       if (cached) setUser(cached);
 
-      menuApi.getMe().then((res) => {
+      menuApi.getMe().then(async (res) => {
         if (res?.data?.user) {
           setAuthUser(res.data.user);
           setUser(res.data.user);
           if (res.data.user.role !== "mall_owner") {
             router.replace("/dashboard");
+            return;
+          }
+          try {
+            const settingsRes = await menuApi.getMallSettings();
+            const mall = settingsRes?.mall;
+            const needsOnboarding = mall && (!mall.description || !mall.logo);
+            if (needsOnboarding && !pathname.startsWith("/mall-dashboard/settings")) {
+              router.replace("/mall-dashboard/settings?onboarding=1");
+            }
+          } catch {
+            // ignore onboarding redirect failures
           }
         }
       }).catch(() => {});
     }
-  }, [router]);
+  }, [router, pathname]);
 
   if (!authed) return null;
 

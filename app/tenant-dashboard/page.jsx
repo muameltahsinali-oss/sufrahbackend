@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { Sparkles, TrendingUp, AlertCircle, CheckCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../store/menuContext";
 import { menuApi } from "../../features/menu/menu.api";
@@ -33,6 +34,23 @@ export default function TenantOverviewPage() {
   const [error, setError] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [itemsCount, setItemsCount] = useState(0);
+  const [aiData, setAiData] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+
+  const fetchAiInsights = useCallback(async () => {
+    if (!activeMenu?.id) return;
+    setAiLoading(true);
+    setAiError("");
+    try {
+      const json = await menuApi.getAiInsights(activeMenu.id, 30, isAr ? "ar" : "en");
+      setAiData(json?.data || json);
+    } catch (err) {
+      setAiError(err?.message || "تعذر توليد الملخص الأسبوعي");
+    } finally {
+      setAiLoading(false);
+    }
+  }, [activeMenu?.id, isAr]);
 
   useEffect(() => {
     if (!hydrated || !activeMenu?.id) return;
@@ -119,6 +137,72 @@ export default function TenantOverviewPage() {
           </>
         )}
       </div>
+
+      <Card className="border-indigo-100">
+        <CardHeader>
+          <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
+            <Sparkles className="h-4 w-4 text-indigo-600" />
+            الملخص الأسبوعي
+          </div>
+        </CardHeader>
+        <CardContent>
+          {!aiData && !aiLoading && !aiError ? (
+            <div className="text-center py-6">
+              <Button onClick={fetchAiInsights}>توليد الملخص الأسبوعي</Button>
+            </div>
+          ) : null}
+          {aiLoading ? <p className="text-sm text-zinc-500 py-6 text-center">جاري تحليل الأداء...</p> : null}
+          {aiError ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              <p>{aiError}</p>
+              <Button variant="secondary" className="mt-3" onClick={fetchAiInsights}>إعادة المحاولة</Button>
+            </div>
+          ) : null}
+          {aiData ? (
+            <div className="space-y-5">
+              {aiData.weekly_summary ? (
+                <p className="text-sm leading-relaxed text-zinc-700 bg-indigo-50 border border-indigo-100 rounded-xl p-4">
+                  {aiData.weekly_summary}
+                </p>
+              ) : null}
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <h3 className="text-sm font-bold text-emerald-800 mb-2 flex items-center gap-1"><TrendingUp className="h-4 w-4" /> الفرص</h3>
+                  <div className="space-y-2">
+                    {(aiData.opportunities || []).map((opp, i) => (
+                      <div key={i} className="rounded-lg border border-emerald-100 bg-emerald-50 p-3 text-xs">
+                        <strong className="block text-emerald-900">{opp.title}</strong>
+                        <span className="text-emerald-700">{opp.description}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-amber-800 mb-2 flex items-center gap-1"><AlertCircle className="h-4 w-4" /> المخاطر</h3>
+                  <div className="space-y-2">
+                    {(aiData.risks || []).map((risk, i) => (
+                      <div key={i} className="rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs">
+                        <strong className="block text-amber-900">{risk.title}</strong>
+                        <span className="text-amber-700">{risk.description}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              {(aiData.recommendations || []).length > 0 ? (
+                <ul className="space-y-2">
+                  {aiData.recommendations.map((rec, i) => (
+                    <li key={i} className="flex gap-2 text-sm text-zinc-700">
+                      <CheckCircle className="h-4 w-4 text-indigo-500 shrink-0 mt-0.5" />
+                      <span>{rec}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

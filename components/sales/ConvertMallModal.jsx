@@ -3,7 +3,7 @@ import { salesApi } from "./../../features/sales/sales.api";
 import { Button } from "./../ui/Button";
 import { FloatingInput } from "./../ui/FloatingInput";
 
-export function ConvertMallModal({ lead, onClose, onSuccess }) {
+export function ConvertMallModal({ lead, onClose, onSuccess, convertFn }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [plans, setPlans] = useState([]);
@@ -23,8 +23,12 @@ export function ConvertMallModal({ lead, onClose, onSuccess }) {
     setLoading(true);
     setError("");
     try {
-      await salesApi.convertLead(lead.id, {
+      const runner = convertFn || ((id, body) => salesApi.convertLead(id, body));
+      await runner(lead.id, {
         plan_id: planId ? Number(planId) : null,
+        activate_subscription: Boolean(planId),
+        owner_name: lead.contact_name || lead.restaurant_name || undefined,
+        owner_phone: lead.phone || undefined,
       });
       onSuccess();
     } catch (err) {

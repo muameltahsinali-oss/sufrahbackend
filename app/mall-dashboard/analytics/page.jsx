@@ -55,7 +55,7 @@ export default function MallAnalyticsPage() {
     );
   }
 
-  const { metrics, popular_categories = [], traffic_trends = [] } = data ?? {};
+  const { metrics, popular_categories = [], traffic_trends = [], promotion_performance = null } = data ?? {};
   const maxVisits = traffic_trends.length > 0 ? Math.max(...traffic_trends.map(t => t.visits)) : 1;
   const maxCatViews = popular_categories.length > 0 ? Math.max(...popular_categories.map(c => c.views)) : 1;
 
@@ -70,8 +70,15 @@ export default function MallAnalyticsPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MetricCard label="QR Scans" value={metrics?.qr_visits} icon="📱" />
         <MetricCard label="Restaurant Views" value={metrics?.restaurant_views} icon="👁️" />
-        <MetricCard label="Search Queries" value={metrics?.search_activity} icon="🔍" />
+        <MetricCard label="Discovery Clicks" value={metrics?.search_activity} icon="🔍" />
       </div>
+
+      {promotion_performance ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <MetricCard label="Featured CTR" value={`${promotion_performance.featured_ctr || 0}%`} icon="⭐" />
+          <MetricCard label="Sponsored CTR" value={`${promotion_performance.sponsored_ctr || 0}%`} icon="📣" />
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Traffic Trends */}

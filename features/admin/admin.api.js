@@ -92,6 +92,8 @@ export const adminApi = {
 
   getMall: (mallId) => api.get(`/admin/malls/${idSeg(mallId)}`),
 
+  updateMall: (mallId, body) => api.patch(`/admin/malls/${idSeg(mallId)}`, body),
+
   suspendMall: (mallId) => api.post(`/admin/malls/${idSeg(mallId)}/suspend`),
 
   reactivateMall: (mallId) => api.post(`/admin/malls/${idSeg(mallId)}/reactivate`),
