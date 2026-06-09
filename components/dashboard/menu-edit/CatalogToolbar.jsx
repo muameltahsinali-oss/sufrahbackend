@@ -33,8 +33,6 @@ export default function CatalogToolbar({
   onAddCategory,
   onImportCsv,
   onExportCsv,
-  onImportVoice,
-  onImportPhoto,
   onEnterSelectionMode,
   onDeleteAll,
 }) {
@@ -128,8 +126,6 @@ export default function CatalogToolbar({
                   <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
                     {t("items.toolbar.moreImport")}
                   </div>
-                  <MoreMenuItem onClick={() => run(onImportVoice)}>{t("items.voice.title")}</MoreMenuItem>
-                  <MoreMenuItem onClick={() => run(onImportPhoto)}>{t("items.voice.photo.label")}</MoreMenuItem>
                   <MoreMenuItem onClick={() => run(onImportCsv)}>{t("items.import.cta")}</MoreMenuItem>
                   <MoreMenuItem onClick={() => run(onExportCsv)} disabled={stats.items === 0}>
                     {t("items.import.exportCsv")}

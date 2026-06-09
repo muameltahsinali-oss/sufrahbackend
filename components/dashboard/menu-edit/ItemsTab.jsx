@@ -22,7 +22,9 @@ import { formatMenuCurrency } from "../../../lib/currencyFormat";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import CatalogToolbar from "./CatalogToolbar";
+import CatalogImportHeroes from "./CatalogImportHeroes";
 import FloatingBulkBar from "./FloatingBulkBar";
+import ItemCatalogTable from "./ItemCatalogTable";
 import OptionGroupsBuilder from "../../../components/dashboard/OptionGroupsBuilder";
 import VoiceMenuInputPanel from "../../../components/dashboard/VoiceMenuInputPanel";
 import AiCatalogReviewModal from "../../../components/dashboard/AiCatalogReviewModal";
@@ -106,76 +108,6 @@ async function uploadItemImage({ menuId, file }) {
   form.set("file", file);
   const json = await menuApi.uploadMenuAsset(menuId, form);
   return json?.data?.url || "";
-}
-
-function ItemCompactRow({
-  item,
-  initials,
-  formatPrice,
-  t,
-  toggleAvailability,
-  openEdit,
-  askDelete,
-  selectionMode = false,
-  selected = false,
-  onToggleSelect,
-}) {
-  return (
-    <div className="group flex flex-col gap-2 rounded-2xl border border-zinc-200/70 bg-white p-3 shadow-soft transition hover:border-zinc-300/80 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-2.5">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        {selectionMode ? (
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={() => onToggleSelect?.(item.id)}
-            className="h-4 w-4 shrink-0 rounded border-zinc-300"
-            aria-label={t("items.bulk.select")}
-          />
-        ) : null}
-        <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
-          {item.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-zinc-500">
-              {initials}
-            </div>
-          )}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold text-zinc-900">{item.name}</div>
-          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-zinc-500">
-            {hasItemSale(item) ? (
-              <>
-                <span className="font-semibold text-emerald-700">{formatPrice(item.price)}</span>
-                <span className="line-through text-zinc-400">{formatPrice(item.compareAtPrice)}</span>
-              </>
-            ) : (
-              <span>{formatPrice(item.price)}</span>
-            )}
-            <span className="font-mono text-[11px] text-zinc-400 tabular-nums" title={t("items.idLabel")}>
-              #{item.id}
-            </span>
-          </div>
-        </div>
-      </div>
-      <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-2 sm:w-auto sm:border-t-0 sm:pt-0">
-        <Switch
-          checked={item.available}
-          onChange={() => toggleAvailability(item)}
-          label={t("items.toggleForName", { name: item.name })}
-        />
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={() => openEdit(item)}>
-            {t("common.edit")}
-          </Button>
-          <Button type="button" variant="danger" size="sm" onClick={() => askDelete(item)}>
-            {t("common.delete")}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function SelectField({ label, value, onChange, disabled, children }) {
@@ -1094,6 +1026,14 @@ export default function ItemsTab({ embedded = false }) {
         onAddCategory={openCategoryAdd}
         onImportCsv={() => setImportOpen(true)}
         onExportCsv={exportCurrentMenuCsv}
+        onEnterSelectionMode={enterSelectionMode}
+        onDeleteAll={() => setDeleteAllOpen(true)}
+      />
+
+      <CatalogImportHeroes
+        t={t}
+        disabled={loading || bulkBusy || (hydrated && !activeMenu)}
+        voiceBusy={voiceImportBusy}
         onImportVoice={() => {
           setVoiceModalMode("voice");
           setVoiceModalOpen(true);
@@ -1102,8 +1042,6 @@ export default function ItemsTab({ embedded = false }) {
           setVoiceModalMode("photo");
           setVoiceModalOpen(true);
         }}
-        onEnterSelectionMode={enterSelectionMode}
-        onDeleteAll={() => setDeleteAllOpen(true)}
       />
 
       {error ? (
@@ -1129,9 +1067,10 @@ export default function ItemsTab({ embedded = false }) {
         <CardContent>
           {loading ? (
             <div className="space-y-2">
-              <Skeleton className="h-[4.5rem]" />
-              <Skeleton className="h-[4.5rem]" />
-              <Skeleton className="h-[4.5rem]" />
+              <Skeleton className="h-10" />
+              <Skeleton className="h-12" />
+              <Skeleton className="h-12" />
+              <Skeleton className="h-12" />
             </div>
           ) : categories.length === 0 ? (
             <div className="rounded-2xl border border-zinc-200/70 bg-white p-5 text-sm text-zinc-600">
@@ -1230,26 +1169,17 @@ export default function ItemsTab({ embedded = false }) {
                     </div>
 
                     {!collapsed ? (
-                      <div className="space-y-2 ps-1">
-                        {list.map((item) => {
-                          const initials = (item.name.trim()[0] ?? "I").toUpperCase();
-                          return (
-                            <ItemCompactRow
-                              key={item.id}
-                              item={item}
-                              initials={initials}
-                              formatPrice={formatPrice}
-                              t={t}
-                              toggleAvailability={toggleAvailability}
-                              openEdit={openEdit}
-                              askDelete={askDelete}
-                              selectionMode={selectionMode}
-                              selected={selectedItemIds.has(item.id)}
-                              onToggleSelect={toggleItemSelection}
-                            />
-                          );
-                        })}
-                      </div>
+                      <ItemCatalogTable
+                        items={list}
+                        formatPrice={formatPrice}
+                        t={t}
+                        toggleAvailability={toggleAvailability}
+                        openEdit={openEdit}
+                        askDelete={askDelete}
+                        selectionMode={selectionMode}
+                        selectedItemIds={selectedItemIds}
+                        onToggleSelect={toggleItemSelection}
+                      />
                     ) : null}
                   </div>
                 );
@@ -1261,26 +1191,17 @@ export default function ItemsTab({ embedded = false }) {
                     <div className="truncate text-sm font-semibold text-zinc-900">{t("items.uncategorized")}</div>
                     <div className="text-xs text-zinc-500">{t("items.count", { n: filteredCatalog.uncategorized.length })}</div>
                   </div>
-                  <div className="space-y-2">
-                    {filteredCatalog.uncategorized.map((item) => {
-                      const initials = (item.name.trim()[0] ?? "I").toUpperCase();
-                      return (
-                        <ItemCompactRow
-                          key={item.id}
-                          item={item}
-                          initials={initials}
-                          formatPrice={formatPrice}
-                          t={t}
-                          toggleAvailability={toggleAvailability}
-                          openEdit={openEdit}
-                          askDelete={askDelete}
-                          selectionMode={selectionMode}
-                          selected={selectedItemIds.has(item.id)}
-                          onToggleSelect={toggleItemSelection}
-                        />
-                      );
-                    })}
-                  </div>
+                  <ItemCatalogTable
+                    items={filteredCatalog.uncategorized}
+                    formatPrice={formatPrice}
+                    t={t}
+                    toggleAvailability={toggleAvailability}
+                    openEdit={openEdit}
+                    askDelete={askDelete}
+                    selectionMode={selectionMode}
+                    selectedItemIds={selectedItemIds}
+                    onToggleSelect={toggleItemSelection}
+                  />
                 </div>
               ) : null}
             </div>
