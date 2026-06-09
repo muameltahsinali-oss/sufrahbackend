@@ -1402,84 +1402,58 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     setActiveIndex(prev => (prev - 1 + orbitItems.length) % orbitItems.length);
   };
 
-  // ─────────────────────────────────────────────
-  // PAGE: ONBOARDING SCREEN
-  // ─────────────────────────────────────────────
-  if (showOnboarding) {
-    const onboardingHeroImage = extras.onboardingHeroImage || allItems.find(i => i.image)?.image || "";
-    const onboardingTitle = extras.onboardingTitle || menu?.name || "باستا برو";
-    const onboardingTagline = extras.onboardingTagline || "صحة ولذة في كل وجبة، اطلب أطباقك المفضلة بنقرة واحدة.";
-    
-    return (
-      <div dir="rtl" className="absolute inset-0 z-[200] flex flex-col bg-[#F5F5F3] overflow-y-auto text-center select-none justify-between px-6 py-12">
-        {/* Upper floating leaves and hero image */}
-        <div className="relative w-full h-[50%] flex items-center justify-center flex-shrink-0">
-          <BasilLeaf className="absolute top-2 left-6 w-24 h-24 opacity-80 rotate-45 animate-bounce" style={{ animationDuration: '4s' }} />
-          <BasilLeaf className="absolute top-10 right-2 w-16 h-16 opacity-60 -rotate-12" />
-          
-          <div className="absolute w-[280px] h-[280px] rounded-full bg-black/[0.03] blur-xl" />
-          
-          <div className="relative w-[285px] h-[285px] rounded-full border-8 border-white shadow-[0_20px_50px_rgba(0,0,0,0.1)] bg-white p-2 flex items-center justify-center z-10">
-            {onboardingHeroImage ? (
-              <img src={resolveAssetUrl(onboardingHeroImage)} alt="" className="w-full h-full object-cover rounded-full" />
-            ) : (
-              <div className="w-full h-full bg-[#FCFCFA] rounded-full flex items-center justify-center text-7xl">🍝</div>
-            )}
-          </div>
-        </div>
-
-        {/* Branding Info */}
-        <div className="flex-1 flex flex-col justify-center items-center max-w-sm mx-auto my-6">
-          {logoUrl && (
-            <div className="w-16 h-16 rounded-[22px] overflow-hidden bg-white shadow-md border border-gray-100 flex items-center justify-center mb-4">
-              <img src={resolveAssetUrl(logoUrl)} alt="" className="w-12 h-12 object-contain" />
-            </div>
-          )}
-
-          <h1 className="text-3xl font-black text-gray-900 leading-tight mb-3">
-            {onboardingTitle}
-          </h1>
-          
-          <p className="text-gray-500 text-xs sm:text-sm leading-relaxed max-w-[280px]">
-            {onboardingTagline}
-          </p>
-        </div>
-
-        {/* CTA Area */}
-        <div className="w-full max-w-xs mx-auto flex-shrink-0">
-          <button
-            onClick={dismissOnboarding}
-            className="w-full h-14 rounded-full font-black text-sm text-white shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2 cursor-pointer"
-            style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
-          >
-            <span>ابدأ الاستكشاف</span>
-            <ChevronRightIcon className="w-4 h-4 rotate-180" strokeWidth={3} />
-          </button>
-          
-          {/* Decorative Leaves at Bottom */}
-          <div className="flex justify-between items-end mt-8 opacity-90 px-4">
-            <BasilLeaf className="w-14 h-14 -rotate-45" />
-            <div className="flex gap-1.5 mb-2">
-              <div className="w-6 h-1.5 rounded-full" style={{ backgroundColor: primaryColor }} />
-              <div className="w-1.5 h-1.5 rounded-full bg-gray-200" />
-            </div>
-            <BasilLeaf className="w-12 h-12 rotate-12" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ─────────────────────────────────────────────
-  // SUBPAGES NAVIGATION ROUTING
-  // ─────────────────────────────────────────────
-  // Routing is now handled inline inside the main viewport content tree below
-  // to ensure the bottom bar remains fixed and persistent.
-
   const currentTab = activePage.startsWith("product:") ? "explore" : activePage;
+  const onboardingHeroImage = extras.onboardingHeroImage || allItems.find((i) => i.image)?.image || "";
+  const onboardingTitle = extras.onboardingTitle || menu?.name || "باستا برو";
+  const onboardingTagline = extras.onboardingTagline || "صحة ولذة في كل وجبة، اطلب أطباقك المفضلة بنقرة واحدة.";
 
   return (
-    <div dir="rtl" className={`relative h-[100dvh] w-full max-w-md mx-auto border-x border-gray-200/10 shadow-[0_0_50px_rgba(0,0,0,0.15)] ${bgClass} font-sans overflow-hidden flex flex-col select-none touch-none`}>
+    <div dir="rtl" className={`relative min-h-[100dvh] h-[100dvh] w-full max-w-md mx-auto border-x border-gray-200/10 shadow-[0_0_50px_rgba(0,0,0,0.15)] ${bgClass} font-sans overflow-hidden flex flex-col select-none touch-none`}>
+      {showOnboarding ? (
+        <div className="absolute inset-0 z-[200] flex min-h-0 flex-col bg-[#F5F5F3] overflow-y-auto text-center select-none px-6 py-8 sm:py-12">
+          <div className="relative flex min-h-[38dvh] flex-shrink-0 items-center justify-center">
+            <BasilLeaf className="absolute top-2 left-6 w-24 h-24 opacity-80 rotate-45 animate-bounce" style={{ animationDuration: "4s" }} />
+            <BasilLeaf className="absolute top-10 right-2 w-16 h-16 opacity-60 -rotate-12" />
+            <div className="absolute h-[280px] w-[280px] rounded-full bg-black/[0.03] blur-xl" />
+            <div className="relative z-10 flex h-[min(285px,42dvh)] w-[min(285px,42dvh)] items-center justify-center rounded-full border-8 border-white bg-white p-2 shadow-[0_20px_50px_rgba(0,0,0,0.1)]">
+              {onboardingHeroImage ? (
+                <img src={resolveAssetUrl(onboardingHeroImage)} alt="" className="h-full w-full rounded-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center rounded-full bg-[#FCFCFA] text-7xl">🍝</div>
+              )}
+            </div>
+          </div>
+
+          <div className="mx-auto flex min-h-0 flex-1 flex-col items-center justify-center max-w-sm py-6">
+            {logoUrl ? (
+              <div className="mb-4 flex h-16 w-16 items-center justify-center overflow-hidden rounded-[22px] border border-gray-100 bg-white shadow-md">
+                <img src={resolveAssetUrl(logoUrl)} alt="" className="h-12 w-12 object-contain" />
+              </div>
+            ) : null}
+            <h1 className="mb-3 text-3xl font-black leading-tight text-gray-900">{onboardingTitle}</h1>
+            <p className="max-w-[280px] text-xs leading-relaxed text-gray-500 sm:text-sm">{onboardingTagline}</p>
+          </div>
+
+          <div className="mx-auto w-full max-w-xs flex-shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <button
+              onClick={dismissOnboarding}
+              className="flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-black text-white shadow-lg transition-transform active:scale-95"
+              style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
+            >
+              <span>ابدأ الاستكشاف</span>
+              <ChevronRightIcon className="h-4 w-4 rotate-180" strokeWidth={3} />
+            </button>
+            <div className="mt-8 flex items-end justify-between px-4 opacity-90">
+              <BasilLeaf className="h-14 w-14 -rotate-45" />
+              <div className="mb-2 flex gap-1.5">
+                <div className="h-1.5 w-6 rounded-full" style={{ backgroundColor: primaryColor }} />
+                <div className="h-1.5 w-1.5 rounded-full bg-gray-200" />
+              </div>
+              <BasilLeaf className="h-12 w-12 rotate-12" />
+            </div>
+          </div>
+        </div>
+      ) : null}
       {/* Main Viewport Content Area */}
       <div className="flex-1 relative overflow-hidden bg-transparent">
         <AnimatePresence>

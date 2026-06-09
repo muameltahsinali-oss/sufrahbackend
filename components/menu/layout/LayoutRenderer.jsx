@@ -16,6 +16,7 @@ export default function LayoutRenderer({ layoutType, templateProps, children }) 
     case "story":
       return <StoryLayoutRenderer templateProps={templateProps}>{children}</StoryLayoutRenderer>;
     case "app":
+    case "showcase":
       return <AppLayoutRenderer templateProps={templateProps}>{children}</AppLayoutRenderer>;
     case "feed":
     default:
