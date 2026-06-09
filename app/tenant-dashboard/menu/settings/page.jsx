@@ -11,6 +11,8 @@ import { cn } from "../../../../components/ui/cn";
 import { useToastStore } from "../../../../components/ui/toastStore";
 import MenuRenderer from "../../../../components/menu/MenuRenderer";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
+import { Switch } from "../../../../components/ui/Switch";
+import { manualAcceptingOrders } from "../../../../lib/menuOperatingStatus";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 
 const MODE_IDS = /** @type {const} */ (["online", "internal", "both"]);
@@ -101,6 +103,7 @@ export default function TenantMenuSettingsPage() {
   const [instagram, setInstagram] = useState("");
   const [website, setWebsite] = useState("");
   const [operatingHours, setOperatingHours] = useState([]);
+  const [acceptingOrders, setAcceptingOrders] = useState(true);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
 
@@ -187,6 +190,7 @@ export default function TenantMenuSettingsPage() {
       };
     });
     setOperatingHours(mergedHours);
+    setAcceptingOrders(manualAcceptingOrders(normalized));
   }, []);
 
   const loadMenu = useCallback(async () => {
@@ -274,9 +278,10 @@ export default function TenantMenuSettingsPage() {
       description,
       instagram,
       website,
-      operating_hours: operatingHours
+      operating_hours: operatingHours,
+      accepting_orders: acceptingOrders,
     });
-  }, [baseSettings, logo, cover, description, instagram, website, operatingHours]);
+  }, [baseSettings, logo, cover, description, instagram, website, operatingHours, acceptingOrders]);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -294,6 +299,7 @@ export default function TenantMenuSettingsPage() {
         instagram: instagram.trim(),
         website: website.trim(),
         operating_hours: operatingHours,
+        accepting_orders: acceptingOrders,
       });
       const payload = {
         name: name.trim(),
@@ -489,6 +495,24 @@ export default function TenantMenuSettingsPage() {
             <FloatingInput id="menu-instagram" label={t("tenantSettings.instagram")} value={instagram} onChange={(e) => setInstagram(e.target.value)} />
             <FloatingInput id="menu-website" label={t("tenantSettings.website")} value={website} onChange={(e) => setWebsite(e.target.value)} />
             <FloatingInput id="menu-google-map" label={t("tenantSettings.googleMaps")} value={googleMapLink} onChange={(e) => setGoogleMapLink(e.target.value)} />
+          </div>
+
+          {/* Open / closed */}
+          <div className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-zinc-900">{t("restaurant.open.settingsTitle")}</h2>
+                <p className="mt-1 text-xs text-zinc-600">{t("restaurant.open.settingsDesc")}</p>
+              </div>
+              <Switch
+                checked={acceptingOrders}
+                onChange={setAcceptingOrders}
+                label={t("restaurant.open.toggleAria")}
+              />
+            </div>
+            <p className={acceptingOrders ? "text-xs font-medium text-emerald-700" : "text-xs font-medium text-amber-800"}>
+              {acceptingOrders ? t("restaurant.open.openLabel") : t("restaurant.open.closedLabel")}
+            </p>
           </div>
 
           {/* Operating Hours */}

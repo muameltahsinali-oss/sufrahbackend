@@ -30,6 +30,7 @@ import { normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseU
 import { createMenuFromAiCatalog as persistAiCatalogAsMenu } from "../../features/menu/aiMenuCreate";
 import { pathRequiresActiveMenu } from "../../lib/dashboard/menuRouteGuard";
 import MenuPhotoAiLauncher from "../../components/dashboard/MenuPhotoAiLauncher";
+import RestaurantOpenToggle from "../../components/dashboard/RestaurantOpenToggle";
 import { clearActingOwnerId, setActingOwnerId } from "../../lib/actingOwner";
 
 function Icon({ name, className = "" }) {
@@ -965,6 +966,7 @@ function DashboardLayoutInner({ children }) {
                   {/* Compact actions: tablet / mobile */}
                   {authed && menusLoaded ? (
                     <div className="flex shrink-0 items-center gap-2 lg:hidden">
+                      {hasActiveMenu ? <RestaurantOpenToggle t={t} compact /> : null}
                       {hasActiveMenu && activeMenu?.slug ? (
                         <Link
                           href={`/${activeMenu.slug}`}
@@ -1023,6 +1025,7 @@ function DashboardLayoutInner({ children }) {
                 {authed && menusLoaded ? (
                   <>
                     <div className="hidden min-w-0 flex-wrap items-center justify-end gap-2.5 lg:flex lg:shrink-0">
+                      {hasActiveMenu ? <RestaurantOpenToggle t={t} /> : null}
                       {hasActiveMenu ? (
                         <div className="flex items-center gap-2 rounded-xl border border-black/5 bg-mist px-3 py-1.5">
                           <span className="text-[11px] font-semibold text-ash">{t("dash.activeMenu")}:</span>

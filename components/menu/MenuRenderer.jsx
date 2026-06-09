@@ -20,6 +20,7 @@ import RatingsPage from "./RatingsPage";
 import AboutPage from "./AboutPage";
 import BottomNavigationBar from "../mall/BottomNavigationBar";
 import MallThemeStyles from "../mall/MallThemeStyles";
+import ClosedRestaurantBanner from "./ClosedRestaurantBanner";
 
 function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSettings, builder, draftSettingsOnly, hideChrome, previewMode }) {
   const normalizedData = useMemo(() => {
@@ -102,6 +103,9 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
       }}
     >
       {isMallMode && themeColor ? <MallThemeStyles color={themeColor} /> : null}
+      {!hideChrome && !previewMode ? (
+        <ClosedRestaurantBanner menu={menu} orderingEnabled={runtime.orderingEnabled} />
+      ) : null}
       <PageLoaderHost
         settings={theme.settings}
         templateId={resolvedId}

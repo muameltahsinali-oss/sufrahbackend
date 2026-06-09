@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { menuApi } from "../../features/menu/menu.api";
 import { useToastStore } from "../ui/toastStore";
 import { normalizeMenuSettings } from "../../lib/menuSettings";
+import { isOrderingEnabledForMenu } from "../../lib/menuOperatingStatus";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { useLocaleStore } from "../../store/localeStore";
 import { useI18n } from "../../lib/i18n/useI18n";
@@ -171,8 +172,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const { t } = useI18n();
   const uiLocale = useLocaleStore((s) => s.locale);
 
-  const mode = String(menu?.mode || "online");
-  const orderingEnabled = true; // Always enable checkout on client side to guarantee button functionality
+  const orderingEnabled = useMemo(() => isOrderingEnabledForMenu(menu), [menu]);
 
   const currency = useMemo(() => normalizeMenuSettings(menu?.settings).currency || "IQD", [menu?.settings]);
 
@@ -605,7 +605,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     !placing;
 
   const checkoutHint = useMemo(() => {
-    if (!orderingEnabled) return t("checkout.hint.noOrder");
+    if (!orderingEnabled) return t("checkout.hint.closed");
     if (!menu?.id) return "";
     if (cartLines.length === 0) return t("checkout.hint.cart");
     if (fieldErrors.customerName) return fieldErrors.customerName;
@@ -729,7 +729,12 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
       }
     } catch (e) {
       if (e?.name !== "AbortError") {
-        setError(e?.message || "تعذّر إرسال الطلب.");
+        const code = e?.payload?.code;
+        if (code === "orders_paused") {
+          setError(t("checkout.hint.closed"));
+        } else {
+          setError(e?.message || "تعذّر إرسال الطلب.");
+        }
       }
     } finally {
       requestRef.current = null;

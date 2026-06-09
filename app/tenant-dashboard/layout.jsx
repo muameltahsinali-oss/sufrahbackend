@@ -9,6 +9,7 @@ import { LanguageToggle } from "../../components/ui/LanguageToggle";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../../components/ui/cn";
 import TenantSidebar from "../../components/tenant-dashboard/TenantSidebar";
+import RestaurantOpenToggle from "../../components/dashboard/RestaurantOpenToggle";
 
 function TenantDashboardLayoutInner({ children }) {
   const router = useRouter();
@@ -114,8 +115,15 @@ function TenantDashboardLayoutInner({ children }) {
 
               <div className="flex-1" />
 
+              {activeMenu?.id ? (
+                <div className="lg:hidden">
+                  <RestaurantOpenToggle t={t} compact />
+                </div>
+              ) : null}
+
               {/* Desktop Header Items */}
               <div className="hidden min-w-0 flex-wrap items-center justify-end gap-2.5 lg:flex lg:shrink-0">
+                {activeMenu?.id ? <RestaurantOpenToggle t={t} /> : null}
                 <LanguageToggle variant="icon" />
               </div>
             </div>
