@@ -151,7 +151,11 @@ export default function MenuPhotoAiLauncher({
       if (reviewBusy) return;
       setReviewBusy(true);
       try {
-        await finishCreate(draft, { source: "gemini-vision", applyIdentity: draft?.applyIdentity });
+        await finishCreate(draft, {
+          source: "gemini-vision",
+          applyIdentity: draft?.applyIdentity,
+          attachPlaceholderImages: draft?.attachPlaceholderImages !== false,
+        });
       } finally {
         setReviewBusy(false);
       }
@@ -207,6 +211,7 @@ export default function MenuPhotoAiLauncher({
           copy={{
             menuName: t("ai.review.menuName"),
             applyIdentity: t("ai.review.applyIdentity"),
+            attachPlaceholderImages: t("ai.review.attachPlaceholderImages"),
             primaryColor: t("ai.review.primaryColor"),
             secondaryColor: t("ai.review.secondaryColor"),
             accentColor: t("ai.review.accentColor"),

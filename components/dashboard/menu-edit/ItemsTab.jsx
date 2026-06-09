@@ -34,6 +34,7 @@ import {
   normalizeAiCatalog,
   parseAiWithFallback,
 } from "../../../lib/ai/menuParseUtils";
+import { enrichAiCatalogWithPlaceholderImages } from "../../../lib/ai/attachPlaceholderImages";
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
 import { hasItemSale } from "../../../lib/menu/itemPricing";
@@ -832,9 +833,10 @@ export default function ItemsTab({ embedded = false }) {
     }
   }
 
-  async function applyAiCatalogToCurrentMenu(catalog, { applyIdentity = true } = {}) {
+  async function applyAiCatalogToCurrentMenu(catalog, { applyIdentity = true, attachPlaceholderImages = true } = {}) {
     if (!activeMenu?.id) return;
-    const aiCategories = Array.isArray(catalog?.categories) ? catalog.categories : [];
+    const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, { enabled: attachPlaceholderImages });
+    const aiCategories = Array.isArray(enrichedCatalog?.categories) ? enrichedCatalog.categories : [];
     if (!aiCategories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
 
     const existingCategoryByName = new Map(
@@ -894,7 +896,7 @@ export default function ItemsTab({ embedded = false }) {
     if (applyIdentity) {
       const currentSettings =
         activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {};
-      const mergedSettings = mergeAiIdentityIntoSettings(currentSettings, catalog?.identity);
+      const mergedSettings = mergeAiIdentityIntoSettings(currentSettings, enrichedCatalog?.identity);
       const updatedMenuJson = await menuApi.updateMenu(activeMenu.id, { settings: mergedSettings });
       const updatedMenu = updatedMenuJson?.data && typeof updatedMenuJson.data === "object"
         ? { ...activeMenu, ...updatedMenuJson.data, settings: updatedMenuJson.data.settings ?? mergedSettings }
@@ -909,15 +911,23 @@ export default function ItemsTab({ embedded = false }) {
     pushToast({
       title: t("items.voice.importSuccessTitle"),
       message:
-        (Number(catalog?.estimatedCount) || 0) > 0
+        (Number(enrichedCatalog?.estimatedCount) || 0) > 0
           ? t("items.voice.importEstimatedMsg", {
               categories: createdCategories,
               items: createdItems,
-              estimated: Number(catalog?.estimatedCount) || 0,
+              estimated: Number(enrichedCatalog?.estimatedCount) || 0,
             })
           : t("items.voice.importSuccessMsg", { categories: createdCategories, items: createdItems }),
       variant: "success",
     });
+    if (Number(enrichedCatalog?.placeholderImageCount) > 0) {
+      pushToast({
+        title: t("ai.review.placeholderImagesTitle"),
+        message: t("ai.review.placeholderImagesMsg", { count: enrichedCatalog.placeholderImageCount }),
+        variant: "default",
+        timeoutMs: 2600,
+      });
+    }
     if (skippedItems > 0) {
       pushToast({
         title: t("items.voice.duplicatesTitle"),
@@ -980,7 +990,10 @@ export default function ItemsTab({ embedded = false }) {
     if (aiReviewBusy) return;
     setAiReviewBusy(true);
     try {
-      await applyAiCatalogToCurrentMenu(reviewDraft, { applyIdentity: reviewDraft?.applyIdentity });
+      await applyAiCatalogToCurrentMenu(reviewDraft, {
+        applyIdentity: reviewDraft?.applyIdentity,
+        attachPlaceholderImages: reviewDraft?.attachPlaceholderImages !== false,
+      });
     } finally {
       setAiReviewBusy(false);
     }
@@ -1280,6 +1293,7 @@ export default function ItemsTab({ embedded = false }) {
           copy={{
             menuName: t("ai.review.menuName"),
             applyIdentity: t("ai.review.applyIdentity"),
+            attachPlaceholderImages: t("ai.review.attachPlaceholderImages"),
             primaryColor: t("ai.review.primaryColor"),
             secondaryColor: t("ai.review.secondaryColor"),
             accentColor: t("ai.review.accentColor"),

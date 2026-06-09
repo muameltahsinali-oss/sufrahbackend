@@ -697,7 +697,11 @@ function DashboardLayoutInner({ children }) {
     if (aiReviewBusy) return;
     setAiReviewBusy(true);
     try {
-      await createMenuFromAiCatalog(reviewDraft, { source: "gemini-vision", applyIdentity: reviewDraft?.applyIdentity });
+      await createMenuFromAiCatalog(reviewDraft, {
+        source: "gemini-vision",
+        applyIdentity: reviewDraft?.applyIdentity,
+        attachPlaceholderImages: reviewDraft?.attachPlaceholderImages !== false,
+      });
       setAiReviewOpen(false);
       setAiReviewDraft(null);
     } finally {
@@ -1301,6 +1305,7 @@ function DashboardLayoutInner({ children }) {
           copy={{
             menuName: t("ai.review.menuName"),
             applyIdentity: t("ai.review.applyIdentity"),
+            attachPlaceholderImages: t("ai.review.attachPlaceholderImages"),
             primaryColor: t("ai.review.primaryColor"),
             secondaryColor: t("ai.review.secondaryColor"),
             accentColor: t("ai.review.accentColor"),

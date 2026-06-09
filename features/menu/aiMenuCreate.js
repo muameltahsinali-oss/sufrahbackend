@@ -1,5 +1,6 @@
 import { menuApi } from "./menu.api";
 import { buildAiItemCreatePayload, mergeAiIdentityIntoSettings } from "../../lib/ai/menuParseUtils";
+import { enrichAiCatalogWithPlaceholderImages } from "../../lib/ai/attachPlaceholderImages";
 
 /**
  * Create a menu + categories + items from a normalized AI catalog.
@@ -11,7 +12,10 @@ import { buildAiItemCreatePayload, mergeAiIdentityIntoSettings } from "../../lib
  * @returns {Promise<object>} Created menu payload from API
  */
 export async function createMenuFromAiCatalog(catalog, options = {}) {
-  const categories = Array.isArray(catalog?.categories) ? catalog.categories : [];
+  const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, {
+    enabled: options.attachPlaceholderImages !== false,
+  });
+  const categories = Array.isArray(enrichedCatalog?.categories) ? enrichedCatalog.categories : [];
   if (!categories.length) {
     throw new Error("empty_catalog");
   }
@@ -21,11 +25,11 @@ export async function createMenuFromAiCatalog(catalog, options = {}) {
       aiGenerated: true,
       aiSource: options.source || "gemini",
     },
-    options.applyIdentity === false ? {} : catalog?.identity,
+    options.applyIdentity === false ? {} : enrichedCatalog?.identity,
   );
 
   const createMenuJson = await menuApi.createMenu({
-    name: String(catalog?.menuNameSuggestion || options.defaultMenuName || "My Menu").trim(),
+    name: String(enrichedCatalog?.menuNameSuggestion || options.defaultMenuName || "My Menu").trim(),
     settings: identitySettings,
   });
   const createdMenu = createMenuJson?.data;
