@@ -21,7 +21,8 @@ import { normalizeMenuSettings } from "../../../lib/menuSettings";
 import { formatMenuCurrency } from "../../../lib/currencyFormat";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
-import ContextTip from "../../../components/dashboard/ContextTip";
+import CatalogToolbar from "./CatalogToolbar";
+import FloatingBulkBar from "./FloatingBulkBar";
 import OptionGroupsBuilder from "../../../components/dashboard/OptionGroupsBuilder";
 import VoiceMenuInputPanel from "../../../components/dashboard/VoiceMenuInputPanel";
 import AiCatalogReviewModal from "../../../components/dashboard/AiCatalogReviewModal";
@@ -310,6 +311,8 @@ export default function ItemsTab({ embedded = false }) {
   const [discountMode, setDiscountMode] = useState("percent");
   const [discountValue, setDiscountValue] = useState("");
   const [discountCategoryId, setDiscountCategoryId] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [collapsedCategoryIds, setCollapsedCategoryIds] = useState(() => new Set());
 
   useEffect(() => {
     ensureLoaded();
@@ -581,6 +584,51 @@ export default function ItemsTab({ embedded = false }) {
     }
     return { groups, uncategorized };
   }, [categories, items]);
+
+  const catalogStats = useMemo(
+    () => ({
+      categories: categories.length,
+      items: items.length,
+      unavailable: items.filter((item) => !item.available).length,
+      onSale: items.filter((item) => hasItemSale(item)).length,
+    }),
+    [categories.length, items],
+  );
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+
+  const filteredCatalog = useMemo(() => {
+    if (!normalizedSearch) return grouped;
+
+    function matchesItem(item) {
+      const haystack = [item.name, item.description, item.contents]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(normalizedSearch);
+    }
+
+    const groups = new Map();
+    for (const category of categories) {
+      const list = (grouped.groups.get(category.id) ?? []).filter(matchesItem);
+      if (list.length) groups.set(category.id, list);
+    }
+    const uncategorized = grouped.uncategorized.filter(matchesItem);
+    return { groups, uncategorized };
+  }, [categories, grouped, normalizedSearch]);
+
+  function toggleCategoryCollapsed(categoryId) {
+    setCollapsedCategoryIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(categoryId)) next.delete(categoryId);
+      else next.add(categoryId);
+      return next;
+    });
+  }
+
+  function enterSelectionMode() {
+    setSelectionMode(true);
+  }
 
   async function onPickCategoryImageFile(e) {
     const file = e.target.files?.[0];
@@ -1006,8 +1054,11 @@ export default function ItemsTab({ embedded = false }) {
     }
   }
 
+  const visibleItemCount =
+    [...filteredCatalog.groups.values()].reduce((sum, list) => sum + list.length, 0) + filteredCatalog.uncategorized.length;
+
   return (
-    <div className="space-y-6 [color-scheme:light]">
+    <div className={cn("space-y-4 [color-scheme:light]", selectionMode ? "pb-28" : "pb-6")}>
       {hydrated && !activeMenu ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           {t("items.selectMenu")}
@@ -1032,145 +1083,28 @@ export default function ItemsTab({ embedded = false }) {
         )}
       </div>
 
-      {activeMenu?.id ? <ContextTip>{t("ux.tip.items.csv")}</ContextTip> : null}
-
-      <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="text-sm font-semibold text-zinc-900">{t("items.bulk.title")}</div>
-            {selectionMode ? (
-              <div className="mt-1 text-xs text-zinc-500">
-                {t("items.bulk.selectedCount", { count: selectedItemIds.size })}
-              </div>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant={selectionMode ? "primary" : "secondary"}
-              size="sm"
-              disabled={loading || bulkBusy || !items.length}
-              onClick={() => {
-                if (selectionMode) exitSelectionMode();
-                else setSelectionMode(true);
-              }}
-            >
-              {selectionMode ? t("items.bulk.clearSelection") : t("items.bulk.select")}
-            </Button>
-            {selectionMode ? (
-              <Button type="button" variant="ghost" size="sm" disabled={bulkBusy || !items.length} onClick={selectAllItems}>
-                {t("items.bulk.selectAll")}
-              </Button>
-            ) : null}
-            <Button type="button" variant="secondary" size="sm" disabled={loading || bulkBusy || !items.length} onClick={exportCurrentMenuCsv}>
-              {t("items.import.exportCsv")}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={loading || bulkBusy || !items.length}
-              onClick={() => {
-                setDiscountScope(selectedItemIds.size ? "selected" : "all");
-                setDiscountCategoryId(categories[0]?.id ?? "");
-                setDiscountOpen(true);
-              }}
-            >
-              {t("items.bulk.discount")}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" disabled={loading || bulkBusy || !items.length} onClick={clearBulkDiscount}>
-              {t("items.bulk.clearDiscount")}
-            </Button>
-            {selectionMode && selectedItemIds.size ? (
-              <Button type="button" variant="danger" size="sm" disabled={bulkBusy} onClick={() => setDeleteSelectedOpen(true)}>
-                {t("items.bulk.deleteSelected")}
-              </Button>
-            ) : null}
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              disabled={loading || bulkBusy || (!items.length && !categories.length)}
-              onClick={() => setDeleteAllOpen(true)}
-            >
-              {t("items.bulk.deleteAll")}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Card 1: Voice */}
-        <button
-          type="button"
-          disabled={loading || (hydrated && !activeMenu)}
-          onClick={() => {
-            setVoiceModalMode("voice");
-            setVoiceModalOpen(true);
-          }}
-          className="group relative flex flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-soft transition-all hover:border-zinc-300 hover:shadow-md disabled:opacity-60 disabled:hover:border-zinc-200/70 disabled:hover:shadow-soft"
-        >
-          <div className="rounded-xl bg-zinc-100 p-3 text-zinc-700 transition-colors group-hover:bg-zinc-200">
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
-              <path d="M12 5a3 3 0 0 1 3 3v4a3 3 0 1 1-6 0V8a3 3 0 0 1 3-3Z" stroke="currentColor" strokeWidth="2" />
-              <path d="M7 11v1a5 5 0 0 0 10 0v-1M12 17v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </div>
-          <div className="text-sm font-semibold text-zinc-900">{t("items.voice.title")}</div>
-        </button>
-
-        {/* Card 2: Photo */}
-        <button
-          type="button"
-          disabled={loading || (hydrated && !activeMenu) || voiceImportBusy}
-          onClick={() => {
-            setVoiceModalMode("photo");
-            setVoiceModalOpen(true);
-          }}
-          className="group relative flex flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-soft transition-all hover:border-zinc-300 hover:shadow-md disabled:opacity-60 disabled:hover:border-zinc-200/70 disabled:hover:shadow-soft"
-        >
-          <div className="rounded-xl bg-red-50 p-3 text-red-600 transition-colors group-hover:bg-red-100">
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" stroke="currentColor" strokeWidth="2"/>
-              <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
-              <path d="M21 15l-5-5L5 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </div>
-          <div className="text-sm font-semibold text-zinc-900">{t("items.voice.photo.label")}</div>
-        </button>
-
-        {/* Card 3: CSV */}
-        <button
-          type="button"
-          disabled={loading || (hydrated && !activeMenu)}
-          onClick={() => setImportOpen(true)}
-          className="group relative flex flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-soft transition-all hover:border-zinc-300 hover:shadow-md disabled:opacity-60 disabled:hover:border-zinc-200/70 disabled:hover:shadow-soft"
-        >
-          <div className="rounded-xl bg-emerald-50 p-3 text-emerald-600 transition-colors group-hover:bg-emerald-100">
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M14 2v6h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M8 13h8M8 17h8M8 9h2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </div>
-          <div className="text-sm font-semibold text-zinc-900">{t("items.import.cta")}</div>
-        </button>
-
-        {/* Card 4: Manual */}
-        <button
-          type="button"
-          disabled={loading || (hydrated && !activeMenu) || categories.length === 0}
-          onClick={openAdd}
-          className="group relative flex flex-col items-center justify-center gap-3 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-soft transition-all hover:border-zinc-300 hover:shadow-md disabled:opacity-60 disabled:hover:border-zinc-200/70 disabled:hover:shadow-soft"
-        >
-          <div className="rounded-xl bg-blue-50 p-3 text-blue-600 transition-colors group-hover:bg-blue-100">
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </div>
-          <div className="text-sm font-semibold text-zinc-900">{t("items.addBtn")}</div>
-        </button>
-      </div>
+      <CatalogToolbar
+        t={t}
+        stats={catalogStats}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        disabled={loading || bulkBusy || (hydrated && !activeMenu)}
+        canAddItem={categories.length > 0}
+        onAddItem={openAdd}
+        onAddCategory={openCategoryAdd}
+        onImportCsv={() => setImportOpen(true)}
+        onExportCsv={exportCurrentMenuCsv}
+        onImportVoice={() => {
+          setVoiceModalMode("voice");
+          setVoiceModalOpen(true);
+        }}
+        onImportPhoto={() => {
+          setVoiceModalMode("photo");
+          setVoiceModalOpen(true);
+        }}
+        onEnterSelectionMode={enterSelectionMode}
+        onDeleteAll={() => setDeleteAllOpen(true)}
+      />
 
       {error ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -1180,24 +1114,16 @@ export default function ItemsTab({ embedded = false }) {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-sm font-semibold text-zinc-900">
-              {t("items.allItems")}{" "}
-              <span className="ml-2 rounded-full border border-zinc-200/70 bg-white px-2 py-0.5 text-xs font-semibold text-zinc-700">
-                {items.length}
+              {normalizedSearch ? t("items.toolbar.searchResults", { count: visibleItemCount }) : t("items.allItems")}
+              <span className="ms-2 rounded-full border border-zinc-200/70 bg-white px-2 py-0.5 text-xs font-semibold text-zinc-700">
+                {normalizedSearch ? visibleItemCount : items.length}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              {categories.length === 0 ? (
-                <Button variant="primary" size="sm" onClick={openCategoryAdd}>
-                  {t("items.createCatsFirst")}
-                </Button>
-              ) : (
-                <Button variant="secondary" size="sm" onClick={openCategoryAdd} disabled={loading || (hydrated && !activeMenu)}>
-                  {t("cat.add")}
-                </Button>
-              )}
-            </div>
+            {selectionMode ? (
+              <span className="text-xs font-medium text-indigo-700">{t("items.bulk.selectedCount", { count: selectedItemIds.size })}</span>
+            ) : null}
           </div>
         </CardHeader>
         <CardContent>
@@ -1207,24 +1133,40 @@ export default function ItemsTab({ embedded = false }) {
               <Skeleton className="h-[4.5rem]" />
               <Skeleton className="h-[4.5rem]" />
             </div>
+          ) : categories.length === 0 ? (
+            <div className="rounded-2xl border border-zinc-200/70 bg-white p-5 text-sm text-zinc-600">
+              <div className="font-semibold text-zinc-900">{t("items.createCatsFirst")}</div>
+              <p className="mt-2">{t("cat.empty")}</p>
+              <div className="mt-4">
+                <Button className="min-h-11" onClick={openCategoryAdd}>
+                  {t("cat.add")}
+                </Button>
+              </div>
+            </div>
           ) : items.length === 0 ? (
             <div className="rounded-2xl border border-zinc-200/70 bg-white p-5 text-sm text-zinc-600">
               <div className="font-semibold text-zinc-900">{t("empty.items.title")}</div>
               <p className="mt-2">{t("empty.items.hint")}</p>
               <div className="mt-4">
-                <Button className="min-h-11" onClick={openAdd} disabled={categories.length === 0}>
+                <Button className="min-h-11" onClick={openAdd}>
                   {t("items.addInCard")}
                 </Button>
               </div>
             </div>
+          ) : visibleItemCount === 0 ? (
+            <div className="rounded-2xl border border-zinc-200/70 bg-white p-5 text-sm text-zinc-600">
+              <div className="font-semibold text-zinc-900">{t("items.toolbar.noResults")}</div>
+            </div>
           ) : (
-            <div className="space-y-7">
+            <div className="space-y-5">
               {categories.map((cat) => {
-                const list = grouped.groups.get(cat.id) ?? [];
+                const list = filteredCatalog.groups.get(cat.id) ?? [];
+                if (!list.length) return null;
+                const collapsed = collapsedCategoryIds.has(cat.id);
                 return (
-                  <div key={cat.id} className="space-y-3">
-                    <div className="flex items-end justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
+                  <div key={cat.id} className="space-y-2">
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200/70 bg-zinc-50/80 px-3 py-2">
+                      <div className="flex min-w-0 items-center gap-3">
                         {selectionMode ? (
                           <input
                             type="checkbox"
@@ -1234,7 +1176,22 @@ export default function ItemsTab({ embedded = false }) {
                             aria-label={t("items.bulk.selectAll")}
                           />
                         ) : null}
-                        <label className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+                        <button
+                          type="button"
+                          onClick={() => toggleCategoryCollapsed(cat.id)}
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition hover:bg-zinc-100"
+                          aria-label={collapsed ? t("items.toolbar.expand") : t("items.toolbar.collapse")}
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            className={cn("h-4 w-4 transition", collapsed ? "-rotate-90" : "rotate-0")}
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </button>
+                        <label className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-zinc-200 bg-white">
                           {cat.imageUrl ? (
                             <img src={cat.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
                           ) : (
@@ -1256,14 +1213,10 @@ export default function ItemsTab({ embedded = false }) {
                         </label>
                         <div className="min-w-0">
                           <div className="truncate text-sm font-semibold text-zinc-900">{cat.name}</div>
-                          <div className="text-xs text-zinc-500">
-                            {t("preview.itemCount", { n: list.length })}
-                            <span className="mx-1">•</span>
-                            {cat.imageUrl ? t("cat.changeImage") : t("cat.addImage")}
-                          </div>
+                          <div className="text-xs text-zinc-500">{t("preview.itemCount", { n: list.length })}</div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-1">
                         <Button variant="ghost" size="sm" onClick={() => { setCategoryId(cat.id); openAdd(); }}>
                           {t("items.addShort")}
                         </Button>
@@ -1276,12 +1229,8 @@ export default function ItemsTab({ embedded = false }) {
                       </div>
                     </div>
 
-                    {list.length === 0 ? (
-                      <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 text-sm text-zinc-600">
-                        {t("empty.categoryItems")}
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
+                    {!collapsed ? (
+                      <div className="space-y-2 ps-1">
                         {list.map((item) => {
                           const initials = (item.name.trim()[0] ?? "I").toUpperCase();
                           return (
@@ -1301,19 +1250,19 @@ export default function ItemsTab({ embedded = false }) {
                           );
                         })}
                       </div>
-                    )}
+                    ) : null}
                   </div>
                 );
               })}
 
-              {grouped.uncategorized.length > 0 ? (
+              {filteredCatalog.uncategorized.length > 0 ? (
                 <div className="space-y-3">
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold text-zinc-900">{t("items.uncategorized")}</div>
-                    <div className="text-xs text-zinc-500">{t("items.count", { n: grouped.uncategorized.length })}</div>
+                    <div className="text-xs text-zinc-500">{t("items.count", { n: filteredCatalog.uncategorized.length })}</div>
                   </div>
                   <div className="space-y-2">
-                    {grouped.uncategorized.map((item) => {
+                    {filteredCatalog.uncategorized.map((item) => {
                       const initials = (item.name.trim()[0] ?? "I").toUpperCase();
                       return (
                         <ItemCompactRow
@@ -1338,17 +1287,22 @@ export default function ItemsTab({ embedded = false }) {
           )}
         </CardContent>
       </Card>
-      <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="text-sm font-semibold text-zinc-900">{t("cat.add")}</div>
-            <div className="text-xs text-zinc-600">Keep items organized by creating categories here directly.</div>
-          </div>
-          <Button type="button" variant="secondary" onClick={openCategoryAdd}>
-            {t("cat.add")}
-          </Button>
-        </div>
-      </div>
+
+      <FloatingBulkBar
+        open={selectionMode}
+        t={t}
+        selectedCount={selectedItemIds.size}
+        busy={bulkBusy}
+        onSelectAll={selectAllItems}
+        onDiscount={() => {
+          setDiscountScope(selectedItemIds.size ? "selected" : "all");
+          setDiscountCategoryId(categories[0]?.id ?? "");
+          setDiscountOpen(true);
+        }}
+        onClearDiscount={clearBulkDiscount}
+        onDeleteSelected={() => setDeleteSelectedOpen(true)}
+        onExit={exitSelectionMode}
+      />
 
       <Modal
         open={voiceModalOpen}
