@@ -10,7 +10,7 @@ import { ArrowRight, Heart, Search, Plus } from "lucide-react";
 export default function MallBrowseTemplate({ menu, categories, settings, runtime, builder }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const mallSlug = searchParams?.get("mall") || "";
+  const mallSlug = searchParams?.get("mall") || menu?.mall?.slug || "";
 
   const [mallData, setMallData] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");

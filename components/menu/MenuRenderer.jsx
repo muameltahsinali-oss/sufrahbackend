@@ -21,7 +21,7 @@ import AboutPage from "./AboutPage";
 import BottomNavigationBar from "../mall/BottomNavigationBar";
 import MallThemeStyles from "../mall/MallThemeStyles";
 
-function MenuRendererInner({ data, previewTemplate, previewSettings, builder, draftSettingsOnly, hideChrome, previewMode }) {
+function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSettings, builder, draftSettingsOnly, hideChrome, previewMode }) {
   const normalizedData = useMemo(() => {
     const menuRaw = data?.menu || null;
     const categoriesRaw = Array.isArray(data?.categories) ? data.categories : [];
@@ -51,11 +51,14 @@ function MenuRendererInner({ data, previewTemplate, previewSettings, builder, dr
   const categories = normalizedData.categories;
 
   const searchParams = useSearchParams();
-  const mallSlug = searchParams?.get("mall");
+  const mallSlug = previewMallSlug || searchParams?.get("mall") || menu?.mall?.slug || "";
   const isMallMode = Boolean(menu?.is_mall_mode || mallSlug);
   const themeColor = menu?.mall?.settings?.theme_color || menu?.mall?.settings?.themeColor;
 
-  const requestedTemplate = mallSlug ? "mall-browse" : String(previewTemplate || menu?.template || "").trim();
+  const mallTemplate = menu?.mall?.settings?.template || "mall-browse";
+  const requestedTemplate = mallSlug
+    ? mallTemplate
+    : String(previewTemplate || menu?.template || "").trim();
   const resolvedId = resolveTemplateId(requestedTemplate);
   const entry = getTemplateEntry(resolvedId);
   const TemplateComponent = entry.component;
@@ -179,6 +182,7 @@ const MenuRenderer = memo(MenuRendererInner, (prev, next) => {
   if (prev.hideChrome !== next.hideChrome) return false;
   if (prev.previewMode !== next.previewMode) return false;
   if (prev.previewTemplate !== next.previewTemplate) return false;
+  if (prev.previewMallSlug !== next.previewMallSlug) return false;
   if (prev.draftSettingsOnly !== next.draftSettingsOnly) return false;
   return prev.previewSettings === next.previewSettings;
 });

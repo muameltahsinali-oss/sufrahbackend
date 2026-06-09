@@ -10,16 +10,13 @@ import { FloatingInput } from "../../../../components/ui/FloatingInput";
 import { cn } from "../../../../components/ui/cn";
 import { useToastStore } from "../../../../components/ui/toastStore";
 import MenuRenderer from "../../../../components/menu/MenuRenderer";
-import { isTemplateAllowed } from "../../../../lib/permissions";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
 import { useI18n } from "../../../../lib/i18n/useI18n";
-import { listTemplateIds } from "../../../../templates/registry";
 
-const TEMPLATE_IDS = listTemplateIds();
 const MODE_IDS = /** @type {const} */ (["online", "internal", "both"]);
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
-function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
+function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes, mall = null) {
   const baseMenu = menu && typeof menu === "object" ? menu : {};
   const categories = Array.isArray(categoriesRes?.data) ? categoriesRes.data : [];
   const items = Array.isArray(itemsRes?.data) ? itemsRes.data : [];
@@ -50,6 +47,8 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
     });
   }
 
+  const mallTemplate = mall?.settings?.template || "mall-browse";
+
   return {
     menu: {
       id: baseMenu.id,
@@ -57,54 +56,20 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
       slug: String(baseMenu?.slug ?? ""),
       phone: baseMenu?.phone ?? null,
       whatsapp: baseMenu?.whatsapp ?? null,
-      template: baseMenu?.template ?? null,
+      template: mall ? mallTemplate : (baseMenu?.template ?? null),
       mode: baseMenu?.mode ?? null,
       settings: baseMenu?.settings ?? {},
       created_at: baseMenu?.created_at ?? null,
+      is_mall_mode: Boolean(mall),
+      mall: mall || null,
     },
     categories: Array.from(grouped.values()),
   };
 }
 
-function SelectField({ value, onChange, label, disabled, children, dir }) {
-  return (
-    <div className="relative">
-      <select
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        className={cn(
-          "h-12 w-full appearance-none rounded-xl border border-zinc-200 bg-white px-3 pt-4 text-sm text-zinc-900 shadow-sm outline-none transition",
-          "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
-          disabled && "bg-zinc-50 text-zinc-400 cursor-not-allowed border-zinc-200"
-        )}
-      >
-        {children}
-      </select>
-      <label className={cn(
-        "pointer-events-none absolute top-2 text-xs font-semibold text-zinc-500",
-        dir === "rtl" ? "right-3" : "left-3"
-      )}>
-        {label}
-      </label>
-      <svg
-        viewBox="0 0 24 24"
-        className={cn(
-          "pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500",
-          dir === "rtl" ? "left-3" : "right-3"
-        )}
-        fill="none"
-        aria-hidden="true"
-      >
-        <path d="M7 10l5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    </div>
-  );
-}
-
 export default function TenantMenuSettingsPage() {
   const router = useRouter();
-  const { t, dir } = useI18n();
+  const { t } = useI18n();
   const pushToast = useToastStore((s) => s.push);
   const hydrated = useMenuContext((s) => s.hydrated);
   const activeMenu = useMenuContext((s) => s.activeMenu);
@@ -122,7 +87,6 @@ export default function TenantMenuSettingsPage() {
   const [slug, setSlug] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [template, setTemplate] = useState("fast-food-modern");
   const [mode, setMode] = useState("online");
   const [googleMapLink, setGoogleMapLink] = useState("");
   const [baseSettings, setBaseSettings] = useState(() => normalizeMenuSettings({}));
@@ -132,8 +96,8 @@ export default function TenantMenuSettingsPage() {
   // New brand customization states
   const [logo, setLogo] = useState("");
   const [cover, setCover] = useState("");
-  const [accentColor, setAccentColor] = useState("#4f46e5");
   const [description, setDescription] = useState("");
+  const [mallPreview, setMallPreview] = useState(null);
   const [instagram, setInstagram] = useState("");
   const [website, setWebsite] = useState("");
   const [operatingHours, setOperatingHours] = useState([]);
@@ -196,15 +160,13 @@ export default function TenantMenuSettingsPage() {
     setSlug(String(m.slug ?? ""));
     setPhone(String(m.phone ?? ""));
     setWhatsapp(String(m.whatsapp ?? ""));
-    setTemplate(String(m.template || "fast-food-modern"));
     setMode(String(m.mode || "online"));
-    
+
     const normalized = normalizeMenuSettings(m.settings && typeof m.settings === "object" ? m.settings : {});
     setBaseSettings(normalized);
     setGoogleMapLink(normalized.googleMapLink || "");
     setLogo(normalized.logo || "");
     setCover(normalized.cover || "");
-    setAccentColor(normalized.accentColor || "#4f46e5");
     setDescription(normalized.description || "");
     setInstagram(normalized.instagram || "");
     setWebsite(normalized.website || "");
@@ -240,12 +202,29 @@ export default function TenantMenuSettingsPage() {
       const m = json?.data;
       if (m) {
         applyMenuData(m);
+        const mallFromMenu =
+          Array.isArray(m?.malls) && m.malls.length > 0
+            ? m.malls[0]
+            : Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0
+              ? activeMenu.malls[0]
+              : null;
+        let mallMeta = mallFromMenu;
+        if (mallFromMenu?.slug) {
+          try {
+            const mallRes = await menuApi.getPublicMall(mallFromMenu.slug);
+            if (mallRes?.data) mallMeta = mallRes.data;
+          } catch {
+            // Keep menu-linked mall metadata when public endpoint is unavailable.
+          }
+        }
+        if (loadRequestRef.current !== requestId) return;
+        setMallPreview(mallMeta);
         const [categoriesRes, itemsRes] = await Promise.all([
           menuApi.getCategories(id),
           menuApi.getItems(id),
         ]);
         if (loadRequestRef.current !== requestId) return;
-        setPreviewData(buildPreviewDataFromAuthMenu(m, categoriesRes, itemsRes));
+        setPreviewData(buildPreviewDataFromAuthMenu(m, categoriesRes, itemsRes, mallMeta));
       }
     } catch (e) {
       if (loadRequestRef.current !== requestId) return;
@@ -262,15 +241,19 @@ export default function TenantMenuSettingsPage() {
     if (activeMenu?.id) loadMenu();
   }, [activeMenu?.id, loadMenu]);
 
+  const activeMall = useMemo(() => {
+    if (mallPreview) return mallPreview;
+    if (Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0) return activeMenu.malls[0];
+    return null;
+  }, [mallPreview, activeMenu]);
+
   const publicMenuUrl = useMemo(() => {
     if (typeof window === "undefined" || !slug.trim()) return "";
-    const isMallRest = Boolean(activeMenu?.is_mall_restaurant);
-    const activeMall = isMallRest && Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0 ? activeMenu.malls[0] : null;
     if (activeMall?.slug) {
       return `${window.location.origin}/${encodeURIComponent(slug.trim())}?mall=${encodeURIComponent(activeMall.slug)}`;
     }
     return `${window.location.origin}/${encodeURIComponent(slug.trim())}`;
-  }, [slug, activeMenu]);
+  }, [slug, activeMall]);
 
   const handleHoursChange = (index, field, value) => {
     setOperatingHours(prev => {
@@ -288,13 +271,12 @@ export default function TenantMenuSettingsPage() {
       ...baseSettings,
       logo,
       cover,
-      accentColor,
       description,
       instagram,
       website,
       operating_hours: operatingHours
     });
-  }, [baseSettings, logo, cover, accentColor, description, instagram, website, operatingHours]);
+  }, [baseSettings, logo, cover, description, instagram, website, operatingHours]);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -308,7 +290,6 @@ export default function TenantMenuSettingsPage() {
         googleMapLink: googleMapLink.trim(),
         logo: logo.trim(),
         cover: cover.trim(),
-        accentColor: accentColor.trim(),
         description: description.trim(),
         instagram: instagram.trim(),
         website: website.trim(),
@@ -319,7 +300,6 @@ export default function TenantMenuSettingsPage() {
         slug: slug.trim() || null,
         phone: phone.trim() || null,
         whatsapp: whatsapp.trim() || null,
-        template: template.trim() || null,
         mode,
         settings: mergedSettings,
       };
@@ -391,24 +371,6 @@ export default function TenantMenuSettingsPage() {
                 </a>
               </div>
             ) : null}
-            <div>
-              <label className="block text-xs font-semibold text-zinc-500 mb-1">{t("tenantSettings.accentColor")}</label>
-              <div className="flex gap-2 items-center">
-                <input
-                  type="color"
-                  value={accentColor}
-                  onChange={(e) => setAccentColor(e.target.value)}
-                  className="h-10 w-12 cursor-pointer rounded-xl border border-zinc-200 bg-white"
-                />
-                <input
-                  type="text"
-                  value={accentColor}
-                  onChange={(e) => setAccentColor(e.target.value)}
-                  className="h-10 flex-1 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-mono focus:border-zinc-300 focus:outline-none"
-                  dir="ltr"
-                />
-              </div>
-            </div>
             {/* Description Textarea */}
             <div className="relative">
               <textarea
@@ -571,27 +533,6 @@ export default function TenantMenuSettingsPage() {
             </div>
           </div>
 
-          {/* Restrictions Indicator */}
-          <div className="space-y-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">{t("tenantSettings.mallPolicies")}</h2>
-            <SelectField
-              label={t("tenantSettings.templateStyle")}
-              value={template}
-              onChange={(e) => setTemplate(e.target.value)}
-              disabled={true}
-              dir={dir}
-            >
-              {TEMPLATE_IDS.map((tid) => (
-                <option key={tid} value={tid}>
-                  {tid}
-                </option>
-              ))}
-            </SelectField>
-            <p className="text-xs text-amber-600 font-semibold">
-              {t("tenantSettings.templateLocked")}
-            </p>
-          </div>
-
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" loading={saving} disabled={saving || !name.trim()}>
               {t("tenantSettings.saveBtn")}
@@ -609,10 +550,11 @@ export default function TenantMenuSettingsPage() {
               {previewData ? (
                 <MenuRenderer
                   data={previewData}
-                  previewTemplate={template}
+                  previewMallSlug={activeMall?.slug || ""}
                   previewSettings={previewSettings}
                   draftSettingsOnly
                   hideChrome
+                  previewMode
                 />
               ) : loading ? (
                 <div className="p-4 text-sm text-zinc-600">{t("tenantSettings.loadingPreview")}</div>
