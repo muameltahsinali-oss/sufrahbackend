@@ -16,6 +16,20 @@ function normalizePriceInput(value) {
   return `${parts[0]}.${parts.slice(1).join("")}`;
 }
 
+function summarizeVariants(optionGroups) {
+  const groups = Array.isArray(optionGroups) ? optionGroups : [];
+  return groups
+    .map((group) => {
+      const options = Array.isArray(group?.options) ? group.options : [];
+      const labels = options.map((option) => cleanText(option?.name)).filter(Boolean);
+      if (!labels.length) return "";
+      const groupName = cleanText(group?.name);
+      return groupName ? `${groupName}: ${labels.join("، ")}` : labels.join("، ");
+    })
+    .filter(Boolean)
+    .join(" • ");
+}
+
 function createDraft(catalog) {
   const categories = Array.isArray(catalog?.categories)
     ? catalog.categories.map((category) => ({
@@ -25,6 +39,8 @@ function createDraft(catalog) {
               name: cleanText(item?.name),
               price: String(Number(item?.price) || 0),
               estimated: Boolean(item?.estimated),
+              optionGroups: Array.isArray(item?.optionGroups) ? item.optionGroups : [],
+              variantsSummary: summarizeVariants(item?.optionGroups),
             }))
           : [],
       }))
@@ -106,6 +122,7 @@ export default function AiCatalogReviewModal({
             name: cleanText(item?.name),
             price: Number(item?.price),
             estimated: Boolean(item?.estimated),
+            optionGroups: Array.isArray(item?.optionGroups) ? item.optionGroups : [],
           }))
           .filter((item) => item.name && Number.isFinite(item.price) && item.price >= 0),
       }))
@@ -199,6 +216,11 @@ export default function AiCatalogReviewModal({
                     <Button type="button" variant="ghost" size="sm" onClick={() => removeItem(categoryIndex, itemIndex)} disabled={busy}>
                       {copy.removeItem}
                     </Button>
+                    {item.variantsSummary ? (
+                      <div className="sm:col-span-3 rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-xs text-indigo-800">
+                        {item.variantsSummary}
+                      </div>
+                    ) : null}
                   </div>
                 ))}
               </div>

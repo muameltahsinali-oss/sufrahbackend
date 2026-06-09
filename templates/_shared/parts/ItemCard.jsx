@@ -4,6 +4,7 @@ import { cn } from "../../../components/ui/cn";
 import { initials } from "../utils/initials";
 import { hasItemCustomization } from "../utils/hasItemCustomization";
 import { formatPrice } from "../utils/formatPrice";
+import ItemPriceDisplay from "./ItemPriceDisplay";
 import { useLocaleStore } from "../../../store/localeStore";
 import { useHydrationSafeLocale } from "../../../lib/hooks/useHydrationSafeLocale";
 
@@ -125,7 +126,7 @@ export default function ItemCard({
           ) : null}
           <div className="min-w-0">
             <div className={cn("truncate text-sm font-semibold", text)}>{item.name}</div>
-            <div className={cn("mt-1 text-sm font-semibold", text)}>{formatPrice(item.price, settings, locale)}</div>
+            <ItemPriceDisplay item={item} settings={settings} locale={locale} className="mt-1" />
             {categoryName ? <div className={cn("mt-0.5 text-[11px]", muted)}>{categoryName}</div> : null}
           </div>
         </div>
@@ -154,7 +155,7 @@ export default function ItemCard({
           {categoryName ? <div className={cn("mt-1 text-[11px] uppercase tracking-wider", muted)}>{categoryName}</div> : null}
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <div className={cn("text-base font-semibold", text)}>{formatPrice(item.price, settings, locale)}</div>
+          <ItemPriceDisplay item={item} settings={settings} locale={locale} priceClassName={cn("text-base font-semibold", text)} />
           {action}
         </div>
       </div>
@@ -200,7 +201,13 @@ export default function ItemCard({
               <div className={cn("mt-1 text-sm leading-relaxed", muted)}>{item.description || " "}</div>
             </div>
             <div className="flex items-center justify-between gap-3 border-t pt-2.5" style={{ borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(39,39,42,0.14)" }}>
-              <div className={cn("text-sm font-semibold tabular-nums", text)}>{formatPrice(item.price, settings, locale)}</div>
+              <ItemPriceDisplay
+                item={item}
+                settings={settings}
+                locale={locale}
+                priceClassName={cn("text-sm font-semibold tabular-nums", text)}
+                saleClassName="text-sm font-semibold text-emerald-600 tabular-nums"
+              />
               {editorialAction}
             </div>
           </div>
@@ -242,13 +249,22 @@ export default function ItemCard({
             )}
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent p-4 text-white">
               <div className="truncate text-sm font-semibold">{item.name}</div>
-              <div className="mt-0.5 text-sm font-semibold">{formatPrice(item.price, settings, locale)}</div>
+              <div className="mt-0.5">
+                <ItemPriceDisplay
+                  item={item}
+                  settings={settings}
+                  locale={locale}
+                  priceClassName="text-sm font-semibold text-white"
+                  compareClassName="text-xs text-white/70 line-through"
+                  saleClassName="text-sm font-semibold text-white"
+                />
+              </div>
             </div>
           </div>
         ) : (
           <div className="p-4">
             <div className={cn("text-sm font-semibold", text)}>{item.name}</div>
-            <div className={cn("mt-1 text-sm font-semibold", text)}>{formatPrice(item.price, settings, locale)}</div>
+            <ItemPriceDisplay item={item} settings={settings} locale={locale} className="mt-1" />
           </div>
         )}
         {action ? (
@@ -294,7 +310,7 @@ export default function ItemCard({
       <div className="flex flex-1 flex-col p-4">
         <div className="min-w-0 flex-1">
           <div className={cn("truncate text-sm font-semibold", text)}>{item.name}</div>
-          <div className={cn("mt-1 text-sm font-semibold", text)}>{formatPrice(item.price, settings, locale)}</div>
+          <ItemPriceDisplay item={item} settings={settings} locale={locale} className="mt-1" />
           {categoryName ? <div className={cn("mt-1 text-[11px]", muted)}>{categoryName}</div> : null}
           {customizable && !unavailable ? (
             <div className={cn("mt-1 text-[11px]", muted)}>خصص الصنف قبل الإضافة</div>

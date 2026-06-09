@@ -129,7 +129,7 @@ export default function MenuPhotoAiLauncher({
         if (hint) form.set("hint", hint);
         form.set("locale", locale === "ar" ? "ar" : "en");
         const parsedJson = await menuApi.parseMenuPhotoWithAi(form);
-        const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint });
+        const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint, locale });
         if (!normalized.categories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
         setReviewDraft(normalized);
         setReviewOpen(true);

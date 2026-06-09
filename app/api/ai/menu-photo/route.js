@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 const MAX_FILES = 6;
 const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024;
-const DEFAULT_MODEL = "gemini-2.0-flash";
+const DEFAULT_MODEL = "gemini-2.5-flash";
 const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 
 function cleanText(value) {
@@ -34,7 +34,7 @@ function buildPrompt({ locale, hint }) {
     "{",
     '  "menu_name_suggestion": "string",',
     '  "categories": [',
-    '    { "name": "string", "items": [ { "name": "string", "price": 0 } ] }',
+    '    { "name": "string", "items": [ { "name": "string", "price": 0, "variants": [ { "name": "string", "price": 0 } ] } ] }',
     "  ],",
     '  "identity": {',
     '    "primaryColor": "#RRGGBB or empty string",',
@@ -45,6 +45,8 @@ function buildPrompt({ locale, hint }) {
     "}",
     "Rules:",
     "- Preserve dish names as written when possible. Do not invent many items.",
+    "- If one dish has sizes/types (small, medium, large, family), return ONE item with variants — never separate items per size.",
+    "- Example: {name:'Burger', price:8000, variants:[{name:'Small',price:8000},{name:'Large',price:10000}]}.",
     "- Price must be a number only; if missing, estimate realistic IQD price.",
     "- Keep categories concise and non-empty.",
     "- If a color/font is unknown, return empty string.",

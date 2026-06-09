@@ -29,8 +29,15 @@ function normalizeItemInput(input) {
   const categoryId = String(input?.categoryId ?? "");
   const imageUrl = String(input?.imageUrl ?? "").trim();
   const available = Boolean(input?.available);
+  const compareAtNum =
+    input?.compareAtPrice === null || input?.compareAtPrice === ""
+      ? null
+      : typeof input?.compareAtPrice === "number"
+        ? input.compareAtPrice
+        : Number(input?.compareAtPrice);
+  const compareAtPrice = Number.isFinite(compareAtNum) && compareAtNum > 0 ? compareAtNum : null;
   const optionGroups = Array.isArray(input?.optionGroups) ? input.optionGroups : [];
-  return { name, description, contents, price: priceNum, categoryId, imageUrl, available, optionGroups };
+  return { name, description, contents, price: priceNum, compareAtPrice, categoryId, imageUrl, available, optionGroups };
 }
 
 export const useMenuStore = create((set, get) => ({
@@ -71,6 +78,10 @@ export const useMenuStore = create((set, get) => ({
         description: String(it.description ?? ""),
         contents: String(it.contents ?? ""),
         price: Number(it.price),
+        compareAtPrice:
+          it.compare_at_price === null || it.compare_at_price === undefined || it.compare_at_price === ""
+            ? null
+            : Number(it.compare_at_price),
         imageUrl: resolveAssetUrl(it.image),
         available: Boolean(it.available),
         optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
@@ -150,7 +161,8 @@ export const useMenuStore = create((set, get) => ({
   },
 
   addItem: async (input) => {
-    const { name, description, contents, price, categoryId, imageUrl, available, optionGroups } = normalizeItemInput(input);
+    const { name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups } =
+      normalizeItemInput(input);
     if (!name) return null;
     if (!Number.isFinite(price) || price < 0) return null;
     if (!categoryId) return null;
@@ -165,6 +177,7 @@ export const useMenuStore = create((set, get) => ({
         description: description || null,
         contents: contents || null,
         price,
+        compare_at_price: compareAtPrice,
         image: imageUrl || null,
         available,
         option_groups: optionGroups,
@@ -178,6 +191,10 @@ export const useMenuStore = create((set, get) => ({
         description: String(it.description ?? ""),
         contents: String(it.contents ?? ""),
         price: Number(it.price),
+        compareAtPrice:
+          it.compare_at_price === null || it.compare_at_price === undefined || it.compare_at_price === ""
+            ? null
+            : Number(it.compare_at_price),
         imageUrl: resolveAssetUrl(it.image),
         available: Boolean(it.available),
         optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
@@ -196,7 +213,8 @@ export const useMenuStore = create((set, get) => ({
     if (!current) return;
 
     const merged = { ...current, ...patch };
-    const { name, description, contents, price, categoryId, imageUrl, available, optionGroups } = normalizeItemInput(merged);
+    const { name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups } =
+      normalizeItemInput(merged);
     if (!name) return;
     if (!Number.isFinite(price) || price < 0) return;
     if (!categoryId) return;
@@ -211,6 +229,7 @@ export const useMenuStore = create((set, get) => ({
         description: description || null,
         contents: contents || null,
         price,
+        compare_at_price: compareAtPrice,
         image: imageUrl || null,
         available,
         option_groups: optionGroups,
@@ -218,7 +237,9 @@ export const useMenuStore = create((set, get) => ({
 
       set((s) => ({
         items: s.items.map((it) =>
-          it.id === id ? { ...it, name, description, contents, price, categoryId, imageUrl, available, optionGroups } : it,
+          it.id === id
+            ? { ...it, name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups }
+            : it,
         ),
       }));
     } catch (e) {

@@ -1,5 +1,5 @@
 import { menuApi } from "./menu.api";
-import { mergeAiIdentityIntoSettings } from "../../lib/ai/menuParseUtils";
+import { buildAiItemCreatePayload, mergeAiIdentityIntoSettings } from "../../lib/ai/menuParseUtils";
 
 /**
  * Create a menu + categories + items from a normalized AI catalog.
@@ -47,9 +47,7 @@ export async function createMenuFromAiCatalog(catalog, options = {}) {
       if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
       await menuApi.createItem(createdMenu.id, {
         category_id: createdCategory.id,
-        name: itemName,
-        price: itemPrice,
-        available: true,
+        ...buildAiItemCreatePayload(item),
       });
     }
   }

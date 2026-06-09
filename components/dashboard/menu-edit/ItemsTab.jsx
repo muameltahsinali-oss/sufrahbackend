@@ -25,7 +25,15 @@ import ContextTip from "../../../components/dashboard/ContextTip";
 import OptionGroupsBuilder from "../../../components/dashboard/OptionGroupsBuilder";
 import VoiceMenuInputPanel from "../../../components/dashboard/VoiceMenuInputPanel";
 import AiCatalogReviewModal from "../../../components/dashboard/AiCatalogReviewModal";
-import { mergeAiIdentityIntoSettings, normalizeAiCatalog, parseAiWithFallback } from "../../../lib/ai/menuParseUtils";
+import {
+  buildAiItemCreatePayload,
+  mergeAiIdentityIntoSettings,
+  normalizeAiCatalog,
+  parseAiWithFallback,
+} from "../../../lib/ai/menuParseUtils";
+import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
+import { downloadMenuCsv } from "../../../lib/menu/csvExport";
+import { hasItemSale } from "../../../lib/menu/itemPricing";
 
 function normalizePriceInput(value) {
   const cleaned = value.replace(/[^\d.]/g, "");
@@ -99,10 +107,30 @@ async function uploadItemImage({ menuId, file }) {
   return json?.data?.url || "";
 }
 
-function ItemCompactRow({ item, initials, formatPrice, t, toggleAvailability, openEdit, askDelete }) {
+function ItemCompactRow({
+  item,
+  initials,
+  formatPrice,
+  t,
+  toggleAvailability,
+  openEdit,
+  askDelete,
+  selectionMode = false,
+  selected = false,
+  onToggleSelect,
+}) {
   return (
     <div className="group flex flex-col gap-2 rounded-2xl border border-zinc-200/70 bg-white p-3 shadow-soft transition hover:border-zinc-300/80 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-2.5">
       <div className="flex min-w-0 flex-1 items-center gap-3">
+        {selectionMode ? (
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => onToggleSelect?.(item.id)}
+            className="h-4 w-4 shrink-0 rounded border-zinc-300"
+            aria-label={t("items.bulk.select")}
+          />
+        ) : null}
         <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
           {item.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -116,7 +144,14 @@ function ItemCompactRow({ item, initials, formatPrice, t, toggleAvailability, op
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold text-zinc-900">{item.name}</div>
           <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-zinc-500">
-            <span>{formatPrice(item.price)}</span>
+            {hasItemSale(item) ? (
+              <>
+                <span className="font-semibold text-emerald-700">{formatPrice(item.price)}</span>
+                <span className="line-through text-zinc-400">{formatPrice(item.compareAtPrice)}</span>
+              </>
+            ) : (
+              <span>{formatPrice(item.price)}</span>
+            )}
             <span className="font-mono text-[11px] text-zinc-400 tabular-nums" title={t("items.idLabel")}>
               #{item.id}
             </span>
@@ -240,6 +275,7 @@ export default function ItemsTab({ embedded = false }) {
   const [description, setDescription] = useState("");
   const [contents, setContents] = useState("");
   const [price, setPrice] = useState("");
+  const [compareAtPrice, setCompareAtPrice] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [available, setAvailable] = useState(true);
@@ -264,6 +300,16 @@ export default function ItemsTab({ embedded = false }) {
   const [aiReviewBusy, setAiReviewBusy] = useState(false);
   const [aiReviewOpen, setAiReviewOpen] = useState(false);
   const [aiReviewDraft, setAiReviewDraft] = useState(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedItemIds, setSelectedItemIds] = useState(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [deleteAllOpen, setDeleteAllOpen] = useState(false);
+  const [deleteSelectedOpen, setDeleteSelectedOpen] = useState(false);
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const [discountScope, setDiscountScope] = useState("all");
+  const [discountMode, setDiscountMode] = useState("percent");
+  const [discountValue, setDiscountValue] = useState("");
+  const [discountCategoryId, setDiscountCategoryId] = useState("");
 
   useEffect(() => {
     ensureLoaded();
@@ -312,6 +358,11 @@ export default function ItemsTab({ embedded = false }) {
     setDescription(next.description ?? "");
     setContents(next.contents ?? "");
     setPrice(next.price ?? "");
+    setCompareAtPrice(
+      next.compareAtPrice === null || next.compareAtPrice === undefined || next.compareAtPrice === ""
+        ? ""
+        : String(next.compareAtPrice),
+    );
     setCategoryId(next.categoryId ?? (categories[0]?.id ?? ""));
     setImageUrl(next.imageUrl ?? "");
     setAvailable(next.available ?? true);
@@ -332,7 +383,7 @@ export default function ItemsTab({ embedded = false }) {
       return;
     }
     setEditingId(null);
-    resetForm({ name: "", description: "", contents: "", price: "", imageUrl: "", available: true });
+    resetForm({ name: "", description: "", contents: "", price: "", compareAtPrice: "", imageUrl: "", available: true });
     setModalOpen(true);
   }
 
@@ -343,6 +394,7 @@ export default function ItemsTab({ embedded = false }) {
       description: item.description ?? "",
       contents: item.contents ?? "",
       price: String(item.price),
+      compareAtPrice: item.compareAtPrice ?? "",
       categoryId: item.categoryId,
       imageUrl: item.imageUrl ?? "",
       available: item.available,
@@ -382,8 +434,10 @@ export default function ItemsTab({ embedded = false }) {
     e.preventDefault();
     const trimmedName = name.trim();
     const numericPrice = Number(price);
+    const numericCompareAt = compareAtPrice.trim() === "" ? null : Number(compareAtPrice);
     if (!trimmedName) return;
     if (!Number.isFinite(numericPrice) || numericPrice < 0) return;
+    if (numericCompareAt !== null && (!Number.isFinite(numericCompareAt) || numericCompareAt < numericPrice)) return;
     if (!categoryId) return;
 
     setSubmittingItem(true);
@@ -401,6 +455,7 @@ export default function ItemsTab({ embedded = false }) {
           description: description.trim(),
           contents: contents.trim(),
           price: numericPrice,
+          compareAtPrice: numericCompareAt,
           categoryId,
           imageUrl: imageUrl.trim(),
           available,
@@ -418,6 +473,7 @@ export default function ItemsTab({ embedded = false }) {
           description: description.trim(),
           contents: contents.trim(),
           price: numericPrice,
+          compareAtPrice: numericCompareAt,
           categoryId,
           imageUrl: imageUrl.trim(),
           available,
@@ -490,7 +546,7 @@ export default function ItemsTab({ embedded = false }) {
 
   function downloadCsvTemplate() {
     const content = [
-      "category,name,description,contents,price,image,available",
+      "category,name,description,contents,price,compare_at_price,image,available",
       "Burgers,Classic Burger,Flame grilled burger,\"Beef patty\\nCheddar\\nPickles\",8.5,,true",
       "Burgers,Cheese Burger,Double cheese favorite,\"Beef patty\\nDouble cheese\\nSpecial sauce\",9.0,https://example.com/cheese-burger.jpg,1",
       "Drinks,Cola,Refreshing soda,\"Carbonated water\\nSugar\",1.5,,yes",
@@ -582,9 +638,218 @@ export default function ItemsTab({ embedded = false }) {
   async function confirmDeleteCategory() {
     if (!pendingCategoryDelete?.id) return;
     await deleteCategoryFromStore(pendingCategoryDelete.id);
+    await fetchMenu();
     pushToast({ title: t("dash.home.deleted"), message: pendingCategoryDelete.name, variant: "success" });
     setCategoryDeleteOpen(false);
     setPendingCategoryDelete(null);
+    setSelectedItemIds(new Set());
+  }
+
+  function toggleItemSelection(itemId) {
+    setSelectedItemIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  }
+
+  function toggleCategorySelection(categoryId) {
+    const categoryItems = (grouped.groups.get(categoryId) ?? []).map((item) => item.id);
+    setSelectedItemIds((prev) => {
+      const next = new Set(prev);
+      const allSelected = categoryItems.length > 0 && categoryItems.every((id) => next.has(id));
+      for (const id of categoryItems) {
+        if (allSelected) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function selectAllItems() {
+    setSelectedItemIds(new Set(items.map((item) => item.id)));
+  }
+
+  function clearSelection() {
+    setSelectedItemIds(new Set());
+  }
+
+  function exitSelectionMode() {
+    setSelectionMode(false);
+    clearSelection();
+  }
+
+  function exportCurrentMenuCsv() {
+    if (!items.length) {
+      pushToast({
+        title: t("items.import.exportCsv"),
+        message: t("items.bulk.discountNoTargets"),
+        variant: "default",
+      });
+      return;
+    }
+    const slug = String(activeMenu?.slug || activeMenu?.name || "menu")
+      .trim()
+      .replace(/[^\w\u0600-\u06FF-]+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
+    downloadMenuCsv({ categories, items, categoryById }, `${slug || "menu"}-export.csv`);
+    pushToast({
+      title: t("items.import.exportSuccessTitle"),
+      message: t("items.import.exportSuccessMsg", { count: items.length }),
+      variant: "success",
+    });
+  }
+
+  function resolveDiscountTargets() {
+    if (discountScope === "selected") {
+      return items.filter((item) => selectedItemIds.has(item.id));
+    }
+    if (discountScope === "category" && discountCategoryId) {
+      return items.filter((item) => item.categoryId === discountCategoryId);
+    }
+    return items;
+  }
+
+  async function applyBulkDiscount() {
+    const value = Number(discountValue);
+    if (!Number.isFinite(value) || value <= 0) return;
+    if (discountMode === "percent" && value > 100) return;
+    const targets = resolveDiscountTargets();
+    if (!targets.length) {
+      pushToast({
+        title: t("items.bulk.discountTitle"),
+        message: t("items.bulk.discountNoTargets"),
+        variant: "danger",
+      });
+      return;
+    }
+
+    setBulkBusy(true);
+    try {
+      for (const item of targets) {
+        const next = applyItemSaleDiscount(item, { mode: discountMode, value });
+        await editItemInStore(item.id, next);
+      }
+      pushToast({
+        title: t("items.bulk.discountTitle"),
+        message: t("items.bulk.discountSuccess", { count: targets.length }),
+        variant: "success",
+      });
+      setDiscountOpen(false);
+      setDiscountValue("");
+    } catch (err) {
+      pushToast({
+        title: t("items.bulk.discountTitle"),
+        message: err?.message || t("dash.home.tryAgain"),
+        variant: "danger",
+      });
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  function resolveClearDiscountTargets() {
+    if (selectionMode && selectedItemIds.size) {
+      return items.filter((item) => selectedItemIds.has(item.id) && hasItemSale(item));
+    }
+    return items.filter((item) => hasItemSale(item));
+  }
+
+  async function clearBulkDiscount() {
+    const targets = resolveClearDiscountTargets();
+    if (!targets.length) {
+      pushToast({
+        title: t("items.bulk.clearDiscount"),
+        message: t("items.bulk.discountNoTargets"),
+        variant: "danger",
+      });
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      for (const item of targets) {
+        const next = clearItemSaleDiscount(item);
+        await editItemInStore(item.id, next);
+      }
+      pushToast({
+        title: t("items.bulk.clearDiscount"),
+        message: t("items.bulk.clearDiscountSuccess", { count: targets.length }),
+        variant: "success",
+      });
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function deleteSelectedItems() {
+    const ids = [...selectedItemIds];
+    if (!ids.length) return;
+    setBulkBusy(true);
+    try {
+      for (const id of ids) {
+        await deleteItemFromStore(id);
+      }
+      await fetchMenu();
+      pushToast({
+        title: t("dash.home.deleted"),
+        message: t("items.bulk.deleteSelectedSuccess", { count: ids.length }),
+        variant: "success",
+      });
+      setDeleteSelectedOpen(false);
+      clearSelection();
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function deleteEntireCatalog() {
+    if (!activeMenu?.id) return;
+    const categoryCount = categories.length;
+    const itemCount = items.length;
+    setBulkBusy(true);
+    try {
+      for (const category of categories) {
+        await deleteCategoryFromStore(category.id);
+      }
+      for (const item of items.filter((entry) => !entry.categoryId)) {
+        await deleteItemFromStore(item.id);
+      }
+      await fetchMenu();
+      pushToast({
+        title: t("dash.home.deleted"),
+        message: t("items.bulk.deleteAllSuccess", { categories: categoryCount, items: itemCount }),
+        variant: "success",
+      });
+      setDeleteAllOpen(false);
+      exitSelectionMode();
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function uploadCategoryImageInline(category, file) {
+    if (!file || !activeMenu?.id) return;
+    try {
+      setUploadingCategoryImage(true);
+      const form = new FormData();
+      form.set("kind", "category");
+      form.set("file", file);
+      const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
+      const url = json?.data?.url || "";
+      if (!url) throw new Error(t("items.toast.uploadFail"));
+      await editCategoryInStore(category.id, category.name, url);
+      pushToast({ title: t("items.toast.uploaded"), message: t("cat.toast.imageUpdated"), variant: "success" });
+    } catch (err) {
+      pushToast({
+        title: t("items.toast.uploadFail"),
+        message: err?.message || t("dash.home.tryAgain"),
+        variant: "danger",
+      });
+    } finally {
+      setUploadingCategoryImage(false);
+    }
   }
 
   async function applyAiCatalogToCurrentMenu(catalog, { applyIdentity = true } = {}) {
@@ -639,9 +904,7 @@ export default function ItemsTab({ embedded = false }) {
         }
         await menuApi.createItem(activeMenu.id, {
           category_id: categoryId,
-          name: itemName,
-          price: itemPrice,
-          available: true,
+          ...buildAiItemCreatePayload(item),
         });
         seenItemNames.add(itemKey);
         createdItems += 1;
@@ -696,7 +959,7 @@ export default function ItemsTab({ embedded = false }) {
           }),
         { transcript, locale: locale === "ar" ? "ar" : "en" },
       );
-      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript });
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript, locale });
       await applyAiCatalogToCurrentMenu(normalized, { applyIdentity: false });
     } catch (err) {
       pushToast({
@@ -718,13 +981,13 @@ export default function ItemsTab({ embedded = false }) {
       if (hint) form.set("hint", hint);
       form.set("locale", locale === "ar" ? "ar" : "en");
       const parsedJson = await menuApi.parseMenuPhotoWithAi(form);
-      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint });
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint, locale });
       if (!normalized.categories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
       setAiReviewDraft(normalized);
       setAiReviewOpen(true);
     } catch (err) {
       pushToast({
-        title: t("items.voice.importFailTitle"),
+        title: t("items.voice.photoImportFailTitle"),
         message: err?.message || t("ai.onboarding.errorMsg"),
         variant: "danger",
       });
@@ -770,6 +1033,71 @@ export default function ItemsTab({ embedded = false }) {
       </div>
 
       {activeMenu?.id ? <ContextTip>{t("ux.tip.items.csv")}</ContextTip> : null}
+
+      <div className="rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-soft">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div className="text-sm font-semibold text-zinc-900">{t("items.bulk.title")}</div>
+            {selectionMode ? (
+              <div className="mt-1 text-xs text-zinc-500">
+                {t("items.bulk.selectedCount", { count: selectedItemIds.size })}
+              </div>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant={selectionMode ? "primary" : "secondary"}
+              size="sm"
+              disabled={loading || bulkBusy || !items.length}
+              onClick={() => {
+                if (selectionMode) exitSelectionMode();
+                else setSelectionMode(true);
+              }}
+            >
+              {selectionMode ? t("items.bulk.clearSelection") : t("items.bulk.select")}
+            </Button>
+            {selectionMode ? (
+              <Button type="button" variant="ghost" size="sm" disabled={bulkBusy || !items.length} onClick={selectAllItems}>
+                {t("items.bulk.selectAll")}
+              </Button>
+            ) : null}
+            <Button type="button" variant="secondary" size="sm" disabled={loading || bulkBusy || !items.length} onClick={exportCurrentMenuCsv}>
+              {t("items.import.exportCsv")}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={loading || bulkBusy || !items.length}
+              onClick={() => {
+                setDiscountScope(selectedItemIds.size ? "selected" : "all");
+                setDiscountCategoryId(categories[0]?.id ?? "");
+                setDiscountOpen(true);
+              }}
+            >
+              {t("items.bulk.discount")}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" disabled={loading || bulkBusy || !items.length} onClick={clearBulkDiscount}>
+              {t("items.bulk.clearDiscount")}
+            </Button>
+            {selectionMode && selectedItemIds.size ? (
+              <Button type="button" variant="danger" size="sm" disabled={bulkBusy} onClick={() => setDeleteSelectedOpen(true)}>
+                {t("items.bulk.deleteSelected")}
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              disabled={loading || bulkBusy || (!items.length && !categories.length)}
+              onClick={() => setDeleteAllOpen(true)}
+            >
+              {t("items.bulk.deleteAll")}
+            </Button>
+          </div>
+        </div>
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {/* Card 1: Voice */}
@@ -897,14 +1225,42 @@ export default function ItemsTab({ embedded = false }) {
                   <div key={cat.id} className="space-y-3">
                     <div className="flex items-end justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        {cat.imageUrl ? (
-                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
-                            <img src={cat.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
-                          </div>
+                        {selectionMode ? (
+                          <input
+                            type="checkbox"
+                            checked={list.length > 0 && list.every((item) => selectedItemIds.has(item.id))}
+                            onChange={() => toggleCategorySelection(cat.id)}
+                            className="h-4 w-4 shrink-0 rounded border-zinc-300"
+                            aria-label={t("items.bulk.selectAll")}
+                          />
                         ) : null}
+                        <label className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+                          {cat.imageUrl ? (
+                            <img src={cat.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-zinc-400">
+                              IMG
+                            </div>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="absolute inset-0 cursor-pointer opacity-0"
+                            disabled={uploadingCategoryImage || bulkBusy}
+                            onChange={(event) => {
+                              const file = event.target.files?.[0];
+                              void uploadCategoryImageInline(cat, file);
+                              event.target.value = "";
+                            }}
+                          />
+                        </label>
                         <div className="min-w-0">
                           <div className="truncate text-sm font-semibold text-zinc-900">{cat.name}</div>
-                          <div className="text-xs text-zinc-500">{t("preview.itemCount", { n: list.length })}</div>
+                          <div className="text-xs text-zinc-500">
+                            {t("preview.itemCount", { n: list.length })}
+                            <span className="mx-1">•</span>
+                            {cat.imageUrl ? t("cat.changeImage") : t("cat.addImage")}
+                          </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
@@ -938,6 +1294,9 @@ export default function ItemsTab({ embedded = false }) {
                               toggleAvailability={toggleAvailability}
                               openEdit={openEdit}
                               askDelete={askDelete}
+                              selectionMode={selectionMode}
+                              selected={selectedItemIds.has(item.id)}
+                              onToggleSelect={toggleItemSelection}
                             />
                           );
                         })}
@@ -966,6 +1325,9 @@ export default function ItemsTab({ embedded = false }) {
                           toggleAvailability={toggleAvailability}
                           openEdit={openEdit}
                           askDelete={askDelete}
+                          selectionMode={selectionMode}
+                          selected={selectedItemIds.has(item.id)}
+                          onToggleSelect={toggleItemSelection}
                         />
                       );
                     })}
@@ -1105,7 +1467,7 @@ export default function ItemsTab({ embedded = false }) {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <FloatingInput
                 id={`${formId}-price`}
@@ -1119,6 +1481,18 @@ export default function ItemsTab({ embedded = false }) {
               <div className="mt-1 text-xs text-zinc-500">
                 {t("items.shownAs", { price: formatPrice(price) })}
               </div>
+            </div>
+            <div>
+              <FloatingInput
+                id={`${formId}-compare-at`}
+                label={t("items.label.compareAtPrice")}
+                value={compareAtPrice}
+                onChange={(e) => setCompareAtPrice(normalizePriceInput(e.target.value))}
+                inputMode="decimal"
+                placeholder=" "
+                autoComplete="off"
+              />
+              <div className="mt-1 text-xs text-zinc-500">{t("items.compareAtHint")}</div>
             </div>
 
             <SelectField
@@ -1226,11 +1600,14 @@ export default function ItemsTab({ embedded = false }) {
             <div className="font-semibold text-zinc-900">{t("items.import.columnsTitle")}</div>
             <div className="mt-1">{t("items.import.columnsHint")}</div>
             <div className="mt-2 rounded-lg bg-zinc-100 px-2 py-1 font-mono text-[11px] text-zinc-800">
-              category,name,description,contents,price,image,available
+              category,name,description,contents,price,compare_at_price,image,available
             </div>
-            <div className="mt-3">
+            <div className="mt-3 flex flex-wrap gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={downloadCsvTemplate}>
                 {t("items.import.downloadTemplate")}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={exportCurrentMenuCsv} disabled={!items.length || importingCsv}>
+                {t("items.import.exportCsv")}
               </Button>
             </div>
           </div>
@@ -1293,6 +1670,11 @@ export default function ItemsTab({ embedded = false }) {
               <input type="file" accept="image/*" onChange={onPickCategoryImageFile} disabled={uploadingCategoryImage || !activeMenu?.id} />
             </div>
           </div>
+          {categoryImageUrl ? (
+            <div className="h-24 w-24 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+              <img src={categoryImageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" disabled={!categoryName.trim() || uploadingCategoryImage || loading}>
               {t("common.add")}
@@ -1340,6 +1722,11 @@ export default function ItemsTab({ embedded = false }) {
               <input type="file" accept="image/*" onChange={onPickCategoryImageFile} disabled={uploadingCategoryImage || !activeMenu?.id} />
             </div>
           </div>
+          {categoryImageUrl ? (
+            <div className="h-24 w-24 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+              <img src={categoryImageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+            </div>
+          ) : null}
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="button" onClick={saveCategoryEdit} disabled={!categoryEditingName.trim() || uploadingCategoryImage || loading}>
               {t("common.save")}
@@ -1349,6 +1736,128 @@ export default function ItemsTab({ embedded = false }) {
               setCategoryEditingName("");
               setCategoryImageUrl("");
             }}>
+              {t("common.cancel")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={deleteAllOpen}
+        title={t("items.bulk.deleteAllTitle")}
+        description={t("items.bulk.deleteAllDesc")}
+        onClose={() => {
+          if (bulkBusy) return;
+          setDeleteAllOpen(false);
+        }}
+      >
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {t("items.bulk.deleteAllDesc")}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="danger" type="button" onClick={deleteEntireCatalog} loading={bulkBusy} disabled={bulkBusy}>
+              {t("items.bulk.deleteAll")}
+            </Button>
+            <Button variant="ghost" type="button" onClick={() => setDeleteAllOpen(false)} disabled={bulkBusy}>
+              {t("common.cancel")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={deleteSelectedOpen}
+        title={t("items.bulk.deleteSelectedTitle")}
+        description={t("items.bulk.deleteSelectedDesc", { count: selectedItemIds.size })}
+        onClose={() => {
+          if (bulkBusy) return;
+          setDeleteSelectedOpen(false);
+        }}
+      >
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700">
+            {t("items.bulk.deleteSelectedDesc", { count: selectedItemIds.size })}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="danger" type="button" onClick={deleteSelectedItems} loading={bulkBusy} disabled={bulkBusy || !selectedItemIds.size}>
+              {t("common.delete")}
+            </Button>
+            <Button variant="ghost" type="button" onClick={() => setDeleteSelectedOpen(false)} disabled={bulkBusy}>
+              {t("common.cancel")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={discountOpen}
+        title={t("items.bulk.discountTitle")}
+        description={t("items.bulk.discountDesc")}
+        onClose={() => {
+          if (bulkBusy) return;
+          setDiscountOpen(false);
+        }}
+      >
+        <div className="space-y-4">
+          <SelectField
+            label={t("items.bulk.discountScope")}
+            value={discountScope}
+            onChange={(event) => setDiscountScope(event.target.value)}
+            disabled={bulkBusy}
+          >
+            <option value="all">{t("items.bulk.discountScopeAll")}</option>
+            <option value="selected" disabled={!selectedItemIds.size}>
+              {t("items.bulk.discountScopeSelected")} ({selectedItemIds.size})
+            </option>
+            <option value="category">{t("items.bulk.discountScopeCategory")}</option>
+          </SelectField>
+
+          {discountScope === "category" ? (
+            <SelectField
+              label={t("items.label.category")}
+              value={discountCategoryId}
+              onChange={(event) => setDiscountCategoryId(event.target.value)}
+              disabled={bulkBusy || categories.length === 0}
+            >
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </SelectField>
+          ) : null}
+
+          <SelectField
+            label={t("items.bulk.discountMode")}
+            value={discountMode}
+            onChange={(event) => setDiscountMode(event.target.value)}
+            disabled={bulkBusy}
+          >
+            <option value="percent">{t("items.bulk.discountPercent")}</option>
+            <option value="fixed">{t("items.bulk.discountFixed")}</option>
+          </SelectField>
+
+          <FloatingInput
+            id={`${formId}-discount-value`}
+            label={t("items.bulk.discountValue")}
+            value={discountValue}
+            onChange={(event) => setDiscountValue(normalizePriceInput(event.target.value))}
+            inputMode="decimal"
+            placeholder=" "
+            autoComplete="off"
+          />
+
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              onClick={applyBulkDiscount}
+              loading={bulkBusy}
+              disabled={bulkBusy || !discountValue || Number(discountValue) <= 0}
+            >
+              {t("items.bulk.discountSubmit")}
+            </Button>
+            <Button variant="ghost" type="button" onClick={() => setDiscountOpen(false)} disabled={bulkBusy}>
               {t("common.cancel")}
             </Button>
           </div>

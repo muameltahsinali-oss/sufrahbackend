@@ -655,7 +655,7 @@ function DashboardLayoutInner({ children }) {
           }),
         { transcript, locale: isAr ? "ar" : "en" },
       );
-      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript });
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript, locale: isAr ? "ar" : "en" });
       await createMenuFromAiCatalog(normalized);
     } catch (e) {
       pushToast({
@@ -677,7 +677,7 @@ function DashboardLayoutInner({ children }) {
       if (hint) form.set("hint", hint);
       form.set("locale", isAr ? "ar" : "en");
       const parsedJson = await menuApi.parseMenuPhotoWithAi(form);
-      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint });
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint, locale: isAr ? "ar" : "en" });
       if (!normalized.categories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
       setAiReviewDraft(normalized);
       setAiReviewOpen(true);
