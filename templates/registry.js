@@ -191,6 +191,7 @@ export const TEMPLATE_REGISTRY = [
       { kind: "text", path: "extras.restaurantLocation", label: "نص موقع المطعم" },
       { kind: "text", path: "extras.locationUrl", label: "رابط موقع المطعم" },
       { kind: "text", path: "extras.openingHours", label: "أوقات العمل" },
+      { kind: "text", path: "extras.contactPhone", label: "رقم التواصل" },
       { kind: "text", path: "extras.aboutStory", label: "قصة المطعم" },
       { kind: "text", path: "extras.instagramUrl", label: "رابط انستغرام" },
     ],

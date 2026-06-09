@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
+import ItemPriceDisplay from "../_shared/parts/ItemPriceDisplay";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
 import { menuApi } from "../../features/menu/menu.api";
 
@@ -42,6 +43,49 @@ const BellSolidIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" widt
 // HELPERS
 // ─────────────────────────────────────────────
 function normalizeOptionId(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
+
+const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+function formatOperatingHoursSummary(operatingHours) {
+  if (!Array.isArray(operatingHours) || !operatingHours.length) return "";
+  const today = DAY_NAMES[new Date().getDay()];
+  const row = operatingHours.find((entry) => String(entry?.day || "").toLowerCase() === today);
+  if (!row) return "";
+  if (row.closed) return "مغلق اليوم";
+  const open = String(row.open || "").trim();
+  const close = String(row.close || "").trim();
+  if (!open || !close) return "";
+  return `${open} — ${close}`;
+}
+
+function resolveFreshBistroExtras(extras, menu, settings) {
+  const bag = extras && typeof extras === "object" ? extras : {};
+  const root = settings && typeof settings === "object" ? settings : {};
+  const nested = root.extras && typeof root.extras === "object" ? root.extras : {};
+  return {
+    ...bag,
+    restaurantLocation: String(bag.restaurantLocation || bag.heroLocation || nested.heroLocation || "").trim(),
+    locationUrl: String(bag.locationUrl || root.googleMapLink || "").trim(),
+    contactPhone: String(bag.contactPhone || menu?.phone || menu?.whatsapp || root.phone || root.whatsapp || "").trim(),
+    instagramUrl: String(bag.instagramUrl || root.instagram || "").trim(),
+    aboutStory: String(bag.aboutStory || root.description || "").trim(),
+    openingHours: String(bag.openingHours || formatOperatingHoursSummary(root.operating_hours) || "").trim(),
+  };
+}
+
+function normalizeMenuItem(item, category) {
+  const image = item?.image || item?.imageUrl || "";
+  const compareAtPrice = item?.compareAtPrice ?? item?.compare_at_price ?? null;
+  return {
+    ...item,
+    image,
+    compareAtPrice,
+    compare_at_price: compareAtPrice,
+    categoryId: String(category.id),
+    categoryName: category.name,
+    optionGroups: item.optionGroups || item.option_groups || [],
+  };
+}
 
 function getItemMeta(id) {
   const n = id ? String(id).charCodeAt(0) + String(id).charCodeAt(1 % String(id).length) : 0;
@@ -90,7 +134,7 @@ function useOnboarding(menuId, isBuilder) {
 // ─────────────────────────────────────────────
 // PRODUCT DETAILS PAGE
 // ─────────────────────────────────────────────
-function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFavorite, toggleFav, settings }) {
+function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFavorite, toggleFav, settings, orderingEnabled = true }) {
   const optionGroups = Array.isArray(item?.optionGroups) ? item.optionGroups : (Array.isArray(item?.option_groups) ? item.option_groups : []);
   const optionOnlyGroups = optionGroups.filter(g => (g.kind ?? "option") === "option");
   const preferenceGroups = optionGroups.filter(g => (g.kind ?? "option") === "preference");
@@ -163,7 +207,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   }
 
   async function handleAdd() {
-    if (!item || adding || !selectionValid) return;
+    if (!item || adding || !selectionValid || !orderingEnabled) return;
     setAdding(true);
     for (let i = 0; i < qty; i++) {
       runtime?.addToCart?.(item.id, { optionIds: selectedOptionIds, preferences: preferencesMap });
@@ -203,6 +247,17 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
             <StarIcon className="w-4 h-4" />
             <span className="text-sm font-bold text-gray-800">{rating}</span>
             <span className="text-sm text-gray-400">({reviews} تقييم)</span>
+          </div>
+          <div className="mb-4 flex justify-center">
+            <ItemPriceDisplay
+              item={item}
+              settings={settings}
+              locale="ar"
+              className="justify-center"
+              priceClassName="text-lg font-black text-gray-900"
+              saleClassName="text-lg font-black"
+              compareClassName="text-sm text-gray-400 line-through"
+            />
           </div>
           <div className="flex justify-center gap-6 w-full">
             <div className="flex flex-col items-center">
@@ -308,11 +363,15 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 
       {/* Fixed Bottom Action Bar */}
       <div className="absolute bottom-0 left-0 right-0 bg-white shadow-[0_-10px_20px_rgba(0,0,0,0.05)] rounded-t-[30px] flex flex-col">
-        {!selectionValid && (
+        {!orderingEnabled ? (
+          <div className="px-6 pt-3 text-center text-sm font-bold text-amber-700">
+            المطعم لا يستقبل طلبات حالياً
+          </div>
+        ) : !selectionValid ? (
           <div className="px-6 pt-3 text-center text-sm font-bold text-red-500">
             الرجاء إختيار الخيارات المطلوبة للإضافة للسلة
           </div>
-        )}
+        ) : null}
         <div className="pt-3 pb-6 px-6 flex items-center gap-4">
           <div className="flex items-center justify-between bg-[#F5F5F5] rounded-full px-2 py-2 w-32 border border-gray-100">
             <button disabled={qty <= 1} onClick={() => setQty(q => Math.max(1, q - 1))} className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-800 shadow-sm disabled:opacity-50 transition-all active:scale-95">
@@ -324,12 +383,12 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
             </button>
           </div>
           <button
-            disabled={adding || !selectionValid}
+            disabled={adding || !selectionValid || !orderingEnabled}
             onClick={handleAdd}
             className="flex-1 h-14 rounded-full font-bold text-white flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-50"
             style={{ backgroundColor: primaryColor, boxShadow: `0 10px 20px -10px ${primaryColor}` }}
           >
-            {adding ? "جاري الإضافة..." : `أضف بـ ${formatPrice(totalPrice, settings, "en")}`}
+            {adding ? "جاري الإضافة..." : orderingEnabled ? `أضف بـ ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
           </button>
         </div>
       </div>
@@ -340,7 +399,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 // ─────────────────────────────────────────────
 // PRODUCT CARD (Circular image "SnapEats" style)
 // ─────────────────────────────────────────────
-function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings, runtime }) {
+function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings, runtime, orderingEnabled = true }) {
   const { rating } = getItemMeta(item.id);
   const hasOptions = (item.optionGroups?.length > 0) || (item.option_groups?.length > 0);
   
@@ -352,16 +411,18 @@ function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings
       </button>
 
       {/* Quick Add Button */}
-      <button 
-        onClick={(e) => {
-          e.stopPropagation();
-          if (hasOptions) onPress();
-          else runtime?.addToCart?.(item.id);
-        }}
-        className="absolute bottom-2 left-2 w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-md active:scale-90 transition-transform z-10 border border-gray-50"
-      >
-        <PlusIcon className="w-4 h-4 text-gray-900" />
-      </button>
+      {orderingEnabled ? (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            if (hasOptions) onPress();
+            else runtime?.addToCart?.(item.id);
+          }}
+          className="absolute bottom-2 left-2 w-8 h-8 rounded-full bg-white flex items-center justify-center shadow-md active:scale-90 transition-transform z-10 border border-gray-50"
+        >
+          <PlusIcon className="w-4 h-4 text-gray-900" />
+        </button>
+      ) : null}
 
       {/* Image */}
       <div className="w-28 h-28 rounded-full overflow-hidden mb-3 shadow-md border-4 border-white relative z-0 mt-2">
@@ -378,7 +439,16 @@ function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings
         <span className="text-xs font-bold text-gray-700">{rating}</span>
       </div>
 
-      <span className="text-sm font-black w-full text-center" style={{ color: primaryColor }}>{formatPrice(item.price, settings, "en")}</span>
+      <ItemPriceDisplay
+        item={item}
+        settings={settings}
+        locale="ar"
+        className="w-full justify-center"
+        priceClassName="text-sm font-black text-center"
+        saleClassName="text-sm font-black text-center"
+        compareClassName="text-xs text-gray-400 line-through text-center"
+        showBadge={false}
+      />
     </div>
   );
 }
@@ -432,9 +502,10 @@ function CartItemCard({ line, updateQty, remove, primaryColor, settings }) {
 // ─────────────────────────────────────────────
 export default function FreshBistroTemplate({ menu, categories, settings, runtime, builder }) {
   const primaryColor = settings?.primaryColor || "#10B981";
-  const extras = settings?.extras ?? {};
+  const extras = useMemo(() => resolveFreshBistroExtras(settings?.extras ?? {}, menu, settings), [settings, menu]);
   const logoUrl = settings?.logo || menu?.settings?.logo;
   const isBuilder = !!builder?.enabled;
+  const orderingEnabled = isBuilder || Boolean(runtime?.orderingEnabled);
   const cartCount = Number(runtime?.cartCount || 0);
 
   // ── Navigation stack ──
@@ -580,14 +651,9 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   const { favorites, toggleFav } = useFavorites(menu?.id, isBuilder);
   const { show: showOnboarding, dismiss: dismissOnboarding } = useOnboarding(menu?.id, isBuilder);
 
-  const allItems = useMemo(() =>
-    (categories || []).flatMap(c => (c.items || []).map(i => ({
-      ...i,
-      categoryId: String(c.id),
-      categoryName: c.name,
-      optionGroups: i.optionGroups || i.option_groups || [],
-    }))),
-    [categories]
+  const allItems = useMemo(
+    () => (categories || []).flatMap((category) => (category.items || []).map((item) => normalizeMenuItem(item, category))),
+    [categories],
   );
 
   const filteredItems = useMemo(() => {
@@ -736,6 +802,12 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           </div>
         </div>
 
+        {!orderingEnabled ? (
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-800">
+            المطعم مغلق حالياً — لا يمكن تقديم طلبات جديدة
+          </div>
+        ) : null}
+
         {/* Banner */}
         {String(extras.bannerEnabled) !== "false" && (
           <div className="rounded-[28px] p-6 text-white mb-6 relative overflow-hidden flex items-center shadow-lg" style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}>
@@ -798,8 +870,9 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
               <h2 className="text-lg font-black text-gray-900 mb-4 px-1">نتائج البحث ({filteredItems.length})</h2>
               <div className="grid grid-cols-2 gap-4 pb-8">
                 {filteredItems.map(item => (
-                  <ProductCard 
+                  <ProductCard
                     key={item.id} item={item} primaryColor={primaryColor} settings={settings} runtime={runtime}
+                    orderingEnabled={orderingEnabled}
                     isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
                     onPress={() => navigateTo(`product:${item.id}`)}
                   />
@@ -811,8 +884,9 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
               <h2 className="text-lg font-black text-gray-900 mb-4 px-1">{categories.find(c => String(c.id) === selectedCategoryId)?.name}</h2>
               <div className="grid grid-cols-2 gap-4 pb-8">
                 {filteredItems.map(item => (
-                  <ProductCard 
+                  <ProductCard
                     key={item.id} item={item} primaryColor={primaryColor} settings={settings} runtime={runtime}
+                    orderingEnabled={orderingEnabled}
                     isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
                     onPress={() => navigateTo(`product:${item.id}`)}
                   />
@@ -820,15 +894,17 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
               </div>
             </div>
           ) : (
-            categories?.map(cat => {
-              if (!cat.items || cat.items.length === 0) return null;
+            categories?.map((cat) => {
+              const catItems = allItems.filter((item) => item.categoryId === String(cat.id));
+              if (!catItems.length) return null;
               return (
                 <div key={cat.id}>
                   <h2 className="text-lg font-black text-gray-900 mb-4 px-1">{cat.name}</h2>
                   <div className="grid grid-cols-2 gap-4">
-                    {cat.items.map(item => (
-                      <ProductCard 
+                    {catItems.map((item) => (
+                      <ProductCard
                         key={item.id} item={item} primaryColor={primaryColor} settings={settings} runtime={runtime}
+                        orderingEnabled={orderingEnabled}
                         isFav={favorites.includes(String(item.id))} onToggleFav={toggleFav}
                         onPress={() => navigateTo(`product:${item.id}`)}
                       />
@@ -909,8 +985,9 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
         ) : (
           <div className="grid grid-cols-2 gap-4">
             {favItems.map(item => (
-              <ProductCard 
+              <ProductCard
                 key={item.id} item={item} primaryColor={primaryColor} settings={settings} runtime={runtime}
+                orderingEnabled={orderingEnabled}
                 isFav={true} onToggleFav={toggleFav}
                 onPress={() => navigateTo(`product:${item.id}`)}
               />
@@ -1143,12 +1220,18 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           </div>
         </div>
 
+        {!orderingEnabled ? (
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-800">
+            المطعم لا يستقبل طلبات حالياً
+          </div>
+        ) : null}
         <button
-          onClick={() => { if (!isBuilder) runtime?.setCheckoutOpen?.(true); }}
-          className="w-full h-14 rounded-full font-bold text-white text-base flex justify-center items-center shadow-lg active:scale-95 transition-all"
+          disabled={!orderingEnabled}
+          onClick={() => { if (!isBuilder && orderingEnabled) runtime?.setCheckoutOpen?.(true); }}
+          className="w-full h-14 rounded-full font-bold text-white text-base flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-50"
           style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}
         >
-          تأكيد الطلب
+          {orderingEnabled ? "تأكيد الطلب" : "الطلبات متوقفة"}
         </button>
       </div>
     );
@@ -1164,6 +1247,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
       return (
         <ProductDetailsPage
           item={item} runtime={runtime} primaryColor={primaryColor} settings={settings}
+          orderingEnabled={orderingEnabled}
           onBack={navigateBack} onAdded={navigateBack}
           isFavorite={favorites.includes(String(item.id))} toggleFav={toggleFav}
         />
@@ -1238,7 +1322,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
               }}
             >
               {activeTab === "cart"
-                ? <CartSolidIcon className="w-6.5 h-6.5 text-white" />
+                ? <CartSolidIcon className="w-6 h-6 text-white" />
                 : <CartOutlineIcon className="w-6 h-6" style={{ color: primaryColor }} />
               }
               
