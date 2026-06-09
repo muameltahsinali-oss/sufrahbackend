@@ -53,6 +53,9 @@ export const menuApi = {
   /** Fetch public mall details including restaurants list. */
   getPublicMall: (slug) => publicJson(`/public/malls/${idSeg(slug)}`),
 
+  getMallGuestOrders: (slug, phone) =>
+    publicJson(`/public/malls/${idSeg(slug)}/orders?phone=${encodeURIComponent(phone)}`),
+
   /** Multipart: kind + file */
   uploadMenuAsset: (menuId, formData) => uploadForm(`/menus/${idSeg(menuId)}/uploads`, formData),
 

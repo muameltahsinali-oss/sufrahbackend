@@ -6,19 +6,57 @@ import { menuApi } from "../../../features/menu/menu.api";
 import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
 import { Button } from "../../../components/ui/Button";
 
+function RestaurantQrCard({ restaurant, mallSlug }) {
+  const canvasRef = useRef(null);
+  const url = useMemo(() => {
+    if (!restaurant?.slug || !mallSlug || typeof window === "undefined") return "";
+    return `${window.location.origin}/${encodeURIComponent(restaurant.slug)}?mall=${encodeURIComponent(mallSlug)}&source=qr`;
+  }, [restaurant?.slug, mallSlug]);
+
+  useEffect(() => {
+    if (!url || !canvasRef.current) return;
+    QRCode.toCanvas(canvasRef.current, url, { width: 160, margin: 2, errorCorrectionLevel: "M" }).catch(() => {});
+  }, [url]);
+
+  function download() {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = `restaurant-qr-${restaurant.slug}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  return (
+    <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 flex flex-col items-center gap-2">
+      <canvas ref={canvasRef} className="rounded-lg bg-white" />
+      <p className="text-sm font-semibold text-gray-900">{restaurant.name}</p>
+      <p className="text-[10px] text-gray-500 font-mono text-center break-all" dir="ltr">{url}</p>
+      <Button type="button" size="sm" variant="outline" onClick={download} disabled={!url}>
+        تنزيل
+      </Button>
+    </div>
+  );
+}
+
 export default function MallQrPage() {
   const canvasRef = useRef(null);
   const [size, setSize] = useState(320);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [mallData, setMallData] = useState(null);
+  const [restaurants, setRestaurants] = useState([]);
 
   useEffect(() => {
-    menuApi.getMallSettings()
-      .then(res => {
-        setMallData(res?.mall || null);
+    Promise.all([menuApi.getMallSettings(), menuApi.getMallRestaurants()])
+      .then(([settingsRes, restRes]) => {
+        setMallData(settingsRes?.mall || null);
+        const active = (restRes?.data || []).filter((r) => r.pivot?.status === "active");
+        setRestaurants(active);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error(err);
         setError(err.message || "فشل تحميل بيانات المول");
       });
@@ -27,7 +65,7 @@ export default function MallQrPage() {
   const url = useMemo(() => {
     if (!mallData?.slug) return "";
     if (typeof window === "undefined") return "";
-    return `${window.location.origin}/mall/${encodeURIComponent(mallData.slug)}`;
+    return `${window.location.origin}/mall/${encodeURIComponent(mallData.slug)}?source=qr`;
   }, [mallData?.slug]);
 
   useEffect(() => {
@@ -74,17 +112,17 @@ export default function MallQrPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">رمز الاستجابة السريعة (QR Code) للمول</h1>
         <p className="mt-1 text-sm text-gray-500">
-          قم بتنزيل وطباعة رمز QR هذا ليتمكن زوار المول من مسحه والوصول إلى كافة مطاعم المول المتاحة.
+          رموز QR تتضمن <code className="text-xs">source=qr</code> لتتبع المسح في التحليلات.
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <div className="text-sm font-semibold">توليد رمز QR</div>
+          <div className="text-sm font-semibold">رمز QR للمول</div>
         </CardHeader>
         <CardContent className="space-y-6">
           {error && <div className="text-red-500 text-sm bg-red-50 p-3 rounded-lg">{error}</div>}
-          
+
           <div className="flex flex-col items-center justify-center gap-6 rounded-2xl border border-dashed border-gray-300 bg-gray-50 p-6">
             {!mallData ? (
               <div className="animate-pulse flex flex-col items-center gap-2">
@@ -103,11 +141,30 @@ export default function MallQrPage() {
 
           <div className="flex items-center gap-4 flex-wrap justify-center">
             <Button onClick={download} disabled={!mallData || loading}>
-              تنزيل الصورة (PNG)
+              تنزيل صورة المول (PNG)
             </Button>
           </div>
         </CardContent>
       </Card>
+
+      {restaurants.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <div className="text-sm font-semibold">رموز QR للمطاعم داخل المول</div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {restaurants.map((restaurant) => (
+                <RestaurantQrCard
+                  key={restaurant.id}
+                  restaurant={restaurant}
+                  mallSlug={mallData?.slug}
+                />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

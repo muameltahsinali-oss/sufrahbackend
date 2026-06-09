@@ -82,7 +82,9 @@ export default function MallSettingsPage() {
             cover_image: res.mall.cover_image || "",
             settings: {
               template: res.mall.settings?.template || "mall-browse",
-              theme_color: res.mall.settings?.theme_color || "#00A082"
+              theme_color: res.mall.settings?.theme_color || "#00A082",
+              geo_lat: res.mall.settings?.geo_lat ?? "",
+              geo_lng: res.mall.settings?.geo_lng ?? "",
             }
           });
         }
@@ -122,6 +124,17 @@ export default function MallSettingsPage() {
         ...prev.settings,
         theme_color: value
       }
+    }));
+  };
+
+  const handleGeoChange = (e) => {
+    const { name, value } = e.target;
+    setMall((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        [name]: value,
+      },
     }));
   };
 
@@ -424,6 +437,33 @@ export default function MallSettingsPage() {
             <p className="text-xs text-zinc-500">
               {t("mallSettings.templateHint")}
             </p>
+          </div>
+
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">الموقع الجغرافي (اختياري)</h2>
+            <p className="text-xs text-zinc-500">
+              يُستخدم لترتيب المطاعم حسب قرب الزائر من موقع المول في الواجهة العامة.
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <FloatingInput
+                id="mall-geo-lat"
+                label="خط العرض"
+                name="geo_lat"
+                value={mall.settings?.geo_lat || ""}
+                onChange={handleGeoChange}
+                placeholder="33.3152"
+                dir="ltr"
+              />
+              <FloatingInput
+                id="mall-geo-lng"
+                label="خط الطول"
+                name="geo_lng"
+                value={mall.settings?.geo_lng || ""}
+                onChange={handleGeoChange}
+                placeholder="44.3661"
+                dir="ltr"
+              />
+            </div>
           </div>
 
           {/* Form Actions */}

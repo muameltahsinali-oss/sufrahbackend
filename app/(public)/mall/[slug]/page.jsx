@@ -4,8 +4,10 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export default async function MallPage({ params }) {
+export default async function MallPage({ params, searchParams }) {
   const { slug } = await params;
+  const resolvedSearchParams = await searchParams;
+  const entrySource = resolvedSearchParams?.source || null;
   
   try {
     const json = await menuApi.getPublicMall(slug);
@@ -26,7 +28,7 @@ export default async function MallPage({ params }) {
       );
     }
 
-    return <MallRenderer mall={mall} />;
+    return <MallRenderer mall={mall} entrySource={entrySource} />;
   } catch (error) {
     console.error("Mall page load error:", error);
     

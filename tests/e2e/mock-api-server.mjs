@@ -11,6 +11,40 @@ const MENU_SLUG = "e2e-bistro";
 /** @type {Array<Record<string, unknown>>} */
 const orders = [];
 
+/** @type {Record<string, unknown> | null} */
+let lastMallEvent = null;
+
+const mockMall = {
+  id: 1,
+  name: "مول الاختبار",
+  slug: "test-mall",
+  logo: null,
+  cover_image: null,
+  categories: [{ id: 1, name: "برجر", slug: "burger" }],
+  menus: [
+    {
+      id: 10,
+      name: "مطعم الاختبار",
+      slug: "test-restaurant",
+      logo: null,
+      is_sponsored: false,
+      categories: [{ id: 1, name: "برجر", slug: "burger" }],
+      operating_status: "open_now",
+      operating_status_text: "مفتوح الآن",
+    },
+  ],
+  announcements: [{ id: 1, title: "عرض خاص", body: "خصم 10%" }],
+  promotions: [],
+  trending_products: [
+    {
+      id: 100,
+      name: "برجر كلاسيك",
+      category: { menu: { id: 10, name: "مطعم الاختبار", slug: "test-restaurant" } },
+    },
+  ],
+  settings: { template: "mall-browse", theme_color: "#00A082" },
+};
+
 const publishedMenu = {
   ok: true,
   data: {
@@ -48,7 +82,12 @@ const publishedMenu = {
 };
 
 function json(res, status, body) {
-  res.writeHead(status, { "Content-Type": "application/json" });
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept",
+  });
   res.end(JSON.stringify(body));
 }
 
@@ -71,6 +110,15 @@ function readBody(req) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://127.0.0.1:${PORT}`);
   const path = url.pathname;
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept",
+    });
+    return res.end();
+  }
 
   if (req.method === "GET" && path === "/health") {
     return json(res, 200, { ok: true });
@@ -157,6 +205,45 @@ const server = http.createServer(async (req, res) => {
       (c.items || []).map((item) => ({ ...item, category_id: c.id })),
     );
     return json(res, 200, { ok: true, data: items });
+  }
+
+  if (req.method === "GET" && path === "/api/public/malls/test-mall") {
+    return json(res, 200, { data: mockMall });
+  }
+
+  if (req.method === "POST" && path === "/api/public/malls/test-mall/events") {
+    try {
+      const body = await readBody(req);
+      lastMallEvent = body;
+      return json(res, 200, { ok: true, message: "Event tracked successfully." });
+    } catch {
+      return json(res, 400, { ok: false, message: "Invalid JSON" });
+    }
+  }
+
+  if (req.method === "GET" && path === "/api/public/malls/test-mall/orders") {
+    const phone = url.searchParams.get("phone") || "";
+    if (!phone) return json(res, 422, { ok: false, message: "phone required" });
+    return json(res, 200, {
+      data: [
+        {
+          id: 1,
+          tracking_id: "TRK-001",
+          status: "pending",
+          restaurant_name: "مطعم الاختبار",
+          menu_id: 10,
+        },
+      ],
+    });
+  }
+
+  if (req.method === "GET" && path === "/api/e2e/last-mall-event") {
+    return json(res, 200, { ok: true, data: lastMallEvent });
+  }
+
+  if (req.method === "POST" && path === "/api/e2e/reset-mall-event") {
+    lastMallEvent = null;
+    return json(res, 200, { ok: true });
   }
 
   json(res, 404, { ok: false, message: `Mock route not found: ${req.method} ${path}` });

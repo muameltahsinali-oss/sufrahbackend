@@ -4,7 +4,10 @@ import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Search, Bell, Home, Receipt, User, SlidersHorizontal } from "lucide-react";
 import MallThemeStyles from "./MallThemeStyles";
+import MallGuestOrdersSheet from "./MallGuestOrdersSheet";
 import { getLastMallOrderTracking, logMallEvent, operatingStatusLabel } from "./mallExperienceUtils";
+import { useMallDiscovery } from "./useMallDiscovery";
+import { useMallAnnouncementsPush, requestMallNotificationPermission } from "./useMallAnnouncementsPush";
 
 export default function MallExperience({ mall }) {
     const { 
@@ -17,11 +20,21 @@ export default function MallExperience({ mall }) {
     const announcements = Array.isArray(mall?.announcements) ? mall.announcements : [];
     const promotions = Array.isArray(mall?.promotions) ? mall.promotions : [];
     
-    const [searchQuery, setSearchQuery] = useState("");
-    const [selectedCategory, setSelectedCategory] = useState("all");
     const [isMounted, setIsMounted] = useState(false);
     const [announcementsOpen, setAnnouncementsOpen] = useState(false);
+    const [guestOrdersOpen, setGuestOrdersOpen] = useState(false);
     const [lastOrderTracking, setLastOrderTracking] = useState(null);
+
+    const {
+        searchQuery,
+        setSearchQuery,
+        selectedCategory,
+        setSelectedCategory,
+        filteredMenus,
+        geoSortActive,
+    } = useMallDiscovery(mall);
+
+    useMallAnnouncementsPush(mall?.slug, announcements);
 
     useEffect(() => {
         setLastOrderTracking(getLastMallOrderTracking());
@@ -49,26 +62,6 @@ export default function MallExperience({ mall }) {
                 .map((p) => String(p.menu_id))
         );
     }, [promotions]);
-
-    const filteredMenus = useMemo(() => {
-        let result = menus || [];
-        if (searchQuery.trim()) {
-            const q = searchQuery.toLowerCase();
-            result = result.filter((menu) => menu.name.toLowerCase().includes(q));
-        }
-        if (selectedCategory !== "all") {
-            result = result.filter((menu) => {
-                const menuCats = menu.categories || [];
-                return menuCats.some(
-                    (c) =>
-                        String(c.id) === String(selectedCategory) ||
-                        String(c.slug) === String(selectedCategory) ||
-                        c.name === selectedCategory
-                );
-            });
-        }
-        return result;
-    }, [menus, searchQuery, selectedCategory]);
 
     const handleRestaurantClick = useCallback((menu, source) => {
         if (!mall?.slug || !menu?.id) return;
@@ -120,7 +113,10 @@ export default function MallExperience({ mall }) {
                 <div className="flex-1 flex justify-end">
                     <button
                         type="button"
-                        onClick={() => setAnnouncementsOpen(true)}
+                        onClick={async () => {
+                            await requestMallNotificationPermission();
+                            setAnnouncementsOpen(true);
+                        }}
                         className="relative p-2 text-slate-600 hover:bg-slate-50 rounded-full transition-colors"
                         aria-label="الإعلانات"
                     >
@@ -206,6 +202,9 @@ export default function MallExperience({ mall }) {
                 <section>
                     <div className="flex items-center justify-between mb-4">
                         <h2 className="text-lg font-extrabold text-slate-900">المطاعم</h2>
+                        {geoSortActive ? (
+                            <span className="text-[10px] font-semibold text-emerald-600">مرتبة حسب القرب</span>
+                        ) : null}
                     </div>
 
                     {/* Categories */}
@@ -300,6 +299,12 @@ export default function MallExperience({ mall }) {
                 </section>
             </main>
 
+            <MallGuestOrdersSheet
+                mallSlug={mall?.slug}
+                open={guestOrdersOpen}
+                onClose={() => setGuestOrdersOpen(false)}
+            />
+
             {announcementsOpen ? (
                 <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
                     <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" dir="rtl">
@@ -342,7 +347,11 @@ export default function MallExperience({ mall }) {
                             <span className="text-[10px] font-bold">طلباتي</span>
                         </Link>
                     ) : (
-                        <button type="button" disabled className="flex flex-col items-center p-2 text-slate-300 cursor-not-allowed">
+                        <button
+                            type="button"
+                            onClick={() => setGuestOrdersOpen(true)}
+                            className="flex flex-col items-center p-2 text-slate-500 hover:text-slate-700 transition-colors"
+                        >
                             <Receipt className="w-6 h-6 mb-1" />
                             <span className="text-[10px] font-bold">طلباتي</span>
                         </button>

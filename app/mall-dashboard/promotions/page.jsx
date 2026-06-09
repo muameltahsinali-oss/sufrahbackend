@@ -309,7 +309,9 @@ export default function MallPromotionsPage() {
                 placeholder="e.g. 10 (higher weights rank higher)"
                 className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
               />
-              <p className="mt-1 text-xs text-gray-500">Sponsored listings are sorted by this weight and appear with a badge.</p>
+              <p className="mt-1 text-xs text-gray-500">
+                وزن أعلى = ظهور أقوى في المول (مزاد بسيط: زِد الوزن لترتيب أفضل بين العروض الممولة).
+              </p>
             </div>
           )}
 
