@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from "react"
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
+import ItemPriceDisplay from "../_shared/parts/ItemPriceDisplay";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
 import { menuApi } from "../../features/menu/menu.api";
 
@@ -100,6 +101,49 @@ function getItemMeta(id) {
     time: 12 + (n % 18),
     calories: 180 + (n % 320),
     weight: 220 + (n % 120),
+  };
+}
+
+const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+function formatOperatingHoursSummary(operatingHours) {
+  if (!Array.isArray(operatingHours) || !operatingHours.length) return "";
+  const today = DAY_NAMES[new Date().getDay()];
+  const row = operatingHours.find((entry) => String(entry?.day || "").toLowerCase() === today);
+  if (!row) return "";
+  if (row.closed) return "مغلق اليوم";
+  const open = String(row.open || "").trim();
+  const close = String(row.close || "").trim();
+  if (!open || !close) return "";
+  return `${open} — ${close}`;
+}
+
+function resolveProductOrbitExtras(extras, menu, settings) {
+  const bag = extras && typeof extras === "object" ? extras : {};
+  const root = settings && typeof settings === "object" ? settings : {};
+  const nested = root.extras && typeof root.extras === "object" ? root.extras : {};
+  return {
+    ...bag,
+    restaurantLocation: String(bag.restaurantLocation || bag.heroLocation || nested.heroLocation || "").trim(),
+    locationUrl: String(bag.locationUrl || root.googleMapLink || "").trim(),
+    contactPhone: String(bag.contactPhone || menu?.phone || menu?.whatsapp || root.phone || root.whatsapp || "").trim(),
+    instagramUrl: String(bag.instagramUrl || root.instagram || "").trim(),
+    aboutStory: String(bag.aboutStory || root.description || "").trim(),
+    openingHours: String(bag.openingHours || formatOperatingHoursSummary(root.operating_hours) || "").trim(),
+  };
+}
+
+function normalizeMenuItem(item, category) {
+  const image = item?.image || item?.imageUrl || "";
+  const compareAtPrice = item?.compareAtPrice ?? item?.compare_at_price ?? null;
+  return {
+    ...item,
+    image,
+    compareAtPrice,
+    compare_at_price: compareAtPrice,
+    categoryId: String(category.id),
+    categoryName: category.name,
+    optionGroups: item.optionGroups || item.option_groups || [],
   };
 }
 
@@ -216,7 +260,7 @@ function StatusToast({ toast, dismiss }) {
 // ─────────────────────────────────────────────
 // PRODUCT DETAILS PAGE (Full Screen, Luxury)
 // ─────────────────────────────────────────────
-function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFavorite, toggleFav, settings, allItems }) {
+function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFavorite, toggleFav, settings, allItems, onNavigateToProduct, orderingEnabled = true }) {
   const optionGroups = Array.isArray(item?.optionGroups) ? item.optionGroups : (Array.isArray(item?.option_groups) ? item.option_groups : []);
   const optionOnlyGroups = optionGroups.filter(g => (g.kind ?? "option") === "option");
   const preferenceGroups = optionGroups.filter(g => (g.kind ?? "option") === "preference");
@@ -316,7 +360,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   }
 
   async function handleAdd() {
-    if (!item || adding || !selectionValid) return;
+    if (!item || adding || !selectionValid || !orderingEnabled) return;
     setAdding(true);
     for (let i = 0; i < qty; i++) {
       runtime?.addToCart?.(item.id, { optionIds: selectedOptionIds, preferences: preferencesMap });
@@ -369,6 +413,18 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
             <StarIcon className="w-4 h-4 fill-amber-500 text-amber-500" />
             <span className="text-sm font-bold text-gray-800">{rating}</span>
             <span className="text-xs text-gray-400">({reviews} تقييم)</span>
+          </div>
+
+          <div className="mb-4 flex justify-center">
+            <ItemPriceDisplay
+              item={item}
+              settings={settings}
+              locale="ar"
+              className="justify-center"
+              priceClassName="text-lg font-black text-gray-900"
+              saleClassName="text-lg font-black"
+              compareClassName="text-sm text-gray-400 line-through"
+            />
           </div>
 
           {/* Luxury Nutrition/Prep details */}
@@ -504,16 +560,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                 return (
                   <div
                     key={rel.id}
-                    onClick={() => {
-                      onBack();
-                      setTimeout(() => {
-                        // Trigger navigate to new item
-                        // In parent context we navigate
-                        if (typeof window !== "undefined") {
-                          window.location.hash = `#product:${rel.id}`;
-                        }
-                      }, 100);
-                    }}
+                    onClick={() => onNavigateToProduct?.(rel.id)}
                     className="w-36 bg-white p-3 rounded-[24px] border border-gray-50 shadow-sm flex flex-col items-center flex-shrink-0 cursor-pointer active:scale-95 transition-transform"
                   >
                     <div className="w-20 h-20 rounded-full overflow-hidden mb-2 shadow-inner border border-gray-100">
@@ -524,7 +571,16 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                       )}
                     </div>
                     <h4 className="font-bold text-[11px] text-gray-900 text-center truncate w-full mb-1">{rel.name}</h4>
-                    <span className="text-[10px] font-black" style={{ color: primaryColor }}>{formatPrice(rel.price, settings, "en")}</span>
+                    <ItemPriceDisplay
+                      item={rel}
+                      settings={settings}
+                      locale="ar"
+                      className="justify-center"
+                      priceClassName="text-[10px] font-black text-center"
+                      saleClassName="text-[10px] font-black text-center"
+                      compareClassName="text-[9px] text-gray-400 line-through text-center"
+                      showBadge={false}
+                    />
                   </div>
                 );
               })}
@@ -535,11 +591,15 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 
       {/* Fixed Action Bar at Bottom */}
       <div className="absolute bottom-0 left-0 right-0 bg-white shadow-[0_-12px_30px_rgba(0,0,0,0.06)] rounded-t-[36px] flex flex-col z-20 pb-safe">
-        {!selectionValid && (
+        {!orderingEnabled ? (
+          <div className="px-6 pt-3.5 text-center text-xs font-black text-amber-700 bg-amber-50/80 py-1">
+            المطعم لا يستقبل طلبات حالياً
+          </div>
+        ) : !selectionValid ? (
           <div className="px-6 pt-3.5 text-center text-xs font-black text-red-500 bg-red-50/50 py-1">
             يرجى تحديد الخيارات المطلوبة لإتمام طلبك.
           </div>
-        )}
+        ) : null}
         <div className="pt-4 pb-6 px-6 flex items-center gap-4">
           <div className="flex items-center justify-between bg-gray-100 rounded-full px-1.5 py-1.5 w-[110px] border border-gray-200/50">
             <button
@@ -558,12 +618,12 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
             </button>
           </div>
           <button
-            disabled={adding || !selectionValid}
+            disabled={adding || !selectionValid || !orderingEnabled}
             onClick={handleAdd}
-            className="flex-1 h-13.5 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-40"
+            className="flex-1 h-14 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-40"
             style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
           >
-            {adding ? "جاري الإضافة..." : `إضافة للسلة • ${formatPrice(totalPrice, settings, "en")}`}
+            {adding ? "جاري الإضافة..." : orderingEnabled ? `إضافة للسلة • ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
           </button>
         </div>
       </div>
@@ -574,7 +634,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 // ─────────────────────────────────────────────
 // CART PAGE (Dedicated Premium View)
 // ─────────────────────────────────────────────
-function CartPage({ runtime, settings, primaryColor, onBack, isBuilder }) {
+function CartPage({ runtime, settings, primaryColor, onBack, isBuilder, orderingEnabled = true }) {
   const lines = runtime?.cartLines || [];
   const subtotal = runtime?.cartTotal || 0;
   const total = subtotal;
@@ -687,14 +747,20 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder }) {
           </div>
         </div>
 
+        {!orderingEnabled ? (
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-xs font-bold text-amber-800">
+            المطعم لا يستقبل طلبات حالياً
+          </div>
+        ) : null}
         <button
+          disabled={!orderingEnabled}
           onClick={() => {
-            if (!isBuilder) runtime?.setCheckoutOpen?.(true);
+            if (!isBuilder && orderingEnabled) runtime?.setCheckoutOpen?.(true);
           }}
-          className="w-full h-14 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all"
+          className="w-full h-14 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-40"
           style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
         >
-          تأكيد وإتمام الطلب
+          {orderingEnabled ? "تأكيد وإتمام الطلب" : "الطلبات متوقفة"}
         </button>
       </div>
     </div>
@@ -767,7 +833,16 @@ function FavoritesPage({ favorites, allItems, settings, primaryColor, onBack, to
                     <span className="text-[10px] font-black text-gray-700">{rating}</span>
                   </div>
 
-                  <span className="text-xs font-black" style={{ color: primaryColor }}>{formatPrice(item.price, settings, "en")}</span>
+                  <ItemPriceDisplay
+                    item={item}
+                    settings={settings}
+                    locale="ar"
+                    className="justify-center"
+                    priceClassName="text-xs font-black text-center"
+                    saleClassName="text-xs font-black text-center"
+                    compareClassName="text-[10px] text-gray-400 line-through text-center"
+                    showBadge={false}
+                  />
                 </div>
               );
             })}
@@ -781,8 +856,7 @@ function FavoritesPage({ favorites, allItems, settings, primaryColor, onBack, to
 // ─────────────────────────────────────────────
 // PROFILE & STORY PAGE (Dedicated View)
 // ─────────────────────────────────────────────
-function ProfilePage({ menu, settings, primaryColor, onBack, activeTab, navTab, isBuilder }) {
-  const extras = settings?.extras ?? {};
+function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, navTab, isBuilder }) {
   const logoUrl = settings?.logo || menu?.settings?.logo;
 
   return (
@@ -842,7 +916,7 @@ function ProfilePage({ menu, settings, primaryColor, onBack, activeTab, navTab, 
               <div className="w-full h-px bg-gray-50" />
               <a href={extras.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center gap-4 group">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-yellow-400 via-red-500 to-purple-500 flex items-center justify-center text-white">
-                  <InstagramIcon className="w-4.5 h-4.5" />
+                  <InstagramIcon className="w-4 h-4" />
                 </div>
                 <div>
                   <p className="text-[10px] text-gray-400 font-bold">انستغرام</p>
@@ -852,6 +926,25 @@ function ProfilePage({ menu, settings, primaryColor, onBack, activeTab, navTab, 
             </>
           )}
         </div>
+
+        {(extras.restaurantLocation || extras.locationUrl) && (
+          <a
+            href={extras.locationUrl || (extras.restaurantLocation?.startsWith("http") ? extras.restaurantLocation : `https://maps.google.com/?q=${encodeURIComponent(extras.restaurantLocation || "")}`)}
+            target="_blank"
+            rel="noreferrer"
+            className="mb-6 block rounded-3xl border border-gray-100 bg-white p-4 shadow-sm active:scale-[0.98] transition-transform"
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-600">
+                <MapPinIcon className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold text-gray-400">الموقع</p>
+                <p className="text-xs font-black text-gray-800">{extras.restaurantLocation || "عرض على الخريطة"}</p>
+              </div>
+            </div>
+          </a>
+        )}
 
         {/* Story */}
         {extras.aboutStory && (
@@ -1057,7 +1150,7 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
         <button
           disabled={submitting}
           onClick={handleSubmit}
-          className="w-full h-13.5 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-40"
+          className="w-full h-14 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-40"
           style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
         >
           {submitting ? "جاري الإرسال..." : "إرسال التقييم"}
@@ -1072,9 +1165,10 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
 // ─────────────────────────────────────────────
 export default function ProductOrbitTemplate({ menu, categories, settings, runtime, builder }) {
   const primaryColor = settings?.primaryColor || "#10B981";
-  const extras = settings?.extras ?? {};
+  const extras = useMemo(() => resolveProductOrbitExtras(settings?.extras ?? {}, menu, settings), [settings, menu]);
   const logoUrl = settings?.logo || menu?.settings?.logo;
   const isBuilder = !!builder?.enabled;
+  const orderingEnabled = isBuilder || Boolean(runtime?.orderingEnabled);
   const cartCount = Number(runtime?.cartCount || 0);
 
   // Background style configuration
@@ -1098,14 +1192,9 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
   const [searchQuery, setSearchQuery] = useState("");
 
   // Map all products to flat array
-  const allItems = useMemo(() =>
-    (categories || []).flatMap(c => (c.items || []).map(i => ({
-      ...i,
-      categoryId: String(c.id),
-      categoryName: c.name,
-      optionGroups: i.optionGroups || i.option_groups || [],
-    }))),
-    [categories]
+  const allItems = useMemo(
+    () => (categories || []).flatMap((category) => (category.items || []).map((item) => normalizeMenuItem(item, category))),
+    [categories],
   );
 
   // Available categories with items
@@ -1163,6 +1252,13 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
 
   const navigateBack = useCallback(() => {
     setHistory(prev => prev.length > 1 ? prev.slice(0, -1) : prev);
+  }, []);
+
+  const navigateToProduct = useCallback((productId) => {
+    setHistory((prev) => {
+      const base = prev[prev.length - 1]?.startsWith("product:") ? prev.slice(0, -1) : prev;
+      return [...base, `product:${productId}`];
+    });
   }, []);
 
   const navTab = useCallback((tab) => {
@@ -1460,6 +1556,12 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
         </div>
       </header>
 
+      {!orderingEnabled ? (
+        <div className="relative z-10 mx-5 mb-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs font-bold text-amber-800">
+          المطعم مغلق حالياً — لا يمكن تقديم طلبات جديدة
+        </div>
+      ) : null}
+
       {/* ── Category bubble — left edge, inside dark oval area ── */}
       <div className="absolute left-0 z-20" style={{ top: '30%' }}>
         <button
@@ -1641,14 +1743,20 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-col">
                 <span className="text-[9px] text-gray-400 font-bold mb-0.5">السعر</span>
-                <span className="text-xl font-black" style={{ color: primaryColor }}>
-                  {formatPrice(activeProduct.price, settings, 'en')}
-                </span>
+                <ItemPriceDisplay
+                  item={activeProduct}
+                  settings={settings}
+                  locale="ar"
+                  priceClassName="text-xl font-black"
+                  saleClassName="text-xl font-black"
+                  compareClassName="text-sm text-gray-400 line-through"
+                  showBadge={false}
+                />
               </div>
 
               <div className="flex items-center gap-2">
                 {/* Quick-add: only when no required option groups */}
-                {!isBuilder && !(activeProduct.optionGroups ?? []).some(g => g.required || Number(g.min_select) > 0) && (
+                {orderingEnabled && !isBuilder && !(activeProduct.optionGroups ?? []).some(g => g.required || Number(g.min_select) > 0) && (
                   <motion.button
                     whileTap={{ scale: 0.93 }}
                     onClick={() => {
@@ -1696,8 +1804,10 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                   runtime={runtime}
                   primaryColor={primaryColor}
                   settings={settings}
+                  orderingEnabled={orderingEnabled}
                   onBack={navigateBack}
                   onAdded={navigateBack}
+                  onNavigateToProduct={navigateToProduct}
                   isFavorite={favorites.includes(String(item.id))}
                   toggleFav={toggleFav}
                   allItems={allItems}
@@ -1721,6 +1831,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                 primaryColor={primaryColor}
                 onBack={navigateBack}
                 isBuilder={isBuilder}
+                orderingEnabled={orderingEnabled}
               />
             </motion.div>
           )}
@@ -1758,6 +1869,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
               <ProfilePage
                 menu={menu}
                 settings={settings}
+                extras={extras}
                 primaryColor={primaryColor}
                 onBack={navigateBack}
                 activeTab={activeTab}
@@ -1944,7 +2056,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
 
               {/* Dynamic search inside Category picker */}
               <div className="mb-6 relative">
-                <SearchIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-gray-400" />
+                <SearchIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   type="text"
                   value={searchQuery}

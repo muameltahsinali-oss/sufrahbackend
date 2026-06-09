@@ -246,6 +246,7 @@ export const TEMPLATE_REGISTRY = [
       { kind: "text", path: "extras.onboardingTagline", label: "شعار شاشة الترحيب" },
       { kind: "image", path: "extras.onboardingHeroImage", label: "صورة شاشة الترحيب" },
       { kind: "text", path: "extras.restaurantLocation", label: "موقع المطعم" },
+      { kind: "text", path: "extras.locationUrl", label: "رابط موقع المطعم" },
       { kind: "text", path: "extras.openingHours", label: "أوقات العمل" },
       { kind: "text", path: "extras.contactPhone", label: "رقم التواصل" },
       { kind: "textarea", path: "extras.aboutStory", label: "قصة المطعم" },
