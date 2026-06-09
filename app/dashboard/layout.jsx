@@ -1094,12 +1094,12 @@ function DashboardLayoutInner({ children }) {
                       مطعم داخل مول (Tenant)
                     </div>
                     <div className="mt-2 text-sm text-ash max-w-md mx-auto">
-                      هذا المطعم مرتبط بمول. يرجى استخدام لوحة تحكم المول المخصصة لإدارة هذا المطعم.
+                      هذا المطعم مرتبط بمول. يرجى استخدام لوحة تحكم المطعم داخل المول لإدارة القائمة والطلبات.
                     </div>
                   </CardHeader>
                   <CardContent className="px-0 pb-0 mt-6">
                     <Button onClick={() => router.push("/tenant-dashboard")} className="mx-auto">
-                      الانتقال إلى لوحة تحكم المول
+                      الانتقال إلى لوحة تحكم المطعم
                     </Button>
                   </CardContent>
                 </Card>

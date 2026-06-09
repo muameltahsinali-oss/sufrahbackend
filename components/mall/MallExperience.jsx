@@ -1,10 +1,23 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Search, Bell, Home, Receipt, User, SlidersHorizontal } from "lucide-react";
 import { menuApi } from "../../features/menu/menu.api";
 import MallThemeStyles from "./MallThemeStyles";
+
+function logMallEvent(mallSlug, eventType, payload = {}) {
+    if (!mallSlug || !eventType) return;
+    menuApi.postMallEvent(mallSlug, { event_type: eventType, payload }).catch(() => {});
+}
+
+function operatingStatusLabel(menu) {
+    const status = menu?.operating_status?.status || menu?.operating_status;
+    if (status === "open_now") return { text: "مفتوح الآن", tone: "open" };
+    if (status === "closing_soon") return { text: menu?.operating_status?.label || "يغلق قريباً", tone: "soon" };
+    if (status === "closed") return { text: menu?.operating_status?.label || "مغلق", tone: "closed" };
+    return null;
+}
 
 export default function MallExperience({ mall }) {
     const { 
@@ -14,30 +27,69 @@ export default function MallExperience({ mall }) {
         categories = [], 
         menus = [], 
     } = mall || {};
+    const announcements = Array.isArray(mall?.announcements) ? mall.announcements : [];
+    const promotions = Array.isArray(mall?.promotions) ? mall.promotions : [];
     
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("all");
     const [isMounted, setIsMounted] = useState(false);
+    const [announcementsOpen, setAnnouncementsOpen] = useState(false);
 
     useEffect(() => {
         setIsMounted(true);
     }, []);
 
-    // Filtered menus
+    const featuredPromotion = useMemo(() => {
+        const active = promotions.filter((p) => String(p?.status || "active") === "active");
+        return (
+            active.find((p) => p.type === "featured" || p.type === "week") ||
+            mall?.featured_promotion ||
+            null
+        );
+    }, [promotions, mall?.featured_promotion]);
+
+    const featuredMenu = useMemo(() => {
+        if (!featuredPromotion?.menu_id) return null;
+        return (menus || []).find((m) => String(m.id) === String(featuredPromotion.menu_id)) || featuredPromotion.menu || null;
+    }, [featuredPromotion, menus]);
+
+    const sponsoredMenuIds = useMemo(() => {
+        return new Set(
+            promotions
+                .filter((p) => p.type === "sponsored" && String(p?.status || "active") === "active")
+                .map((p) => String(p.menu_id))
+        );
+    }, [promotions]);
+
     const filteredMenus = useMemo(() => {
         let result = menus || [];
-        if (searchQuery) {
+        if (searchQuery.trim()) {
             const q = searchQuery.toLowerCase();
-            result = result.filter(menu => menu.name.toLowerCase().includes(q));
+            result = result.filter((menu) => menu.name.toLowerCase().includes(q));
         }
         if (selectedCategory !== "all") {
-            result = result.filter(menu => {
+            result = result.filter((menu) => {
                 const menuCats = menu.categories || [];
-                return menuCats.some(c => c.id === selectedCategory || c.name === selectedCategory);
+                return menuCats.some(
+                    (c) =>
+                        String(c.id) === String(selectedCategory) ||
+                        String(c.slug) === String(selectedCategory) ||
+                        c.name === selectedCategory
+                );
             });
         }
         return result;
     }, [menus, searchQuery, selectedCategory]);
+
+    const handleRestaurantClick = useCallback((menu, source) => {
+        if (!mall?.slug || !menu?.id) return;
+        const eventType = sponsoredMenuIds.has(String(menu.id))
+            ? "sponsored_restaurant_click"
+            : featuredMenu && String(featuredMenu.id) === String(menu.id)
+              ? "featured_restaurant_click"
+              : "restaurant_discovery_source";
+        logMallEvent(mall.slug, eventType, { menu_id: menu.id, source });
+    }, [mall?.slug, sponsoredMenuIds, featuredMenu]);
 
     const getInitials = (str) => str ? str.substring(0, 2).toUpperCase() : "NA";
 
@@ -77,30 +129,68 @@ export default function MallExperience({ mall }) {
                     <h1 className="text-[13px] font-bold mt-1 text-slate-800">{name}</h1>
                 </div>
                 <div className="flex-1 flex justify-end">
-                    <button className="relative p-2 text-slate-600 hover:bg-slate-50 rounded-full transition-colors">
+                    <button
+                        type="button"
+                        onClick={() => setAnnouncementsOpen(true)}
+                        className="relative p-2 text-slate-600 hover:bg-slate-50 rounded-full transition-colors"
+                        aria-label="الإعلانات"
+                    >
                         <Bell className="w-5 h-5" />
-                        <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+                        {announcements.length > 0 ? (
+                            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+                        ) : null}
                     </button>
                 </div>
             </header>
 
             <main className="max-w-md mx-auto px-4 mt-4 space-y-6">
-                
-                {/* Hero Banner */}
-                <section>
-                    <div className="relative rounded-2xl overflow-hidden bg-slate-900 shadow-sm aspect-[2.2/1]">
-                        {cover_image && (
-                            <img src={cover_image} alt="" className="absolute inset-0 w-full h-full object-cover opacity-50" />
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-l from-black/80 via-black/40 to-transparent"></div>
-                        <div className="absolute inset-0 p-5 flex flex-col justify-center items-start text-white">
-                            <h2 className="text-lg font-bold max-w-[200px] leading-snug">جميع مطاعم المول بمكان واحد</h2>
-                            <button className="mt-3 bg-[#00A082] hover:bg-[#008c72] text-white text-xs font-bold px-5 py-2 rounded-lg transition-colors">
-                                اطلب الان
-                            </button>
+                {featuredMenu ? (
+                    <section>
+                        <Link
+                            href={`/${featuredMenu.slug}?mall=${mall.slug}`}
+                            onClick={() => handleRestaurantClick(featuredMenu, "featured_banner")}
+                            className="block relative rounded-2xl overflow-hidden bg-slate-900 shadow-sm"
+                        >
+                            <div className="relative aspect-[2.2/1]">
+                                {(featuredMenu.cover_image || featuredMenu.cover || cover_image) ? (
+                                    <img
+                                        src={featuredMenu.cover_image || featuredMenu.cover || cover_image}
+                                        alt=""
+                                        className="absolute inset-0 w-full h-full object-cover opacity-60"
+                                    />
+                                ) : null}
+                                <div className="absolute inset-0 bg-gradient-to-l from-black/85 via-black/45 to-transparent"></div>
+                                <div className="absolute inset-0 p-5 flex flex-col justify-center items-start text-white">
+                                    <span className="text-[10px] font-bold uppercase tracking-wide bg-white/15 px-2 py-1 rounded-full mb-2">
+                                        {featuredPromotion?.type === "week" ? "مطعم الأسبوع" : "مطعم مميز"}
+                                    </span>
+                                    <h2 className="text-lg font-bold max-w-[220px] leading-snug">{featuredPromotion?.title || featuredMenu.name}</h2>
+                                    <p className="mt-1 text-xs text-white/80 line-clamp-2">
+                                        {featuredPromotion?.description || "اكتشف قائمة المطعم المميز داخل المول"}
+                                    </p>
+                                    <span className="mt-3 inline-flex bg-brand text-white text-xs font-bold px-5 py-2 rounded-lg">
+                                        اطلب الآن
+                                    </span>
+                                </div>
+                            </div>
+                        </Link>
+                    </section>
+                ) : (
+                    <section>
+                        <div className="relative rounded-2xl overflow-hidden bg-slate-900 shadow-sm aspect-[2.2/1]">
+                            {cover_image ? (
+                                <img src={cover_image} alt="" className="absolute inset-0 w-full h-full object-cover opacity-50" />
+                            ) : null}
+                            <div className="absolute inset-0 bg-gradient-to-l from-black/80 via-black/40 to-transparent"></div>
+                            <div className="absolute inset-0 p-5 flex flex-col justify-center items-start text-white">
+                                <h2 className="text-lg font-bold max-w-[200px] leading-snug">جميع مطاعم المول بمكان واحد</h2>
+                                <span className="mt-3 inline-flex bg-brand text-white text-xs font-bold px-5 py-2 rounded-lg">
+                                    تصفح المطاعم
+                                </span>
+                            </div>
                         </div>
-                    </div>
-                </section>
+                    </section>
+                )}
 
                 {/* Search Bar */}
                 <section>
@@ -134,42 +224,69 @@ export default function MallExperience({ mall }) {
                         <div className="flex space-x-2 space-x-reverse overflow-x-auto pb-3 hide-scrollbar -mx-4 px-4">
                             <button 
                                 onClick={() => setSelectedCategory("all")}
-                                className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${selectedCategory === "all" ? 'bg-[#00A082]/10 text-[#00A082]' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
+                                className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${selectedCategory === "all" ? "bg-brand/10 text-brand" : "bg-transparent text-slate-500 hover:bg-slate-100"}`}
                             >
                                 الكل
                             </button>
                             {categories.map(cat => (
-                                <button 
-                                    key={cat.id} 
-                                    onClick={() => setSelectedCategory(cat.id)}
-                                    className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${selectedCategory === cat.id ? 'bg-[#00A082]/10 text-[#00A082]' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
-                                >
-                                    {cat.name}
-                                </button>
+                                cat.slug ? (
+                                    <Link
+                                        key={cat.id}
+                                        href={`/mall/${mall.slug}/category/${cat.slug}`}
+                                        className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-colors bg-transparent text-slate-500 hover:bg-slate-100`}
+                                    >
+                                        {cat.name}
+                                    </Link>
+                                ) : (
+                                    <button 
+                                        key={cat.id} 
+                                        onClick={() => setSelectedCategory(cat.id)}
+                                        className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-bold transition-colors ${selectedCategory === cat.id ? 'bg-brand/10 text-brand' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
+                                    >
+                                        {cat.name}
+                                    </button>
+                                )
                             ))}
                         </div>
                     )}
 
                     {/* Grid */}
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-                        {filteredMenus.map(menu => (
-                            <Link 
-                                href={`/${menu.slug}?mall=${mall.slug}`}
-                                key={menu.id} 
-                                className="group flex flex-col items-center"
-                            >
-                                <div className="bg-white w-full aspect-square rounded-2xl shadow-sm border border-slate-100 flex items-center justify-center p-3 transition-transform group-hover:scale-105">
-                                    {menu.logo ? (
-                                        <img src={menu.logo} alt={menu.name} className="w-full h-full object-contain" />
-                                    ) : (
-                                        <div className="w-full h-full bg-slate-50 rounded-xl flex items-center justify-center font-bold text-slate-400 text-xs">
-                                            {getInitials(menu.name)}
-                                        </div>
-                                    )}
-                                </div>
-                                <span className="mt-2 text-xs font-semibold text-slate-700 text-center line-clamp-1">{menu.name}</span>
-                            </Link>
-                        ))}
+                        {filteredMenus.map(menu => {
+                            const status = operatingStatusLabel(menu);
+                            const isSponsored = sponsoredMenuIds.has(String(menu.id));
+                            return (
+                                <Link 
+                                    href={`/${menu.slug}?mall=${mall.slug}`}
+                                    key={menu.id}
+                                    onClick={() => handleRestaurantClick(menu, selectedCategory !== "all" ? "categories" : "grid")}
+                                    className="group flex flex-col items-center"
+                                >
+                                    <div className="relative bg-white w-full aspect-square rounded-2xl shadow-sm border border-slate-100 flex items-center justify-center p-3 transition-transform group-hover:scale-105">
+                                        {menu.logo ? (
+                                            <img src={menu.logo} alt={menu.name} className="w-full h-full object-contain" />
+                                        ) : (
+                                            <div className="w-full h-full bg-slate-50 rounded-xl flex items-center justify-center font-bold text-slate-400 text-xs">
+                                                {getInitials(menu.name)}
+                                            </div>
+                                        )}
+                                        {isSponsored ? (
+                                            <span className="absolute top-1.5 left-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                                                ممول
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                    <span className="mt-2 text-xs font-semibold text-slate-700 text-center line-clamp-1">{menu.name}</span>
+                                    {status ? (
+                                        <span className={`mt-0.5 text-[10px] font-semibold ${
+                                            status.tone === "open" ? "text-emerald-600" : status.tone === "soon" ? "text-amber-600" : "text-slate-400"
+                                        }`}>
+                                            {status.text}
+                                        </span>
+                                    ) : null}
+                                </Link>
+                            );
+                        })}
                     </div>
 
                     {filteredMenus.length === 0 && (
@@ -179,13 +296,49 @@ export default function MallExperience({ mall }) {
                         </div>
                     )}
 
-                    {filteredMenus.length > 0 && (
-                        <button className="w-full mt-6 bg-white border border-slate-200 text-slate-700 font-bold text-sm py-3.5 rounded-xl hover:bg-slate-50 transition-colors shadow-sm">
+                    {(searchQuery || selectedCategory !== "all") && filteredMenus.length > 0 ? (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery("");
+                                setSelectedCategory("all");
+                            }}
+                            className="w-full mt-6 bg-white border border-slate-200 text-slate-700 font-bold text-sm py-3.5 rounded-xl hover:bg-slate-50 transition-colors shadow-sm"
+                        >
                             عرض جميع المطاعم
                         </button>
-                    )}
+                    ) : null}
                 </section>
             </main>
+
+            {announcementsOpen ? (
+                <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+                    <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" dir="rtl">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-base font-bold text-slate-900">إعلانات المول</h3>
+                            <button
+                                type="button"
+                                onClick={() => setAnnouncementsOpen(false)}
+                                className="text-sm font-semibold text-slate-500 hover:text-slate-800"
+                            >
+                                إغلاق
+                            </button>
+                        </div>
+                        {announcements.length === 0 ? (
+                            <p className="text-sm text-slate-500">لا توجد إعلانات حالياً.</p>
+                        ) : (
+                            <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+                                {announcements.map((ann) => (
+                                    <div key={ann.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                                        <h4 className="text-sm font-bold text-slate-900">{ann.title}</h4>
+                                        {ann.body ? <p className="mt-1 text-xs text-slate-600 leading-relaxed">{ann.body}</p> : null}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            ) : null}
 
             {/* Bottom Navigation */}
             <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-6 py-2 pb-safe z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.03)]">

@@ -278,6 +278,7 @@ export const TEMPLATE_REGISTRY = [
       radius: "2xl",
     },
     editableFields: [],
+    aliases: ["mall-list"],
   }
 ];
 

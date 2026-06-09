@@ -26,11 +26,26 @@ export default async function MallCategoryPage({ params }) {
       );
     }
 
-    // In a real Phase 3 we would fetch category specifics. 
-    // For Phase 2 Demo, we'll render a specific view using the mall data.
-    
+    const categories = Array.isArray(mall.categories) ? mall.categories : [];
+    const menus = Array.isArray(mall.menus) ? mall.menus : [];
+    const matchedCategory = categories.find(
+      (cat) =>
+        String(cat?.slug || "").toLowerCase() === String(categorySlug || "").toLowerCase() ||
+        String(cat?.id || "") === String(categorySlug || "")
+    );
+    const filteredMenus = matchedCategory
+      ? menus.filter((menu) =>
+          (Array.isArray(menu.categories) ? menu.categories : []).some(
+            (c) =>
+              String(c?.id || "") === String(matchedCategory.id || "") ||
+              String(c?.slug || "").toLowerCase() === String(matchedCategory.slug || "").toLowerCase() ||
+              String(c?.name || "").toLowerCase() === String(matchedCategory.name || "").toLowerCase()
+          )
+        )
+      : menus;
+
     return (
-        <div className="min-h-screen bg-gray-50 pb-20 font-sans" dir="ltr">
+        <div className="min-h-screen bg-gray-50 pb-20 font-sans" dir="rtl">
             {/* Header / Hero */}
             <div className="relative pb-6 bg-white shadow-sm rounded-b-3xl">
                 <div 
@@ -44,8 +59,8 @@ export default async function MallCategoryPage({ params }) {
                         </Link>
                     </div>
                     <div className="absolute bottom-6 left-6 right-6">
-                        <h1 className="text-3xl font-bold text-white drop-shadow-md capitalize">{categorySlug.replace('-', ' ')}</h1>
-                        <p className="text-gray-200 text-sm mt-1">Discover the best {categorySlug.replace('-', ' ')} in the mall</p>
+                        <h1 className="text-3xl font-bold text-white drop-shadow-md">{matchedCategory?.name || categorySlug.replace(/-/g, " ")}</h1>
+                        <p className="text-gray-200 text-sm mt-1">اكتشف أفضل المطاعم في هذا القسم</p>
                     </div>
                 </div>
             </div>
@@ -53,9 +68,14 @@ export default async function MallCategoryPage({ params }) {
             <div className="max-w-5xl mx-auto px-4 mt-8 space-y-12">
                 <section>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {mall.menus.map(menu => (
+                        {filteredMenus.length === 0 ? (
+                            <div className="col-span-full rounded-2xl border border-gray-100 bg-white p-10 text-center text-gray-500">
+                                لا توجد مطاعم في هذا القسم حالياً.
+                            </div>
+                        ) : null}
+                        {filteredMenus.map(menu => (
                             <Link 
-                                href={`/menu/${menu.slug}?mall=${mall.slug}`} 
+                                href={`/${menu.slug}?mall=${mall.slug}`} 
                                 key={menu.id} 
                                 className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition block"
                             >
@@ -67,7 +87,7 @@ export default async function MallCategoryPage({ params }) {
                                 <div className="p-4 flex items-center justify-between">
                                     <div>
                                         <h3 className="font-bold text-lg text-gray-900">{menu.name}</h3>
-                                        <p className="text-sm text-gray-500 mt-1">Tap to view menu</p>
+                                        <p className="text-sm text-gray-500 mt-1">اضغط لعرض القائمة</p>
                                     </div>
                                     <div className="h-10 w-10 bg-gray-100 rounded-full flex items-center justify-center group-hover:bg-black group-hover:text-white transition">
                                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>

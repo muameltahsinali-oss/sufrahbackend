@@ -175,11 +175,11 @@ export default function MallDashboardLayout({ children }) {
 
           <div className="mt-6 border-t border-black/8 pt-4 space-y-0.5">
             <Link
-              href="/dashboard"
+              href="/mall-dashboard/restaurants"
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-graphite hover:bg-black/5 hover:text-ink transition-all"
             >
-              <NavIcon name="menu-link" />
-              Manage Menu
+              <NavIcon name="restaurants" />
+              إدارة المطاعم
             </Link>
           </div>
         </nav>

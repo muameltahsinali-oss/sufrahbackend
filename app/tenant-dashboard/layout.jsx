@@ -42,7 +42,7 @@ function TenantDashboardLayoutInner({ children }) {
       setMenusLoaded(true);
     } catch (err) {
       if (err?.response?.status === 401 || err?.response?.status === 403) {
-        router.push("/login");
+        router.push("/auth/login");
       }
     }
   }, [router]);

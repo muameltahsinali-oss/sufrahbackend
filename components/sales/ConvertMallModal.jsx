@@ -12,7 +12,9 @@ export function ConvertMallModal({ lead, onClose, onSuccess }) {
   useEffect(() => {
     salesApi.listPlans().then((res) => {
       const list = res?.data ?? [];
-      setPlans(list.filter((p) => p.is_active !== false));
+      const active = list.filter((p) => p.is_active !== false);
+      const mallPlans = active.filter((p) => String(p?.slug || "").toLowerCase().includes("mall"));
+      setPlans(mallPlans.length > 0 ? mallPlans : active);
     }).catch(console.error);
   }, []);
 
