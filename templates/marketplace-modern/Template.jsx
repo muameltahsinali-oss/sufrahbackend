@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
+import MenuItemImage from "../../components/menu/MenuItemImage";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
 import { menuApi } from "../../features/menu/menu.api";
@@ -251,11 +252,13 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   return (
     <div dir="rtl" className="fixed inset-0 bg-white z-[100] flex flex-col overflow-hidden animate-in slide-in-from-right duration-300 text-right">
       <div className="relative w-full h-72 bg-gray-100 flex-shrink-0">
-        {item.image ? (
-          <img src={resolveAssetUrl(item.image)} alt="" className="w-full h-full object-cover" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-gray-400 font-bold text-xl">{item.name}</div>
-        )}
+        <MenuItemImage
+          item={item}
+          categoryName={item.categoryName}
+          className="h-full w-full object-cover"
+          fallbackClassName="text-xl"
+          fallbackText={item.name}
+        />
         
         {/* Floating Headers */}
         <div className="absolute top-4 left-4 right-4 flex justify-between items-center z-10">
@@ -654,11 +657,13 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         onClick={() => navigateTo(`product:${item.id}`)}
       >
         <div className="w-full h-44 relative rounded-[24px] overflow-hidden bg-gray-200 mb-3 shadow-sm">
-          {item.image ? (
-            <img src={resolveAssetUrl(item.image)} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-gray-400 font-bold bg-gray-100 px-4 text-center">{item.name}</div>
-          )}
+          <MenuItemImage
+            item={item}
+            categoryName={item.categoryName}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            fallbackClassName="px-4"
+            fallbackText={item.name}
+          />
           
           <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md px-2.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
             <ClockIcon className="w-3 h-3 text-gray-900" />
@@ -701,11 +706,13 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         onClick={() => navigateTo(`product:${item.id}`)}
       >
         <div className="w-full h-32 relative rounded-[18px] overflow-hidden bg-gray-200 mb-2 shadow-sm">
-          {item.image ? (
-            <img src={resolveAssetUrl(item.image)} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-gray-400 font-bold bg-gray-100 px-2 text-center text-xs">{item.name}</div>
-          )}
+          <MenuItemImage
+            item={item}
+            categoryName={item.categoryName}
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            fallbackClassName="px-2 text-xs"
+            fallbackText={item.name}
+          />
           <button onClick={(e) => toggleFav(item.id, e)} className="absolute top-2 right-2 bg-white/95 backdrop-blur-md p-1.5 rounded-full shadow-sm active:scale-90 transition-transform">
             <HeartIcon className={`w-3 h-3 ${isFav ? 'text-red-500 fill-red-500' : 'text-gray-400'}`} />
           </button>
@@ -1038,7 +1045,11 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
              {lines.map((line) => (
                <div key={line.id} className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex gap-4">
                  <div className="w-20 h-20 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0">
-                    {line.item.image ? <img src={resolveAssetUrl(line.item.image)} alt="" className="w-full h-full object-cover" /> : null}
+                    <MenuItemImage
+                      item={line.item}
+                      categoryName={line.item.categoryName}
+                      className="h-full w-full object-cover"
+                    />
                  </div>
                  <div className="flex-1 flex flex-col justify-between">
                     <div>

@@ -255,6 +255,19 @@ export default function ItemsTab({ embedded = false }) {
     ensureLoaded();
   }, [ensureLoaded]);
 
+  const placeholderBackfillRef = useRef("");
+  useEffect(() => {
+    if (!activeMenu?.id || loading) return;
+    const menuKey = String(activeMenu.id);
+    if (placeholderBackfillRef.current === menuKey) return;
+    placeholderBackfillRef.current = menuKey;
+    backfillMenuPlaceholderImages(activeMenu.id, { refreshStock: true })
+      .then((count) => {
+        if (count > 0) fetchMenu();
+      })
+      .catch(() => {});
+  }, [activeMenu?.id, loading, fetchMenu]);
+
   useEffect(() => {
     hydratePlan();
   }, [hydratePlan]);
@@ -1011,7 +1024,7 @@ export default function ItemsTab({ embedded = false }) {
     if (!activeMenu?.id || bulkBusy) return;
     setBulkBusy(true);
     try {
-      const count = await backfillMenuPlaceholderImages(activeMenu.id);
+      const count = await backfillMenuPlaceholderImages(activeMenu.id, { refreshStock: true });
       await fetchMenu();
       if (count > 0) {
         pushToast({

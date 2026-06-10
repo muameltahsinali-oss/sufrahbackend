@@ -41,11 +41,13 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
     const categories = categoriesRaw.map((category) => ({
       ...category,
       items: Array.isArray(category?.items)
-        ? category.items.map((item) => {
-            const resolved = resolveAssetUrl(item?.image);
-            const image = resolved || resolveMenuItemImage(item, category?.name);
-            return { ...item, image };
-          })
+        ? category.items.map((item) => ({
+            ...item,
+            image: resolveMenuItemImage(
+              { ...item, image: resolveAssetUrl(item?.image) },
+              category?.name,
+            ),
+          }))
         : [],
     }));
     return { menu, categories };
