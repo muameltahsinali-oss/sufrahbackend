@@ -58,3 +58,97 @@ export async function createMenuFromAiCatalog(catalog, options = {}) {
 
   return createdMenu;
 }
+
+/**
+ * Merge a normalized AI catalog into an existing menu (categories + items).
+ * @param {number|string} menuId
+ * @param {object} catalog
+ * @param {object} [options]
+ * @param {object} [options.existingMenu] — current menu object for settings merge
+ * @param {string} [options.source]
+ * @param {boolean} [options.applyIdentity]
+ * @returns {Promise<object>} Updated menu payload
+ */
+export async function importAiCatalogToMenu(menuId, catalog, options = {}) {
+  const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, {
+    enabled: options.attachPlaceholderImages !== false,
+  });
+  const aiCategories = Array.isArray(enrichedCatalog?.categories) ? enrichedCatalog.categories : [];
+  if (!aiCategories.length) {
+    throw new Error("empty_catalog");
+  }
+
+  const [categoriesJson, itemsJson] = await Promise.all([
+    menuApi.getCategories(menuId),
+    menuApi.getItems(menuId),
+  ]);
+  const existingCategories = Array.isArray(categoriesJson?.data) ? categoriesJson.data : [];
+  const existingItems = Array.isArray(itemsJson?.data) ? itemsJson.data : [];
+
+  const categoryById = new Map(existingCategories.map((cat) => [Number(cat.id), cat]));
+  const existingCategoryByName = new Map(
+    existingCategories.map((cat) => [String(cat?.name || "").trim().toLowerCase(), Number(cat.id)]),
+  );
+  const existingItemByCategoryName = new Map();
+  for (const item of existingItems) {
+    const categoryName = String(categoryById.get(Number(item.category_id))?.name || "").trim().toLowerCase();
+    if (!categoryName) continue;
+    const itemName = String(item?.name || "").trim().toLowerCase();
+    if (!itemName) continue;
+    if (!existingItemByCategoryName.has(categoryName)) existingItemByCategoryName.set(categoryName, new Set());
+    existingItemByCategoryName.get(categoryName).add(itemName);
+  }
+
+  for (const category of aiCategories) {
+    const categoryName = String(category?.name || "").trim();
+    if (!categoryName) continue;
+    const key = categoryName.toLowerCase();
+    let categoryId = existingCategoryByName.get(key) ?? null;
+    if (!categoryId) {
+      const createdCategoryJson = await menuApi.createCategory(menuId, { name: categoryName });
+      const createdCategory = createdCategoryJson?.data;
+      if (!createdCategory?.id) continue;
+      categoryId = Number(createdCategory.id);
+      existingCategoryByName.set(key, categoryId);
+    }
+
+    if (!existingItemByCategoryName.has(key)) {
+      existingItemByCategoryName.set(key, new Set());
+    }
+    const seenItemNames = existingItemByCategoryName.get(key);
+    const aiItems = Array.isArray(category?.items) ? category.items : [];
+    for (const item of aiItems) {
+      const itemName = String(item?.name || "").trim();
+      const itemPrice = Number(item?.price);
+      if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
+      const itemKey = itemName.toLowerCase();
+      if (seenItemNames.has(itemKey)) continue;
+      await menuApi.createItem(menuId, {
+        category_id: categoryId,
+        ...buildAiItemCreatePayload(item),
+      });
+      seenItemNames.add(itemKey);
+    }
+  }
+
+  const existingMenu = options.existingMenu && typeof options.existingMenu === "object" ? options.existingMenu : null;
+  const currentSettings =
+    existingMenu?.settings && typeof existingMenu.settings === "object" ? existingMenu.settings : {};
+  const identitySettings = mergeAiIdentityIntoSettings(
+    {
+      ...currentSettings,
+      aiGenerated: true,
+      aiSource: options.source || "gemini",
+    },
+    options.applyIdentity === false ? {} : enrichedCatalog?.identity,
+  );
+
+  const updatedMenuJson = await menuApi.updateMenu(menuId, {
+    settings: identitySettings,
+    ...(enrichedCatalog?.menuNameSuggestion && !String(existingMenu?.name || "").trim()
+      ? { name: String(enrichedCatalog.menuNameSuggestion).trim() }
+      : {}),
+  });
+
+  return updatedMenuJson?.data || { ...existingMenu, id: menuId, settings: identitySettings };
+}

@@ -27,7 +27,10 @@ import DashboardQuickActions from "../../components/dashboard/DashboardQuickActi
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
 import { isPlatformAdmin } from "../../lib/admin/platformAdmin";
 import { normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseUtils";
-import { createMenuFromAiCatalog as persistAiCatalogAsMenu } from "../../features/menu/aiMenuCreate";
+import {
+  createMenuFromAiCatalog as persistAiCatalogAsMenu,
+  importAiCatalogToMenu,
+} from "../../features/menu/aiMenuCreate";
 import { pathRequiresActiveMenu } from "../../lib/dashboard/menuRouteGuard";
 import MenuPhotoAiLauncher from "../../components/dashboard/MenuPhotoAiLauncher";
 import RestaurantOpenToggle from "../../components/dashboard/RestaurantOpenToggle";
@@ -310,6 +313,7 @@ function DashboardLayoutInner({ children }) {
   const authOnboardingCompletedByUser = useDashboardUxStore((s) => s.authOnboardingCompletedByUser);
   const setOnboardingEntryFor = useDashboardUxStore((s) => s.setOnboardingEntryFor);
   const markOnboardingStepFor = useDashboardUxStore((s) => s.markOnboardingStepFor);
+  const setAuthOnboardingCompletedFor = useDashboardUxStore((s) => s.setAuthOnboardingCompletedFor);
 
   const [menus, setMenus] = useState([]);
   const [menusLoaded, setMenusLoaded] = useState(false);
@@ -536,6 +540,12 @@ function DashboardLayoutInner({ children }) {
   };
   const authOnboardingCompleted = currentUserId ? Boolean(authOnboardingCompletedByUser?.[currentUserId]) : false;
   const onboardingDone = onboardingState.aiCompleted || onboardingState.wizardCompleted || onboardingState.published;
+  const pendingAiMenuSetup = Boolean(
+    currentUserId &&
+      !isCashier &&
+      !onboardingState.aiCompleted &&
+      (queryAiOnboardOpen || onboardingState.entryChosen === "ai"),
+  );
   const shouldShowEntryChoice = Boolean(
     mounted &&
       hydrated &&
@@ -547,17 +557,7 @@ function DashboardLayoutInner({ children }) {
       !onboardingState.entryChosen,
   );
   const shouldRenderEntryChoice = shouldShowEntryChoice;
-  const shouldShowAiOnboarding = Boolean(
-    mounted &&
-      hydrated &&
-      authed &&
-      currentUserId &&
-      !isCashier &&
-      !authOnboardingCompleted &&
-      !onboardingDone &&
-      onboardingState.entryChosen === "ai" &&
-      !onboardingState.aiCompleted,
-  );
+  const shouldShowAiOnboarding = Boolean(mounted && hydrated && authed && pendingAiMenuSetup);
   const roleLabel = isPlatformAdminUser
     ? t("admin.role.platformAdmin")
     : authUser?.role === "mall_owner"
@@ -583,51 +583,62 @@ function DashboardLayoutInner({ children }) {
     router.push(targetPath || "/dashboard/menu");
   }, [pathname, pushToast, router, setActiveMenu, t]);
 
+  const finishAuthOnboardingFlow = useCallback(() => {
+    if (!currentUserId) return;
+    markOnboardingStepFor(currentUserId, "aiCompleted", true);
+    markOnboardingStepFor(currentUserId, "wizardCompleted", true);
+    setAuthOnboardingCompletedFor(currentUserId, true);
+  }, [currentUserId, markOnboardingStepFor, setAuthOnboardingCompletedFor]);
+
   const markAiOnboardingDoneForUser = useCallback(() => {
     if (!currentUserId) return;
     completeAiOnboardingFor(currentUserId);
+    finishAuthOnboardingFlow();
     setQueryAiOnboardOpen(false);
-  }, [completeAiOnboardingFor, currentUserId]);
+  }, [completeAiOnboardingFor, currentUserId, finishAuthOnboardingFlow]);
 
   const handleSkipAiOnboarding = useCallback(() => {
     if (aiOnboardingBusy) return;
     markAiOnboardingDoneForUser();
-    if (currentUserId) {
-      markOnboardingStepFor(currentUserId, "aiCompleted", true);
-    }
     setQueryAiOnboardOpen(false);
     pushToast({
       title: t("ai.onboarding.skippedTitle"),
       message: t("ai.onboarding.skippedMsg"),
       variant: "default",
     });
-  }, [aiOnboardingBusy, currentUserId, markAiOnboardingDoneForUser, markOnboardingStepFor, pushToast, t]);
+  }, [aiOnboardingBusy, markAiOnboardingDoneForUser, pushToast, t]);
 
   const createMenuFromAiCatalog = useCallback(async (catalog, options = {}) => {
     let createdMenuId = null;
     try {
-      const createdMenu = await persistAiCatalogAsMenu(catalog, {
-        ...options,
-        defaultMenuName: t("ai.onboarding.defaultMenuName"),
-      });
-      createdMenuId = createdMenu.id;
-      markAiOnboardingDoneForUser();
-      if (currentUserId) {
-        markOnboardingStepFor(currentUserId, "aiCompleted", true);
+      let resultMenu;
+      if (activeMenu?.id) {
+        resultMenu = await importAiCatalogToMenu(activeMenu.id, catalog, {
+          ...options,
+          existingMenu: activeMenu,
+        });
+      } else {
+        resultMenu = await persistAiCatalogAsMenu(catalog, {
+          ...options,
+          defaultMenuName: t("ai.onboarding.defaultMenuName"),
+        });
+        createdMenuId = resultMenu.id;
       }
-      setActiveMenu(createdMenu);
+      markAiOnboardingDoneForUser();
+      setActiveMenu(resultMenu);
       pushToast({
         title: t("ai.onboarding.successTitle"),
         message:
           (Number(catalog?.estimatedCount) || 0) > 0
             ? t("ai.onboarding.successEstimatedMsg", {
-                name: createdMenu.name || t("common.menu"),
+                name: resultMenu.name || t("common.menu"),
                 count: Number(catalog?.estimatedCount) || 0,
               })
-            : createdMenu.name || t("common.menu"),
+            : resultMenu.name || t("common.menu"),
         variant: "success",
       });
       router.push("/dashboard/menu");
+      router.refresh();
     } catch (e) {
       if (createdMenuId) {
         try {
@@ -642,7 +653,7 @@ function DashboardLayoutInner({ children }) {
         variant: "danger",
       });
     }
-  }, [currentUserId, markAiOnboardingDoneForUser, markOnboardingStepFor, pushToast, router, setActiveMenu, t]);
+  }, [activeMenu, markAiOnboardingDoneForUser, pushToast, router, setActiveMenu, t]);
 
   const handleAiOnboardingSubmit = useCallback(async (transcript) => {
     if (!transcript || aiOnboardingBusy) return;
@@ -680,6 +691,7 @@ function DashboardLayoutInner({ children }) {
       const parsedJson = await menuApi.parseMenuPhotoWithAi(form);
       const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint, locale: isAr ? "ar" : "en" });
       if (!normalized.categories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
+      setQueryAiOnboardOpen(false);
       setAiReviewDraft(normalized);
       setAiReviewOpen(true);
     } catch (e) {
@@ -1237,11 +1249,7 @@ function DashboardLayoutInner({ children }) {
                 if (!currentUserId) return;
                 setAiOnboardingInitialMode("photo");
                 setOnboardingEntryFor(currentUserId, "ai");
-                pushToast({
-                  title: t("onboarding.entry.photo.title"),
-                  message: t("onboarding.entry.photo.toast"),
-                  variant: "default",
-                });
+                setQueryAiOnboardOpen(true);
               }}
             >
               {t("onboarding.entry.photo.cta")}
@@ -1253,11 +1261,7 @@ function DashboardLayoutInner({ children }) {
                 if (!currentUserId) return;
                 setAiOnboardingInitialMode("voice");
                 setOnboardingEntryFor(currentUserId, "ai");
-                pushToast({
-                  title: t("onboarding.entry.voiceText.title"),
-                  message: t("onboarding.entry.voiceText.toast"),
-                  variant: "default",
-                });
+                setQueryAiOnboardOpen(true);
               }}
             >
               {t("onboarding.entry.voiceText.cta")}

@@ -191,16 +191,12 @@ export default function AuthOnboardingPage() {
       if (option === "photo") {
         setOnboardingEntryFor(currentUserId, "ai");
         markOnboardingStepFor(currentUserId, "wizardStarted", true);
-        markOnboardingStepFor(currentUserId, "wizardCompleted", true);
-        setAuthOnboardingCompletedFor(currentUserId, true);
         markProgress("restaurantInfo");
         markProgress("templateChosen");
         router.push("/dashboard?aiOnboard=photo");
       } else if (option === "voice") {
         setOnboardingEntryFor(currentUserId, "ai");
         markOnboardingStepFor(currentUserId, "wizardStarted", true);
-        markOnboardingStepFor(currentUserId, "wizardCompleted", true);
-        setAuthOnboardingCompletedFor(currentUserId, true);
         markProgress("restaurantInfo");
         markProgress("templateChosen");
         router.push("/dashboard?aiOnboard=voice");
