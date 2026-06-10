@@ -1,128 +1,16 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
-import { cn } from "../../../components/ui/cn";
-import { useUserPlanStore } from "../../../store/userPlanStore";
-import { planLabel, PLAN_LIMITS, effectivePlan } from "../../../lib/permissions";
-import { useI18n } from "../../../lib/i18n/useI18n";
-import { formatMenuCurrency } from "../../../lib/currencyFormat";
-import { getPlanCatalog } from "../../../lib/saas/planCatalog";
+import { Suspense } from "react";
+import BillingWorkspace from "../../../components/billing/BillingWorkspace";
+
+function BillingPageInner() {
+  return <BillingWorkspace audience="owner" returnPath="/dashboard/billing" />;
+}
 
 export default function BillingPage() {
-  const { t, locale } = useI18n();
-  const hydrated = useUserPlanStore((s) => s.hydrated);
-  const hydrate = useUserPlanStore((s) => s.hydrate);
-  const user = useUserPlanStore((s) => s.user);
-
-  useEffect(() => {
-    hydrate();
-  }, [hydrate]);
-
-  const current = String(user?.plan || "free").toLowerCase();
-
-  const PLANS_UI = useMemo(() => {
-    const loc = locale === "ar" ? "ar" : "en";
-    const isAr = locale === "ar";
-    return getPlanCatalog().map((plan) => ({
-      id: plan.id,
-      name: isAr ? plan.name.ar : plan.name.en,
-      price: formatMenuCurrency(plan.priceIqd, "IQD", loc),
-      period: plan.id === "free" ? t("billing.forever") : t("billing.perMonth"),
-      highlight: plan.highlight,
-      badge: plan.highlight ? t("billing.badge.popular") : null,
-      bullets: isAr ? plan.features.ar : plan.features.en,
-    }));
-  }, [locale, t]);
-
-  const eff = effectivePlan(user);
-  const limits = PLAN_LIMITS[eff];
-
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-900">{t("billing.title")}</h1>
-          <p className="mt-1 text-sm text-zinc-600">{t("billing.subtitle")}</p>
-        </div>
-      </div>
-
-      <Card className="border-emerald-200/70 bg-emerald-50/50">
-        <CardContent className="pt-6">
-          <div className="text-sm font-semibold text-emerald-900">{t("billing.current")}</div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-2">
-            <span className="text-2xl font-semibold text-zinc-900">
-              {hydrated ? planLabel(current) : "—"}
-            </span>
-            <span className="text-sm text-zinc-600">
-              · {String(user?.subscription_status || "active")}
-            </span>
-          </div>
-          <p className="mt-2 text-sm text-zinc-700">
-            {t("billing.limits", {
-              menus: limits.maxMenus,
-              items: limits.maxItems.toLocaleString(),
-              templates: limits.templates.join(", "),
-            })}
-          </p>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {PLANS_UI.map((p) => {
-          const active = current === p.id;
-          return (
-            <Card
-              key={p.id}
-              className={cn(
-                "relative overflow-hidden transition-shadow",
-                p.highlight ? "border-zinc-900 shadow-card" : "",
-                active ? "ring-2 ring-emerald-500/50" : "",
-              )}
-            >
-              {p.badge ? (
-                <div className="absolute end-4 top-4 rounded-full bg-zinc-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                  {p.badge}
-                </div>
-              ) : null}
-              <CardHeader>
-                <div className="text-sm font-semibold text-zinc-900">{p.name}</div>
-                <div className="mt-2 flex items-baseline gap-1">
-                  <span className="text-3xl font-semibold tracking-tight text-zinc-900">{p.price}</span>
-                  <span className="text-sm text-zinc-500">{p.period}</span>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <ul className="space-y-2 text-sm text-zinc-700">
-                  {p.bullets.map((b) => (
-                    <li key={b} className="flex gap-2">
-                      <span className="text-emerald-600" aria-hidden>
-                        ✓
-                      </span>
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs font-medium text-amber-900">
-                  {active ? t("billing.currentBtn") : t("billing.activationOnly")}
-                </p>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <div className="text-sm font-semibold text-zinc-900">{t("billing.paymentTitle")}</div>
-          <div className="mt-1 text-sm text-zinc-600">{t("billing.paymentDesc")}</div>
-        </CardHeader>
-        <CardContent>
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-8 text-center text-sm text-zinc-600">
-            {t("billing.paymentEmpty")}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <Suspense fallback={<div className="p-6 text-sm text-zinc-600">…</div>}>
+      <BillingPageInner />
+    </Suspense>
   );
 }

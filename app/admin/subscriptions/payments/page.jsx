@@ -18,7 +18,7 @@ export default function AdminPaymentsPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  /** @type {'all'|'failed'|'succeeded'} */
+  /** @type {'all'|'pending'|'failed'|'succeeded'|'refunded'} */
   const [statusFilter, setStatusFilter] = useState("all");
   const [form, setForm] = useState({
     user_id: "",
@@ -26,11 +26,12 @@ export default function AdminPaymentsPage() {
     note: "",
   });
 
-  async function load() {
+  async function load(filter = statusFilter) {
     setLoading(true);
     setError("");
     try {
-      const res = await adminApi.listPayments();
+      const params = filter !== "all" ? { status: filter } : {};
+      const res = await adminApi.listPayments(params);
       const list = res?.data?.data ?? res?.data ?? [];
       setRows(Array.isArray(list) ? list : []);
     } catch (e) {
@@ -42,8 +43,8 @@ export default function AdminPaymentsPage() {
   }
 
   useEffect(() => {
-    void load();
-  }, []);
+    void load(statusFilter);
+  }, [statusFilter]);
 
   const effectiveFilter = taskMode ? "failed" : statusFilter;
 
@@ -67,7 +68,7 @@ export default function AdminPaymentsPage() {
         status: "succeeded",
       });
       setForm({ user_id: "", amount: "", note: "" });
-      await load();
+      await load(statusFilter);
     } catch (err) {
       setError(err?.message || "Error");
     } finally {
@@ -81,8 +82,10 @@ export default function AdminPaymentsPage() {
 
   const chips = /** @type {const} */ ([
     { id: "all", labelKey: "admin.payments.filter.all" },
-    { id: "failed", labelKey: "admin.payments.filter.failed" },
+    { id: "pending", labelKey: "admin.payments.filter.pending" },
     { id: "succeeded", labelKey: "admin.payments.filter.succeeded" },
+    { id: "failed", labelKey: "admin.payments.filter.failed" },
+    { id: "refunded", labelKey: "admin.payments.filter.refunded" },
   ]);
 
   const emptyHint =
@@ -193,7 +196,7 @@ export default function AdminPaymentsPage() {
           {
             key: "paid_at",
             header: t("admin.payments.col.date"),
-            cell: (r) => (r.paid_at ? new Date(r.paid_at).toLocaleString() : "—"),
+            cell: (r) => (r.paid_at ? new Date(r.paid_at).toLocaleString() : r.created_at ? new Date(r.created_at).toLocaleString() : "—"),
           },
           {
             key: "status",
@@ -204,6 +207,16 @@ export default function AdminPaymentsPage() {
             key: "source",
             header: t("admin.payments.col.source"),
             cell: (r) => r.source || "—",
+          },
+          {
+            key: "gateway",
+            header: t("admin.payments.col.gateway"),
+            cell: (r) => r.gateway || "—",
+          },
+          {
+            key: "gateway_status",
+            header: t("admin.payments.col.gatewayStatus"),
+            cell: (r) => r.gateway_status || "—",
           },
         ]}
       />

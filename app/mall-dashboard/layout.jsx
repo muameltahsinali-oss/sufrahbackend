@@ -71,6 +71,13 @@ function NavIcon({ name }) {
         <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
+  if (name === "card")
+    return (
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" aria-hidden>
+        <rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M2 10h20" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+    );
   return null;
 }
 
@@ -122,6 +129,7 @@ export default function MallDashboardLayout({ children }) {
     { href: "/mall-dashboard/announcements", label: "Announcements", icon: "announcements" },
     { href: "/mall-dashboard/promotions", label: "Promotions", icon: "promotions" },
     { href: "/mall-dashboard/analytics", label: "Analytics", icon: "analytics" },
+    { href: "/mall-dashboard/billing", label: "Billing", icon: "card" },
     { href: "/mall-dashboard/settings", label: "Settings", icon: "settings" },
     { href: "/mall-dashboard/qr", label: "Mall QR", icon: "qr" },
   ];
