@@ -1242,6 +1242,7 @@ export default function ItemsTab({ embedded = false }) {
         open={voiceModalOpen}
         title={t("items.voice.modalTitle")}
         description={t("items.voice.modalDesc")}
+        className="max-w-[min(780px,calc(100%-1rem))]"
         onClose={() => {
           if (voiceImportBusy) return;
           setVoiceModalOpen(false);
@@ -1256,6 +1257,9 @@ export default function ItemsTab({ embedded = false }) {
           onSubmitPhotos={submitPhotoIntent}
           copy={{
             hero: t("items.voice.hero"),
+            heroVoice: t("items.voice.heroVoice"),
+            heroText: t("items.voice.heroText"),
+            heroPhoto: t("items.voice.heroPhoto"),
             stateProcessing: t("ai.onboarding.state.processing"),
             stateListening: t("ai.onboarding.state.listening"),
             stateIdle: t("ai.onboarding.state.idle"),

@@ -39,6 +39,9 @@ export default function MenuPhotoAiLauncher({
 
   const panelCopy = {
     hero: t("ai.onboarding.hero"),
+    heroVoice: t("ai.onboarding.heroVoice"),
+    heroText: t("ai.onboarding.heroText"),
+    heroPhoto: t("ai.onboarding.heroPhoto"),
     stateProcessing: t("ai.onboarding.state.processing"),
     stateListening: t("ai.onboarding.state.listening"),
     stateIdle: t("ai.onboarding.state.idle"),

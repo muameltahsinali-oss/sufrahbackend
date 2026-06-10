@@ -15,6 +15,9 @@ export default function AiMenuOnboardingModal({
   const { t, locale, isAr } = useI18n();
   const copy = {
     hero: t("ai.onboarding.hero"),
+    heroVoice: t("ai.onboarding.heroVoice"),
+    heroText: t("ai.onboarding.heroText"),
+    heroPhoto: t("ai.onboarding.heroPhoto"),
     stateProcessing: t("ai.onboarding.state.processing"),
     stateListening: t("ai.onboarding.state.listening"),
     stateIdle: t("ai.onboarding.state.idle"),
