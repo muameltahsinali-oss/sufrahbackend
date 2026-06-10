@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { menuApi } from "../features/menu/menu.api";
 import { resolveAssetUrl } from "../lib/api/assetUrl";
+import { resolveMenuItemImage } from "../lib/ai/placeholderImages.shared";
+import { resolveMenuItemImage } from "../lib/ai/placeholderImages.shared";
 
 const PUBLISHED_MENU_KEY = "safrah_published_menu_v1";
 const ACTIVE_MENU_KEY = "safrah_active_menu_v1";
@@ -70,6 +72,7 @@ export const useMenuStore = create((set, get) => ({
         name: String(c.name),
         imageUrl: resolveAssetUrl(c.image),
       }));
+      const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
 
       const items = (itemsRes?.data ?? []).map((it) => ({
         id: String(it.id),
@@ -82,7 +85,9 @@ export const useMenuStore = create((set, get) => ({
           it.compare_at_price === null || it.compare_at_price === undefined || it.compare_at_price === ""
             ? null
             : Number(it.compare_at_price),
-        imageUrl: resolveAssetUrl(it.image),
+        imageUrl:
+          resolveAssetUrl(it.image) ||
+          resolveMenuItemImage(it, categoryNameById.get(String(it.category_id)) || ""),
         available: Boolean(it.available),
         optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
       }));

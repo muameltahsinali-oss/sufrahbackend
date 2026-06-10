@@ -911,6 +911,7 @@ export default function ItemsTab({ embedded = false }) {
       setActiveMenu(updatedMenu);
     }
 
+    await backfillMenuPlaceholderImages(activeMenu.id, { refreshStock: true });
     await fetchMenu();
     setVoiceModalOpen(false);
     setAiReviewOpen(false);

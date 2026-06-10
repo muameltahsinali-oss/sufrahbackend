@@ -1,6 +1,9 @@
 import { menuApi } from "./menu.api";
 import { buildAiItemCreatePayload, mergeAiIdentityIntoSettings } from "../../lib/ai/menuParseUtils";
-import { enrichAiCatalogWithPlaceholderImages } from "../../lib/ai/attachPlaceholderImages";
+import {
+  backfillMenuPlaceholderImages,
+  enrichAiCatalogWithPlaceholderImages,
+} from "../../lib/ai/attachPlaceholderImages";
 
 /**
  * Create a menu + categories + items from a normalized AI catalog.
@@ -56,6 +59,7 @@ export async function createMenuFromAiCatalog(catalog, options = {}) {
     }
   }
 
+  await backfillMenuPlaceholderImages(createdMenu.id, { refreshStock: true });
   return createdMenu;
 }
 
@@ -150,5 +154,6 @@ export async function importAiCatalogToMenu(menuId, catalog, options = {}) {
       : {}),
   });
 
+  await backfillMenuPlaceholderImages(menuId, { refreshStock: true });
   return updatedMenuJson?.data || { ...existingMenu, id: menuId, settings: identitySettings };
 }
