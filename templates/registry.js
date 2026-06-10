@@ -336,6 +336,23 @@ export function getTemplateEntry(id) {
   return TEMPLATE_REGISTRY.find((t) => t.id === DEFAULT_TEMPLATE_ID) ?? TEMPLATE_REGISTRY[0];
 }
 
+const MENU_CONTENT_FIELD_KINDS = new Set(["text", "textarea", "image", "select"]);
+const MENU_CONTENT_DESIGN_PATH_RE = /(?:Color|backgroundStyle|pageLoader|curvedShape)/i;
+
+/**
+ * Content-oriented editable fields for the menu content dashboard page
+ * (location, banner copy, hero text, cover/logo — not design colors).
+ * @param {import('./_shared/propsContract').TemplateRegistryEntry|null|undefined} entry
+ */
+export function getMenuContentEditableFields(entry) {
+  return (entry?.editableFields || []).filter((field) => {
+    if (!MENU_CONTENT_FIELD_KINDS.has(field.kind)) return false;
+    if (MENU_CONTENT_DESIGN_PATH_RE.test(field.path || "")) return false;
+    if (field.section && field.section !== "hero") return false;
+    return true;
+  });
+}
+
 /**
  * List of canonical ids in registry order.
  * @returns {string[]}

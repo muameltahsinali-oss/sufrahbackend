@@ -96,6 +96,14 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
     },
     {
       kind: "link",
+      href: "/dashboard/menu/content",
+      icon: "menu",
+      label: t("dash.sidebar.items.menuContent"),
+      requiresMenu: true,
+      nested: true,
+    },
+    {
+      kind: "link",
       href: "/dashboard/templates",
       icon: "palette",
       label: t("dash.nav.templates"),
