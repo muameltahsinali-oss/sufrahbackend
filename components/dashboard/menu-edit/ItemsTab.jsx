@@ -34,7 +34,10 @@ import {
   normalizeAiCatalog,
   parseAiWithFallback,
 } from "../../../lib/ai/menuParseUtils";
-import { enrichAiCatalogWithPlaceholderImages } from "../../../lib/ai/attachPlaceholderImages";
+import {
+  backfillMenuPlaceholderImages,
+  enrichAiCatalogWithPlaceholderImages,
+} from "../../../lib/ai/attachPlaceholderImages";
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
 import { hasItemSale } from "../../../lib/menu/itemPricing";
@@ -524,6 +527,7 @@ export default function ItemsTab({ embedded = false }) {
       items: items.length,
       unavailable: items.filter((item) => !item.available).length,
       onSale: items.filter((item) => hasItemSale(item)).length,
+      missingImages: items.filter((item) => !String(item?.imageUrl || "").trim()).length,
     }),
     [categories.length, items],
   );
@@ -999,6 +1003,36 @@ export default function ItemsTab({ embedded = false }) {
     }
   }
 
+  async function backfillPlaceholderImages() {
+    if (!activeMenu?.id || bulkBusy) return;
+    setBulkBusy(true);
+    try {
+      const count = await backfillMenuPlaceholderImages(activeMenu.id);
+      await fetchMenu();
+      if (count > 0) {
+        pushToast({
+          title: t("items.import.backfillPlaceholdersSuccessTitle"),
+          message: t("items.import.backfillPlaceholdersSuccessMsg", { count }),
+          variant: "success",
+        });
+      } else {
+        pushToast({
+          title: t("items.import.backfillPlaceholdersSuccessTitle"),
+          message: t("items.import.backfillPlaceholdersNone"),
+          variant: "default",
+        });
+      }
+    } catch (err) {
+      pushToast({
+        title: t("items.import.backfillPlaceholdersFailTitle"),
+        message: err?.message || t("dash.home.tryAgain"),
+        variant: "danger",
+      });
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   const visibleItemCount =
     [...filteredCatalog.groups.values()].reduce((sum, list) => sum + list.length, 0) + filteredCatalog.uncategorized.length;
 
@@ -1041,6 +1075,8 @@ export default function ItemsTab({ embedded = false }) {
         onExportCsv={exportCurrentMenuCsv}
         onEnterSelectionMode={enterSelectionMode}
         onDeleteAll={() => setDeleteAllOpen(true)}
+        onBackfillPlaceholders={backfillPlaceholderImages}
+        itemsMissingImages={catalogStats.missingImages}
       />
 
       <CatalogImportHeroes

@@ -35,6 +35,8 @@ export default function CatalogToolbar({
   onExportCsv,
   onEnterSelectionMode,
   onDeleteAll,
+  onBackfillPlaceholders,
+  itemsMissingImages = 0,
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const menuRef = useRef(null);
@@ -130,6 +132,16 @@ export default function CatalogToolbar({
                   <MoreMenuItem onClick={() => run(onExportCsv)} disabled={stats.items === 0}>
                     {t("items.import.exportCsv")}
                   </MoreMenuItem>
+                  {onBackfillPlaceholders ? (
+                    <MoreMenuItem onClick={() => run(onBackfillPlaceholders)} disabled={itemsMissingImages === 0}>
+                      {t("items.import.backfillPlaceholders")}
+                      {itemsMissingImages > 0 ? (
+                        <span className="ms-auto rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-zinc-600">
+                          {itemsMissingImages}
+                        </span>
+                      ) : null}
+                    </MoreMenuItem>
+                  ) : null}
                   <div className="my-1 border-t border-zinc-100" />
                   <div className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
                     {t("items.toolbar.moreManage")}
