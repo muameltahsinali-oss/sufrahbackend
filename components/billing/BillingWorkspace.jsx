@@ -13,6 +13,8 @@ import { useI18n } from "../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { setAuthUser } from "../../lib/authSession";
 
+const BILLING_PAYMENT_STORAGE_KEY = "tawlah_billing_payment_id";
+
 /**
  * Shared owner / mall_owner billing UI (same checkout engine).
  *
@@ -37,7 +39,18 @@ export default function BillingWorkspace({ audience, returnPath }) {
   const [pollMessage, setPollMessage] = useState("");
   const pollRef = useRef(null);
 
-  const paymentIdParam = searchParams.get("payment_id");
+  const tawlahPaymentIdParam = searchParams.get("tawlah_payment_id");
+  const orderIdParam = searchParams.get("order_id");
+  const legacyPaymentIdParam = searchParams.get("payment_id");
+
+  const clearBillingReturnState = useCallback(() => {
+    try {
+      sessionStorage.removeItem(BILLING_PAYMENT_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    router.replace(returnPath);
+  }, [returnPath, router]);
 
   const refreshMe = useCallback(async () => {
     const res = await menuApi.getMe();
@@ -52,7 +65,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
   }, [setUser]);
 
   const pollPayment = useCallback(
-    async (paymentId) => {
+    async (fetchStatus) => {
       setPolling(true);
       setPollMessage(t("billing.processing"));
       setError("");
@@ -60,7 +73,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
       const maxAttempts = 30;
       for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
         try {
-          const res = await billingApi.getCheckout(paymentId);
+          const res = await fetchStatus();
           const data = res?.data ?? res;
           const status = String(data?.status || "").toLowerCase();
           const billingApplied = Boolean(data?.billing_applied);
@@ -68,14 +81,14 @@ export default function BillingWorkspace({ audience, returnPath }) {
           if (billingApplied || status === "succeeded") {
             await refreshMe();
             setPollMessage(t("billing.success"));
-            router.replace(returnPath);
+            clearBillingReturnState();
             return;
           }
 
           if (status === "failed" || status === "expired" || status === "cancelled") {
             setPollMessage("");
             setError(t("billing.failed"));
-            router.replace(returnPath);
+            clearBillingReturnState();
             return;
           }
         } catch (e) {
@@ -86,12 +99,41 @@ export default function BillingWorkspace({ audience, returnPath }) {
         await new Promise((r) => setTimeout(r, 2000));
       }
 
-      setPollMessage(t("billing.processing"));
+      setPollMessage("");
       setError(t("billing.pendingTimeout"));
       setPolling(false);
     },
-    [refreshMe, returnPath, router, t],
+    [clearBillingReturnState, refreshMe, t],
   );
+
+  const resolveReturnPolling = useCallback(async () => {
+    if (tawlahPaymentIdParam) {
+      await pollPayment(() => billingApi.getCheckout(tawlahPaymentIdParam));
+      return;
+    }
+
+    let storedPaymentId = null;
+    try {
+      storedPaymentId = sessionStorage.getItem(BILLING_PAYMENT_STORAGE_KEY);
+    } catch {
+      storedPaymentId = null;
+    }
+
+    if (storedPaymentId) {
+      await pollPayment(() => billingApi.getCheckout(storedPaymentId));
+      return;
+    }
+
+    if (orderIdParam) {
+      await pollPayment(() => billingApi.getCheckoutByOrder(orderIdParam));
+      return;
+    }
+
+    // Legacy redirects used payment_id for our internal row id before AlQaseh overwrote it.
+    if (legacyPaymentIdParam && /^\d+$/.test(legacyPaymentIdParam) && legacyPaymentIdParam.length <= 10) {
+      await pollPayment(() => billingApi.getCheckout(legacyPaymentIdParam));
+    }
+  }, [legacyPaymentIdParam, orderIdParam, pollPayment, tawlahPaymentIdParam]);
 
   useEffect(() => {
     hydrate();
@@ -122,18 +164,33 @@ export default function BillingWorkspace({ audience, returnPath }) {
   }, []);
 
   useEffect(() => {
-    if (!paymentIdParam) return;
-    void pollPayment(paymentIdParam);
+    if (!tawlahPaymentIdParam && !orderIdParam && !legacyPaymentIdParam) {
+      try {
+        if (!sessionStorage.getItem(BILLING_PAYMENT_STORAGE_KEY)) return;
+      } catch {
+        return;
+      }
+    }
+
+    void resolveReturnPolling();
     return () => {
       if (pollRef.current) clearTimeout(pollRef.current);
     };
-  }, [paymentIdParam, pollPayment]);
+  }, [legacyPaymentIdParam, orderIdParam, resolveReturnPolling, tawlahPaymentIdParam]);
 
   async function onCheckout(planId) {
     setCheckoutPlanId(planId);
     setError("");
     try {
       const res = await billingApi.createCheckout({ plan_id: planId });
+      const paymentId = res?.data?.payment_id ?? res?.payment_id;
+      try {
+        if (paymentId != null) {
+          sessionStorage.setItem(BILLING_PAYMENT_STORAGE_KEY, String(paymentId));
+        }
+      } catch {
+        // ignore
+      }
       const payUrl = res?.data?.pay_url ?? res?.pay_url;
       if (!payUrl) throw new Error(t("billing.failed"));
       window.location.href = payUrl;
