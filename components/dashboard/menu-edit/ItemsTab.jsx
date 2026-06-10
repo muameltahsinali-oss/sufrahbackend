@@ -38,6 +38,7 @@ import {
   backfillMenuPlaceholderImages,
   enrichAiCatalogWithPlaceholderImages,
 } from "../../../lib/ai/attachPlaceholderImages";
+import { isStockPlaceholderImage } from "../../../lib/ai/placeholderImages.shared";
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
 import { hasItemSale } from "../../../lib/menu/itemPricing";
@@ -527,7 +528,9 @@ export default function ItemsTab({ embedded = false }) {
       items: items.length,
       unavailable: items.filter((item) => !item.available).length,
       onSale: items.filter((item) => hasItemSale(item)).length,
-      missingImages: items.filter((item) => !String(item?.imageUrl || "").trim()).length,
+      missingImages: items.filter(
+        (item) => !String(item?.imageUrl || "").trim() || isStockPlaceholderImage(item?.imageUrl),
+      ).length,
     }),
     [categories.length, items],
   );
