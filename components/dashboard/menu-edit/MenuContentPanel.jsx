@@ -188,9 +188,9 @@ export default function MenuContentPanel({ embedded = false }) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-24 w-full rounded-2xl" />
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(300px,390px)]">
           <Skeleton className="h-96 w-full rounded-2xl" />
-          <Skeleton className="h-[640px] w-full rounded-2xl" />
+          <Skeleton className="h-[720px] w-full max-w-[390px] rounded-2xl" />
         </div>
       </div>
     );
@@ -247,7 +247,7 @@ export default function MenuContentPanel({ embedded = false }) {
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(300px,390px)] xl:items-start">
         <Card className="border-zinc-200/90">
           <CardContent className="space-y-4 pt-5">
             <div>
@@ -279,13 +279,14 @@ export default function MenuContentPanel({ embedded = false }) {
           </CardContent>
         </Card>
 
-        <Card className="border-zinc-200/90 overflow-hidden">
+        <Card className="border-zinc-200/90 xl:sticky xl:top-20 xl:z-10 xl:self-start">
           <CardContent className="pt-5">
             <div className="mb-3 text-sm font-semibold text-zinc-900">{t("menuContent.page.previewTitle")}</div>
-            <div className="menu-content-preview-stage rounded-[28px] border border-zinc-200 bg-zinc-100 p-3">
-              <div className="mx-auto w-full max-w-[min(430px,100%)]">
-                <div className="overflow-hidden rounded-[24px] border border-zinc-300 bg-white shadow-lg">
-                  <div className="h-[min(72vh,720px)] overflow-y-auto overflow-x-hidden overscroll-contain bg-white">
+            <div className="menu-content-phone-stage mx-auto w-full max-w-[390px]">
+              <div className="menu-content-phone-shell">
+                <div className="menu-content-phone-screen">
+                  <div className="menu-content-phone-notch" aria-hidden />
+                  <div className="menu-content-phone-viewport">
                     {previewData ? (
                       <MenuRenderer
                         data={previewData}
@@ -293,6 +294,8 @@ export default function MenuContentPanel({ embedded = false }) {
                         previewSettings={previewSettings}
                         draftSettingsOnly
                         hideChrome
+                        previewMode
+                        builder={{ preview: true }}
                       />
                     ) : (
                       <div className="flex h-full min-h-[320px] items-center justify-center text-sm text-zinc-500">
@@ -306,6 +309,58 @@ export default function MenuContentPanel({ embedded = false }) {
           </CardContent>
         </Card>
       </div>
+
+      <style jsx global>{`
+        .menu-content-phone-stage {
+          position: relative;
+        }
+        .menu-content-phone-shell {
+          position: relative;
+          border-radius: 2.15rem;
+          border: 11px solid #0f172a;
+          background: linear-gradient(180deg, #111827 0%, #0b1220 100%);
+          padding: 0.5rem;
+          box-shadow:
+            0 22px 56px -24px rgba(2, 6, 23, 0.5),
+            0 8px 22px rgba(2, 6, 23, 0.24),
+            inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+          isolation: isolate;
+        }
+        .menu-content-phone-screen {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          height: min(79vh, 812px);
+          min-height: 640px;
+          max-height: 812px;
+          overflow: hidden;
+          border-radius: 1.65rem;
+          border: 1px solid rgba(15, 23, 42, 0.18);
+          background: #fff;
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        }
+        .menu-content-phone-notch {
+          pointer-events: none;
+          position: absolute;
+          top: 0.35rem;
+          left: 50%;
+          z-index: 30;
+          width: 7.5rem;
+          height: 1.45rem;
+          transform: translateX(-50%);
+          border-radius: 999px;
+          background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.88));
+        }
+        .menu-content-phone-viewport {
+          position: relative;
+          min-height: 0;
+          flex: 1;
+          overflow: hidden;
+        }
+        .menu-content-phone-viewport > div {
+          height: 100%;
+        }
+      `}</style>
     </div>
   );
 }
