@@ -400,25 +400,47 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 }
 
 
+const MARKETPLACE_DOCK_PAGES = [
+  { id: "home", meta: { type: "home", icon: "home", visibility: "visible", navigation: true, navigationLabel: "الرئيسية", navigationOrder: 1 } },
+  { id: "categories", meta: { type: "categories", icon: "grid", visibility: "visible", navigation: true, navigationLabel: "التصنيفات", navigationOrder: 2 } },
+  { id: "offers", meta: { type: "offers", icon: "tag", visibility: "visible", navigation: true, navigationLabel: "التقييمات", navigationOrder: 3 } },
+  { id: "favorites", meta: { type: "favorites", icon: "heart", visibility: "visible", navigation: true, navigationLabel: "المفضلة", navigationOrder: 4 } },
+  { id: "cart", meta: { type: "cart", icon: "shopping-bag", visibility: "visible", navigation: true, navigationLabel: "السلة", navigationOrder: 5 } },
+];
+
+function normalizeDockPage(page) {
+  if (page.id === "offers") {
+    return {
+      ...page,
+      id: "reviews",
+      meta: {
+        ...page.meta,
+        navigationLabel: page.meta?.navigationLabel || "التقييمات",
+      },
+    };
+  }
+  return page;
+}
+
+function resolveDockPages(settingsPages) {
+  const rawPages = Array.isArray(settingsPages) ? settingsPages : [];
+  const navPages = rawPages.filter((p) => p && p.meta?.navigation !== false);
+  const source =
+    navPages.length >= 2
+      ? navPages
+      : MARKETPLACE_DOCK_PAGES;
+  return source
+    .map(normalizeDockPage)
+    .sort(
+      (a, b) =>
+        Number(a.meta?.navigationOrder || 0) - Number(b.meta?.navigationOrder || 0),
+    );
+}
+
 export default function MarketplaceModernTemplate({ menu, categories, settings, runtime, builder }) {
   const primaryColor = settings.primaryColor || "#FF4500";
   const secondaryColor = settings.secondaryColor || "#FF8C00";
-  const pages = useMemo(() => {
-    const rawPages = Array.isArray(settings.pages) ? settings.pages : [];
-    return rawPages.map(p => {
-      if (p.id === "offers") {
-        return {
-          ...p,
-          id: "reviews",
-          meta: {
-            ...p.meta,
-            navigationLabel: "التقييمات"
-          }
-        };
-      }
-      return p;
-    });
-  }, [settings.pages]);
+  const pages = useMemo(() => resolveDockPages(settings.pages), [settings.pages]);
   const logoUrl = menu?.settings?.logo || settings?.logo || menu?.logo;
   
   // App State
@@ -1298,6 +1320,8 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                 return (
                   <button 
                     key={p.id}
+                    type="button"
+                    onClick={() => handleDockNav(p.id)}
                     className="flex items-center gap-2 px-5 py-3 rounded-full transition-all duration-300 ease-out"
                     style={{ backgroundColor: primaryColor }}
                   >
@@ -1312,6 +1336,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               return (
                 <button 
                   key={p.id}
+                  type="button"
                   onClick={() => handleDockNav(p.id)}
                   className="relative flex items-center justify-center w-12 h-12 rounded-full transition-all duration-300 ease-out active:scale-90 hover:bg-white/10"
                 >
