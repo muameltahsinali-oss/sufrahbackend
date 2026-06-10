@@ -13,6 +13,26 @@ function idSeg(id) {
 export const menuApi = {
   getMe: () => api.get("/auth/me"),
   parseMenuWithAi: (payload) => api.post("/ai/menu/parse", payload),
+  resolveItemPlaceholderImages: async (items) => {
+    const headers = { Accept: "application/json", "Content-Type": "application/json" };
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const response = await fetch("/api/ai/item-placeholders", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ items }),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message =
+        payload && typeof payload === "object" && typeof payload.message === "string"
+          ? payload.message
+          : `Placeholder image search failed (${response.status}).`;
+      throw new Error(message);
+    }
+    return Array.isArray(payload?.data) ? payload.data : [];
+  },
+
   parseMenuPhotoWithAi: async (formData) => {
     const headers = { Accept: "application/json" };
     const token = getToken();

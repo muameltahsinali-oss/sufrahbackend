@@ -37,14 +37,30 @@ export async function POST(request) {
 
   const data = await resolvePlaceholderImagesBatch(normalized, {
     pexelsApiKey: process.env.PEXELS_API_KEY,
+    geminiApiKey: process.env.GEMINI_API_KEY,
+    geminiModel: process.env.GEMINI_MODEL,
+    geminiBaseUrl: process.env.GEMINI_BASE_URL,
   });
+
+  const sources = data.reduce((acc, row) => {
+    const key = row?.source || "stock";
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
 
   return NextResponse.json({
     ok: true,
-    data,
+    data: data.map(({ name, category, image }) => ({ name, category, image })),
     meta: {
       count: data.length,
-      provider: process.env.PEXELS_API_KEY ? "pexels+fallback" : "fallback",
+      sources,
+      provider: process.env.GEMINI_API_KEY
+        ? process.env.PEXELS_API_KEY
+          ? "pexels+gemini+stock"
+          : "gemini+stock"
+        : process.env.PEXELS_API_KEY
+          ? "pexels+stock"
+          : "stock",
     },
   });
 }
