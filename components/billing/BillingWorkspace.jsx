@@ -70,38 +70,54 @@ export default function BillingWorkspace({ audience, returnPath }) {
       setPollMessage(t("billing.processing"));
       setError("");
 
-      const maxAttempts = 30;
-      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-        try {
-          const res = await fetchStatus();
-          const data = res?.data ?? res;
-          const status = String(data?.status || "").toLowerCase();
-          const billingApplied = Boolean(data?.billing_applied);
+      try {
+        const maxAttempts = 30;
+        for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+          try {
+            const res = await fetchStatus();
+            const data = res?.data ?? res;
+            const status = String(data?.status || "").toLowerCase();
+            const gatewayStatus = String(data?.gateway_status || "").toLowerCase();
+            const billingApplied = Boolean(data?.billing_applied);
 
-          if (billingApplied || status === "succeeded") {
-            await refreshMe();
-            setPollMessage(t("billing.success"));
-            clearBillingReturnState();
-            return;
-          }
+            if (billingApplied || status === "succeeded") {
+              await refreshMe();
+              setPollMessage(t("billing.success"));
+              clearBillingReturnState();
+              return;
+            }
 
-          if (status === "failed" || status === "expired" || status === "cancelled") {
+            const terminalFailure =
+              status === "failed" ||
+              status === "expired" ||
+              status === "cancelled" ||
+              gatewayStatus === "failed" ||
+              gatewayStatus === "declined" ||
+              gatewayStatus === "expired" ||
+              gatewayStatus === "revoked";
+
+            if (terminalFailure) {
+              setPollMessage("");
+              setError(t("billing.failed"));
+              clearBillingReturnState();
+              return;
+            }
+          } catch (e) {
             setPollMessage("");
-            setError(t("billing.failed"));
+            setError(e?.message || t("billing.failed"));
             clearBillingReturnState();
             return;
           }
-        } catch (e) {
-          setError(e?.message || t("billing.failed"));
-          break;
+
+          await new Promise((r) => setTimeout(r, 2000));
         }
 
-        await new Promise((r) => setTimeout(r, 2000));
+        setPollMessage("");
+        setError(t("billing.pendingTimeout"));
+        clearBillingReturnState();
+      } finally {
+        setPolling(false);
       }
-
-      setPollMessage("");
-      setError(t("billing.pendingTimeout"));
-      setPolling(false);
     },
     [clearBillingReturnState, refreshMe, t],
   );
