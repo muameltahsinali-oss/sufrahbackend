@@ -38,6 +38,7 @@ import {
   backfillMenuPlaceholderImages,
   enrichAiCatalogWithPlaceholderImages,
 } from "../../../lib/ai/attachPlaceholderImages";
+import { withPlaceholderImagesWork } from "../../../lib/ai/placeholderImagesProgress";
 import { isStockPlaceholderImage } from "../../../lib/ai/placeholderImages.shared";
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
@@ -855,104 +856,125 @@ export default function ItemsTab({ embedded = false }) {
 
   async function applyAiCatalogToCurrentMenu(catalog, { applyIdentity = true, attachPlaceholderImages = true } = {}) {
     if (!activeMenu?.id) return;
-    const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, { enabled: attachPlaceholderImages });
-    const aiCategories = Array.isArray(enrichedCatalog?.categories) ? enrichedCatalog.categories : [];
-    if (!aiCategories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
 
-    const existingCategoryByName = new Map(
-      categories.map((cat) => [String(cat?.name || "").trim().toLowerCase(), Number(cat.id)]),
-    );
-    const existingItemByCategoryName = new Map();
-    for (const item of items) {
-      const categoryName = String(categoryById.get(item.categoryId)?.name || "").trim().toLowerCase();
-      if (!categoryName) continue;
-      const itemName = String(item?.name || "").trim().toLowerCase();
-      if (!itemName) continue;
-      if (!existingItemByCategoryName.has(categoryName)) existingItemByCategoryName.set(categoryName, new Set());
-      existingItemByCategoryName.get(categoryName).add(itemName);
-    }
+    const run = async () => {
+      const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, {
+        enabled: attachPlaceholderImages,
+        trackProgress: !attachPlaceholderImages,
+      });
+      const aiCategories = Array.isArray(enrichedCatalog?.categories) ? enrichedCatalog.categories : [];
+      if (!aiCategories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
 
-    let createdCategories = 0;
-    let createdItems = 0;
-    let skippedItems = 0;
-
-    for (const category of aiCategories) {
-      const categoryName = String(category?.name || "").trim();
-      if (!categoryName) continue;
-      const key = categoryName.toLowerCase();
-      let categoryId = existingCategoryByName.get(key) ?? null;
-      if (!categoryId) {
-        const createdCategoryJson = await menuApi.createCategory(activeMenu.id, { name: categoryName });
-        const createdCategory = createdCategoryJson?.data;
-        if (!createdCategory?.id) continue;
-        categoryId = Number(createdCategory.id);
-        existingCategoryByName.set(key, categoryId);
-        createdCategories += 1;
+      const existingCategoryByName = new Map(
+        categories.map((cat) => [String(cat?.name || "").trim().toLowerCase(), Number(cat.id)]),
+      );
+      const existingItemByCategoryName = new Map();
+      for (const item of items) {
+        const categoryName = String(categoryById.get(item.categoryId)?.name || "").trim().toLowerCase();
+        if (!categoryName) continue;
+        const itemName = String(item?.name || "").trim().toLowerCase();
+        if (!itemName) continue;
+        if (!existingItemByCategoryName.has(categoryName)) existingItemByCategoryName.set(categoryName, new Set());
+        existingItemByCategoryName.get(categoryName).add(itemName);
       }
 
-      if (!existingItemByCategoryName.has(key)) {
-        existingItemByCategoryName.set(key, new Set());
-      }
-      const seenItemNames = existingItemByCategoryName.get(key);
-      const aiItems = Array.isArray(category?.items) ? category.items : [];
-      for (const item of aiItems) {
-        const itemName = String(item?.name || "").trim();
-        const itemPrice = Number(item?.price);
-        if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
-        const itemKey = itemName.toLowerCase();
-        if (seenItemNames.has(itemKey)) {
-          skippedItems += 1;
-          continue;
+      let createdCategories = 0;
+      let createdItems = 0;
+      let skippedItems = 0;
+
+      for (const category of aiCategories) {
+        const categoryName = String(category?.name || "").trim();
+        if (!categoryName) continue;
+        const key = categoryName.toLowerCase();
+        let categoryId = existingCategoryByName.get(key) ?? null;
+        if (!categoryId) {
+          const createdCategoryJson = await menuApi.createCategory(activeMenu.id, { name: categoryName });
+          const createdCategory = createdCategoryJson?.data;
+          if (!createdCategory?.id) continue;
+          categoryId = Number(createdCategory.id);
+          existingCategoryByName.set(key, categoryId);
+          createdCategories += 1;
         }
-        await menuApi.createItem(activeMenu.id, {
-          category_id: categoryId,
-          ...buildAiItemCreatePayload(item),
-        });
-        seenItemNames.add(itemKey);
-        createdItems += 1;
+
+        if (!existingItemByCategoryName.has(key)) {
+          existingItemByCategoryName.set(key, new Set());
+        }
+        const seenItemNames = existingItemByCategoryName.get(key);
+        const aiItems = Array.isArray(category?.items) ? category.items : [];
+        for (const item of aiItems) {
+          const itemName = String(item?.name || "").trim();
+          const itemPrice = Number(item?.price);
+          if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
+          const itemKey = itemName.toLowerCase();
+          if (seenItemNames.has(itemKey)) {
+            skippedItems += 1;
+            continue;
+          }
+          await menuApi.createItem(activeMenu.id, {
+            category_id: categoryId,
+            ...buildAiItemCreatePayload(item),
+          });
+          seenItemNames.add(itemKey);
+          createdItems += 1;
+        }
       }
-    }
 
-    if (applyIdentity) {
-      const currentSettings =
-        activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {};
-      const mergedSettings = mergeAiIdentityIntoSettings(currentSettings, enrichedCatalog?.identity);
-      const updatedMenuJson = await menuApi.updateMenu(activeMenu.id, { settings: mergedSettings });
-      const updatedMenu = updatedMenuJson?.data && typeof updatedMenuJson.data === "object"
-        ? { ...activeMenu, ...updatedMenuJson.data, settings: updatedMenuJson.data.settings ?? mergedSettings }
-        : { ...activeMenu, settings: mergedSettings };
-      setActiveMenu(updatedMenu);
-    }
+      if (applyIdentity) {
+        const currentSettings =
+          activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {};
+        const mergedSettings = mergeAiIdentityIntoSettings(currentSettings, enrichedCatalog?.identity);
+        const updatedMenuJson = await menuApi.updateMenu(activeMenu.id, { settings: mergedSettings });
+        const updatedMenu = updatedMenuJson?.data && typeof updatedMenuJson.data === "object"
+          ? { ...activeMenu, ...updatedMenuJson.data, settings: updatedMenuJson.data.settings ?? mergedSettings }
+          : { ...activeMenu, settings: mergedSettings };
+        setActiveMenu(updatedMenu);
+      }
 
-    await backfillMenuPlaceholderImages(activeMenu.id, { refreshStock: true });
-    await fetchMenu();
+      if (attachPlaceholderImages) {
+        await backfillMenuPlaceholderImages(activeMenu.id, {
+          refreshStock: true,
+          trackProgress: false,
+        });
+      }
+      await fetchMenu();
+
+      return { enrichedCatalog, createdCategories, createdItems, skippedItems };
+    };
+
+    const result = attachPlaceholderImages
+      ? await withPlaceholderImagesWork(run)
+      : await run();
+
     setVoiceModalOpen(false);
     setAiReviewOpen(false);
     setAiReviewDraft(null);
     pushToast({
       title: t("items.voice.importSuccessTitle"),
       message:
-        (Number(enrichedCatalog?.estimatedCount) || 0) > 0
+        (Number(result?.enrichedCatalog?.estimatedCount) || 0) > 0
           ? t("items.voice.importEstimatedMsg", {
-              categories: createdCategories,
-              items: createdItems,
-              estimated: Number(enrichedCatalog?.estimatedCount) || 0,
+              categories: result.createdCategories,
+              items: result.createdItems,
+              estimated: Number(result.enrichedCatalog?.estimatedCount) || 0,
             })
-          : t("items.voice.importSuccessMsg", { categories: createdCategories, items: createdItems }),
+          : t("items.voice.importSuccessMsg", {
+              categories: result.createdCategories,
+              items: result.createdItems,
+            }),
       variant: "success",
     });
-    if (Number(enrichedCatalog?.placeholderImageCount) > 0) {
+    if (Number(result?.enrichedCatalog?.placeholderImageCount) > 0) {
       pushToast({
         title: t("ai.review.placeholderImagesTitle"),
-        message: t("ai.review.placeholderImagesMsg", { count: enrichedCatalog.placeholderImageCount }),
+        message: t("ai.review.placeholderImagesMsg", { count: result.enrichedCatalog.placeholderImageCount }),
         variant: "default",
         timeoutMs: 2600,
       });
     }
-    if (skippedItems > 0) {
+    if (result.skippedItems > 0) {
       pushToast({
         title: t("items.voice.duplicatesTitle"),
-        message: t("items.voice.duplicatesMsg", { count: skippedItems }),
+        message: t("items.voice.duplicatesMsg", { count: result.skippedItems }),
         variant: "default",
       });
     }

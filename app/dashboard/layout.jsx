@@ -33,6 +33,7 @@ import {
 } from "../../features/menu/aiMenuCreate";
 import { pathRequiresActiveMenu } from "../../lib/dashboard/menuRouteGuard";
 import MenuPhotoAiLauncher from "../../components/dashboard/MenuPhotoAiLauncher";
+import PlaceholderImagesLoadingHost from "../../components/dashboard/PlaceholderImagesLoadingOverlay";
 import RestaurantOpenToggle from "../../components/dashboard/RestaurantOpenToggle";
 import { clearActingOwnerId, setActingOwnerId } from "../../lib/actingOwner";
 
@@ -1328,6 +1329,7 @@ function DashboardLayoutInner({ children }) {
         />
       ) : null}
       <OnboardingTour disabled={shouldRenderEntryChoice || shouldShowAiOnboarding || aiOnboardingBusy} />
+      <PlaceholderImagesLoadingHost />
     </div>
   );
 }
