@@ -1466,9 +1466,8 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
               className="absolute inset-0 flex flex-col overflow-hidden"
             >
-              {/* Decorative Leaves */}
-              <BasilLeaf className="absolute top-20 right-[-24px] w-24 h-24 opacity-15 pointer-events-none rotate-45" />
-              <BasilLeaf className="absolute bottom-[22%] left-[-20px] w-20 h-20 opacity-10 pointer-events-none -rotate-12" />
+              {/* Decorative Leaves — single subtle accent */}
+              <BasilLeaf className="absolute top-24 right-[-20px] w-16 h-16 opacity-[0.07] pointer-events-none rotate-45" />
 
               {/* ── Order Status Toast ── */}
               <StatusToast toast={statusToast} dismiss={dismissToast} />
@@ -1478,56 +1477,48 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                 className="absolute z-0 pointer-events-none transition-colors duration-700"
                 style={{
                   backgroundColor: curvedShapeColor,
-                  width: '65%',
-                  height: '90%',
-                  left: '-28%',
-                  top: '50%',
-                  transform: 'translateY(-50%) rotate(-3deg)',
-                  borderRadius: '50%',
-                  boxShadow: '18px 0 55px rgba(0,0,0,0.07), inset -10px 0 30px rgba(0,0,0,0.12)',
+                  width: "58%",
+                  height: "88%",
+                  left: "-26%",
+                  top: "50%",
+                  transform: "translateY(-50%) rotate(-2deg)",
+                  borderRadius: "50%",
+                  boxShadow: "12px 0 40px rgba(0,0,0,0.05), inset -8px 0 24px rgba(0,0,0,0.08)",
                 }}
               />
 
       {/* ── Header ── */}
-      <header className="relative z-10 px-5 py-4 flex items-center justify-between flex-shrink-0">
+      <header className="relative z-10 px-5 py-3 flex items-center justify-between flex-shrink-0">
         <button
           onClick={() => setShowCategoryPicker(true)}
-          className="w-10 h-10 bg-white shadow-sm border border-gray-100 rounded-full flex items-center justify-center text-gray-900 active:scale-90 transition-transform"
+          className="w-9 h-9 flex items-center justify-center text-gray-500 active:scale-95 transition-transform"
+          aria-label="التصنيفات"
         >
-          <MenuIcon className="w-[18px] h-[18px]" />
+          <MenuIcon className="w-[19px] h-[19px]" />
         </button>
 
-        <h1 className="text-base font-black tracking-tight text-gray-900 bg-white/50 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/30 shadow-sm">
-          {menu?.name || "Delicious Pasta"}
-        </h1>
-
-        <div className="flex items-center gap-2">
-          {/* Notifications Button */}
-          <button
-            onClick={() => navigateTo("notifications")}
-            className="relative w-10 h-10 bg-white border border-gray-100 shadow-sm rounded-full flex items-center justify-center text-gray-900 active:scale-90 transition-transform"
-          >
-            <BellOutlineIcon className="w-[18px] h-[18px]" />
-            {unreadNotifications && (
-              <span
-                className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full border border-white"
-                style={{ backgroundColor: primaryColor }}
-              />
-            )}
-          </button>
-
-          {/* Profile Button */}
-          <button
-            onClick={() => navigateTo("profile")}
-            className="w-10 h-10 bg-white border border-gray-100 shadow-sm rounded-full overflow-hidden flex items-center justify-center text-gray-900 active:scale-90 transition-transform"
-          >
-            {logoUrl ? (
-              <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" />
-            ) : (
-              <UserOutlineIcon className="w-[18px] h-[18px]" />
-            )}
-          </button>
+        <div className="min-w-0 text-center">
+          <h1 className="text-[15px] font-bold tracking-tight text-gray-900 truncate max-w-[52vw]">
+            {menu?.name || "Delicious Pasta"}
+          </h1>
+          <p className="text-[10px] text-gray-400 font-medium truncate max-w-[52vw]">{currentCategoryName}</p>
         </div>
+
+        <button
+          onClick={() => navigateTo("cart")}
+          className="relative w-9 h-9 flex items-center justify-center text-gray-700 active:scale-95 transition-transform"
+          aria-label="السلة"
+        >
+          <CartOutlineIcon className="w-[20px] h-[20px]" />
+          {cartCount > 0 ? (
+            <span
+              className="absolute -top-0.5 -end-0.5 min-w-[16px] h-4 rounded-full px-1 flex items-center justify-center text-[8px] font-bold text-white"
+              style={{ backgroundColor: primaryColor }}
+            >
+              {cartCount}
+            </span>
+          ) : null}
+        </button>
       </header>
 
       {!orderingEnabled ? (
@@ -1535,17 +1526,6 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
           المطعم مغلق حالياً — لا يمكن تقديم طلبات جديدة
         </div>
       ) : null}
-
-      {/* ── Category bubble — left edge, inside dark oval area ── */}
-      <div className="absolute left-0 z-20" style={{ top: '30%' }}>
-        <button
-          onClick={() => setShowCategoryPicker(true)}
-          className="flex items-center gap-1.5 bg-white text-gray-900 font-black text-xs px-4 py-3 rounded-r-full shadow-lg border border-l-0 border-gray-100 active:scale-95 transition-transform"
-        >
-          <span>{currentCategoryName}</span>
-          <ChevronRightIcon className="w-3.5 h-3.5 text-gray-400 rotate-180" />
-        </button>
-      </div>
 
       {/* ── ORBIT SHOWCASE AREA ── */}
       <main
@@ -1566,31 +1546,22 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
         ) : (
           <>
             {/*
-              Orbit slots — 5 visible positions.
-              Slot 2 (offset 0) = active item, centered in the orbit area.
-              Items drift left and up/down to create the orbital arc effect.
-              All offsets are in px applied via Framer Motion `x` / `y`.
+              Orbit — 3 visible plates (prev / active / next). Swipe to browse.
             */}
             {(() => {
-              const shouldReduce = false; // useReducedMotion() not called in IIFE
-              const BASE = 152; // base plate diameter in px
+              const BASE = 148;
 
-              // Slot positions — active item (offset 0) shifts RIGHT by +18px
-              // to visually "pop" off the right edge of the dark oval.
-              // Near/far items shift LEFT into the dark area.
               const slots = [
-                { dy: -210, dx: -42, scale: 0.33, opacity: 0.16, blur: 5.0 }, // far top
-                { dy: -112, dx: -22, scale: 0.60, opacity: 0.52, blur: 1.8 }, // near top
-                { dy:    0, dx: +18, scale: 1.00, opacity: 1.00, blur: 0   }, // ACTIVE
-                { dy:  112, dx: -22, scale: 0.60, opacity: 0.52, blur: 1.8 }, // near bottom
-                { dy:  210, dx: -42, scale: 0.33, opacity: 0.16, blur: 5.0 }, // far bottom
+                { dy: -108, dx: -16, scale: 0.72, opacity: 0.45, blur: 1.2 },
+                { dy: 0, dx: 8, scale: 1, opacity: 1, blur: 0 },
+                { dy: 108, dx: -16, scale: 0.72, opacity: 0.45, blur: 1.2 },
               ];
 
-              const ORBIT_TRANSITION = { duration: 0.65, ease: [0.16, 1, 0.3, 1] };
+              const ORBIT_TRANSITION = { duration: 0.55, ease: [0.16, 1, 0.3, 1] };
               const count = orbitItems.length;
 
               return slots.map((slot, slotIdx) => {
-                const offset = slotIdx - 2;
+                const offset = slotIdx - 1;
                 const itemIdx = (activeIndex + offset + count * 100) % count;
                 const item = orbitItems[itemIdx];
                 if (!item) return null;
@@ -1613,7 +1584,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                       filter: `blur(${slot.blur}px)`,
                     }}
                     transition={ORBIT_TRANSITION}
-                    whileTap={isActive ? { scale: 0.96 } : { scale: slot.scale * 1.05 }}
+                    whileTap={isActive ? { scale: 0.97 } : { scale: slot.scale * 1.04 }}
                     onClick={() => {
                       if (isActive) {
                         navigateTo(`product:${item.id}`);
@@ -1622,18 +1593,16 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                       }
                     }}
                   >
-                    {/* Plate shadow glow for active */}
-                    {isActive && (
+                    {isActive ? (
                       <div
-                        className="absolute inset-0 rounded-full pointer-events-none"
+                        className="absolute inset-[-6px] rounded-full pointer-events-none"
                         style={{
-                          boxShadow: `0 20px 60px -8px ${primaryColor}40, 0 8px 24px rgba(0,0,0,0.18)`,
+                          boxShadow: `0 16px 48px -10px ${primaryColor}35, 0 6px 20px rgba(0,0,0,0.12)`,
                         }}
                       />
-                    )}
+                    ) : null}
 
-                    {/* Plate image */}
-                    <div className="w-full h-full rounded-full overflow-hidden bg-white border-[6px] border-white relative">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-white border-[3px] border-white relative shadow-sm">
                       {item.image ? (
                         <img
                           src={resolveAssetUrl(item.image)}
@@ -1646,41 +1615,16 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                       )}
                     </div>
 
-                    {/* Spinning dashed ring — active only */}
-                    {isActive && (
-                      <motion.div
-                        className="absolute inset-[-10px] rounded-full border-[2px] border-dashed pointer-events-none"
-                        style={{ borderColor: primaryColor }}
-                        animate={{ rotate: 360 }}
-                        transition={{ repeat: Infinity, duration: 28, ease: 'linear' }}
+                    {isActive ? (
+                      <div
+                        className="absolute inset-[-4px] rounded-full border pointer-events-none"
+                        style={{ borderColor: `${primaryColor}55` }}
                       />
-                    )}
+                    ) : null}
                   </motion.div>
                 );
               });
             })()}
-
-            {/* Up / Down navigation arrows */}
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-30">
-              <button
-                onClick={rotatePrev}
-                className="w-10 h-10 bg-white/92 backdrop-blur-sm border border-gray-100 rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform"
-                aria-label="السابق"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m18 15-6-6-6 6"/>
-                </svg>
-              </button>
-              <button
-                onClick={rotateNext}
-                className="w-10 h-10 bg-white/92 backdrop-blur-sm border border-gray-100 rounded-full flex items-center justify-center shadow-md active:scale-90 transition-transform"
-                aria-label="التالي"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m6 9 6 6 6-6"/>
-                </svg>
-              </button>
-            </div>
           </>
         )}
       </main>
@@ -1694,65 +1638,47 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -14 }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 px-5 pb-4 text-right flex-shrink-0"
+            className="relative z-10 px-6 pb-5 text-right flex-shrink-0"
           >
-            {/* Rating row */}
-            <div className="flex items-center gap-1.5 mb-1.5 justify-end">
-              <span className="text-xs font-black text-gray-700">{getItemMeta(activeProduct.id).rating}</span>
-              <StarIcon className="w-4 h-4 fill-amber-400 text-amber-400" />
-              <span className="text-[10px] text-gray-400">({getItemMeta(activeProduct.id).reviews})</span>
-            </div>
-
-            {/* Product name */}
-            <h2 className="text-[23px] font-black text-gray-900 mb-1.5 leading-tight line-clamp-1">
+            <h2 className="text-[22px] font-bold text-gray-900 mb-1 leading-snug line-clamp-1">
               {activeProduct.name}
             </h2>
 
-            {/* Description */}
-            <p className="text-[11px] text-gray-400 leading-relaxed mb-4 line-clamp-2">
-              {activeProduct.description || 'استمتع بمذاق طبقنا الخاص المحضّر طازجاً بمكونات فاخرة وتوابل سرية.'}
+            <p className="text-[12px] text-gray-500 leading-relaxed mb-4 line-clamp-2">
+              {activeProduct.description || "طبق مميز من مطبخنا، محضّر بعناية."}
             </p>
 
-            {/* Price + Actions row */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex flex-col">
-                <span className="text-[9px] text-gray-400 font-bold mb-0.5">السعر</span>
-                <ItemPriceDisplay
-                  item={activeProduct}
-                  settings={settings}
-                  locale="ar"
-                  priceClassName="text-xl font-black"
-                  saleClassName="text-xl font-black"
-                  compareClassName="text-sm text-gray-400 line-through"
-                  showBadge={false}
-                />
-              </div>
+            <div className="flex items-center gap-3">
+              <ItemPriceDisplay
+                item={activeProduct}
+                settings={settings}
+                locale="ar"
+                priceClassName="text-[22px] font-bold text-gray-900"
+                saleClassName="text-[22px] font-bold text-gray-900"
+                compareClassName="text-sm text-gray-400 line-through"
+                showBadge={false}
+              />
 
-              <div className="flex items-center gap-2">
-                {/* Quick-add: only when no required option groups */}
-                {orderingEnabled && !isBuilder && !(activeProduct.optionGroups ?? []).some(g => g.required || Number(g.min_select) > 0) && (
-                  <motion.button
-                    whileTap={{ scale: 0.93 }}
-                    onClick={() => {
-                      runtime?.addToCart?.(activeProduct.id, { optionIds: [], preferences: {} });
-                    }}
-                    className="w-11 h-11 rounded-full flex items-center justify-center shadow-lg border-2 transition-all active:scale-90"
-                    style={{ borderColor: primaryColor, backgroundColor: `${primaryColor}14` }}
-                  >
-                    <PlusIcon className="w-5 h-5" style={{ color: primaryColor }} />
-                  </motion.button>
-                )}
-
-                {/* Details button */}
+              {orderingEnabled && !isBuilder ? (
                 <motion.button
-                  whileTap={{ scale: 0.94 }}
-                  onClick={() => navigateTo(`product:${activeProduct.id}`)}
-                  className="bg-gray-900 text-white font-black text-xs px-5 h-11 rounded-full shadow-lg flex items-center gap-1.5 cursor-pointer"
+                  whileTap={{ scale: 0.97 }}
+                  onClick={() => {
+                    const needsOptions = (activeProduct.optionGroups ?? []).some(
+                      (g) => g.required || Number(g.min_select) > 0,
+                    );
+                    if (needsOptions) {
+                      navigateTo(`product:${activeProduct.id}`);
+                      return;
+                    }
+                    runtime?.addToCart?.(activeProduct.id, { optionIds: [], preferences: {} });
+                  }}
+                  className="ms-auto flex-1 max-w-[180px] h-11 rounded-full text-white text-sm font-bold shadow-md flex items-center justify-center gap-1.5"
+                  style={{ backgroundColor: primaryColor }}
                 >
-                  <span>تفاصيل الطبق</span>
-                  <ArrowLeftIcon className="w-3.5 h-3.5" />
+                  <PlusIcon className="w-4 h-4" />
+                  <span>أضف للسلة</span>
                 </motion.button>
-              </div>
+              ) : null}
             </div>
           </motion.div>
         )}
