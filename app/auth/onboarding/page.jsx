@@ -159,7 +159,7 @@ export default function AuthOnboardingPage() {
 
       let logoUrl = "";
       if (logoFile) {
-        logoUrl = await uploadMenuImage(createdMenuId, "logo", logoFile);
+        logoUrl = (await uploadMenuImage(createdMenuId, "logo", logoFile)).storedRef;
       }
 
       nextMenu = (

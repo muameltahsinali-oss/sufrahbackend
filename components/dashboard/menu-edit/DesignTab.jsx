@@ -110,14 +110,14 @@ export default function DesignTab({ embedded = false }) {
       setPrimaryColor(String(settings.primaryColor || "#FF7A00"));
       setSecondaryColor(String(settings.secondaryColor || "").trim());
       setAccentColor(String(settings.accentColor || "").trim());
-      setLogo(resolveAssetUrl(settings.logo));
-      setCover(resolveAssetUrl(settings.cover));
+      setLogo(String(settings.logo || "").trim());
+      setCover(String(settings.cover || "").trim());
       setInitialSnapshot({
         primaryColor: String(settings.primaryColor || "#FF7A00"),
         secondaryColor: String(settings.secondaryColor || "").trim(),
         accentColor: String(settings.accentColor || "").trim(),
-        logo: resolveAssetUrl(settings.logo),
-        cover: resolveAssetUrl(settings.cover),
+        logo: String(settings.logo || "").trim(),
+        cover: String(settings.cover || "").trim(),
       });
     } catch (e) {
       setError(e?.message || t("app.err.load"));
@@ -183,8 +183,8 @@ export default function DesignTab({ embedded = false }) {
     try {
       if (!activeMenuId) throw new Error(t("items.err.selectMenu"));
       setUploadingLogo(true);
-      const url = await uploadMenuImage(activeMenuId, "logo", file);
-      setLogo(url);
+      const { storedRef } = await uploadMenuImage(activeMenuId, "logo", file);
+      setLogo(storedRef);
       pushToast({ title: t("items.toast.uploaded"), message: t("app.toast.uploadLogo"), variant: "success" });
     } catch (err) {
       setError(err?.message || t("app.err.upload"));
@@ -383,7 +383,7 @@ export default function DesignTab({ embedded = false }) {
                 <div className="h-10 w-10 overflow-hidden rounded-xl border border-zinc-200 bg-white">
                   {logo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={logo} alt="" className="h-full w-full object-cover" />
+                    <img src={resolveAssetUrl(logo)} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-zinc-500">
                       {t("common.logo")}
@@ -424,7 +424,7 @@ export default function DesignTab({ embedded = false }) {
               {cover ? (
                 <div className="mt-3 overflow-hidden rounded-xl border border-zinc-200 bg-white">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={cover} alt="" className="h-28 w-full object-cover" />
+                  <img src={resolveAssetUrl(cover)} alt="" className="h-28 w-full object-cover" />
                 </div>
               ) : (
                 <div className="mt-3 rounded-xl border border-dashed border-zinc-300 bg-white px-3 py-8 text-center text-xs text-zinc-500">

@@ -9,6 +9,7 @@ import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { Button } from "../../../components/ui/Button";
 import { cn } from "../../../components/ui/cn";
 import MallRenderer from "../../../components/mall/MallRenderer";
+import { resolveAssetUrl, toStoredAssetRef } from "../../../lib/api/assetUrl";
 
 function SelectField({ value, onChange, label, disabled, children, dir }) {
   return (
@@ -78,8 +79,8 @@ export default function MallSettingsPage() {
             name: res.mall.name || "",
             slug: res.mall.slug || "",
             description: res.mall.description || "",
-            logo: res.mall.logo || "",
-            cover_image: res.mall.cover_image || "",
+            logo: toStoredAssetRef(res.mall.logo || ""),
+            cover_image: toStoredAssetRef(res.mall.cover_image || ""),
             settings: {
               template: res.mall.settings?.template || "mall-browse",
               theme_color: res.mall.settings?.theme_color || "#00A082",
@@ -148,10 +149,10 @@ export default function MallSettingsPage() {
       formData.append("file", file);
       
       const res = await menuApi.uploadMallAsset(formData);
-      if (res?.url) {
+      if (res?.url || res?.path) {
         setMall(prev => ({
           ...prev,
-          logo: res.url
+          logo: toStoredAssetRef(res.path ? `/storage/${String(res.path).replace(/^\/+/, "")}` : res.url),
         }));
         pushToast({ title: t("mallSettings.toast.logoUploaded"), variant: "success" });
       }
@@ -173,10 +174,10 @@ export default function MallSettingsPage() {
       formData.append("file", file);
       
       const res = await menuApi.uploadMallAsset(formData);
-      if (res?.url) {
+      if (res?.url || res?.path) {
         setMall(prev => ({
           ...prev,
-          cover_image: res.url
+          cover_image: toStoredAssetRef(res.path ? `/storage/${String(res.path).replace(/^\/+/, "")}` : res.url),
         }));
         pushToast({ title: t("mallSettings.toast.coverUploaded"), variant: "success" });
       }
@@ -327,7 +328,7 @@ export default function MallSettingsPage() {
                 <div className="flex items-center gap-3 p-3 border border-zinc-200 rounded-xl bg-zinc-50">
                   <div className="relative w-14 h-14 rounded-xl border border-zinc-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                     {mall.logo ? (
-                      <img src={mall.logo} alt="Logo" className="w-full h-full object-contain" />
+                      <img src={resolveAssetUrl(mall.logo)} alt="Logo" className="w-full h-full object-contain" />
                     ) : (
                       <span className="text-xl">🏪</span>
                     )}
@@ -365,7 +366,7 @@ export default function MallSettingsPage() {
                 <div className="flex items-center gap-3 p-3 border border-zinc-200 rounded-xl bg-zinc-50">
                   <div className="relative w-20 h-14 rounded-xl border border-zinc-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                     {mall.cover_image ? (
-                      <img src={mall.cover_image} alt="Cover" className="w-full h-full object-cover" />
+                      <img src={resolveAssetUrl(mall.cover_image)} alt="Cover" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-lg">🖼️</span>
                     )}

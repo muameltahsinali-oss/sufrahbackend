@@ -43,6 +43,7 @@ import { isStockPlaceholderImage } from "../../../lib/ai/placeholderImages.share
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
 import { hasItemSale } from "../../../lib/menu/itemPricing";
+import { toStoredAssetRef } from "../../../lib/api/assetUrl";
 
 function normalizePriceInput(value) {
   const cleaned = value.replace(/[^\d.]/g, "");
@@ -113,7 +114,9 @@ async function uploadItemImage({ menuId, file }) {
   form.set("kind", "item");
   form.set("file", file);
   const json = await menuApi.uploadMenuAsset(menuId, form);
-  return json?.data?.url || "";
+  return toStoredAssetRef(
+    json?.data?.path ? `/storage/${String(json.data.path).replace(/^\/+/, "")}` : json?.data?.url,
+  );
 }
 
 function SelectField({ label, value, onChange, disabled, children }) {
@@ -594,7 +597,9 @@ export default function ItemsTab({ embedded = false }) {
       form.set("kind", "category");
       form.set("file", file);
       const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = json?.data?.url || "";
+      const url = toStoredAssetRef(
+        json?.data?.path ? `/storage/${String(json.data.path).replace(/^\/+/, "")}` : json?.data?.url,
+      );
       setCategoryImageUrl(url);
       pushToast({ title: t("items.toast.uploaded"), message: t("cat.toast.imageUpdated"), variant: "success" });
     } catch (err) {
@@ -839,7 +844,9 @@ export default function ItemsTab({ embedded = false }) {
       form.set("kind", "category");
       form.set("file", file);
       const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = json?.data?.url || "";
+      const url = toStoredAssetRef(
+        json?.data?.path ? `/storage/${String(json.data.path).replace(/^\/+/, "")}` : json?.data?.url,
+      );
       if (!url) throw new Error(t("items.toast.uploadFail"));
       await editCategoryInStore(category.id, category.name, url);
       pushToast({ title: t("items.toast.uploaded"), message: t("cat.toast.imageUpdated"), variant: "success" });

@@ -11,6 +11,7 @@ import { cn } from "../../../../components/ui/cn";
 import { useToastStore } from "../../../../components/ui/toastStore";
 import MenuRenderer from "../../../../components/menu/MenuRenderer";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
+import { resolveAssetUrl, toStoredAssetRef } from "../../../../lib/api/assetUrl";
 import { Switch } from "../../../../components/ui/Switch";
 import { manualAcceptingOrders } from "../../../../lib/menuOperatingStatus";
 import { useI18n } from "../../../../lib/i18n/useI18n";
@@ -116,7 +117,9 @@ export default function TenantMenuSettingsPage() {
       form.set("kind", "logo");
       form.set("file", file);
       const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = json?.data?.url || "";
+      const url = toStoredAssetRef(
+        json?.data?.path ? `/storage/${String(json.data.path).replace(/^\/+/, "")}` : json?.data?.url,
+      );
       setLogo(url);
       pushToast({ title: t("tenantSettings.toast.logoUploaded"), variant: "success" });
     } catch (err) {
@@ -135,7 +138,9 @@ export default function TenantMenuSettingsPage() {
       form.set("kind", "cover");
       form.set("file", file);
       const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = json?.data?.url || "";
+      const url = toStoredAssetRef(
+        json?.data?.path ? `/storage/${String(json.data.path).replace(/^\/+/, "")}` : json?.data?.url,
+      );
       setCover(url);
       pushToast({ title: t("tenantSettings.toast.coverUploaded"), variant: "success" });
     } catch (err) {
@@ -415,7 +420,7 @@ export default function TenantMenuSettingsPage() {
                 <div className="flex items-center gap-3 p-3 border border-zinc-200 rounded-xl bg-zinc-50">
                   <div className="relative w-14 h-14 rounded-xl border border-zinc-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                     {logo ? (
-                      <img src={logo} alt="Logo" className="w-full h-full object-contain" />
+                      <img src={resolveAssetUrl(logo)} alt="Logo" className="w-full h-full object-contain" />
                     ) : (
                       <span className="text-xl">🏪</span>
                     )}
@@ -453,7 +458,7 @@ export default function TenantMenuSettingsPage() {
                 <div className="flex items-center gap-3 p-3 border border-zinc-200 rounded-xl bg-zinc-50">
                   <div className="relative w-20 h-14 rounded-xl border border-zinc-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                     {cover ? (
-                      <img src={cover} alt="Cover" className="w-full h-full object-cover" />
+                      <img src={resolveAssetUrl(cover)} alt="Cover" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-lg">🖼️</span>
                     )}

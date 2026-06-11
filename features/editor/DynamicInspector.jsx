@@ -5,6 +5,7 @@ import { FloatingInput } from "../../components/ui/FloatingInput";
 import { Button } from "../../components/ui/Button";
 import { cn } from "../../components/ui/cn";
 import { uploadMenuImage } from "../../lib/api/menuAssetUpload";
+import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useToastStore } from "../../components/ui/toastStore";
 
@@ -121,7 +122,7 @@ export default function DynamicInspector({
                 {value ? (
                   <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={String(value)} alt="" className="h-28 w-full object-cover" />
+                    <img src={resolveAssetUrl(value)} alt="" className="h-28 w-full object-cover" />
                   </div>
                 ) : null}
                 <div className="flex flex-wrap items-center gap-2">
@@ -181,7 +182,7 @@ export default function DynamicInspector({
               {value ? (
                 <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={String(value)} alt="" className="h-24 w-full object-cover" />
+                  <img src={resolveAssetUrl(value)} alt="" className="h-24 w-full object-cover" />
                 </div>
               ) : null}
             </div>

@@ -312,7 +312,7 @@ export default function CreateMenuWizardPage() {
         try {
           if (logoFile) {
             setUploadingLogo(true);
-            branding.logo = await uploadMenuImage(menuId, "logo", logoFile);
+            branding.logo = (await uploadMenuImage(menuId, "logo", logoFile)).storedRef;
           }
         } catch (e) {
           pushToast({
@@ -326,7 +326,7 @@ export default function CreateMenuWizardPage() {
         try {
           if (coverFile) {
             setUploadingCover(true);
-            branding.cover = await uploadMenuImage(menuId, "cover", coverFile);
+            branding.cover = (await uploadMenuImage(menuId, "cover", coverFile)).storedRef;
           }
         } catch (e) {
           pushToast({
