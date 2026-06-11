@@ -5,14 +5,27 @@ import { Headset, History, Loader2, MessageSquarePlus, Send, Sparkles, X } from 
 import { usePathname } from "next/navigation";
 import { supportApi } from "../../features/support/support.api";
 import { executeAyanAction } from "../../lib/ai/ayan/executeAction";
+import {
+  applyWizardEvent,
+  BUSINESS_TYPES,
+  emptyWizardDraft,
+  isWizardDraftActive,
+  mergeWizardDraft,
+  WIZARD_DRAFT_KEY_PREFIX,
+} from "../../lib/ai/ayan/menuWizard.shared";
 import { buildPageContext, getContextualQuickPrompts } from "../../lib/ai/ayan/pageContext";
 import { getAuthUser } from "../../lib/authSession";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { useMenuContext } from "../../store/menuContext";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 import AyanActionConfirmModal from "./AyanActionConfirmModal";
 import AyanMessageContent from "./AyanMessageContent";
+import AyanTemplatePreviewModal from "./AyanTemplatePreviewModal";
 import AyanVoiceInput from "./AyanVoiceInput";
+import AyanWizardUI from "./AyanWizardUI";
+
+const ACTIVE_MENU_ACTIONS = new Set(["toggle_accepting_orders", "change_template"]);
 
 function mapStoredMessage(message) {
   return {
@@ -80,6 +93,8 @@ export default function AyanChatPanel({
 }) {
   const { t, locale, isAr } = useI18n();
   const pathname = usePathname();
+  const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
+  const refreshActiveMenu = useMenuContext((s) => s.refreshActiveMenu);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -93,8 +108,14 @@ export default function AyanChatPanel({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [suggestedActions, setSuggestedActions] = useState([]);
+  const [wizardUi, setWizardUi] = useState(null);
+  const [wizardDraft, setWizardDraft] = useState(() => emptyWizardDraft());
+  const [templatePreview, setTemplatePreview] = useState(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewBusy, setPreviewBusy] = useState(false);
   const bottomRef = useRef(null);
   const user = getAuthUser();
+  const wizardDraftKey = `${WIZARD_DRAFT_KEY_PREFIX}_${user?.id || "anon"}`;
 
   const pageContext = useMemo(
     () =>
@@ -121,6 +142,34 @@ export default function AyanChatPanel({
     const name = user?.name || (isAr ? "صديقي" : "there");
     return { role: "assistant", content: t("support.ayan.welcome", { name }) };
   }, [isAr, t, user?.name]);
+
+  const persistWizardDraft = useCallback(
+    (draft) => {
+      if (typeof window === "undefined") return;
+      try {
+        if (isWizardDraftActive(draft)) {
+          localStorage.setItem(wizardDraftKey, JSON.stringify(draft));
+        } else {
+          localStorage.removeItem(wizardDraftKey);
+        }
+      } catch {
+        // ignore
+      }
+    },
+    [wizardDraftKey],
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem(wizardDraftKey);
+      if (raw) {
+        setWizardDraft(mergeWizardDraft(emptyWizardDraft(), JSON.parse(raw)));
+      }
+    } catch {
+      // ignore
+    }
+  }, [wizardDraftKey]);
 
   const refreshSessionList = useCallback(async () => {
     try {
@@ -196,13 +245,34 @@ export default function AyanChatPanel({
   }, [messages, busy, suggestedActions, historyOpen]);
 
   const sendMessage = useCallback(
-    async (text) => {
+    async (text, options = {}) => {
       const trimmed = String(text || "").trim();
       if (!trimmed || busy || booting) return;
+
+      const event = options.wizard_event || null;
+      let draftPayload = options.wizard_draft
+        ? mergeWizardDraft(emptyWizardDraft(), options.wizard_draft)
+        : wizardDraft;
+      if (
+        !isWizardDraftActive(draftPayload) &&
+        /منيو جديد|قائمة جديدة|create (a )?new menu|new menu/i.test(trimmed)
+      ) {
+        draftPayload = mergeWizardDraft(emptyWizardDraft(), { step: "name" });
+      }
+      if (event) {
+        draftPayload = applyWizardEvent(draftPayload, event);
+      } else if (draftPayload.step === "name" && trimmed) {
+        draftPayload = mergeWizardDraft(draftPayload, { name: trimmed, step: "business_type" });
+      }
+      if (event || draftPayload !== wizardDraft) {
+        setWizardDraft(draftPayload);
+        persistWizardDraft(draftPayload);
+      }
 
       setError("");
       setBusy(true);
       setSuggestedActions([]);
+      setWizardUi(null);
       const userMsg = { role: "user", content: trimmed };
       setMessages((prev) => [...prev, userMsg]);
       setInput("");
@@ -221,12 +291,22 @@ export default function AyanChatPanel({
           session_id: sessionId,
           history,
           page_context: pageContext,
+          wizard_draft: draftPayload,
+          wizard_event: event,
         });
 
         const data = res?.data ?? res;
         const reply = data?.reply || "";
         const proposed = data?.proposed_action || null;
         const navActions = Array.isArray(data?.suggested_actions) ? data.suggested_actions : [];
+        const nextWizardUi = data?.wizard_ui || null;
+        const nextWizardDraft = data?.wizard_draft
+          ? mergeWizardDraft(emptyWizardDraft(), data.wizard_draft)
+          : draftPayload;
+
+        setWizardUi(nextWizardUi);
+        setWizardDraft(nextWizardDraft);
+        persistWizardDraft(nextWizardDraft);
 
         setMessages((prev) => [
           ...prev,
@@ -252,15 +332,98 @@ export default function AyanChatPanel({
         setBusy(false);
       }
     },
-    [audience, booting, busy, locale, menuId, messages, pageContext, refreshSessionList, sessionId, t],
+    [
+      audience,
+      booting,
+      busy,
+      locale,
+      menuId,
+      messages,
+      pageContext,
+      persistWizardDraft,
+      refreshSessionList,
+      sessionId,
+      t,
+      wizardDraft,
+    ],
+  );
+
+  const handleWizardEvent = useCallback(
+    (event) => {
+      if (busy || booting) return;
+      const nextDraft = applyWizardEvent(wizardDraft, event);
+      let message = "";
+
+      if (event.type === "select_business_type") {
+        const bt = BUSINESS_TYPES.find((b) => b.id === event.value);
+        message = isAr
+          ? `نوع النشاط: ${bt?.labelAr || event.value}`
+          : `Business type: ${bt?.labelEn || event.value}`;
+      } else if (event.type === "select_template") {
+        message = isAr
+          ? `اخترت القالب: ${event.templateId}`
+          : `Selected template: ${event.templateId}`;
+      } else if (event.type === "yes_no" && event.field === "create_starter_categories") {
+        message = event.value
+          ? isAr
+            ? "نعم، أنشئ تصنيفات أولية"
+            : "Yes, create starter categories"
+          : isAr
+            ? "لا، بدون تصنيفات أولية"
+            : "No starter categories";
+      } else if (event.type === "yes_no" && event.field === "create_starter_items") {
+        message = event.value
+          ? isAr
+            ? "نعم، أنشئ أصنافاً تجريبية"
+            : "Yes, generate example items"
+          : isAr
+            ? "تخطي الأصناف التجريبية"
+            : "Skip example items";
+      } else if (event.type === "wizard_cancel") {
+        message = isAr ? "ألغيت معالج إنشاء القائمة" : "Cancelled menu creation wizard";
+        setWizardUi(null);
+      } else if (event.type === "wizard_skip") {
+        message = isAr ? "تخطي هذه الخطوة" : "Skip this step";
+      } else if (event.type === "wizard_back") {
+        message = isAr ? "الرجوع للخطوة السابقة" : "Go back to previous step";
+      }
+
+      if (!message) return;
+      sendMessage(message, { wizard_event: event, wizard_draft: nextDraft });
+    },
+    [booting, busy, isAr, sendMessage, wizardDraft],
+  );
+
+  const handlePreviewTemplate = useCallback(
+    async (templateId) => {
+      if (!templateId || previewBusy) return;
+      setPreviewBusy(true);
+      setError("");
+      try {
+        const res = await supportApi.getAyanTemplatePreview(templateId, locale);
+        const preview = res?.data ?? res;
+        setTemplatePreview(preview);
+        setPreviewOpen(true);
+      } catch (e) {
+        setError(e?.message || t("support.ayan.error"));
+      } finally {
+        setPreviewBusy(false);
+      }
+    },
+    [locale, previewBusy, t],
   );
 
   async function handleConfirmAction() {
     if (!pendingAction) return;
     setActionBusy(true);
     setError("");
+    const actionType = pendingAction?.type;
     try {
-      await executeAyanAction(pendingAction, user);
+      const result = await executeAyanAction(pendingAction, user);
+      if (ACTIVE_MENU_ACTIONS.has(actionType)) {
+        if (result?.id) setActiveMenu(result);
+        else void refreshActiveMenu();
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -270,6 +433,11 @@ export default function AyanChatPanel({
       ]);
       setConfirmOpen(false);
       setPendingAction(null);
+      if (actionType === "create_menu_wizard") {
+        setWizardDraft(emptyWizardDraft());
+        setWizardUi(null);
+        persistWizardDraft(emptyWizardDraft());
+      }
     } catch (e) {
       setError(e?.message || t("support.ayan.actionFailed"));
     } finally {
@@ -463,6 +631,13 @@ export default function AyanChatPanel({
             </div>
           ))}
           {busy ? <ThinkingIndicator label={t("support.ayan.thinking")} /> : null}
+          <AyanWizardUI
+            wizardUi={wizardUi}
+            wizardDraft={wizardDraft}
+            disabled={busy || booting}
+            onEvent={handleWizardEvent}
+            onPreviewTemplate={handlePreviewTemplate}
+          />
           {suggestedActions.length > 0 ? (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {suggestedActions.map((action) => (
@@ -545,6 +720,17 @@ export default function AyanChatPanel({
         onCancel={() => {
           setConfirmOpen(false);
           setPendingAction(null);
+        }}
+      />
+
+      <AyanTemplatePreviewModal
+        open={previewOpen}
+        preview={templatePreview}
+        busy={previewBusy || busy}
+        onClose={() => setPreviewOpen(false)}
+        onSelect={(templateId) => {
+          setPreviewOpen(false);
+          handleWizardEvent({ type: "select_template", templateId });
         }}
       />
     </>

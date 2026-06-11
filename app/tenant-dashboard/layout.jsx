@@ -23,6 +23,7 @@ function TenantDashboardLayoutInner({ children }) {
   const hydrated = useMenuContext((s) => s.hydrated);
   const activeMenu = useMenuContext((s) => s.activeMenu);
   const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
+  const clearActiveMenu = useMenuContext((s) => s.clearActiveMenu);
   const hydrate = useMenuContext((s) => s.hydrate);
 
   const [menus, setMenus] = useState([]);
@@ -54,17 +55,25 @@ function TenantDashboardLayoutInner({ children }) {
   }, [loadMenus]);
 
   useEffect(() => {
-    if (menusLoaded && menus.length > 0) {
-      if (!activeMenu?.id) {
-        const mallMenus = menus.filter(m => Boolean(m.is_mall_restaurant));
-        if (mallMenus.length > 0) {
-          setActiveMenu(mallMenus[0]);
-        } else {
-          router.replace("/dashboard");
-        }
+    if (!menusLoaded) return;
+
+    if (activeMenu?.id) {
+      const owned = menus.some((m) => String(m.id) === String(activeMenu.id));
+      if (!owned) {
+        clearActiveMenu();
+        return;
       }
     }
-  }, [menusLoaded, menus, activeMenu, setActiveMenu, router]);
+
+    if (menus.length > 0 && !activeMenu?.id) {
+      const mallMenus = menus.filter((m) => Boolean(m.is_mall_restaurant));
+      if (mallMenus.length > 0) {
+        setActiveMenu(mallMenus[0]);
+      } else {
+        router.replace("/dashboard");
+      }
+    }
+  }, [menusLoaded, menus, activeMenu, setActiveMenu, clearActiveMenu, router]);
 
   useEffect(() => {
     if (!mobileNavOpen) return;

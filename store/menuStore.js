@@ -2,20 +2,13 @@ import { create } from "zustand";
 import { menuApi } from "../features/menu/menu.api";
 import { resolveAssetUrl } from "../lib/api/assetUrl";
 import { resolveMenuItemImage } from "../lib/ai/placeholderImages.shared";
+import { useMenuContext } from "./menuContext";
 
 const PUBLISHED_MENU_KEY = "safrah_published_menu_v1";
-const ACTIVE_MENU_KEY = "safrah_active_menu_v1";
 
 function getActiveMenuId() {
-  if (typeof window === "undefined") return "";
-  try {
-    const raw = window.localStorage.getItem(ACTIVE_MENU_KEY);
-    if (!raw) return "";
-    const parsed = JSON.parse(raw);
-    return parsed?.id ? String(parsed.id) : "";
-  } catch {
-    return "";
-  }
+  const id = useMenuContext.getState().getActiveMenuId();
+  return id ? String(id) : "";
 }
 
 function normalizeCategoryName(name) {
@@ -50,6 +43,16 @@ export const useMenuStore = create((set, get) => ({
   lastPublishedAt: null,
 
   clearError: () => set({ error: "" }),
+
+  resetSession: () =>
+    set({
+      categories: [],
+      items: [],
+      loading: false,
+      error: "",
+      hydrated: false,
+      lastPublishedAt: null,
+    }),
 
   ensureLoaded: async () => {
     if (get().hydrated || get().loading) return;

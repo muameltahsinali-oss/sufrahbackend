@@ -8,6 +8,7 @@ const TYPE_LABELS = {
   create_item: { en: "Create item", ar: "إضافة صنف" },
   toggle_accepting_orders: { en: "Toggle orders", ar: "تغيير استقبال الطلبات" },
   change_template: { en: "Change template", ar: "تغيير القالب" },
+  create_menu_wizard: { en: "Create menu", ar: "إنشاء قائمة" },
 };
 
 export default function AyanActionConfirmModal({ open, action, busy, onConfirm, onCancel }) {

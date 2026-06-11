@@ -10,6 +10,7 @@ import { buildAyanContext } from "../../../../../lib/ai/ayan/context";
 import { fetchKnowledgeForPrompt, formatKnowledgeForPrompt } from "../../../../../lib/ai/ayan/knowledge";
 import { buildAyanSystemPrompt } from "../../../../../lib/ai/ayan/prompts";
 import { getAyanToolDeclarations, parseFunctionCall } from "../../../../../lib/ai/ayan/toolDefinitions";
+import { applyWizardEvent, emptyWizardDraft, mergeWizardDraft } from "../../../../../lib/ai/ayan/menuWizard.shared";
 import { handleAyanToolCall } from "../../../../../lib/ai/ayan/tools";
 
 export const runtime = "nodejs";
@@ -128,6 +129,11 @@ export async function POST(request) {
     const history = Array.isArray(body?.history) ? body.history.slice(-12) : [];
     const sessionId = body?.session_id ?? body?.sessionId ?? null;
     const pageContextInput = body?.page_context ?? body?.pageContext ?? null;
+    const wizardEvent = body?.wizard_event ?? body?.wizardEvent ?? null;
+    let wizardDraft = mergeWizardDraft(emptyWizardDraft(), body?.wizard_draft ?? body?.wizardDraft ?? null);
+    if (wizardEvent) {
+      wizardDraft = applyWizardEvent(wizardDraft, wizardEvent);
+    }
 
     if (!message) return jsonError("Message is required.", 400);
 
@@ -139,6 +145,7 @@ export async function POST(request) {
       locale,
       pageContextInput,
     });
+    context.wizard_draft = wizardDraft;
 
     const [knowledgeArticles, extraPrompt, conversationMemory] = await Promise.all([
       fetchKnowledgeForPrompt({ token, audience, locale }),
@@ -173,6 +180,7 @@ export async function POST(request) {
     let parts = extractGeminiParts(geminiPayload);
     let proposedAction = null;
     let suggestedActions = [];
+    let wizardUi = null;
     let toolIterations = 0;
 
     while (toolIterations < MAX_TOOL_ITERATIONS) {
@@ -186,6 +194,10 @@ export async function POST(request) {
 
       if (result.suggested_actions?.length) {
         suggestedActions = result.suggested_actions;
+      }
+
+      if (result.wizard_ui) {
+        wizardUi = result.wizard_ui;
       }
 
       if (result.proposed_action) {
@@ -248,6 +260,8 @@ export async function POST(request) {
             metadata: {
               proposed_action: proposedAction,
               suggested_actions: suggestedActions,
+              wizard_ui: wizardUi,
+              wizard_draft: wizardDraft,
             },
           }),
         });
@@ -261,6 +275,8 @@ export async function POST(request) {
         reply,
         proposed_action: proposedAction,
         suggested_actions: suggestedActions,
+        wizard_ui: wizardUi,
+        wizard_draft: wizardDraft,
         session_id: sessionId,
       },
       meta: { model },

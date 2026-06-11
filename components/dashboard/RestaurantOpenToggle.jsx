@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Switch } from "../ui/Switch";
 import { cn } from "../ui/cn";
 import { useToastStore } from "../ui/toastStore";
@@ -13,7 +13,29 @@ export default function RestaurantOpenToggle({ t, className, compact = false }) 
   const pushToast = useToastStore((s) => s.push);
   const activeMenu = useMenuContext((s) => s.activeMenu);
   const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
+  const refreshActiveMenu = useMenuContext((s) => s.refreshActiveMenu);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!activeMenu?.id) return;
+
+    void refreshActiveMenu();
+
+    const sync = () => void refreshActiveMenu();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") sync();
+    };
+
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", sync);
+    const timer = window.setInterval(sync, 20000);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", sync);
+      window.clearInterval(timer);
+    };
+  }, [activeMenu?.id, refreshActiveMenu]);
 
   const acceptingOrders = useMemo(() => manualAcceptingOrders(activeMenu), [activeMenu]);
   const isOpen = acceptingOrders;

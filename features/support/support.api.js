@@ -32,6 +32,22 @@ export const supportApi = {
   storeChatMessage: (sessionId, body) =>
     api.post(`/support/chat-sessions/${encodeURIComponent(sessionId)}/messages`, body),
 
+  getAyanTemplatePreview: async (templateId, locale = "ar") => {
+    const headers = { Accept: "application/json" };
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const params = new URLSearchParams({
+      template_id: String(templateId),
+      locale: locale === "en" ? "en" : "ar",
+    });
+    const response = await fetch(`/api/ai/ayan/template-preview?${params}`, { headers });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(payload?.message || "Preview failed.");
+    }
+    return payload;
+  },
+
   sendAyanMessage: async (body) => {
     const headers = { Accept: "application/json", "Content-Type": "application/json" };
     const token = getToken();

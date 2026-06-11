@@ -370,6 +370,11 @@ function DashboardLayoutInner({ children }) {
   }, [hydrate]);
 
   useEffect(() => {
+    if (!authUser?.id) return;
+    hydrate();
+  }, [authUser?.id, hydrate]);
+
+  useEffect(() => {
     hydratePlan();
   }, [hydratePlan]);
 
@@ -466,13 +471,26 @@ function DashboardLayoutInner({ children }) {
   }, [authed, t]);
 
   useEffect(() => {
-    if (menusLoaded && menus.length > 0 && activeMenu?.id) {
-      const freshActive = menus.find(m => String(m.id) === String(activeMenu.id));
-      if (freshActive && JSON.stringify(freshActive) !== JSON.stringify(activeMenu)) {
-        setActiveMenu(freshActive);
-      }
+    if (!menusLoaded || !hydrated) return;
+    if (!activeMenu?.id) return;
+
+    if (!menus.length) {
+      clearActiveMenu();
+      didAutoSelectRef.current = false;
+      return;
     }
-  }, [menusLoaded, menus, activeMenu, setActiveMenu]);
+
+    const freshActive = menus.find((m) => String(m.id) === String(activeMenu.id));
+    if (!freshActive) {
+      clearActiveMenu();
+      didAutoSelectRef.current = false;
+      return;
+    }
+
+    if (JSON.stringify(freshActive) !== JSON.stringify(activeMenu)) {
+      setActiveMenu(freshActive);
+    }
+  }, [menusLoaded, hydrated, menus, activeMenu, setActiveMenu, clearActiveMenu]);
 
   useEffect(() => {
     // Re-load menus after login / route changes, so the layout stays reactive.
@@ -739,14 +757,15 @@ function DashboardLayoutInner({ children }) {
     if (didAutoSelectRef.current) return;
     let lastId = null;
     try {
-      lastId = window.localStorage.getItem("safrah_last_menu_id_v1");
+      const userId = authUser?.id ? String(authUser.id) : "";
+      lastId = userId ? window.localStorage.getItem(`safrah_last_menu_id_v1_${userId}`) : null;
     } catch {
       // ignore
     }
     const found = lastId ? menuOptions.find((o) => String(o.id) === String(lastId)) : null;
     setActiveMenu((found || menuOptions[0]).raw);
     didAutoSelectRef.current = true;
-  }, [menusLoaded, authed, hydrated, activeMenu?.id, menus?.length, menuOptions, setActiveMenu]);
+  }, [menusLoaded, authed, hydrated, activeMenu?.id, menus?.length, menuOptions, setActiveMenu, authUser?.id]);
 
   const isEditorFullscreen = pathname?.startsWith("/dashboard/menu/editor");
   const cashierAllowedPath =
