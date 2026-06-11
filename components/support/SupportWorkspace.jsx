@@ -1,6 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import {
+  Headphones,
+  HelpCircle,
+  Mail,
+  MessageSquare,
+  Phone,
+  Sparkles,
+  Ticket,
+} from "lucide-react";
 import { supportApi } from "../../features/support/support.api";
 import { getAuthUser } from "../../lib/authSession";
 import { useI18n } from "../../lib/i18n/useI18n";
@@ -10,8 +19,13 @@ import { Button } from "../ui/Button";
 import { FloatingInput } from "../ui/FloatingInput";
 import { buildSupportWhatsAppUrl, resolveSupportWhatsAppNumber } from "../../lib/support/contact";
 import AyanChatPanel from "./AyanChatPanel";
+import SupportTicketCard from "./SupportTicketCard";
 
-const TABS = ["contact", "ayan", "faq"];
+const TABS = [
+  { id: "contact", icon: Headphones },
+  { id: "ayan", icon: Sparkles },
+  { id: "faq", icon: HelpCircle },
+];
 
 /**
  * @param {object} props
@@ -97,147 +111,213 @@ export default function SupportWorkspace({ audience = "owner", menuId = null, me
     isAr ? "مرحباً فريق دعم طاولة، أحتاج مساعدة." : "Hello Tawlah support, I need help.",
   );
 
-  return (
-    <div className="mx-auto max-w-5xl space-y-6" dir={isAr ? "rtl" : "ltr"}>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">{t("support.title")}</h1>
-        <p className="mt-1 text-sm text-ash">{t("support.subtitle")}</p>
-      </div>
+  const channelItems = [
+    settings?.support_phone
+      ? {
+          key: "phone",
+          label: t("support.contact.phone"),
+          value: settings.support_phone,
+          href: `tel:${settings.support_phone}`,
+          icon: Phone,
+        }
+      : null,
+    whatsappUrl
+      ? {
+          key: "whatsapp",
+          label: t("support.contact.whatsapp"),
+          value: settings?.support_whatsapp || settings?.support_phone,
+          href: whatsappUrl,
+          icon: MessageSquare,
+          external: true,
+        }
+      : null,
+    settings?.support_email
+      ? {
+          key: "email",
+          label: t("support.contact.email"),
+          value: settings.support_email,
+          href: `mailto:${settings.support_email}`,
+          icon: Mail,
+        }
+      : null,
+  ].filter(Boolean);
 
-      <div className="flex flex-wrap gap-2">
-        {TABS.map((id) => (
+  return (
+    <div className="mx-auto max-w-5xl space-y-6 pb-8" dir={isAr ? "rtl" : "ltr"}>
+      <section className="relative overflow-hidden rounded-3xl border border-brand/10 bg-gradient-to-br from-brand/[0.07] via-white to-white p-6 shadow-sm sm:p-8">
+        <div className="pointer-events-none absolute -top-16 end-0 h-40 w-40 rounded-full bg-brand/10 blur-3xl" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl space-y-2">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-brand ring-1 ring-brand/15">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden />
+              {t("support.ayan.subtitle")}
+            </p>
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{t("support.title")}</h1>
+            <p className="text-sm leading-relaxed text-graphite sm:text-base">{t("support.subtitle")}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" onClick={() => setTab("ayan")} className="gap-2">
+              <Sparkles className="h-4 w-4" aria-hidden />
+              {t("support.hero.ayanCta")}
+            </Button>
+            {whatsappUrl ? (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-brand/20 bg-white px-4 text-sm font-semibold text-brand transition hover:bg-brand/5"
+              >
+                <MessageSquare className="h-4 w-4" aria-hidden />
+                {t("support.hero.whatsappCta")}
+              </a>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-3 gap-2 rounded-2xl bg-mist/80 p-1.5 ring-1 ring-black/5">
+        {TABS.map(({ id, icon: Icon }) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
             className={cn(
-              "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-              tab === id ? "bg-brand text-white" : "bg-mist text-graphite hover:bg-black/5",
+              "inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+              tab === id
+                ? "bg-white text-brand shadow-sm ring-1 ring-black/5"
+                : "text-graphite hover:bg-white/60 hover:text-ink",
             )}
           >
-            {t(`support.tab.${id}`)}
+            <Icon className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="truncate">{t(`support.tab.${id}`)}</span>
           </button>
         ))}
       </div>
 
       {error && tab !== "ayan" ? (
-        <p className="text-sm text-rose-600">{error}</p>
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
       ) : null}
 
       {tab === "contact" ? (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <h2 className="text-base font-semibold">{t("support.contact.channels")}</h2>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
-              {settings?.support_phone ? (
-                <div>
-                  <p className="text-ash">{t("support.contact.phone")}</p>
-                  <a href={`tel:${settings.support_phone}`} className="font-medium text-brand">
-                    {settings.support_phone}
-                  </a>
-                </div>
-              ) : null}
-              {whatsappUrl ? (
-                <div>
-                  <p className="text-ash">{t("support.contact.whatsapp")}</p>
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-brand"
-                  >
-                    {settings?.support_whatsapp || settings?.support_phone}
-                  </a>
-                </div>
-              ) : null}
-              {settings?.support_email ? (
-                <div>
-                  <p className="text-ash">{t("support.contact.email")}</p>
-                  <a href={`mailto:${settings.support_email}`} className="font-medium text-brand">
-                    {settings.support_email}
-                  </a>
-                </div>
-              ) : null}
-              {hours ? (
-                <div>
-                  <p className="text-ash">{t("support.contact.hours")}</p>
-                  <p className="font-medium text-ink">{hours}</p>
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <h2 className="text-base font-semibold">{t("support.form.title")}</h2>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <FloatingInput
-                  label={t("support.form.subject")}
-                  value={form.subject}
-                  onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
-                />
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-graphite">
-                    {t("support.form.message")}
-                  </label>
-                  <textarea
-                    value={form.message}
-                    onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
-                    rows={5}
-                    className="w-full rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-brand"
-                  />
-                </div>
-                <FloatingInput
-                  label={t("support.form.phone")}
-                  value={form.contact_phone}
-                  onChange={(e) => setForm((f) => ({ ...f, contact_phone: e.target.value }))}
-                />
-                <FloatingInput
-                  label={t("support.form.email")}
-                  type="email"
-                  value={form.contact_email}
-                  onChange={(e) => setForm((f) => ({ ...f, contact_email: e.target.value }))}
-                />
-                {success ? (
-                  <p className="text-sm text-emerald-600">{t("support.form.success")}</p>
-                ) : null}
-                <Button type="submit" disabled={submitting}>
-                  {submitting ? t("common.loading") : t("support.form.submit")}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-
-          {tickets.length > 0 ? (
-            <Card className="lg:col-span-2">
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-5">
+            <Card className="border-zinc-200/80 lg:col-span-2">
               <CardHeader>
-                <h2 className="text-base font-semibold">{t("support.tickets.title")}</h2>
+                <h2 className="text-base font-semibold text-ink">{t("support.contact.quickTitle")}</h2>
               </CardHeader>
               <CardContent className="space-y-3">
-                {tickets.slice(0, 5).map((ticket) => (
-                  <div key={ticket.id} className="rounded-xl border border-black/8 p-3 text-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-medium text-ink">{ticket.subject}</p>
-                      <span className="rounded-full bg-mist px-2 py-0.5 text-xs text-graphite">
-                        {ticket.status}
+                {channelItems.length === 0 && !hours ? (
+                  <p className="text-sm text-ash">{t("support.faq.empty")}</p>
+                ) : null}
+                {channelItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <a
+                      key={item.key}
+                      href={item.href}
+                      target={item.external ? "_blank" : undefined}
+                      rel={item.external ? "noopener noreferrer" : undefined}
+                      className="flex items-center gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/50 p-4 transition hover:border-brand/25 hover:bg-brand/[0.03]"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand ring-1 ring-black/5">
+                        <Icon className="h-[18px] w-[18px]" aria-hidden />
                       </span>
-                    </div>
-                    <p className="mt-1 text-ash line-clamp-2">{ticket.message}</p>
-                    {ticket.admin_reply ? (
-                      <p className="mt-2 rounded-lg bg-brand/5 p-2 text-ink">
-                        <span className="font-medium">{t("support.tickets.reply")}: </span>
-                        {ticket.admin_reply}
-                      </p>
-                    ) : null}
+                      <span className="min-w-0">
+                        <span className="block text-xs font-medium text-ash">{item.label}</span>
+                        <span className="block truncate text-sm font-semibold text-ink">{item.value}</span>
+                      </span>
+                    </a>
+                  );
+                })}
+                {hours ? (
+                  <div className="rounded-2xl border border-dashed border-zinc-200 bg-white p-4">
+                    <p className="text-xs font-medium text-ash">{t("support.contact.hours")}</p>
+                    <p className="mt-1 text-sm font-medium text-ink">{hours}</p>
                   </div>
-                ))}
+                ) : null}
               </CardContent>
             </Card>
-          ) : null}
+
+            <Card className="border-zinc-200/80 lg:col-span-3">
+              <CardHeader>
+                <h2 className="text-base font-semibold text-ink">{t("support.form.title")}</h2>
+                <p className="mt-1 text-sm text-ash">{t("support.tickets.subtitle")}</p>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <FloatingInput
+                    label={t("support.form.subject")}
+                    value={form.subject}
+                    onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value }))}
+                  />
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-graphite">
+                      {t("support.form.message")}
+                    </label>
+                    <textarea
+                      value={form.message}
+                      onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
+                      rows={5}
+                      className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15"
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FloatingInput
+                      label={t("support.form.phone")}
+                      value={form.contact_phone}
+                      onChange={(e) => setForm((f) => ({ ...f, contact_phone: e.target.value }))}
+                    />
+                    <FloatingInput
+                      label={t("support.form.email")}
+                      type="email"
+                      value={form.contact_email}
+                      onChange={(e) => setForm((f) => ({ ...f, contact_email: e.target.value }))}
+                    />
+                  </div>
+                  {success ? (
+                    <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+                      {t("support.form.success")}
+                    </p>
+                  ) : null}
+                  <Button type="submit" disabled={submitting} className="gap-2">
+                    <Ticket className="h-4 w-4" aria-hidden />
+                    {submitting ? t("common.loading") : t("support.form.submit")}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-ink">{t("support.tickets.title")}</h2>
+                <p className="mt-0.5 text-sm text-ash">{t("support.tickets.subtitle")}</p>
+              </div>
+              {tickets.length > 0 ? (
+                <span className="rounded-full bg-mist px-3 py-1 text-xs font-semibold text-graphite">
+                  {tickets.length}
+                </span>
+              ) : null}
+            </div>
+
+            {loading ? (
+              <p className="text-sm text-ash">{t("common.loading")}</p>
+            ) : tickets.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-zinc-200 bg-zinc-50/60 px-6 py-10 text-center">
+                <Ticket className="mx-auto h-8 w-8 text-ash/70" aria-hidden />
+                <p className="mt-3 text-sm text-graphite">{t("support.tickets.empty")}</p>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {tickets.slice(0, 8).map((ticket) => (
+                  <SupportTicketCard key={ticket.id} ticket={ticket} />
+                ))}
+              </div>
+            )}
+          </section>
         </div>
       ) : null}
 
@@ -247,27 +327,38 @@ export default function SupportWorkspace({ audience = "owner", menuId = null, me
           menuId={menuId}
           menuName={menuName}
           embedded
-          className="min-h-[520px]"
+          className="min-h-[520px] overflow-hidden rounded-3xl border border-zinc-200/80 shadow-sm"
         />
       ) : null}
 
       {tab === "faq" ? (
-        <Card>
+        <Card className="border-zinc-200/80">
           <CardHeader>
-            <h2 className="text-base font-semibold">{t("support.faq.title")}</h2>
+            <h2 className="text-lg font-semibold text-ink">{t("support.faq.title")}</h2>
           </CardHeader>
           <CardContent className="space-y-3">
             {loading ? (
               <p className="text-sm text-ash">{t("common.loading")}</p>
             ) : faq.length === 0 ? (
-              <p className="text-sm text-ash">{t("support.faq.empty")}</p>
+              <div className="rounded-2xl border border-dashed border-zinc-200 bg-zinc-50/60 px-6 py-10 text-center">
+                <HelpCircle className="mx-auto h-8 w-8 text-ash/70" aria-hidden />
+                <p className="mt-3 text-sm text-graphite">{t("support.faq.empty")}</p>
+              </div>
             ) : (
               faq.map((article) => (
-                <details key={article.id} className="rounded-xl border border-black/8 p-3">
-                  <summary className="cursor-pointer text-sm font-medium text-ink">
-                    {article.title}
+                <details
+                  key={article.id}
+                  className="group rounded-2xl border border-zinc-200/80 bg-white p-4 open:border-brand/20 open:bg-brand/[0.02]"
+                >
+                  <summary className="cursor-pointer list-none text-sm font-semibold text-ink marker:content-none">
+                    <span className="flex items-center justify-between gap-3">
+                      {article.title}
+                      <span className="text-ash transition group-open:rotate-45">+</span>
+                    </span>
                   </summary>
-                  <p className="mt-2 text-sm leading-relaxed text-ash">{article.body}</p>
+                  <p className="mt-3 border-t border-zinc-100 pt-3 text-sm leading-relaxed text-graphite">
+                    {article.body}
+                  </p>
                 </details>
               ))
             )}

@@ -69,18 +69,11 @@ export async function POST(request) {
     const model = cleanText(process.env.GEMINI_MODEL) || DEFAULT_MODEL;
     const subject = await suggestSubject(apiKey, model, locale, snapshot);
 
-    const messageBody = [
-      locale === "ar" ? "تحويل من محادثة Ayan:" : "Escalated from Ayan chat:",
-      "",
-      ...snapshot.map((m) => `${m.role}: ${m.content}`),
-      "",
-      pageContext ? `Page: ${JSON.stringify(pageContext)}` : "",
-      `Plan: ${auth.user?.plan || "free"}`,
-      `Role: ${auth.user?.role || ""}`,
-    ]
-      .filter(Boolean)
-      .join("\n")
-      .slice(0, 5000);
+    const lastUserMessage = [...snapshot].reverse().find((m) => m.role === "user");
+    const messageBody = (
+      lastUserMessage?.content ||
+      (locale === "ar" ? "طلب دعم عبر محادثة أيان" : "Support request via Ayan chat")
+    ).slice(0, 2000);
 
     const ticketRes = await fetch(buildApiUrl("/support/tickets"), {
       method: "POST",
