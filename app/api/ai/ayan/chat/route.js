@@ -41,6 +41,25 @@ function jsonError(message, status, extraHeaders = {}) {
   return NextResponse.json({ message }, { status, headers: extraHeaders });
 }
 
+async function fetchConversationMemory(token, { audience, menuId, sessionId }) {
+  try {
+    const params = new URLSearchParams({ limit: "24" });
+    if (audience) params.set("audience", audience);
+    if (menuId) params.set("menu_id", String(menuId));
+    if (sessionId) params.set("exclude_session_id", String(sessionId));
+
+    const res = await fetch(buildApiUrl(`/support/chat-memory?${params}`), {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      cache: "no-store",
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) return [];
+    return Array.isArray(json?.data) ? json.data : [];
+  } catch {
+    return [];
+  }
+}
+
 async function fetchExtraPrompt(token) {
   try {
     const res = await fetch(buildApiUrl("/support/settings"), {
@@ -121,15 +140,19 @@ export async function POST(request) {
       pageContextInput,
     });
 
-    const knowledgeArticles = await fetchKnowledgeForPrompt({ token, audience, locale });
+    const [knowledgeArticles, extraPrompt, conversationMemory] = await Promise.all([
+      fetchKnowledgeForPrompt({ token, audience, locale }),
+      fetchExtraPrompt(token),
+      fetchConversationMemory(token, { audience, menuId, sessionId }),
+    ]);
     const knowledgeText = formatKnowledgeForPrompt(knowledgeArticles);
-    const extraPrompt = await fetchExtraPrompt(token);
 
     const systemPrompt = buildAyanSystemPrompt({
       locale,
       context,
       knowledgeText,
       extraPrompt,
+      conversationMemory,
     });
 
     const tools = getAyanToolDeclarations(context);

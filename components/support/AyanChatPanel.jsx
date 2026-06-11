@@ -10,7 +10,30 @@ import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 import AyanActionConfirmModal from "./AyanActionConfirmModal";
+import AyanMessageContent from "./AyanMessageContent";
 import AyanVoiceInput from "./AyanVoiceInput";
+
+function mapStoredMessage(message) {
+  return {
+    role: message.role,
+    content: message.content,
+    proposed_action: message.metadata?.proposed_action ?? message.proposed_action ?? null,
+  };
+}
+
+function formatSessionDate(value, locale) {
+  if (!value) return "";
+  try {
+    return new Intl.DateTimeFormat(locale === "en" ? "en" : "ar-IQ", {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(value));
+  } catch {
+    return "";
+  }
+}
 
 export default function AyanChatPanel({
   audience = "owner",
@@ -25,9 +48,12 @@ export default function AyanChatPanel({
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [booting, setBooting] = useState(true);
   const [handoffBusy, setHandoffBusy] = useState(false);
   const [error, setError] = useState("");
   const [sessionId, setSessionId] = useState(null);
+  const [pastSessions, setPastSessions] = useState([]);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
@@ -56,46 +82,88 @@ export default function AyanChatPanel({
     return getContextualQuickPrompts(page, locale);
   }, [pathname, menuId, menuName, audience, locale]);
 
+  const buildWelcomeMessage = useCallback(() => {
+    const name = user?.name || (isAr ? "صديقي" : "there");
+    return { role: "assistant", content: t("support.ayan.welcome", { name }) };
+  }, [isAr, t, user?.name]);
+
+  const refreshSessionList = useCallback(async () => {
+    try {
+      const listRes = await supportApi.listChatSessions({
+        audience,
+        menu_id: menuId,
+        limit: 20,
+      });
+      const sessions = listRes?.data ?? listRes ?? [];
+      setPastSessions(Array.isArray(sessions) ? sessions : []);
+    } catch {
+      // optional
+    }
+  }, [audience, menuId]);
+
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+
+    async function boot() {
+      setBooting(true);
+      setError("");
+
       try {
-        const res = await supportApi.createChatSession({
+        const listRes = await supportApi.listChatSessions({
+          audience,
+          menu_id: menuId,
+          limit: 20,
+        });
+        const sessions = listRes?.data ?? listRes ?? [];
+        if (cancelled) return;
+
+        setPastSessions(Array.isArray(sessions) ? sessions : []);
+
+        const recent = (Array.isArray(sessions) ? sessions : []).find((s) => s.messages_count > 0);
+        if (recent?.id) {
+          const sessionRes = await supportApi.getChatSession(recent.id);
+          const data = sessionRes?.data ?? sessionRes;
+          const loaded = (data?.messages || []).map(mapStoredMessage);
+          if (!cancelled && loaded.length) {
+            setSessionId(recent.id);
+            setMessages(loaded);
+            return;
+          }
+        }
+
+        const created = await supportApi.createChatSession({
           audience,
           menu_id: menuId,
           locale,
         });
-        const id = res?.data?.id ?? res?.id;
-        if (!cancelled && id) setSessionId(id);
+        const id = created?.data?.id ?? created?.id;
+        if (!cancelled) {
+          if (id) setSessionId(id);
+          setMessages([buildWelcomeMessage()]);
+        }
       } catch {
-        // optional
+        if (!cancelled) {
+          setMessages([buildWelcomeMessage()]);
+        }
+      } finally {
+        if (!cancelled) setBooting(false);
       }
-    })();
+    }
+
+    boot();
     return () => {
       cancelled = true;
     };
-  }, [audience, menuId, locale]);
-
-  useEffect(() => {
-    if (!messages.length) {
-      const name = user?.name || (isAr ? "صديقي" : "there");
-      setMessages([
-        {
-          role: "assistant",
-          content: t("support.ayan.welcome", { name }),
-        },
-      ]);
-    }
-  }, [user?.name, isAr, t, messages.length]);
+  }, [audience, menuId, locale, buildWelcomeMessage]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, busy, suggestedActions]);
+  }, [messages, busy, suggestedActions, historyOpen]);
 
   const sendMessage = useCallback(
     async (text) => {
       const trimmed = String(text || "").trim();
-      if (!trimmed || busy) return;
+      if (!trimmed || busy || booting) return;
 
       setError("");
       setBusy(true);
@@ -107,7 +175,7 @@ export default function AyanChatPanel({
       try {
         const history = messages
           .filter((m) => m.role === "user" || m.role === "assistant")
-          .slice(-10)
+          .slice(-12)
           .map((m) => ({ role: m.role, content: m.content }));
 
         const res = await supportApi.sendAyanMessage({
@@ -135,6 +203,7 @@ export default function AyanChatPanel({
         ]);
 
         setSuggestedActions(navActions);
+        refreshSessionList();
 
         if (proposed) {
           setPendingAction(proposed);
@@ -148,7 +217,7 @@ export default function AyanChatPanel({
         setBusy(false);
       }
     },
-    [audience, busy, locale, menuId, messages, pageContext, sessionId, t],
+    [audience, booting, busy, locale, menuId, messages, pageContext, refreshSessionList, sessionId, t],
   );
 
   async function handleConfirmAction() {
@@ -156,11 +225,7 @@ export default function AyanChatPanel({
     setActionBusy(true);
     setError("");
     try {
-      if (pendingAction.type === "navigate") {
-        await executeAyanAction(pendingAction, user);
-      } else {
-        await executeAyanAction(pendingAction, user);
-      }
+      await executeAyanAction(pendingAction, user);
       setMessages((prev) => [
         ...prev,
         {
@@ -212,6 +277,44 @@ export default function AyanChatPanel({
     }
   }
 
+  async function startNewChat() {
+    if (busy || booting) return;
+    setError("");
+    setSuggestedActions([]);
+    try {
+      const created = await supportApi.createChatSession({
+        audience,
+        menu_id: menuId,
+        locale,
+      });
+      const id = created?.data?.id ?? created?.id;
+      if (id) {
+        setSessionId(id);
+        setMessages([buildWelcomeMessage()]);
+        setHistoryOpen(false);
+        await refreshSessionList();
+      }
+    } catch (e) {
+      setError(e?.message || t("support.ayan.error"));
+    }
+  }
+
+  async function loadSession(id) {
+    if (!id || busy || booting) return;
+    setError("");
+    setSuggestedActions([]);
+    try {
+      const sessionRes = await supportApi.getChatSession(id);
+      const data = sessionRes?.data ?? sessionRes;
+      const loaded = (data?.messages || []).map(mapStoredMessage);
+      setSessionId(id);
+      setMessages(loaded.length ? loaded : [buildWelcomeMessage()]);
+      setHistoryOpen(false);
+    } catch (e) {
+      setError(e?.message || t("support.ayan.error"));
+    }
+  }
+
   function handleSuggestedAction(action) {
     if (action?.type === "navigate" && action.href) {
       window.location.href = action.href;
@@ -232,34 +335,81 @@ export default function AyanChatPanel({
         )}
         dir={isAr ? "rtl" : "ltr"}
       >
-        <div className="flex items-center justify-between border-b border-black/8 px-4 py-3">
-          <div>
-            <p className="text-sm font-semibold text-ink">{t("support.ayan.title")}</p>
-            <p className="text-xs text-ash">{t("support.ayan.subtitle")}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleHandoff}
-              disabled={handoffBusy || busy}
-              className="rounded-lg border border-black/10 px-2 py-1 text-[11px] font-medium text-graphite hover:bg-mist disabled:opacity-50"
-            >
-              {handoffBusy ? t("common.loading") : t("support.ayan.handoff")}
-            </button>
-            {onClose ? (
+        <div className="border-b border-black/8 px-4 py-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-ink">{t("support.ayan.title")}</p>
+              <p className="text-xs text-ash">{t("support.ayan.subtitle")}</p>
+            </div>
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={onClose}
-                className="rounded-lg px-2 py-1 text-xs text-ash hover:bg-mist"
-                aria-label={t("common.close")}
+                onClick={() => setHistoryOpen((v) => !v)}
+                className="rounded-lg border border-black/10 px-2 py-1 text-[11px] font-medium text-graphite hover:bg-mist"
               >
-                ✕
+                {t("support.ayan.history")}
               </button>
-            ) : null}
+              <button
+                type="button"
+                onClick={startNewChat}
+                disabled={busy || booting}
+                className="rounded-lg border border-black/10 px-2 py-1 text-[11px] font-medium text-graphite hover:bg-mist disabled:opacity-50"
+              >
+                {t("support.ayan.newChat")}
+              </button>
+              <button
+                type="button"
+                onClick={handleHandoff}
+                disabled={handoffBusy || busy || booting}
+                className="rounded-lg border border-black/10 px-2 py-1 text-[11px] font-medium text-graphite hover:bg-mist disabled:opacity-50"
+              >
+                {handoffBusy ? t("common.loading") : t("support.ayan.handoff")}
+              </button>
+              {onClose ? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-lg px-2 py-1 text-xs text-ash hover:bg-mist"
+                  aria-label={t("common.close")}
+                >
+                  ✕
+                </button>
+              ) : null}
+            </div>
           </div>
+
+          {historyOpen ? (
+            <div className="mt-3 max-h-36 space-y-1 overflow-y-auto rounded-xl border border-black/8 bg-mist/40 p-2">
+              {pastSessions.length === 0 ? (
+                <p className="px-1 py-2 text-xs text-ash">{t("support.ayan.noHistory")}</p>
+              ) : (
+                pastSessions.map((session) => (
+                  <button
+                    key={session.id}
+                    type="button"
+                    onClick={() => loadSession(session.id)}
+                    className={cn(
+                      "flex w-full flex-col rounded-lg px-2 py-1.5 text-start hover:bg-white",
+                      sessionId === session.id && "bg-white ring-1 ring-brand/20",
+                    )}
+                  >
+                    <span className="text-[11px] font-medium text-ink">
+                      {formatSessionDate(session.updated_at || session.created_at, locale)}
+                    </span>
+                    <span className="line-clamp-1 text-[11px] text-ash">
+                      {session.preview || t("support.ayan.messagesCount", { count: session.messages_count || 0 })}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          ) : null}
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
+          {booting ? (
+            <div className="text-xs text-ash">{t("support.ayan.loadingHistory")}</div>
+          ) : null}
           {messages.map((m, idx) => (
             <div
               key={`${idx}-${m.role}`}
@@ -268,7 +418,7 @@ export default function AyanChatPanel({
                 m.role === "user" ? "ms-auto bg-brand text-white" : "bg-mist text-ink",
               )}
             >
-              {m.content}
+              <AyanMessageContent content={m.content} inverted={m.role === "user"} />
             </div>
           ))}
           {busy ? (
@@ -299,7 +449,7 @@ export default function AyanChatPanel({
               key={q}
               type="button"
               onClick={() => sendMessage(q)}
-              disabled={busy}
+              disabled={busy || booting}
               className="rounded-full border border-black/10 px-2.5 py-1 text-[11px] text-graphite hover:bg-mist disabled:opacity-50"
             >
               {q}
@@ -315,7 +465,7 @@ export default function AyanChatPanel({
           }}
         >
           <AyanVoiceInput
-            disabled={busy}
+            disabled={busy || booting}
             onTranscript={(text) => {
               setInput(text);
               sendMessage(text);
@@ -326,9 +476,9 @@ export default function AyanChatPanel({
             onChange={(e) => setInput(e.target.value)}
             placeholder={t("support.ayan.placeholder")}
             className="flex-1 rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-brand"
-            disabled={busy}
+            disabled={busy || booting}
           />
-          <Button type="submit" disabled={busy || !input.trim()}>
+          <Button type="submit" disabled={busy || booting || !input.trim()}>
             {t("support.ayan.send")}
           </Button>
         </form>

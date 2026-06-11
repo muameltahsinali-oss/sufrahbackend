@@ -21,6 +21,10 @@ export const supportApi = {
 
   createTicket: (body) => api.post("/support/tickets", body),
 
+  listChatSessions: (params = {}) => api.get(`/support/chat-sessions${qs(params)}`),
+
+  getChatMemory: (params = {}) => api.get(`/support/chat-memory${qs(params)}`),
+
   createChatSession: (body) => api.post("/support/chat-sessions", body),
 
   getChatSession: (sessionId) => api.get(`/support/chat-sessions/${encodeURIComponent(sessionId)}`),
