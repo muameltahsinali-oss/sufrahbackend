@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Headset, History, Loader2, MessageSquarePlus, X } from "lucide-react";
+import { Headset, History, Loader2, MessageSquarePlus, Send, Sparkles, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { supportApi } from "../../features/support/support.api";
 import { executeAyanAction } from "../../lib/ai/ayan/executeAction";
@@ -31,15 +31,28 @@ function IconActionButton({ onClick, disabled, active, label, children }) {
       aria-label={label}
       title={label}
       className={cn(
-        "flex h-8 w-8 items-center justify-center rounded-lg border transition",
+        "flex h-9 w-9 items-center justify-center rounded-xl border transition sm:h-8 sm:w-8 sm:rounded-lg",
         active
           ? "border-brand/30 bg-brand/10 text-brand"
-          : "border-black/10 text-graphite hover:bg-mist hover:text-ink",
+          : "border-black/8 bg-white text-graphite hover:border-brand/20 hover:bg-brand/5 hover:text-brand",
         disabled && "cursor-not-allowed opacity-50",
       )}
     >
       {children}
     </button>
+  );
+}
+
+function ThinkingIndicator({ label }) {
+  return (
+    <div className="flex items-center gap-2 text-xs text-ash">
+      <span className="flex items-center gap-1" aria-hidden="true">
+        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand/70 [animation-delay:0ms]" />
+        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand/70 [animation-delay:120ms]" />
+        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-brand/70 [animation-delay:240ms]" />
+      </span>
+      <span>{label}</span>
+    </div>
   );
 }
 
@@ -351,17 +364,24 @@ export default function AyanChatPanel({
     <>
       <div
         className={cn(
-          "flex flex-col overflow-hidden rounded-2xl border border-black/8 bg-white",
-          embedded ? "min-h-[420px]" : "fixed bottom-20 end-4 z-[70] h-[min(520px,80vh)] w-[min(400px,calc(100vw-2rem))] shadow-2xl",
+          "flex flex-col overflow-hidden bg-white",
+          embedded
+            ? "min-h-[min(520px,72dvh)] w-full rounded-2xl border border-black/8"
+            : "fixed inset-0 z-[70] sm:inset-auto sm:bottom-20 sm:end-4 sm:h-[min(560px,85dvh)] sm:w-[min(400px,calc(100vw-2rem))] sm:rounded-2xl sm:border sm:border-black/8 sm:shadow-2xl",
           className,
         )}
         dir={isAr ? "rtl" : "ltr"}
       >
-        <div className="border-b border-black/8 px-4 py-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-sm font-semibold text-ink">{t("support.ayan.title")}</p>
-              <p className="text-xs text-ash">{t("support.ayan.subtitle")}</p>
+        <div className="shrink-0 border-b border-black/8 bg-gradient-to-b from-paper/80 to-white px-3 py-3 sm:px-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-sm shadow-brand/20">
+                <Sparkles className="h-4 w-4" strokeWidth={2} />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-ink">{t("support.ayan.title")}</p>
+                <p className="truncate text-[11px] text-ash sm:text-xs">{t("support.ayan.subtitle")}</p>
+              </div>
             </div>
             <div className="flex items-center gap-1">
               <IconActionButton
@@ -398,7 +418,7 @@ export default function AyanChatPanel({
           </div>
 
           {historyOpen ? (
-            <div className="mt-3 max-h-36 space-y-1 overflow-y-auto rounded-xl border border-black/8 bg-mist/40 p-2">
+            <div className="mt-3 max-h-40 space-y-1 overflow-y-auto rounded-xl border border-black/8 bg-paper/60 p-2 sm:max-h-36">
               {pastSessions.length === 0 ? (
                 <p className="px-1 py-2 text-xs text-ash">{t("support.ayan.noHistory")}</p>
               ) : (
@@ -425,7 +445,7 @@ export default function AyanChatPanel({
           ) : null}
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4 sm:px-4">
           {booting ? (
             <div className="text-xs text-ash">{t("support.ayan.loadingHistory")}</div>
           ) : null}
@@ -433,16 +453,16 @@ export default function AyanChatPanel({
             <div
               key={`${idx}-${m.role}`}
               className={cn(
-                "max-w-[90%] rounded-2xl px-3 py-2 text-sm leading-relaxed",
-                m.role === "user" ? "ms-auto bg-brand text-white" : "bg-mist text-ink",
+                "max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed sm:max-w-[85%]",
+                m.role === "user"
+                  ? "ms-auto bg-brand text-white shadow-sm shadow-brand/15"
+                  : "border border-black/6 bg-white text-ink shadow-sm",
               )}
             >
               <AyanMessageContent content={m.content} inverted={m.role === "user"} />
             </div>
           ))}
-          {busy ? (
-            <div className="text-xs text-ash">{t("support.ayan.thinking")}</div>
-          ) : null}
+          {busy ? <ThinkingIndicator label={t("support.ayan.thinking")} /> : null}
           {suggestedActions.length > 0 ? (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {suggestedActions.map((action) => (
@@ -460,47 +480,60 @@ export default function AyanChatPanel({
           <div ref={bottomRef} />
         </div>
 
-        {error ? <p className="px-4 pb-1 text-xs text-rose-600">{error}</p> : null}
+        {error ? <p className="shrink-0 px-3 pb-1 text-xs text-rose-600 sm:px-4">{error}</p> : null}
 
-        <div className="flex flex-wrap gap-1.5 border-t border-black/5 px-3 py-2">
-          {quickPrompts.map((q) => (
-            <button
-              key={q}
-              type="button"
-              onClick={() => sendMessage(q)}
-              disabled={busy || booting}
-              className="rounded-full border border-black/10 px-2.5 py-1 text-[11px] text-graphite hover:bg-mist disabled:opacity-50"
-            >
-              {q}
-            </button>
-          ))}
-        </div>
+        <div className="shrink-0 border-t border-black/5 bg-white">
+          <div className="flex gap-2 overflow-x-auto px-3 py-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {quickPrompts.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => sendMessage(q)}
+                disabled={busy || booting}
+                className="shrink-0 rounded-full border border-black/10 bg-paper/50 px-3 py-1.5 text-[11px] text-graphite transition hover:border-brand/25 hover:bg-brand/5 hover:text-brand disabled:opacity-50"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
 
-        <form
-          className="flex gap-2 border-t border-black/8 p-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            sendMessage(input);
-          }}
-        >
-          <AyanVoiceInput
-            disabled={busy || booting}
-            onTranscript={(text) => {
-              setInput(text);
-              sendMessage(text);
+          <form
+            className="border-t border-black/8 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendMessage(input);
             }}
-          />
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={t("support.ayan.placeholder")}
-            className="flex-1 rounded-xl border border-black/10 px-3 py-2 text-sm outline-none focus:border-brand"
-            disabled={busy || booting}
-          />
-          <Button type="submit" disabled={busy || booting || !input.trim()}>
-            {t("support.ayan.send")}
-          </Button>
-        </form>
+          >
+            <div className="flex items-center gap-2 rounded-2xl border border-black/10 bg-paper/40 p-1.5 focus-within:border-brand/40 focus-within:ring-2 focus-within:ring-brand/10">
+              <AyanVoiceInput
+                compact
+                disabled={busy || booting}
+                onTranscript={(text) => {
+                  setInput(text);
+                  sendMessage(text);
+                }}
+              />
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={t("support.ayan.placeholder")}
+                className="min-w-0 flex-1 bg-transparent px-1 py-2 text-sm outline-none placeholder:text-ash"
+                disabled={busy || booting}
+                enterKeyHint="send"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                disabled={busy || booting || !input.trim()}
+                className="h-9 shrink-0 rounded-xl px-3 sm:px-4"
+                aria-label={t("support.ayan.send")}
+              >
+                <Send className="h-4 w-4 sm:hidden" strokeWidth={2} />
+                <span className="hidden sm:inline">{t("support.ayan.send")}</span>
+              </Button>
+            </div>
+          </form>
+        </div>
       </div>
 
       <AyanActionConfirmModal

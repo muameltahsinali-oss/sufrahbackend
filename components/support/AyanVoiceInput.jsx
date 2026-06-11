@@ -5,7 +5,7 @@ import { Mic, Square } from "lucide-react";
 import { cn } from "../ui/cn";
 import { useI18n } from "../../lib/i18n/useI18n";
 
-export default function AyanVoiceInput({ disabled, onTranscript, className = "" }) {
+export default function AyanVoiceInput({ disabled, onTranscript, compact = false, className = "" }) {
   const { t, locale } = useI18n();
   const [supported] = useState(
     () => typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
@@ -67,6 +67,7 @@ export default function AyanVoiceInput({ disabled, onTranscript, className = "" 
   if (!supported) return null;
 
   const label = t("support.ayan.voice");
+  const sizeClass = compact ? "h-9 w-9 rounded-lg" : "h-10 w-10 rounded-xl";
 
   return (
     <div className={cn("flex items-center gap-1", className)}>
@@ -79,24 +80,28 @@ export default function AyanVoiceInput({ disabled, onTranscript, className = "" 
         title={label}
       >
         {listening ? (
-          <span className="absolute inset-0 animate-ping rounded-xl bg-violet-400/35" aria-hidden="true" />
+          <span
+            className={cn("absolute inset-0 animate-ping rounded-lg bg-brand/25", sizeClass)}
+            aria-hidden="true"
+          />
         ) : null}
         <span
           className={cn(
-            "relative flex h-10 w-10 items-center justify-center rounded-xl ring-2 transition-all duration-300",
+            "relative flex items-center justify-center transition-all duration-200",
+            sizeClass,
             listening
-              ? "bg-gradient-to-br from-violet-500 to-indigo-600 text-white shadow-lg shadow-violet-500/35 ring-violet-300/60"
-              : "bg-gradient-to-br from-violet-400 to-indigo-500 text-white shadow-md shadow-indigo-500/25 ring-violet-200/70 hover:shadow-lg hover:shadow-violet-500/30",
+              ? "bg-brand text-white shadow-md shadow-brand/20 ring-2 ring-brand/25"
+              : "border border-black/10 bg-white text-brand hover:border-brand/35 hover:bg-brand/5",
           )}
         >
           {listening ? (
-            <Square className="h-3.5 w-3.5 fill-current" strokeWidth={0} />
+            <Square className="h-3 w-3 fill-current" strokeWidth={0} />
           ) : (
             <Mic className="h-4 w-4" strokeWidth={2.2} />
           )}
         </span>
       </button>
-      {error ? <span className="text-[10px] text-rose-600">{error}</span> : null}
+      {error && !compact ? <span className="text-[10px] text-rose-600">{error}</span> : null}
     </div>
   );
 }
