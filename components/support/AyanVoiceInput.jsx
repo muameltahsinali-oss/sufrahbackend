@@ -5,7 +5,29 @@ import { Mic, Square } from "lucide-react";
 import { cn } from "../ui/cn";
 import { useI18n } from "../../lib/i18n/useI18n";
 
-export default function AyanVoiceInput({ disabled, onTranscript, compact = false, className = "" }) {
+function buildTranscript(event) {
+  const chunks = [];
+  for (let i = 0; i < event.results.length; i += 1) {
+    const chunk = event.results[i]?.[0]?.transcript;
+    if (chunk) chunks.push(chunk);
+  }
+  return chunks.join(" ").replace(/\s+/g, " ").trim();
+}
+
+function hasFinalResult(event) {
+  for (let i = event.resultIndex; i < event.results.length; i += 1) {
+    if (event.results[i]?.isFinal) return true;
+  }
+  return false;
+}
+
+export default function AyanVoiceInput({
+  disabled,
+  onInterim,
+  onComplete,
+  compact = false,
+  className = "",
+}) {
   const { t, locale } = useI18n();
   const [supported] = useState(
     () => typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
@@ -13,6 +35,8 @@ export default function AyanVoiceInput({ disabled, onTranscript, compact = false
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   const recognitionRef = useRef(null);
+  const latestTranscriptRef = useRef("");
+  const deliveredRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -23,6 +47,13 @@ export default function AyanVoiceInput({ disabled, onTranscript, compact = false
       }
     };
   }, []);
+
+  function deliverComplete(text) {
+    const clean = String(text || "").trim();
+    if (!clean || deliveredRef.current) return;
+    deliveredRef.current = true;
+    onComplete?.(clean);
+  }
 
   function start() {
     if (!supported || listening || disabled) return;
@@ -36,11 +67,13 @@ export default function AyanVoiceInput({ disabled, onTranscript, compact = false
     recognition.continuous = false;
 
     recognition.onresult = (event) => {
-      let text = "";
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        text += event.results[i][0]?.transcript || "";
+      const text = buildTranscript(event);
+      if (!text) return;
+      latestTranscriptRef.current = text;
+      onInterim?.(text);
+      if (hasFinalResult(event)) {
+        deliverComplete(text);
       }
-      if (text.trim()) onTranscript?.(text.trim());
     };
 
     recognition.onerror = () => {
@@ -48,9 +81,16 @@ export default function AyanVoiceInput({ disabled, onTranscript, compact = false
       setListening(false);
     };
 
-    recognition.onend = () => setListening(false);
+    recognition.onend = () => {
+      setListening(false);
+      deliverComplete(latestTranscriptRef.current);
+      latestTranscriptRef.current = "";
+      deliveredRef.current = false;
+    };
 
     setError("");
+    deliveredRef.current = false;
+    latestTranscriptRef.current = "";
     setListening(true);
     recognition.start();
   }
@@ -61,7 +101,6 @@ export default function AyanVoiceInput({ disabled, onTranscript, compact = false
     } catch {
       // ignore
     }
-    setListening(false);
   }
 
   if (!supported) return null;

@@ -508,7 +508,8 @@ export default function AyanChatPanel({
               <AyanVoiceInput
                 compact
                 disabled={busy || booting}
-                onTranscript={(text) => {
+                onInterim={(text) => setInput(text)}
+                onComplete={(text) => {
                   setInput(text);
                   sendMessage(text);
                 }}
