@@ -35,6 +35,7 @@ import { pathRequiresActiveMenu } from "../../lib/dashboard/menuRouteGuard";
 import MenuPhotoAiLauncher from "../../components/dashboard/MenuPhotoAiLauncher";
 import PlaceholderImagesLoadingHost from "../../components/dashboard/PlaceholderImagesLoadingOverlay";
 import RestaurantOpenToggle from "../../components/dashboard/RestaurantOpenToggle";
+import AyanFloatingButton from "../../components/support/AyanFloatingButton";
 import { clearActingOwnerId, setActingOwnerId } from "../../lib/actingOwner";
 
 function Icon({ name, className = "" }) {
@@ -752,7 +753,8 @@ function DashboardLayoutInner({ children }) {
     pathname?.startsWith("/dashboard/orders") ||
     pathname?.startsWith("/dashboard/menu/catalog") ||
     pathname === "/dashboard/menu" ||
-    pathname?.startsWith("/dashboard/menu/items");
+    pathname?.startsWith("/dashboard/menu/items") ||
+    pathname?.startsWith("/dashboard/support");
   const cashierBlocked = isCashier && !cashierAllowedPath;
 
   const showActiveMenuGate = Boolean(needsActiveMenu && hydrated && !activeMenu?.id);
@@ -1330,6 +1332,10 @@ function DashboardLayoutInner({ children }) {
       ) : null}
       <OnboardingTour disabled={shouldRenderEntryChoice || shouldShowAiOnboarding || aiOnboardingBusy} />
       <PlaceholderImagesLoadingHost />
+      <AyanFloatingButton
+        audience={isCashier ? "cashier" : "owner"}
+        menuId={activeMenu?.id ?? null}
+      />
     </div>
   );
 }

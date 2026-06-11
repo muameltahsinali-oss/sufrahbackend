@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ROLE_COOKIE_NAME, SESSION_COOKIE_NAME } from "./lib/authCookie";
 
 const PROTECTED_PREFIXES = [
-  { prefix: "/dashboard", login: "/auth/login", roles: ["owner", "platform_admin"] },
+  { prefix: "/dashboard", login: "/auth/login", roles: ["owner", "cashier", "platform_admin"] },
   { prefix: "/sales", login: "/auth/login", roles: ["sales_manager", "platform_admin"] },
   { prefix: "/rep", login: "/auth/login", roles: ["sales_rep", "platform_admin"] },
   { prefix: "/admin", login: "/auth/admin-login", roles: ["platform_admin"] },

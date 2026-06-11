@@ -7,6 +7,7 @@ import { isAuthenticated } from "../../lib/auth";
 import { menuApi } from "../../features/menu/menu.api";
 import { BrandLogo } from "../../components/ui/BrandLogo";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
+import AyanFloatingButton from "../../components/support/AyanFloatingButton";
 
 function NavIcon({ name }) {
   if (name === "overview")
@@ -78,6 +79,14 @@ function NavIcon({ name }) {
         <path d="M2 10h20" stroke="currentColor" strokeWidth="1.8" />
       </svg>
     );
+  if (name === "help")
+    return (
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" aria-hidden>
+        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
+        <path d="M9.5 9.5a2.5 2.5 0 0 1 4.2 1.8c0 1.8-2.2 2-2.2 3.7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="12" cy="17" r="0.8" fill="currentColor" />
+      </svg>
+    );
   return null;
 }
 
@@ -132,6 +141,7 @@ export default function MallDashboardLayout({ children }) {
     { href: "/mall-dashboard/billing", label: "Billing", icon: "card" },
     { href: "/mall-dashboard/settings", label: "Settings", icon: "settings" },
     { href: "/mall-dashboard/qr", label: "Mall QR", icon: "qr" },
+    { href: "/mall-dashboard/support", label: "Support", icon: "help" },
   ];
 
   const isActive = (href) => {
@@ -247,6 +257,7 @@ export default function MallDashboardLayout({ children }) {
           {children}
         </main>
       </div>
+      <AyanFloatingButton audience="mall" menuId={null} />
     </div>
   );
 }

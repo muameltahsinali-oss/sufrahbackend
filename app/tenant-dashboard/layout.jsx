@@ -10,6 +10,7 @@ import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../../components/ui/cn";
 import TenantSidebar from "../../components/tenant-dashboard/TenantSidebar";
 import RestaurantOpenToggle from "../../components/dashboard/RestaurantOpenToggle";
+import AyanFloatingButton from "../../components/support/AyanFloatingButton";
 
 function TenantDashboardLayoutInner({ children }) {
   const router = useRouter();
@@ -174,6 +175,7 @@ function TenantDashboardLayoutInner({ children }) {
           </div>
         </div>
       )}
+      <AyanFloatingButton audience="tenant" menuId={activeMenu?.id ?? null} />
     </div>
   );
 }

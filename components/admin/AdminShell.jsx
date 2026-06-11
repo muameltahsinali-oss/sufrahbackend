@@ -41,6 +41,15 @@ const NAV_GROUPS = [
     ],
   },
   {
+    titleKey: "admin.nav.group.ayan",
+    items: [
+      { href: "/admin/ayan/knowledge", key: "admin.nav.ayanKnowledge" },
+      { href: "/admin/ayan/settings", key: "admin.nav.ayanSettings" },
+      { href: "/admin/ayan/tickets", key: "admin.nav.ayanTickets" },
+      { href: "/admin/ayan/conversations", key: "admin.nav.ayanConversations" },
+    ],
+  },
+  {
     titleKey: "admin.nav.group.tools",
     items: [
       { href: "/admin/reports", key: "admin.nav.reports" },

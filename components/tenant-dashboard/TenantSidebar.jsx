@@ -35,6 +35,11 @@ export default function TenantSidebar({ menus, activeMenu, onSwitchMenu, t, isAr
       icon: "users",
       label: "إدارة الكاشيرية",
     },
+    {
+      href: "/tenant-dashboard/support",
+      icon: "help",
+      label: t("dash.nav.support") || "الدعم",
+    },
   ];
 
   return (
