@@ -16,8 +16,9 @@ const TABS = ["contact", "ayan", "faq"];
  * @param {object} props
  * @param {'owner'|'tenant'|'mall'|'cashier'} props.audience
  * @param {number|null} [props.menuId]
+ * @param {string} [props.menuName]
  */
-export default function SupportWorkspace({ audience = "owner", menuId = null }) {
+export default function SupportWorkspace({ audience = "owner", menuId = null, menuName = "" }) {
   const { t, locale, isAr } = useI18n();
   const [tab, setTab] = useState("contact");
   const [settings, setSettings] = useState(null);
@@ -222,7 +223,13 @@ export default function SupportWorkspace({ audience = "owner", menuId = null }) 
       ) : null}
 
       {tab === "ayan" ? (
-        <AyanChatPanel audience={audience} menuId={menuId} embedded className="min-h-[520px]" />
+        <AyanChatPanel
+          audience={audience}
+          menuId={menuId}
+          menuName={menuName}
+          embedded
+          className="min-h-[520px]"
+        />
       ) : null}
 
       {tab === "faq" ? (

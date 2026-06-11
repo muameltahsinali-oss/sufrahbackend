@@ -175,7 +175,11 @@ function TenantDashboardLayoutInner({ children }) {
           </div>
         </div>
       )}
-      <AyanFloatingButton audience="tenant" menuId={activeMenu?.id ?? null} />
+      <AyanFloatingButton
+        audience="tenant"
+        menuId={activeMenu?.id ?? null}
+        menuName={activeMenu?.name ?? ""}
+      />
     </div>
   );
 }

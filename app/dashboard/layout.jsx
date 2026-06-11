@@ -1335,6 +1335,7 @@ function DashboardLayoutInner({ children }) {
       <AyanFloatingButton
         audience={isCashier ? "cashier" : "owner"}
         menuId={activeMenu?.id ?? null}
+        menuName={activeMenu?.name ?? ""}
       />
     </div>
   );

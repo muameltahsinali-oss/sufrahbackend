@@ -3,11 +3,15 @@
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { useMenuContext } from "../../store/menuContext";
 import AyanChatPanel from "./AyanChatPanel";
 
-export default function AyanFloatingButton({ audience = "owner", menuId = null }) {
+export default function AyanFloatingButton({ audience = "owner", menuId = null, menuName = "" }) {
   const { t } = useI18n();
   const pathname = usePathname();
+  const activeMenu = useMenuContext((s) => s.activeMenu);
+  const resolvedMenuId = menuId ?? activeMenu?.id ?? null;
+  const resolvedMenuName = menuName || activeMenu?.name || "";
   const [open, setOpen] = useState(false);
 
   if (pathname?.includes("/support") && open) {
@@ -33,7 +37,8 @@ export default function AyanFloatingButton({ audience = "owner", menuId = null }
       {open && !hideOnSupportPage ? (
         <AyanChatPanel
           audience={audience}
-          menuId={menuId}
+          menuId={resolvedMenuId}
+          menuName={resolvedMenuName}
           embedded={false}
           onClose={() => setOpen(false)}
         />

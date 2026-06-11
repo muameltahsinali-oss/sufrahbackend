@@ -9,5 +9,11 @@ export default function DashboardSupportPage() {
   const user = getAuthUser();
   const audience = user?.role === "cashier" ? "cashier" : "owner";
 
-  return <SupportWorkspace audience={audience} menuId={activeMenu?.id ?? null} />;
+  return (
+    <SupportWorkspace
+      audience={audience}
+      menuId={activeMenu?.id ?? null}
+      menuName={activeMenu?.name ?? ""}
+    />
+  );
 }

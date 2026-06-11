@@ -20,6 +20,7 @@ const DEFAULT_MODEL = "gemini-2.5-flash";
 const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const RATE_WINDOW_MS = 60 * 60 * 1000;
 const RATE_PER_USER = 30;
+const MAX_TOOL_ITERATIONS = 6;
 
 function cleanText(value) {
   return String(value || "").replace(/\s+/g, " ").trim();
@@ -107,6 +108,7 @@ export async function POST(request) {
     const menuId = body?.menu_id ?? body?.menuId ?? null;
     const history = Array.isArray(body?.history) ? body.history.slice(-12) : [];
     const sessionId = body?.session_id ?? body?.sessionId ?? null;
+    const pageContextInput = body?.page_context ?? body?.pageContext ?? null;
 
     if (!message) return jsonError("Message is required.", 400);
 
@@ -116,6 +118,7 @@ export async function POST(request) {
       audience,
       menuId,
       locale,
+      pageContextInput,
     });
 
     const knowledgeArticles = await fetchKnowledgeForPrompt({ token, audience, locale });
@@ -146,16 +149,22 @@ export async function POST(request) {
     let geminiPayload = await callGemini({ apiKey, model, baseUrl, contents, tools });
     let parts = extractGeminiParts(geminiPayload);
     let proposedAction = null;
+    let suggestedActions = [];
     let toolIterations = 0;
 
-    while (toolIterations < 3) {
+    while (toolIterations < MAX_TOOL_ITERATIONS) {
       const fnPart = parts.find((p) => p?.functionCall);
       if (!fnPart) break;
 
       const call = parseFunctionCall(fnPart);
       if (!call) break;
 
-      const result = handleAyanToolCall(call, context, knowledgeArticles);
+      const result = await handleAyanToolCall(call, context, knowledgeArticles, token, locale);
+
+      if (result.suggested_actions?.length) {
+        suggestedActions = result.suggested_actions;
+      }
+
       if (result.proposed_action) {
         proposedAction = result.proposed_action;
         break;
@@ -179,12 +188,16 @@ export async function POST(request) {
       toolIterations += 1;
     }
 
+    if (!proposedAction && context._recommendedFix) {
+      proposedAction = context._recommendedFix;
+    }
+
     let reply = extractGeminiText(parts);
     if (proposedAction && !reply) {
       reply =
         locale === "ar"
-          ? "أستطيع تنفيذ هذا التغيير بعد تأكيدك. راجع التفاصيل ثم اضغط تأكيد."
-          : "I can apply this change after you confirm. Review the details and press Confirm.";
+          ? "وجدت مشكلة محتملة وأستطيع إصلاحها بعد تأكيدك. راجع التفاصيل ثم اضغط تأكيد."
+          : "I found a likely issue and can fix it after you confirm. Review the details and press Confirm.";
     }
     if (!reply) return jsonError("Ayan returned an empty response.", 502);
 
@@ -209,11 +222,14 @@ export async function POST(request) {
           body: JSON.stringify({
             role: "assistant",
             content: reply,
-            metadata: proposedAction ? { proposed_action: proposedAction } : null,
+            metadata: {
+              proposed_action: proposedAction,
+              suggested_actions: suggestedActions,
+            },
           }),
         });
       } catch {
-        // Non-fatal logging failure
+        // Non-fatal
       }
     }
 
@@ -221,6 +237,7 @@ export async function POST(request) {
       data: {
         reply,
         proposed_action: proposedAction,
+        suggested_actions: suggestedActions,
         session_id: sessionId,
       },
       meta: { model },

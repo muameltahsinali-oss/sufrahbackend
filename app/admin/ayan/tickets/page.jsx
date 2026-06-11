@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ayanAdminApi } from "../../../../features/admin/ayan.api";
+import { useRouter } from "next/navigation";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import { Button } from "../../../../components/ui/Button";
 
@@ -12,6 +13,8 @@ export default function AdminAyanTicketsPage() {
   const [error, setError] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [replyDrafts, setReplyDrafts] = useState({});
+  const [suggestBusy, setSuggestBusy] = useState(null);
+  const router = useRouter();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -94,17 +97,38 @@ export default function AdminAyanTicketsPage() {
                 placeholder={t("admin.ayan.tickets.replyPlaceholder")}
                 className="mt-3 w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
               />
-              <Button
-                className="mt-2"
-                onClick={() =>
-                  patchTicket(ticket.id, {
-                    admin_reply: replyDrafts[ticket.id] ?? "",
-                    status: "resolved",
-                  })
-                }
-              >
-                {t("admin.ayan.tickets.sendReply")}
-              </Button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  onClick={() =>
+                    patchTicket(ticket.id, {
+                      admin_reply: replyDrafts[ticket.id] ?? "",
+                      status: "resolved",
+                    })
+                  }
+                >
+                  {t("admin.ayan.tickets.sendReply")}
+                </Button>
+                {ticket.status === "resolved" || replyDrafts[ticket.id] ? (
+                  <Button
+                    variant="ghost"
+                    disabled={suggestBusy === ticket.id}
+                    onClick={async () => {
+                      setSuggestBusy(ticket.id);
+                      setError("");
+                      try {
+                        await ayanAdminApi.suggestKnowledgeFromTicket(ticket.id);
+                        router.push("/admin/ayan/knowledge-candidates");
+                      } catch (e) {
+                        setError(e?.message || "Error");
+                      } finally {
+                        setSuggestBusy(null);
+                      }
+                    }}
+                  >
+                    {t("admin.ayan.tickets.suggestKnowledge")}
+                  </Button>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>

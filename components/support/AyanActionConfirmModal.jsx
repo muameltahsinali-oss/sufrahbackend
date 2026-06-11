@@ -3,14 +3,22 @@
 import { Button } from "../ui/Button";
 import { useI18n } from "../../lib/i18n/useI18n";
 
+const TYPE_LABELS = {
+  update_item: { en: "Update item", ar: "تحديث صنف" },
+  create_item: { en: "Create item", ar: "إضافة صنف" },
+  toggle_accepting_orders: { en: "Toggle orders", ar: "تغيير استقبال الطلبات" },
+  change_template: { en: "Change template", ar: "تغيير القالب" },
+};
+
 export default function AyanActionConfirmModal({ open, action, busy, onConfirm, onCancel }) {
-  const { t, isAr } = useI18n();
+  const { t, isAr, locale } = useI18n();
 
   if (!open || !action) return null;
 
   const preview = action.preview || {};
   const before = preview.before || {};
   const after = preview.after || {};
+  const typeLabel = TYPE_LABELS[action.type]?.[locale] || action.type;
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4" dir={isAr ? "rtl" : "ltr"}>
@@ -18,13 +26,27 @@ export default function AyanActionConfirmModal({ open, action, busy, onConfirm, 
         <h3 className="text-base font-semibold text-ink">{t("support.ayan.confirmTitle")}</h3>
         <p className="mt-1 text-sm text-ash">{t("support.ayan.confirmDesc")}</p>
 
+        {action.diagnostic ? (
+          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            {t("support.ayan.diagnosticFix")}
+          </p>
+        ) : null}
+
         <div className="mt-4 space-y-2 rounded-xl bg-mist/60 p-3 text-sm">
-          <p className="font-medium text-ink">{t("support.ayan.actionType")}: {action.type}</p>
+          <p className="font-medium text-ink">
+            {t("support.ayan.actionType")}: {typeLabel}
+          </p>
           {Object.keys(after).map((key) => (
             <div key={key} className="flex justify-between gap-2 border-t border-black/5 pt-2">
               <span className="text-ash">{key}</span>
-              <span className="text-ink">
-                {String(before[key] ?? "—")} → <strong>{String(after[key] ?? "—")}</strong>
+              <span className="text-ink text-end">
+                {before[key] != null ? (
+                  <>
+                    {String(before[key])} → <strong>{String(after[key] ?? "—")}</strong>
+                  </>
+                ) : (
+                  <strong>{String(after[key] ?? "—")}</strong>
+                )}
               </span>
             </div>
           ))}

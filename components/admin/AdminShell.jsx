@@ -44,6 +44,7 @@ const NAV_GROUPS = [
     titleKey: "admin.nav.group.ayan",
     items: [
       { href: "/admin/ayan/knowledge", key: "admin.nav.ayanKnowledge" },
+      { href: "/admin/ayan/knowledge-candidates", key: "admin.nav.ayanCandidates" },
       { href: "/admin/ayan/settings", key: "admin.nav.ayanSettings" },
       { href: "/admin/ayan/tickets", key: "admin.nav.ayanTickets" },
       { href: "/admin/ayan/conversations", key: "admin.nav.ayanConversations" },

@@ -1,39 +1,60 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { supportApi } from "../../features/support/support.api";
 import { executeAyanAction } from "../../lib/ai/ayan/executeAction";
+import { buildPageContext, getContextualQuickPrompts } from "../../lib/ai/ayan/pageContext";
 import { getAuthUser } from "../../lib/authSession";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 import AyanActionConfirmModal from "./AyanActionConfirmModal";
-
-const QUICK_PROMPTS = {
-  ar: ["كيف أشارك QR؟", "ما خطتي الحالية؟", "لماذا قائمتي مغلقة؟"],
-  en: ["How do I share QR?", "What is my current plan?", "Why is my menu closed?"],
-};
+import AyanVoiceInput from "./AyanVoiceInput";
 
 export default function AyanChatPanel({
   audience = "owner",
   menuId = null,
+  menuName = "",
   embedded = true,
   onClose,
   className = "",
 }) {
   const { t, locale, isAr } = useI18n();
+  const pathname = usePathname();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [handoffBusy, setHandoffBusy] = useState(false);
   const [error, setError] = useState("");
   const [sessionId, setSessionId] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
+  const [suggestedActions, setSuggestedActions] = useState([]);
   const bottomRef = useRef(null);
   const user = getAuthUser();
 
-  const quickPrompts = useMemo(() => QUICK_PROMPTS[locale] || QUICK_PROMPTS.ar, [locale]);
+  const pageContext = useMemo(
+    () =>
+      buildPageContext({
+        pathname,
+        menuId,
+        menuName,
+        audience,
+      }),
+    [pathname, menuId, menuName, audience],
+  );
+
+  const quickPrompts = useMemo(() => {
+    const page = buildPageContext({
+      pathname,
+      menuId,
+      menuName,
+      audience,
+    });
+    return getContextualQuickPrompts(page, locale);
+  }, [pathname, menuId, menuName, audience, locale]);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,7 +68,7 @@ export default function AyanChatPanel({
         const id = res?.data?.id ?? res?.id;
         if (!cancelled && id) setSessionId(id);
       } catch {
-        // Session optional
+        // optional
       }
     })();
     return () => {
@@ -69,7 +90,7 @@ export default function AyanChatPanel({
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, busy]);
+  }, [messages, busy, suggestedActions]);
 
   const sendMessage = useCallback(
     async (text) => {
@@ -78,6 +99,7 @@ export default function AyanChatPanel({
 
       setError("");
       setBusy(true);
+      setSuggestedActions([]);
       const userMsg = { role: "user", content: trimmed };
       setMessages((prev) => [...prev, userMsg]);
       setInput("");
@@ -95,11 +117,13 @@ export default function AyanChatPanel({
           menu_id: menuId,
           session_id: sessionId,
           history,
+          page_context: pageContext,
         });
 
         const data = res?.data ?? res;
         const reply = data?.reply || "";
         const proposed = data?.proposed_action || null;
+        const navActions = Array.isArray(data?.suggested_actions) ? data.suggested_actions : [];
 
         setMessages((prev) => [
           ...prev,
@@ -109,6 +133,8 @@ export default function AyanChatPanel({
             proposed_action: proposed,
           },
         ]);
+
+        setSuggestedActions(navActions);
 
         if (proposed) {
           setPendingAction(proposed);
@@ -122,7 +148,7 @@ export default function AyanChatPanel({
         setBusy(false);
       }
     },
-    [audience, busy, locale, menuId, messages, sessionId, t],
+    [audience, busy, locale, menuId, messages, pageContext, sessionId, t],
   );
 
   async function handleConfirmAction() {
@@ -130,7 +156,11 @@ export default function AyanChatPanel({
     setActionBusy(true);
     setError("");
     try {
-      await executeAyanAction(pendingAction, user);
+      if (pendingAction.type === "navigate") {
+        await executeAyanAction(pendingAction, user);
+      } else {
+        await executeAyanAction(pendingAction, user);
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -144,6 +174,51 @@ export default function AyanChatPanel({
       setError(e?.message || t("support.ayan.actionFailed"));
     } finally {
       setActionBusy(false);
+    }
+  }
+
+  async function handleHandoff() {
+    if (handoffBusy) return;
+    setHandoffBusy(true);
+    setError("");
+    try {
+      const snapshot = messages
+        .filter((m) => m.role === "user" || m.role === "assistant")
+        .slice(-10)
+        .map((m) => ({ role: m.role, content: m.content }));
+
+      const res = await supportApi.createHandoffTicket({
+        locale,
+        audience,
+        menu_id: menuId,
+        messages: snapshot,
+        page_context: pageContext,
+      });
+
+      const ticket = res?.data?.ticket ?? res?.ticket;
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: t("support.ayan.handoffSuccess", {
+            id: ticket?.id || "—",
+          }),
+        },
+      ]);
+    } catch (e) {
+      setError(e?.message || t("support.ayan.handoffFailed"));
+    } finally {
+      setHandoffBusy(false);
+    }
+  }
+
+  function handleSuggestedAction(action) {
+    if (action?.type === "navigate" && action.href) {
+      window.location.href = action.href;
+      return;
+    }
+    if (action?.message) {
+      sendMessage(action.message);
     }
   }
 
@@ -162,16 +237,26 @@ export default function AyanChatPanel({
             <p className="text-sm font-semibold text-ink">{t("support.ayan.title")}</p>
             <p className="text-xs text-ash">{t("support.ayan.subtitle")}</p>
           </div>
-          {onClose ? (
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={onClose}
-              className="rounded-lg px-2 py-1 text-xs text-ash hover:bg-mist"
-              aria-label={t("common.close")}
+              onClick={handleHandoff}
+              disabled={handoffBusy || busy}
+              className="rounded-lg border border-black/10 px-2 py-1 text-[11px] font-medium text-graphite hover:bg-mist disabled:opacity-50"
             >
-              ✕
+              {handoffBusy ? t("common.loading") : t("support.ayan.handoff")}
             </button>
-          ) : null}
+            {onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-lg px-2 py-1 text-xs text-ash hover:bg-mist"
+                aria-label={t("common.close")}
+              >
+                ✕
+              </button>
+            ) : null}
+          </div>
         </div>
 
         <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -188,6 +273,20 @@ export default function AyanChatPanel({
           ))}
           {busy ? (
             <div className="text-xs text-ash">{t("support.ayan.thinking")}</div>
+          ) : null}
+          {suggestedActions.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {suggestedActions.map((action) => (
+                <button
+                  key={action.href || action.label}
+                  type="button"
+                  onClick={() => handleSuggestedAction(action)}
+                  className="rounded-full border border-brand/30 bg-brand/5 px-2.5 py-1 text-[11px] font-medium text-brand hover:bg-brand/10"
+                >
+                  {action.label}
+                </button>
+              ))}
+            </div>
           ) : null}
           <div ref={bottomRef} />
         </div>
@@ -215,6 +314,13 @@ export default function AyanChatPanel({
             sendMessage(input);
           }}
         >
+          <AyanVoiceInput
+            disabled={busy}
+            onTranscript={(text) => {
+              setInput(text);
+              sendMessage(text);
+            }}
+          />
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}

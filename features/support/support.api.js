@@ -47,4 +47,24 @@ export const supportApi = {
     }
     return payload;
   },
+
+  createHandoffTicket: async (body) => {
+    const headers = { Accept: "application/json", "Content-Type": "application/json" };
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const response = await fetch("/api/ai/ayan/handoff", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message =
+        payload && typeof payload === "object" && typeof payload.message === "string"
+          ? payload.message
+          : `Handoff failed (${response.status}).`;
+      throw new Error(message);
+    }
+    return payload;
+  },
 };
