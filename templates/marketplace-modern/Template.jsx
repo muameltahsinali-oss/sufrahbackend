@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import MenuItemImage from "../../components/menu/MenuItemImage";
