@@ -147,29 +147,32 @@ function normalizeMenuItem(item, category) {
   };
 }
 
-/** Shared geometry: backdrop circle + item orbit arc (center = left edge of circle) */
+/** Orbit geometry — active plate sits on the light/dark seam (angle 0). */
 const PRODUCT_ORBIT = {
-  centerX: -122,
-  centerY: 0,
-  radius: 178,
-  ringDiameter: 400,
-  angleStep: 30,
-  plateSize: 148,
+  radius: 192,
+  plateSize: 164,
+  angleStep: 32,
 };
 
-function getProductOrbitSlot(offset) {
-  const angleDeg = offset * PRODUCT_ORBIT.angleStep;
-  const rad = (angleDeg * Math.PI) / 180;
-  const x = PRODUCT_ORBIT.centerX + PRODUCT_ORBIT.radius * Math.cos(rad);
-  const y = PRODUCT_ORBIT.centerY + PRODUCT_ORBIT.radius * Math.sin(rad);
-  const dist = Math.abs(offset);
-  const scale = dist === 0 ? 1 : dist === 1 ? 0.78 : dist === 2 ? 0.58 : 0.4;
-  const opacity = dist === 0 ? 1 : dist === 1 ? 0.52 : dist === 2 ? 0.26 : 0.12;
-  const blur = dist === 0 ? 0 : dist === 1 ? 1.2 : dist === 2 ? 2.6 : 4.2;
-  return { x, y, scale, opacity, blur, zIndex: 32 - dist * 4 };
+function getProductOrbitCenterX() {
+  return -PRODUCT_ORBIT.radius;
 }
 
-const PRODUCT_ORBIT_VISIBLE_OFFSETS = [-2, -1, 0, 1, 2];
+function getProductOrbitSlot(offset) {
+  const cx = getProductOrbitCenterX();
+  const r = PRODUCT_ORBIT.radius;
+  const angleDeg = offset * PRODUCT_ORBIT.angleStep;
+  const rad = (angleDeg * Math.PI) / 180;
+  const x = cx + r * Math.cos(rad);
+  const y = r * Math.sin(rad);
+  const dist = Math.abs(offset);
+  const scale = dist === 0 ? 1 : 0.66;
+  const opacity = dist === 0 ? 1 : 0.32;
+  const blur = dist === 0 ? 0 : 3;
+  return { x, y, scale, opacity, blur, zIndex: dist === 0 ? 40 : 20 };
+}
+
+const PRODUCT_ORBIT_VISIBLE_OFFSETS = [-1, 0, 1];
 
 // ─────────────────────────────────────────────
 // HOOKS
@@ -1496,30 +1499,18 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
               {/* ── Order Status Toast ── */}
               <StatusToast toast={statusToast} dismiss={dismissToast} />
 
-              {/* ── Backdrop circle + orbit track (reference-aligned) ── */}
-              <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+              {/* ── Dark semicircle — circle center on the 50% seam (reference) ── */}
+              <div className="absolute inset-y-0 left-0 w-1/2 overflow-hidden pointer-events-none z-0">
                 <div
                   className="absolute rounded-full"
                   style={{
-                    width: PRODUCT_ORBIT.ringDiameter,
-                    height: PRODUCT_ORBIT.ringDiameter,
-                    left: `calc(50% + ${PRODUCT_ORBIT.centerX}px)`,
+                    width: PRODUCT_ORBIT.radius * 2,
+                    height: PRODUCT_ORBIT.radius * 2,
+                    left: "100%",
                     top: "50%",
                     transform: "translate(-50%, -50%)",
                     backgroundColor: curvedShapeColor,
-                    boxShadow:
-                      "inset -18px 0 52px rgba(0,0,0,0.2), 6px 0 28px rgba(0,0,0,0.05)",
-                  }}
-                />
-                <div
-                  className="absolute rounded-full"
-                  style={{
-                    width: PRODUCT_ORBIT.ringDiameter - 6,
-                    height: PRODUCT_ORBIT.ringDiameter - 6,
-                    left: `calc(50% + ${PRODUCT_ORBIT.centerX}px)`,
-                    top: "50%",
-                    transform: "translate(-50%, -50%)",
-                    border: "1px solid rgba(255,255,255,0.1)",
+                    boxShadow: "inset -22px 0 68px rgba(0,0,0,0.28)",
                   }}
                 />
               </div>
@@ -1588,10 +1579,13 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
             */}
             {(() => {
               const BASE = PRODUCT_ORBIT.plateSize;
-              const ORBIT_TRANSITION = { duration: 0.62, ease: [0.16, 1, 0.3, 1] };
+              const half = BASE / 2;
+              const ORBIT_TRANSITION = { duration: 0.58, ease: [0.22, 1, 0.36, 1] };
               const count = orbitItems.length;
 
-              return PRODUCT_ORBIT_VISIBLE_OFFSETS.map((offset) => {
+              return [...PRODUCT_ORBIT_VISIBLE_OFFSETS]
+                .sort((a, b) => Math.abs(b) - Math.abs(a))
+                .map((offset) => {
                 const slot = getProductOrbitSlot(offset);
                 const itemIdx = (activeIndex + offset + count * 100) % count;
                 const item = orbitItems[itemIdx];
@@ -1601,10 +1595,12 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                 return (
                   <motion.div
                     key={`orbit-${offset}-${item.id}`}
-                    className="absolute cursor-pointer"
+                    className="absolute left-1/2 top-1/2 cursor-pointer"
                     style={{
                       width: `${BASE}px`,
                       height: `${BASE}px`,
+                      marginLeft: -half,
+                      marginTop: -half,
                       zIndex: slot.zIndex,
                     }}
                     animate={{
@@ -1615,7 +1611,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                       filter: `blur(${slot.blur}px)`,
                     }}
                     transition={ORBIT_TRANSITION}
-                    whileTap={isActive ? { scale: 0.97 } : { scale: slot.scale * 1.05 }}
+                    whileTap={isActive ? { scale: 0.98 } : { scale: slot.scale * 1.04 }}
                     onClick={() => {
                       if (isActive) {
                         navigateTo(`product:${item.id}`);
@@ -1627,23 +1623,17 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                     {isActive ? (
                       <>
                         <div
-                          className="absolute inset-[-12px] rounded-full pointer-events-none"
-                          style={{
-                            boxShadow: `0 20px 50px -12px ${primaryColor}45, 0 8px 24px rgba(0,0,0,0.14)`,
-                          }}
+                          className="absolute inset-[-14px] rounded-full pointer-events-none"
+                          style={{ boxShadow: `0 0 0 2px rgba(255,255,255,0.9), 0 0 0 4px ${primaryColor}33` }}
                         />
                         <div
-                          className="absolute inset-[-9px] rounded-full border-2 pointer-events-none"
-                          style={{ borderColor: "rgba(255,255,255,0.75)" }}
-                        />
-                        <div
-                          className="absolute inset-[-5px] rounded-full border pointer-events-none"
-                          style={{ borderColor: `${primaryColor}50` }}
+                          className="absolute inset-[-8px] rounded-full pointer-events-none"
+                          style={{ boxShadow: `0 18px 44px -10px ${primaryColor}40` }}
                         />
                       </>
                     ) : null}
 
-                    <div className="w-full h-full rounded-full overflow-hidden bg-white border-[3px] border-white relative shadow-md">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-white border-[4px] border-white relative shadow-lg">
                       {item.image ? (
                         <img
                           src={resolveAssetUrl(item.image)}
