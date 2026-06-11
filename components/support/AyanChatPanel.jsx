@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Headset, History, Loader2, MessageSquarePlus, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { supportApi } from "../../features/support/support.api";
 import { executeAyanAction } from "../../lib/ai/ayan/executeAction";
@@ -19,6 +20,27 @@ function mapStoredMessage(message) {
     content: message.content,
     proposed_action: message.metadata?.proposed_action ?? message.proposed_action ?? null,
   };
+}
+
+function IconActionButton({ onClick, disabled, active, label, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={cn(
+        "flex h-8 w-8 items-center justify-center rounded-lg border transition",
+        active
+          ? "border-brand/30 bg-brand/10 text-brand"
+          : "border-black/10 text-graphite hover:bg-mist hover:text-ink",
+        disabled && "cursor-not-allowed opacity-50",
+      )}
+    >
+      {children}
+    </button>
+  );
 }
 
 function formatSessionDate(value, locale) {
@@ -341,39 +363,36 @@ export default function AyanChatPanel({
               <p className="text-sm font-semibold text-ink">{t("support.ayan.title")}</p>
               <p className="text-xs text-ash">{t("support.ayan.subtitle")}</p>
             </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
+            <div className="flex items-center gap-1">
+              <IconActionButton
                 onClick={() => setHistoryOpen((v) => !v)}
-                className="rounded-lg border border-black/10 px-2 py-1 text-[11px] font-medium text-graphite hover:bg-mist"
+                active={historyOpen}
+                label={t("support.ayan.history")}
               >
-                {t("support.ayan.history")}
-              </button>
-              <button
-                type="button"
+                <History className="h-4 w-4" strokeWidth={2} />
+              </IconActionButton>
+              <IconActionButton
                 onClick={startNewChat}
                 disabled={busy || booting}
-                className="rounded-lg border border-black/10 px-2 py-1 text-[11px] font-medium text-graphite hover:bg-mist disabled:opacity-50"
+                label={t("support.ayan.newChat")}
               >
-                {t("support.ayan.newChat")}
-              </button>
-              <button
-                type="button"
+                <MessageSquarePlus className="h-4 w-4" strokeWidth={2} />
+              </IconActionButton>
+              <IconActionButton
                 onClick={handleHandoff}
                 disabled={handoffBusy || busy || booting}
-                className="rounded-lg border border-black/10 px-2 py-1 text-[11px] font-medium text-graphite hover:bg-mist disabled:opacity-50"
+                label={t("support.ayan.handoff")}
               >
-                {handoffBusy ? t("common.loading") : t("support.ayan.handoff")}
-              </button>
+                {handoffBusy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />
+                ) : (
+                  <Headset className="h-4 w-4" strokeWidth={2} />
+                )}
+              </IconActionButton>
               {onClose ? (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded-lg px-2 py-1 text-xs text-ash hover:bg-mist"
-                  aria-label={t("common.close")}
-                >
-                  ✕
-                </button>
+                <IconActionButton onClick={onClose} label={t("common.close")}>
+                  <X className="h-4 w-4" strokeWidth={2} />
+                </IconActionButton>
               ) : null}
             </div>
           </div>
