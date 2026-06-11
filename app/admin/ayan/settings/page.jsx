@@ -13,6 +13,7 @@ export default function AdminAyanSettingsPage() {
   const [error, setError] = useState("");
   const [draft, setDraft] = useState({
     support_phone: "",
+    support_whatsapp: "",
     support_email: "",
     support_hours_en: "",
     support_hours_ar: "",
@@ -28,6 +29,7 @@ export default function AdminAyanSettingsPage() {
       const data = res?.data ?? {};
       setDraft({
         support_phone: data.support_phone || "",
+        support_whatsapp: data.support_whatsapp || "",
         support_email: data.support_email || "",
         support_hours_en: data.support_hours_en || "",
         support_hours_ar: data.support_hours_ar || "",
@@ -74,6 +76,11 @@ export default function AdminAyanSettingsPage() {
           label={t("admin.ayan.settings.phone")}
           value={draft.support_phone}
           onChange={(e) => setDraft((d) => ({ ...d, support_phone: e.target.value }))}
+        />
+        <FloatingInput
+          label={t("admin.ayan.settings.whatsapp")}
+          value={draft.support_whatsapp}
+          onChange={(e) => setDraft((d) => ({ ...d, support_whatsapp: e.target.value }))}
         />
         <FloatingInput
           label={t("admin.ayan.settings.email")}

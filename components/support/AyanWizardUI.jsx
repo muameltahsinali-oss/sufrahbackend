@@ -1,6 +1,6 @@
 "use client";
 
-import { BUSINESS_TYPES } from "../../lib/ai/ayan/menuWizard.shared";
+import { BUSINESS_TYPES, isWizardDraftActive } from "../../lib/ai/ayan/menuWizard.shared";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
@@ -33,11 +33,10 @@ export default function AyanWizardUI({
 }) {
   const { t, isAr } = useI18n();
   const draft = wizardDraft || {};
-  const active = Boolean(
-    wizardUi || draft?.name || draft?.business_type || (draft?.step && draft.step !== "name"),
-  );
+  const wizardActive = isWizardDraftActive(draft);
+  const active = Boolean(wizardUi || wizardActive);
 
-  if (!active && !wizardUi) return null;
+  if (!active) return null;
 
   const templates =
     wizardUi?.type === "template_catalog" ? wizardUi.templates || [] : [];
@@ -74,7 +73,7 @@ export default function AyanWizardUI({
         </div>
       ) : null}
 
-      {(draft.step === "business_type" || wizardUi?.type === "business_type_picker") && (
+      {wizardActive && (draft.step === "business_type" || wizardUi?.type === "business_type_picker") && (
         <div>
           <p className="mb-2 text-xs font-medium text-ink">{t("support.ayan.wizard.pickBusiness")}</p>
           <div className="flex flex-wrap gap-1.5">
@@ -152,7 +151,7 @@ export default function AyanWizardUI({
         </div>
       ) : null}
 
-      {draft.step === "categories" && (
+      {wizardActive && draft.step === "categories" && (
         <div>
           <p className="mb-2 text-xs font-medium text-ink">{t("support.ayan.wizard.starterCategories")}</p>
           <div className="flex gap-2">
@@ -172,7 +171,7 @@ export default function AyanWizardUI({
         </div>
       )}
 
-      {draft.step === "items" && (
+      {wizardActive && draft.step === "items" && (
         <div>
           <p className="mb-2 text-xs font-medium text-ink">{t("support.ayan.wizard.starterItems")}</p>
           <div className="flex gap-2">

@@ -10,7 +10,13 @@ import { buildAyanContext } from "../../../../../lib/ai/ayan/context";
 import { fetchKnowledgeForPrompt, formatKnowledgeForPrompt } from "../../../../../lib/ai/ayan/knowledge";
 import { buildAyanSystemPrompt } from "../../../../../lib/ai/ayan/prompts";
 import { getAyanToolDeclarations, parseFunctionCall } from "../../../../../lib/ai/ayan/toolDefinitions";
-import { applyWizardEvent, emptyWizardDraft, mergeWizardDraft } from "../../../../../lib/ai/ayan/menuWizard.shared";
+import {
+  applyWizardEvent,
+  emptyWizardDraft,
+  isWizardDraftActive,
+  mergeWizardDraft,
+  sanitizeWizardDraftForApi,
+} from "../../../../../lib/ai/ayan/menuWizard.shared";
 import { handleAyanToolCall } from "../../../../../lib/ai/ayan/tools";
 
 export const runtime = "nodejs";
@@ -145,7 +151,8 @@ export async function POST(request) {
       locale,
       pageContextInput,
     });
-    context.wizard_draft = wizardDraft;
+    wizardDraft = sanitizeWizardDraftForApi(wizardDraft);
+    context.wizard_draft = isWizardDraftActive(wizardDraft) ? wizardDraft : null;
 
     const [knowledgeArticles, extraPrompt, conversationMemory] = await Promise.all([
       fetchKnowledgeForPrompt({ token, audience, locale }),

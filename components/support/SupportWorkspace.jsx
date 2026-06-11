@@ -8,6 +8,7 @@ import { cn } from "../ui/cn";
 import { Card, CardContent, CardHeader } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { FloatingInput } from "../ui/FloatingInput";
+import { buildSupportWhatsAppUrl, resolveSupportWhatsAppNumber } from "../../lib/support/contact";
 import AyanChatPanel from "./AyanChatPanel";
 
 const TABS = ["contact", "ayan", "faq"];
@@ -90,6 +91,11 @@ export default function SupportWorkspace({ audience = "owner", menuId = null, me
   }
 
   const hours = isAr ? settings?.support_hours_ar : settings?.support_hours_en;
+  const whatsappNumber = resolveSupportWhatsAppNumber(settings);
+  const whatsappUrl = buildSupportWhatsAppUrl(
+    whatsappNumber,
+    isAr ? "مرحباً فريق دعم طاولة، أحتاج مساعدة." : "Hello Tawlah support, I need help.",
+  );
 
   return (
     <div className="mx-auto max-w-5xl space-y-6" dir={isAr ? "rtl" : "ltr"}>
@@ -130,6 +136,19 @@ export default function SupportWorkspace({ audience = "owner", menuId = null, me
                   <p className="text-ash">{t("support.contact.phone")}</p>
                   <a href={`tel:${settings.support_phone}`} className="font-medium text-brand">
                     {settings.support_phone}
+                  </a>
+                </div>
+              ) : null}
+              {whatsappUrl ? (
+                <div>
+                  <p className="text-ash">{t("support.contact.whatsapp")}</p>
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-brand"
+                  >
+                    {settings?.support_whatsapp || settings?.support_phone}
                   </a>
                 </div>
               ) : null}

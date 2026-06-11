@@ -9,17 +9,28 @@ import {
   applyWizardEvent,
   BUSINESS_TYPES,
   emptyWizardDraft,
+  isExplicitMenuWizardResume,
+  isExplicitMenuWizardStart,
   isWizardDraftActive,
+  looksLikeMenuNameAnswer,
   mergeWizardDraft,
+  sanitizeWizardDraftForApi,
+  startMenuWizard,
   WIZARD_DRAFT_KEY_PREFIX,
 } from "../../lib/ai/ayan/menuWizard.shared";
 import { buildPageContext, getContextualQuickPrompts } from "../../lib/ai/ayan/pageContext";
 import { getAuthUser } from "../../lib/authSession";
+import {
+  buildAyanHandoffWhatsAppMessage,
+  buildSupportWhatsAppUrl,
+  resolveSupportWhatsAppNumber,
+} from "../../lib/support/contact";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useMenuContext } from "../../store/menuContext";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 import AyanActionConfirmModal from "./AyanActionConfirmModal";
+import AyanHandoffModal from "./AyanHandoffModal";
 import AyanMessageContent from "./AyanMessageContent";
 import AyanTemplatePreviewModal from "./AyanTemplatePreviewModal";
 import AyanVoiceInput from "./AyanVoiceInput";
@@ -100,6 +111,8 @@ export default function AyanChatPanel({
   const [busy, setBusy] = useState(false);
   const [booting, setBooting] = useState(true);
   const [handoffBusy, setHandoffBusy] = useState(false);
+  const [handoffOpen, setHandoffOpen] = useState(false);
+  const [supportSettings, setSupportSettings] = useState(null);
   const [error, setError] = useState("");
   const [sessionId, setSessionId] = useState(null);
   const [pastSessions, setPastSessions] = useState([]);
@@ -163,13 +176,38 @@ export default function AyanChatPanel({
     if (typeof window === "undefined") return;
     try {
       const raw = localStorage.getItem(wizardDraftKey);
-      if (raw) {
-        setWizardDraft(mergeWizardDraft(emptyWizardDraft(), JSON.parse(raw)));
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (isWizardDraftActive(parsed)) {
+        setWizardDraft(mergeWizardDraft(emptyWizardDraft(), parsed));
+      } else {
+        localStorage.removeItem(wizardDraftKey);
+        setWizardDraft(emptyWizardDraft());
       }
     } catch {
-      // ignore
+      localStorage.removeItem(wizardDraftKey);
     }
   }, [wizardDraftKey]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await supportApi.getSettings();
+        if (!cancelled) setSupportSettings(res?.data ?? res);
+      } catch {
+        // optional
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const whatsappAvailable = useMemo(
+    () => Boolean(resolveSupportWhatsAppNumber(supportSettings)),
+    [supportSettings],
+  );
 
   const refreshSessionList = useCallback(async () => {
     try {
@@ -252,22 +290,30 @@ export default function AyanChatPanel({
       const event = options.wizard_event || null;
       let draftPayload = options.wizard_draft
         ? mergeWizardDraft(emptyWizardDraft(), options.wizard_draft)
-        : wizardDraft;
-      if (
-        !isWizardDraftActive(draftPayload) &&
-        /منيو جديد|قائمة جديدة|create (a )?new menu|new menu/i.test(trimmed)
-      ) {
-        draftPayload = mergeWizardDraft(emptyWizardDraft(), { step: "name" });
-      }
+        : mergeWizardDraft(emptyWizardDraft(), wizardDraft);
+
       if (event) {
         draftPayload = applyWizardEvent(draftPayload, event);
-      } else if (draftPayload.step === "name" && trimmed) {
-        draftPayload = mergeWizardDraft(draftPayload, { name: trimmed, step: "business_type" });
+      } else if (isExplicitMenuWizardStart(trimmed)) {
+        draftPayload = startMenuWizard();
+      } else if (isExplicitMenuWizardResume(trimmed)) {
+        const stored = sanitizeWizardDraftForApi(draftPayload);
+        draftPayload = isWizardDraftActive(stored) ? stored : draftPayload;
+      } else if (draftPayload.active && draftPayload.awaiting_name) {
+        if (looksLikeMenuNameAnswer(trimmed)) {
+          draftPayload = mergeWizardDraft(draftPayload, {
+            name: trimmed,
+            awaiting_name: false,
+            step: "business_type",
+          });
+        } else {
+          draftPayload = emptyWizardDraft();
+        }
       }
-      if (event || draftPayload !== wizardDraft) {
-        setWizardDraft(draftPayload);
-        persistWizardDraft(draftPayload);
-      }
+
+      draftPayload = sanitizeWizardDraftForApi(draftPayload);
+      setWizardDraft(draftPayload);
+      persistWizardDraft(draftPayload);
 
       setError("");
       setBusy(true);
@@ -291,7 +337,7 @@ export default function AyanChatPanel({
           session_id: sessionId,
           history,
           page_context: pageContext,
-          wizard_draft: draftPayload,
+          wizard_draft: isWizardDraftActive(draftPayload) ? draftPayload : null,
           wizard_event: event,
         });
 
@@ -299,10 +345,10 @@ export default function AyanChatPanel({
         const reply = data?.reply || "";
         const proposed = data?.proposed_action || null;
         const navActions = Array.isArray(data?.suggested_actions) ? data.suggested_actions : [];
-        const nextWizardUi = data?.wizard_ui || null;
-        const nextWizardDraft = data?.wizard_draft
-          ? mergeWizardDraft(emptyWizardDraft(), data.wizard_draft)
-          : draftPayload;
+        const nextWizardUi = isWizardDraftActive(draftPayload) ? data?.wizard_ui || null : null;
+        const nextWizardDraft = sanitizeWizardDraftForApi(
+          data?.wizard_draft ? mergeWizardDraft(emptyWizardDraft(), data.wizard_draft) : draftPayload,
+        );
 
         setWizardUi(nextWizardUi);
         setWizardDraft(nextWizardDraft);
@@ -382,6 +428,8 @@ export default function AyanChatPanel({
       } else if (event.type === "wizard_cancel") {
         message = isAr ? "ألغيت معالج إنشاء القائمة" : "Cancelled menu creation wizard";
         setWizardUi(null);
+        setWizardDraft(emptyWizardDraft());
+        persistWizardDraft(emptyWizardDraft());
       } else if (event.type === "wizard_skip") {
         message = isAr ? "تخطي هذه الخطوة" : "Skip this step";
       } else if (event.type === "wizard_back") {
@@ -445,7 +493,12 @@ export default function AyanChatPanel({
     }
   }
 
-  async function handleHandoff() {
+  function openHandoffChooser() {
+    if (handoffBusy || busy || booting) return;
+    setHandoffOpen(true);
+  }
+
+  async function handleHandoffTicket() {
     if (handoffBusy) return;
     setHandoffBusy(true);
     setError("");
@@ -464,6 +517,7 @@ export default function AyanChatPanel({
       });
 
       const ticket = res?.data?.ticket ?? res?.ticket;
+      setHandoffOpen(false);
       setMessages((prev) => [
         ...prev,
         {
@@ -478,6 +532,33 @@ export default function AyanChatPanel({
     } finally {
       setHandoffBusy(false);
     }
+  }
+
+  function handleHandoffWhatsApp() {
+    const phone = resolveSupportWhatsAppNumber(supportSettings);
+    const text = buildAyanHandoffWhatsAppMessage({
+      locale,
+      user,
+      audience,
+      menuId,
+      menuName,
+      pageContext,
+      messages,
+    });
+    const url = buildSupportWhatsAppUrl(phone, text);
+    if (!url) {
+      setError(t("support.ayan.handoffWhatsAppUnavailable"));
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+    setHandoffOpen(false);
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: "assistant",
+        content: t("support.ayan.whatsappOpened"),
+      },
+    ]);
   }
 
   async function startNewChat() {
@@ -567,7 +648,7 @@ export default function AyanChatPanel({
                 <MessageSquarePlus className="h-4 w-4" strokeWidth={2} />
               </IconActionButton>
               <IconActionButton
-                onClick={handleHandoff}
+                onClick={openHandoffChooser}
                 disabled={handoffBusy || busy || booting}
                 label={t("support.ayan.handoff")}
               >
@@ -721,6 +802,15 @@ export default function AyanChatPanel({
           setConfirmOpen(false);
           setPendingAction(null);
         }}
+      />
+
+      <AyanHandoffModal
+        open={handoffOpen}
+        busy={handoffBusy}
+        whatsappAvailable={whatsappAvailable}
+        onClose={() => setHandoffOpen(false)}
+        onChooseTicket={handleHandoffTicket}
+        onChooseWhatsApp={handleHandoffWhatsApp}
       />
 
       <AyanTemplatePreviewModal
