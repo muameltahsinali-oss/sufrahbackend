@@ -18,7 +18,7 @@ export default function AdminPlansPage() {
     name: "",
     slug: "",
     price: "",
-    interval: "monthly",
+    interval: "yearly",
   });
 
   async function load() {
