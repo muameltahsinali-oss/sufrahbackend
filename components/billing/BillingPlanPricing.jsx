@@ -339,9 +339,6 @@ export default function BillingPlanPricing({
         showHint
       />
 
-      <p className="rounded-2xl border border-zinc-200/70 bg-zinc-50 px-4 py-3 text-xs leading-relaxed text-zinc-600 sm:text-sm">
-        {t("billing.pricing.footnote")}
-      </p>
     </section>
   );
 }
