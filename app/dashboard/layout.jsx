@@ -462,6 +462,12 @@ function DashboardLayoutInner({ children }) {
       setMenusError("");
       return;
     }
+    if (isBillingRoute && subscriptionBlocked) {
+      setMenus([]);
+      setMenusLoaded(true);
+      setMenusError("");
+      return;
+    }
     setMenusError("");
     try {
       const res = await menuApi.listMenus();
@@ -472,7 +478,7 @@ function DashboardLayoutInner({ children }) {
     } finally {
       setMenusLoaded(true);
     }
-  }, [authed, t]);
+  }, [authed, t, isBillingRoute, subscriptionBlocked]);
 
   useEffect(() => {
     if (!menusLoaded || !hydrated) return;
@@ -519,8 +525,9 @@ function DashboardLayoutInner({ children }) {
 
   useEffect(() => {
     if (!hasActiveMenu) return;
+    if (isBillingRoute && subscriptionBlocked) return;
     void fetchMenu();
-  }, [hasActiveMenu, fetchMenu, activeMenu?.id]);
+  }, [hasActiveMenu, fetchMenu, activeMenu?.id, isBillingRoute, subscriptionBlocked]);
 
   useEffect(() => {
     const next = resolveNavGroupFromRoute(pathname, searchParams, { isCashier });

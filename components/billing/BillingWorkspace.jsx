@@ -20,7 +20,7 @@ import {
 import { filterAssignablePlans } from "../../lib/saas/planTiers";
 import { TRIAL_DAYS } from "../../lib/saas/planContract";
 import { useI18n } from "../../lib/i18n/useI18n";
-import { formatMenuCurrency } from "../../lib/currencyFormat";
+import { formatAdminMinorUnits } from "../../lib/currencyFormat";
 import { setAuthUser } from "../../lib/authSession";
 
 const BILLING_PAYMENT_STORAGE_KEY = "tawlah_billing_payment_id";
@@ -237,15 +237,15 @@ export default function BillingWorkspace({ audience, returnPath }) {
   const displayPlans = useMemo(() => {
     return plans.map((plan) => {
       const slug = String(plan.slug || "").toLowerCase();
-      const priceMajor = plan.price_cents ? plan.price_cents / 100 : 0;
+      const priceMinor = Number(plan.price_cents) || 0;
       const interval = String(plan.interval || "year").toLowerCase();
       return {
         id: plan.id,
         tier: slug,
         slug,
         name: plan.name,
-        price: formatMenuCurrency(priceMajor, plan.currency || "IQD", loc),
-        purchasable: priceMajor > 0,
+        price: formatAdminMinorUnits(priceMinor, plan.currency || "IQD", loc),
+        purchasable: priceMinor > 0,
         highlight: slug === "growth",
         interval,
       };
@@ -305,9 +305,9 @@ export default function BillingWorkspace({ audience, returnPath }) {
           </div>
           <p className="mt-2 text-sm text-zinc-700">
             {t("billing.limits", {
-              menus: limits.maxMenus,
-              items: limits.maxItems.toLocaleString(),
-              templates: limits.templates.length,
+              menus: limitMenus,
+              items: Number(limitItems).toLocaleString(loc === "ar" ? "ar-IQ" : "en-US"),
+              templates: limitTemplates,
             })}
           </p>
         </CardContent>
