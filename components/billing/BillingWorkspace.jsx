@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Card, CardContent, CardHeader } from "../ui/Card";
-import { Button } from "../ui/Button";
+import { Card, CardContent } from "../ui/Card";
 import { cn } from "../ui/cn";
+import BillingPlanPricing from "./BillingPlanPricing";
 import { billingApi } from "../../features/billing/billing.api";
 import { menuApi } from "../../features/menu/menu.api";
 import { useUserPlanStore } from "../../store/userPlanStore";
@@ -24,6 +24,20 @@ import { formatAdminMinorUnits } from "../../lib/currencyFormat";
 import { setAuthUser } from "../../lib/authSession";
 
 const BILLING_PAYMENT_STORAGE_KEY = "tawlah_billing_payment_id";
+
+function StatusPill({ tone, children }) {
+  const tones = {
+    sky: "border-sky-200 bg-sky-50 text-sky-950",
+    amber: "border-amber-200 bg-amber-50 text-amber-950",
+    emerald: "border-emerald-200 bg-emerald-50 text-emerald-950",
+    brand: "border-brand/20 bg-brand/5 text-brand",
+  };
+  return (
+    <span className={cn("inline-flex rounded-full border px-3 py-1 text-xs font-semibold", tones[tone] || tones.sky)}>
+      {children}
+    </span>
+  );
+}
 
 /**
  * Shared owner / mall_owner billing UI (same checkout engine).
@@ -266,115 +280,81 @@ export default function BillingWorkspace({ audience, returnPath }) {
     });
   }, [plans, loc]);
 
-  const periodLabel =
-    displayPlans[0]?.interval === "year"
-      ? isAr
-        ? "/سنوياً"
-        : "/year"
-      : t("billing.perMonth");
+  const subscriptionStatus = String(user?.subscription_status || "active");
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-zinc-900">{t("billing.title")}</h1>
-        <p className="mt-1 text-sm text-zinc-600">
+      <header className="space-y-3">
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl">{t("billing.title")}</h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base">
           {audience === "mall_owner" ? t("billing.mallSubtitle") : t("billing.subtitle")}
         </p>
-      </div>
+      </header>
 
-      {expiredReason && !entitled ? (
-        <Card className="border-amber-300 bg-amber-50">
-          <CardContent className="pt-6 text-sm text-amber-950">
-            {isAr
-              ? `انتهت تجربة ${TRIAL_DAYS} يوم. اشترك في Starter أو Growth لتفعيل لوحة التحكم والقائمة العامة.`
-              : `Your ${TRIAL_DAYS}-day trial has ended. Subscribe to Starter or Growth to restore your dashboard and public menu.`}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {trialing ? (
-        <Card className="border-sky-200 bg-sky-50/80">
-          <CardContent className="pt-6 text-sm text-sky-950">
-            {isAr
-              ? `تجربة Starter: ${daysLeft ?? "—"} يوم متبقٍ.`
-              : `Starter trial: ${daysLeft ?? "—"} day${daysLeft === 1 ? "" : "s"} remaining.`}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {polling || pollMessage ? (
-        <Card className="border-sky-200/70 bg-sky-50/50">
-          <CardContent className="pt-6 text-sm text-sky-900">{pollMessage}</CardContent>
-        </Card>
-      ) : null}
-
-      <Card className="border-emerald-200/70 bg-emerald-50/50">
-        <CardContent className="pt-6">
-          <div className="text-sm font-semibold text-emerald-900">{t("billing.current")}</div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-2">
-            <span className="text-2xl font-semibold text-zinc-900">
-              {hydrated ? planLabel(current) : "—"}
-            </span>
-            <span className="text-sm text-zinc-600">· {String(user?.subscription_status || "active")}</span>
+      <Card className="overflow-hidden border-zinc-200/80 shadow-soft">
+        <CardContent className="p-0">
+          <div className="grid gap-0 lg:grid-cols-[1fr_auto]">
+            <div className="border-b border-zinc-100 p-5 sm:p-6 lg:border-b-0 lg:border-e">
+              <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("billing.current")}</div>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <span className="text-2xl font-bold text-zinc-900">{hydrated ? planLabel(current) : "—"}</span>
+                <StatusPill tone={entitled ? "emerald" : trialing ? "sky" : "amber"}>{subscriptionStatus}</StatusPill>
+              </div>
+              <p className="mt-3 text-sm text-zinc-600">
+                {t("billing.limits", {
+                  menus: limitMenus,
+                  items: Number(limitItems).toLocaleString(loc === "ar" ? "ar-IQ" : "en-US"),
+                  templates: limitTemplates,
+                })}
+              </p>
+            </div>
+            <div className="flex flex-col justify-center gap-2 bg-zinc-50/80 p-5 sm:p-6">
+              {expiredReason && !entitled ? (
+                <StatusPill tone="amber">{t("billing.status.expired")}</StatusPill>
+              ) : null}
+              {trialing ? (
+                <StatusPill tone="sky">
+                  {t("billing.status.trial", { days: daysLeft ?? "—" })}
+                </StatusPill>
+              ) : null}
+              {!trialing && entitled ? (
+                <StatusPill tone="emerald">{isAr ? "الاشتراك فعّال" : "Subscription active"}</StatusPill>
+              ) : null}
+              {!trialing && !entitled && !expiredReason ? (
+                <StatusPill tone="amber">{isAr ? "يتطلب اشتراكاً" : "Subscription required"}</StatusPill>
+              ) : null}
+            </div>
           </div>
-          <p className="mt-2 text-sm text-zinc-700">
-            {t("billing.limits", {
-              menus: limitMenus,
-              items: Number(limitItems).toLocaleString(loc === "ar" ? "ar-IQ" : "en-US"),
-              templates: limitTemplates,
-            })}
-          </p>
         </CardContent>
       </Card>
 
-      {error ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div>
+      {expiredReason && !entitled ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950">
+          {isAr
+            ? `انتهت تجربة ${TRIAL_DAYS} يوم. اختر Starter أو Growth أدناه لتفعيل لوحة التحكم والقائمة العامة.`
+            : `Your ${TRIAL_DAYS}-day trial has ended. Choose Starter or Growth below to restore your dashboard and public menu.`}
+        </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {loadingPlans ? (
-          <p className="text-sm text-zinc-600">{t("billing.loadingPlans")}</p>
-        ) : (
-          displayPlans.map((p) => {
-            const active = entitled && (current === p.tier || current === p.slug);
-            return (
-              <Card
-                key={p.id}
-                className={cn(
-                  "relative overflow-hidden transition-shadow",
-                  p.highlight ? "border-zinc-900 shadow-card" : "",
-                  active ? "ring-2 ring-emerald-500/50" : "",
-                )}
-              >
-                <CardHeader>
-                  <div className="text-sm font-semibold text-zinc-900">{p.name}</div>
-                  <div className="mt-2 flex items-baseline gap-1">
-                    <span className="text-3xl font-semibold tracking-tight text-zinc-900">{p.price}</span>
-                    <span className="text-sm text-zinc-500">{periodLabel}</span>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {p.purchasable ? (
-                    <Button
-                      type="button"
-                      className="w-full"
-                      loading={checkoutPlanId === p.id}
-                      disabled={(active && entitled) || polling}
-                      onClick={() => void onCheckout(p.id)}
-                    >
-                      {active && entitled ? t("billing.currentBtn") : t("billing.payNow")}
-                    </Button>
-                  ) : (
-                    <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs font-medium text-amber-900">
-                      {active ? t("billing.currentBtn") : t("billing.activationOnly")}
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })
-        )}
-      </div>
+      {polling || pollMessage ? (
+        <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">{pollMessage}</div>
+      ) : null}
+
+      {error ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div>
+      ) : null}
+
+      <BillingPlanPricing
+        displayPlans={displayPlans}
+        loadingPlans={loadingPlans}
+        currentTier={current}
+        entitled={entitled}
+        checkoutPlanId={checkoutPlanId}
+        polling={polling}
+        onCheckout={(planId) => void onCheckout(planId)}
+        isAr={isAr}
+        t={t}
+      />
     </div>
   );
 }
