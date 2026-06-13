@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { getPlanCatalog, TRIAL_DAYS } from "../../lib/saas/planCatalog";
-import { AI_QUOTAS } from "../../lib/saas/planContract";
+import { getAiComparisonRows, getAiFeatureBullets } from "../../lib/saas/aiPlanFeatures";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 import { Skeleton } from "../ui/Skeleton";
@@ -17,6 +17,20 @@ function CheckIcon({ dark = false }) {
       aria-hidden
     >
       ✓
+    </span>
+  );
+}
+
+function AiSparkIcon({ dark = false }) {
+  return (
+    <span
+      className={cn(
+        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px]",
+        dark ? "bg-violet-500/20 text-violet-200" : "bg-violet-100 text-violet-700",
+      )}
+      aria-hidden
+    >
+      ✦
     </span>
   );
 }
@@ -38,19 +52,45 @@ function PlanCardSkeleton() {
   );
 }
 
+function ComparisonTable({ title, desc, rows, t, showHint = false }) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-soft">
+      <div className="border-b border-zinc-100 px-5 py-4 sm:px-6">
+        <h3 className="text-base font-semibold text-zinc-900">{title}</h3>
+        {desc ? <p className="mt-1 text-sm text-zinc-600">{desc}</p> : null}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="min-w-full text-sm">
+          <thead>
+            <tr className="border-b border-zinc-100 bg-zinc-50/80 text-start">
+              <th className="px-5 py-3 font-semibold text-zinc-700 sm:px-6">{t("billing.compare.feature")}</th>
+              <th className="px-4 py-3 text-center font-semibold text-zinc-700">Starter</th>
+              <th className="px-4 py-3 text-center font-semibold text-brand">Growth</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr
+                key={row.key || row.label}
+                className={cn("border-b border-zinc-100 last:border-0", index % 2 === 1 && "bg-zinc-50/40")}
+              >
+                <td className="px-5 py-3 sm:px-6">
+                  <div className="font-medium text-zinc-800">{row.label}</div>
+                  {showHint && row.hint ? <div className="mt-0.5 text-xs text-zinc-500">{row.hint}</div> : null}
+                </td>
+                <td className="px-4 py-3 text-center text-zinc-600">{row.starter}</td>
+                <td className="px-4 py-3 text-center font-semibold text-zinc-900">{row.growth}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Detailed Starter / Growth pricing cards for dashboard billing.
- *
- * @param {object} props
- * @param {Array} props.displayPlans - API plans merged for checkout
- * @param {boolean} props.loadingPlans
- * @param {string} props.currentTier
- * @param {boolean} props.entitled
- * @param {number|null} props.checkoutPlanId
- * @param {boolean} props.polling
- * @param {(planId: number) => void} props.onCheckout
- * @param {boolean} props.isAr
- * @param {(key: string, vars?: object) => string} props.t
  */
 export default function BillingPlanPricing({
   displayPlans,
@@ -63,57 +103,56 @@ export default function BillingPlanPricing({
   isAr,
   t,
 }) {
+  const locale = isAr ? "ar" : "en";
   const catalog = useMemo(() => getPlanCatalog(), []);
   const apiBySlug = useMemo(
     () => Object.fromEntries(displayPlans.map((p) => [p.slug || p.tier, p])),
     [displayPlans],
   );
 
-  const comparisonRows = useMemo(
+  const platformRows = useMemo(
     () => [
       {
+        key: "trial",
         label: isAr ? "تجربة مجانية" : "Free trial",
         starter: `${TRIAL_DAYS} ${isAr ? "يوم" : "days"}`,
         growth: `${TRIAL_DAYS} ${isAr ? "يوم" : "days"}`,
       },
       {
+        key: "menus",
         label: isAr ? "قوائم نشطة" : "Active menus",
         starter: "1",
         growth: isAr ? "غير محدود" : "Unlimited",
       },
       {
+        key: "items",
         label: isAr ? "الأصناف" : "Menu items",
         starter: "150",
         growth: "500",
       },
       {
+        key: "templates",
         label: isAr ? "القوالب" : "Templates",
         starter: "Starter",
         growth: isAr ? "الكل" : "All",
       },
       {
-        label: isAr ? "التحليلات" : "Analytics",
+        key: "analytics",
+        label: isAr ? "لوحة التحليلات" : "Analytics dashboard",
         starter: "—",
         growth: isAr ? "مشمول" : "Included",
       },
       {
-        label: "Ayan / mo",
-        starter: String(AI_QUOTAS.starter.ayan),
-        growth: String(AI_QUOTAS.growth.ayan),
-      },
-      {
-        label: isAr ? "استيراد صور / شهر" : "Photo imports / mo",
-        starter: String(AI_QUOTAS.starter.photo_import),
-        growth: String(AI_QUOTAS.growth.photo_import),
-      },
-      {
-        label: isAr ? "استيراد صوت / شهر" : "Voice imports / mo",
-        starter: String(AI_QUOTAS.starter.voice_import),
-        growth: String(AI_QUOTAS.growth.voice_import),
+        key: "editor",
+        label: isAr ? "المحرر المرئي المتقدّم" : "Advanced visual editor",
+        starter: "—",
+        growth: isAr ? "مشمول" : "Included",
       },
     ],
     [isAr],
   );
+
+  const aiRows = useMemo(() => getAiComparisonRows(locale), [locale]);
 
   return (
     <section className="space-y-8" aria-labelledby="billing-pricing-heading">
@@ -146,8 +185,9 @@ export default function BillingPlanPricing({
             const slug = plan.slug;
             const apiPlan = apiBySlug[slug];
             const isGrowth = slug === "growth";
-            const active = entitled && (currentTier === slug);
-            const features = isAr ? plan.features.ar : plan.features.en;
+            const active = entitled && currentTier === slug;
+            const coreFeatures = isAr ? plan.coreFeatures.ar : plan.coreFeatures.en;
+            const aiFeatures = getAiFeatureBullets(slug, locale);
             const price = apiPlan?.price || "—";
             const periodLabel = apiPlan?.interval === "year" ? (isAr ? "/سنوياً" : "/year") : t("billing.perMonth");
             const purchasable = Boolean(apiPlan?.purchasable && apiPlan?.id);
@@ -200,11 +240,9 @@ export default function BillingPlanPricing({
                     ) : null}
                   </div>
 
-                  {!isGrowth ? (
-                    <p className="mt-2 text-xs font-medium text-brand">{isAr ? plan.note.ar : plan.note.en}</p>
-                  ) : (
-                    <p className="mt-2 text-xs font-medium text-brand/90">{isAr ? plan.note.ar : plan.note.en}</p>
-                  )}
+                  <p className={cn("mt-2 text-xs font-medium", isGrowth ? "text-brand/90" : "text-brand")}>
+                    {isAr ? plan.note.ar : plan.note.en}
+                  </p>
 
                   <ul
                     className={cn(
@@ -212,13 +250,50 @@ export default function BillingPlanPricing({
                       isGrowth ? "border-white/10" : "border-zinc-100",
                     )}
                   >
-                    {features.map((feature) => (
+                    {coreFeatures.map((feature) => (
                       <li key={feature} className="flex items-start gap-3 text-sm leading-snug">
                         <CheckIcon dark={isGrowth} />
                         <span className={isGrowth ? "text-zinc-200" : "text-zinc-700"}>{feature}</span>
                       </li>
                     ))}
                   </ul>
+
+                  <div
+                    className={cn(
+                      "mt-6 rounded-2xl border p-4",
+                      isGrowth ? "border-violet-400/20 bg-violet-500/10" : "border-violet-200/80 bg-violet-50/60",
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      <AiSparkIcon dark={isGrowth} />
+                      <h4 className={cn("text-sm font-bold", isGrowth ? "text-violet-100" : "text-violet-900")}>
+                        {t("billing.ai.section")}
+                      </h4>
+                    </div>
+                    <p className={cn("mt-2 text-xs leading-relaxed", isGrowth ? "text-zinc-300" : "text-zinc-600")}>
+                      {t("billing.ai.note")}
+                    </p>
+                    <ul className="mt-4 space-y-4">
+                      {aiFeatures.map((item) => (
+                        <li key={item.key} className="flex items-start gap-3">
+                          <AiSparkIcon dark={isGrowth} />
+                          <div>
+                            <div
+                              className={cn(
+                                "text-sm font-semibold leading-snug",
+                                isGrowth ? "text-white" : "text-zinc-900",
+                              )}
+                            >
+                              {item.title}
+                            </div>
+                            <p className={cn("mt-1 text-xs leading-relaxed", isGrowth ? "text-zinc-400" : "text-zinc-600")}>
+                              {item.desc}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
 
                 <div className="mt-8">
@@ -254,35 +329,15 @@ export default function BillingPlanPricing({
         )}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-soft">
-        <div className="border-b border-zinc-100 px-5 py-4 sm:px-6">
-          <h3 className="text-base font-semibold text-zinc-900">{t("billing.compare.title")}</h3>
-          <p className="mt-1 text-sm text-zinc-600">{t("billing.compare.desc")}</p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr className="border-b border-zinc-100 bg-zinc-50/80 text-start">
-                <th className="px-5 py-3 font-semibold text-zinc-700 sm:px-6">{t("billing.compare.feature")}</th>
-                <th className="px-4 py-3 text-center font-semibold text-zinc-700">Starter</th>
-                <th className="px-4 py-3 text-center font-semibold text-brand">Growth</th>
-              </tr>
-            </thead>
-            <tbody>
-              {comparisonRows.map((row, index) => (
-                <tr
-                  key={row.label}
-                  className={cn("border-b border-zinc-100 last:border-0", index % 2 === 1 && "bg-zinc-50/40")}
-                >
-                  <td className="px-5 py-3 font-medium text-zinc-800 sm:px-6">{row.label}</td>
-                  <td className="px-4 py-3 text-center text-zinc-600">{row.starter}</td>
-                  <td className="px-4 py-3 text-center font-semibold text-zinc-900">{row.growth}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <ComparisonTable title={t("billing.compare.title")} desc={t("billing.compare.desc")} rows={platformRows} t={t} />
+
+      <ComparisonTable
+        title={t("billing.compare.ai")}
+        desc={t("billing.ai.note")}
+        rows={aiRows}
+        t={t}
+        showHint
+      />
 
       <p className="rounded-2xl border border-zinc-200/70 bg-zinc-50 px-4 py-3 text-xs leading-relaxed text-zinc-600 sm:text-sm">
         {t("billing.pricing.footnote")}
