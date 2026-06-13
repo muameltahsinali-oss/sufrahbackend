@@ -187,7 +187,7 @@ export async function POST(request) {
     const sessionId = body?.session_id ?? body?.sessionId ?? null;
     const pageContextInput = body?.page_context ?? body?.pageContext ?? null;
     const wizardEvent = body?.wizard_event ?? body?.wizardEvent ?? null;
-    let wizardDraft = mergeWizardDraft(emptyWizardDraft(), body?.wizard_draft ?? body?.wizardDraft ?? null);
+    let wizardDraft = mergeWizardDraft(emptyWizardDraft(), body?.wizard_draft ?? body?.wizardDraft ?? {});
     if (wizardEvent) {
       wizardDraft = applyWizardEvent(wizardDraft, wizardEvent);
     }
