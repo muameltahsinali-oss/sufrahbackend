@@ -233,6 +233,20 @@ export default function BillingWorkspace({ audience, returnPath }) {
   const trialing = isTrialing(user);
   const daysLeft = trialDaysLeft(user);
   const entitled = isEntitled(user);
+  const limitMenus =
+    Number(limits.maxMenus) >= 999
+      ? isAr
+        ? "غير محدود"
+        : "Unlimited"
+      : String(limits.maxMenus ?? 1);
+  const limitItems = Number(limits.maxItems) || 0;
+  const limitTemplates = Array.isArray(limits.templates)
+    ? String(limits.templates.length)
+    : eff === "growth"
+      ? isAr
+        ? "الكل"
+        : "All"
+      : "—";
 
   const displayPlans = useMemo(() => {
     return plans.map((plan) => {
