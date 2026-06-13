@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useI18n } from "../../lib/i18n/useI18n";
+import TemplateLivePreview from "../templates/TemplateLivePreview";
 import { Button } from "../ui/Button";
 
 export default function AyanTemplatePreviewModal({ open, preview, onClose, onSelect, busy = false }) {
@@ -34,16 +35,7 @@ export default function AyanTemplatePreviewModal({ open, preview, onClose, onSel
           </button>
         </div>
 
-        {preview.previewImage ? (
-          <div className="mb-3 overflow-hidden rounded-xl border border-black/8 bg-mist">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={preview.previewImage}
-              alt={preview.previewAlt || preview.name}
-              className="aspect-[16/10] w-full object-cover"
-            />
-          </div>
-        ) : null}
+        <TemplateLivePreview templateId={preview.id} variant="modal" className="mb-3" />
 
         <div className="space-y-2 text-xs text-graphite">
           <p>

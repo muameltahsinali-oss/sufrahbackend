@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader } from "../../ui/Card";
 import { FloatingInput } from "../../ui/FloatingInput";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { TEMPLATE_REGISTRY } from "../../../templates/registry";
+import TemplateLivePreview from "../../templates/TemplateLivePreview";
 
 function StepPill({ done, active, index, label }) {
   return (
@@ -178,12 +179,13 @@ export default function OnboardingWizardCard({
                       </div>
                     )}
                     <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50">
-                      <Image
-                        src={tmpl.meta.previewSrc}
-                        alt={name}
-                        fill
-                        sizes="200px"
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      <TemplateLivePreview
+                        templateId={tmpl.id}
+                        variant="card"
+                        menuName={menuName || undefined}
+                        primaryColor={primaryColor}
+                        logo={logoPreviewUrl || undefined}
+                        className="rounded-xl"
                       />
                     </div>
                     <div className="mt-3">

@@ -2,7 +2,7 @@
 
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
-import { TemplateStylePreview } from "./TemplateStylePreview";
+import TemplateLivePreview from "./TemplateLivePreview";
 import { useI18n } from "../../lib/i18n/useI18n";
 
 function tagI18nKey(tag) {
@@ -76,8 +76,9 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview 
       ) : null}
 
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100">
-        <TemplateStylePreview
+        <TemplateLivePreview
           templateId={template.id}
+          variant="card"
           className="h-full w-full transition duration-500 group-hover:scale-105"
         />
 

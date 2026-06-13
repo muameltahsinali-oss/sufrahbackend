@@ -12,7 +12,7 @@ import { useTemplateSelectionStore } from "../../../store/templateSelectionStore
 import { Button } from "../../../components/ui/Button";
 import { Modal } from "../../../components/ui/Modal";
 import { cn } from "../../../components/ui/cn";
-import { TemplateStylePreview } from "../../../components/templates/TemplateStylePreview";
+import TemplateLivePreview from "../../../components/templates/TemplateLivePreview";
 import { useUserPlanStore } from "../../../store/userPlanStore";
 import { isTemplateAllowed } from "../../../lib/permissions";
 import UpgradeModal from "../../../components/saas/UpgradeModal";
@@ -186,9 +186,7 @@ export default function TemplatesPage() {
       >
         {previewTemplate ? (
           <div className="space-y-4">
-            <div className="relative overflow-hidden rounded-xl border border-zinc-200/80 bg-zinc-100">
-              <TemplateStylePreview templateId={previewTemplate.id} className="min-h-[18rem] w-full" />
-            </div>
+            <TemplateLivePreview templateId={previewTemplate.id} variant="modal" />
             <div className="flex flex-wrap gap-1.5">
               {previewTemplate.tags.map((tag) => (
                 <span

@@ -2,6 +2,7 @@
 
 import { BUSINESS_TYPES, isWizardDraftActive } from "../../lib/ai/ayan/menuWizard.shared";
 import { useI18n } from "../../lib/i18n/useI18n";
+import TemplateLivePreview from "../templates/TemplateLivePreview";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 
@@ -110,16 +111,9 @@ export default function AyanWizardUI({
                   tpl.id === recommendedId && "border-brand/40",
                 )}
               >
-                {tpl.previewImage ? (
-                  <div className="bg-mist">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={tpl.previewImage}
-                      alt={tpl.previewAlt || tpl.name}
-                      className="aspect-[16/10] w-full object-cover"
-                    />
-                  </div>
-                ) : null}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-mist">
+                  <TemplateLivePreview templateId={tpl.id} variant="card" className="h-full w-full" />
+                </div>
                 <div className="space-y-1 p-2.5">
                   <p className="text-xs font-semibold text-ink">{tpl.name}</p>
                   <p className="line-clamp-2 text-[10px] text-ash">{tpl.recommendedFor || tpl.description}</p>
