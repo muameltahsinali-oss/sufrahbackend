@@ -8,7 +8,17 @@ import { cn } from "../ui/cn";
 import { billingApi } from "../../features/billing/billing.api";
 import { menuApi } from "../../features/menu/menu.api";
 import { useUserPlanStore } from "../../store/userPlanStore";
-import { planLabel, PLAN_LIMITS, effectivePlan } from "../../lib/permissions";
+import {
+  effectivePlan,
+  isEntitled,
+  isTrialing,
+  planLabel,
+  PLAN_LIMITS,
+  subscriptionPatchFromApiUser,
+  trialDaysLeft,
+} from "../../lib/permissions";
+import { filterAssignablePlans } from "../../lib/saas/planTiers";
+import { TRIAL_DAYS } from "../../lib/saas/planContract";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { setAuthUser } from "../../lib/authSession";
@@ -23,13 +33,13 @@ const BILLING_PAYMENT_STORAGE_KEY = "tawlah_billing_payment_id";
  * @param {string} props.returnPath - path for redirect query cleanup
  */
 export default function BillingWorkspace({ audience, returnPath }) {
-  const { t, locale } = useI18n();
+  const { t, locale, isAr } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const hydrated = useUserPlanStore((s) => s.hydrated);
   const hydrate = useUserPlanStore((s) => s.hydrate);
   const user = useUserPlanStore((s) => s.user);
-  const setUser = useUserPlanStore((s) => s.setUser);
+  const setFromApiUser = useUserPlanStore((s) => s.setFromApiUser);
 
   const [plans, setPlans] = useState([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
@@ -39,6 +49,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
   const [pollMessage, setPollMessage] = useState("");
   const pollRef = useRef(null);
 
+  const expiredReason = searchParams.get("reason") === "expired";
   const tawlahPaymentIdParam = searchParams.get("tawlah_payment_id");
   const orderIdParam = searchParams.get("order_id");
   const legacyPaymentIdParam = searchParams.get("payment_id");
@@ -56,13 +67,11 @@ export default function BillingWorkspace({ audience, returnPath }) {
     const res = await menuApi.getMe();
     const apiUser = res?.data?.user ?? res?.user;
     if (apiUser) {
-      setAuthUser(apiUser);
-      setUser({
-        plan: apiUser.plan,
-        subscription_status: apiUser.subscription_status,
-      });
+      const patch = subscriptionPatchFromApiUser(apiUser);
+      setAuthUser({ ...apiUser, ...patch });
+      setFromApiUser(apiUser);
     }
-  }, [setUser]);
+  }, [setFromApiUser]);
 
   const pollPayment = useCallback(
     async (fetchStatus) => {
@@ -145,7 +154,6 @@ export default function BillingWorkspace({ audience, returnPath }) {
       return;
     }
 
-    // Legacy redirects used payment_id for our internal row id before AlQaseh overwrote it.
     if (legacyPaymentIdParam && /^\d+$/.test(legacyPaymentIdParam) && legacyPaymentIdParam.length <= 10) {
       await pollPayment(() => billingApi.getCheckout(legacyPaymentIdParam));
     }
@@ -163,7 +171,9 @@ export default function BillingWorkspace({ audience, returnPath }) {
       try {
         const res = await billingApi.listPlans();
         const list = res?.data ?? [];
-        if (!cancelled) setPlans(Array.isArray(list) ? list : []);
+        const filtered =
+          audience === "owner" ? filterAssignablePlans(Array.isArray(list) ? list : []) : list;
+        if (!cancelled) setPlans(Array.isArray(filtered) ? filtered : []);
       } catch (e) {
         if (!cancelled) {
           setPlans([]);
@@ -177,7 +187,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [audience]);
 
   useEffect(() => {
     if (!tawlahPaymentIdParam && !orderIdParam && !legacyPaymentIdParam) {
@@ -216,31 +226,38 @@ export default function BillingWorkspace({ audience, returnPath }) {
     }
   }
 
-  const current = String(user?.plan || "free").toLowerCase();
+  const current = String(user?.plan || "starter").toLowerCase();
   const eff = effectivePlan(user);
-  const limits = PLAN_LIMITS[eff] || PLAN_LIMITS.free;
+  const limits = PLAN_LIMITS[eff] || PLAN_LIMITS.starter;
   const loc = locale === "ar" ? "ar" : "en";
+  const trialing = isTrialing(user);
+  const daysLeft = trialDaysLeft(user);
+  const entitled = isEntitled(user);
 
   const displayPlans = useMemo(() => {
     return plans.map((plan) => {
       const slug = String(plan.slug || "").toLowerCase();
-      const tier = slug.includes("mall")
-        ? slug.replace("mall_", "mall ")
-        : slug === "pro"
-          ? "pro"
-          : slug;
       const priceMajor = plan.price_cents ? plan.price_cents / 100 : 0;
+      const interval = String(plan.interval || "year").toLowerCase();
       return {
         id: plan.id,
-        tier,
+        tier: slug,
         slug,
         name: plan.name,
         price: formatMenuCurrency(priceMajor, plan.currency || "IQD", loc),
         purchasable: priceMajor > 0,
-        highlight: slug === "pro" || slug === "mall_pro",
+        highlight: slug === "growth",
+        interval,
       };
     });
   }, [plans, loc]);
+
+  const periodLabel =
+    displayPlans[0]?.interval === "year"
+      ? isAr
+        ? "/سنوياً"
+        : "/year"
+      : t("billing.perMonth");
 
   return (
     <div className="space-y-8">
@@ -250,6 +267,26 @@ export default function BillingWorkspace({ audience, returnPath }) {
           {audience === "mall_owner" ? t("billing.mallSubtitle") : t("billing.subtitle")}
         </p>
       </div>
+
+      {expiredReason && !entitled ? (
+        <Card className="border-amber-300 bg-amber-50">
+          <CardContent className="pt-6 text-sm text-amber-950">
+            {isAr
+              ? `انتهت تجربة ${TRIAL_DAYS} يوم. اشترك في Starter أو Growth لتفعيل لوحة التحكم والقائمة العامة.`
+              : `Your ${TRIAL_DAYS}-day trial has ended. Subscribe to Starter or Growth to restore your dashboard and public menu.`}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {trialing ? (
+        <Card className="border-sky-200 bg-sky-50/80">
+          <CardContent className="pt-6 text-sm text-sky-950">
+            {isAr
+              ? `تجربة Starter: ${daysLeft ?? "—"} يوم متبقٍ.`
+              : `Starter trial: ${daysLeft ?? "—"} day${daysLeft === 1 ? "" : "s"} remaining.`}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {polling || pollMessage ? (
         <Card className="border-sky-200/70 bg-sky-50/50">
@@ -270,7 +307,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
             {t("billing.limits", {
               menus: limits.maxMenus,
               items: limits.maxItems.toLocaleString(),
-              templates: limits.templates.join(", "),
+              templates: limits.templates.length,
             })}
           </p>
         </CardContent>
@@ -285,7 +322,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
           <p className="text-sm text-zinc-600">{t("billing.loadingPlans")}</p>
         ) : (
           displayPlans.map((p) => {
-            const active = current === p.tier || current === p.slug;
+            const active = entitled && (current === p.tier || current === p.slug);
             return (
               <Card
                 key={p.id}
@@ -299,7 +336,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
                   <div className="text-sm font-semibold text-zinc-900">{p.name}</div>
                   <div className="mt-2 flex items-baseline gap-1">
                     <span className="text-3xl font-semibold tracking-tight text-zinc-900">{p.price}</span>
-                    <span className="text-sm text-zinc-500">{t("billing.perMonth")}</span>
+                    <span className="text-sm text-zinc-500">{periodLabel}</span>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -308,10 +345,10 @@ export default function BillingWorkspace({ audience, returnPath }) {
                       type="button"
                       className="w-full"
                       loading={checkoutPlanId === p.id}
-                      disabled={active || polling}
+                      disabled={(active && entitled) || polling}
                       onClick={() => void onCheckout(p.id)}
                     >
-                      {active ? t("billing.currentBtn") : t("billing.payNow")}
+                      {active && entitled ? t("billing.currentBtn") : t("billing.payNow")}
                     </Button>
                   ) : (
                     <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-center text-xs font-medium text-amber-900">

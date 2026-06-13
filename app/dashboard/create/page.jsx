@@ -780,7 +780,7 @@ export default function CreateMenuWizardPage() {
         title={t("create.upgradeWizardTitle")}
         description={t("create.upgradeWizardDesc")}
         benefits={[t("create.upgradeWizardB0"), t("create.upgradeWizardB1"), t("create.upgradeWizardB2")]}
-        ctaPlan="pro"
+        ctaPlan="growth"
       />
     </div>
   );

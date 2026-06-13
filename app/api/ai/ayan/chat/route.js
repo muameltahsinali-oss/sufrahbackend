@@ -5,6 +5,7 @@ import {
   rateLimitResponseHeaders,
 } from "../../../../../lib/api/rateLimit";
 import { verifyBearerFromRequest } from "../../../../../lib/api/serverAuth";
+import { assertServerAiQuota } from "../../../../../lib/api/subscriptionApi";
 import { buildApiUrl } from "../../../../../lib/api/config";
 import { buildAyanContext } from "../../../../../lib/ai/ayan/context";
 import { fetchKnowledgeForPrompt, formatKnowledgeForPrompt } from "../../../../../lib/ai/ayan/knowledge";
@@ -125,6 +126,13 @@ export async function POST(request) {
   if (!apiKey) return jsonError("Server is missing GEMINI_API_KEY.", 500);
 
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+
+  if (String(auth.user?.role || "").toLowerCase() === "owner") {
+    const quota = await assertServerAiQuota(token, "ayan", { consume: true });
+    if (!quota.ok) {
+      return jsonError(quota.message, quota.status);
+    }
+  }
 
   try {
     const body = await request.json();

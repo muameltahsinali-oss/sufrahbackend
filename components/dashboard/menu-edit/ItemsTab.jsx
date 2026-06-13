@@ -1557,7 +1557,7 @@ export default function ItemsTab({ embedded = false }) {
         title={t("items.upgradeTitle")}
         description={t("items.upgradeDesc")}
         benefits={[t("items.upgrade.b0"), t("items.upgrade.b1"), t("items.upgrade.b2")]}
-        ctaPlan="pro"
+        ctaPlan="growth"
       />
 
       <Modal

@@ -1561,7 +1561,7 @@ export default function MenuEditorPage() {
         title={t("editor.upgradeAdv.title")}
         description={t("editor.upgradeAdv.desc")}
         benefits={[t("editor.upgradeAdv.b0"), t("editor.upgradeAdv.b1"), t("editor.upgradeAdv.b2")]}
-        ctaPlan="pro"
+        ctaPlan="growth"
       />
       <UpgradeModal
         open={upgradeTemplateOpen}
@@ -1569,7 +1569,7 @@ export default function MenuEditorPage() {
         title={t("editor.upgradeTpl.title")}
         description={t("editor.upgradeTpl.desc")}
         benefits={[t("editor.upgradeTpl.b0"), t("editor.upgradeTpl.b1"), t("editor.upgradeTpl.b2")]}
-        ctaPlan="pro"
+        ctaPlan="growth"
       />
 
       <style jsx global>{`

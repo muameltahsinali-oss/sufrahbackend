@@ -62,7 +62,7 @@ function resolvePostLoginPath(userRole, nextPath) {
 export default function PhoneOtpAuthCard({ mode = "login" }) {
   const router = useRouter();
   const { t, dir } = useI18n();
-  const setPlanUser = useUserPlanStore((s) => s.setUser);
+  const setFromApiUser = useUserPlanStore((s) => s.setFromApiUser);
   const setAuthOnboardingCompletedFor = useDashboardUxStore((s) => s.setAuthOnboardingCompletedFor);
   const errId = useId();
   const phoneInputId = useId();
@@ -226,25 +226,8 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       setToken(token);
       resetUnauthorizedHandled();
       setAuthUser(user);
-      const extractedPlan = typeof user?.plan === "string" 
-        ? user.plan 
-        : user?.plan?.slug 
-          || user?.plan_slug 
-          || user?.plan_name 
-          || user?.subscription?.plan?.slug 
-          || user?.active_subscription?.plan?.slug
-          || (user?.subscription?.plan?.name ? String(user.subscription.plan.name).toLowerCase() : undefined);
-        
-      const extractedStatus = typeof user?.subscription_status === "string"
-        ? user.subscription_status
-        : user?.subscription?.status || user?.active_subscription?.status;
-
-      const nextPlanPatch = {
-        ...(extractedPlan ? { plan: extractedPlan } : {}),
-        ...(extractedStatus ? { subscription_status: extractedStatus } : {}),
-      };
-      if (Object.keys(nextPlanPatch).length > 0) {
-        setPlanUser(nextPlanPatch);
+      if (user) {
+        setFromApiUser(user);
       }
       const userId = user?.id ? String(user.id) : "";
       const role = String(user?.role || "").toLowerCase();

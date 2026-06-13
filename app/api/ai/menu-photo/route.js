@@ -6,6 +6,7 @@ import {
   rateLimitResponseHeaders,
 } from "../../../../lib/api/rateLimit";
 import { verifyBearerFromRequest } from "../../../../lib/api/serverAuth";
+import { assertServerAiQuota } from "../../../../lib/api/subscriptionApi";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -91,6 +92,13 @@ async function readImagePart(file) {
 export async function POST(request) {
   const auth = await verifyBearerFromRequest(request);
   if (!auth.ok) return jsonError(auth.message, auth.status);
+
+  const authHeader = request.headers.get("authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const quota = await assertServerAiQuota(token, "photo_import", { consume: true });
+  if (!quota.ok) {
+    return jsonError(quota.message, quota.status);
+  }
 
   const limits = getMenuPhotoRateLimits();
   const ip = getRequestClientIp(request);

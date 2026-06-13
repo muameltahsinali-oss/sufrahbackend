@@ -221,7 +221,7 @@ export default function TemplatesPage() {
         title={t("tmpl.upgradeTitle")}
         description={t("tmpl.upgradeDesc")}
         benefits={[t("tmpl.upgradeB0"), t("tmpl.upgradeB1"), t("tmpl.upgradeB2")]}
-        ctaPlan="pro"
+        ctaPlan="growth"
       />
     </div>
   );

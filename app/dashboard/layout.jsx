@@ -15,6 +15,9 @@ import { cn } from "../../components/ui/cn";
 import { useToastStore } from "../../components/ui/toastStore";
 import { menuApi } from "../../features/menu/menu.api";
 import { useUserPlanStore } from "../../store/userPlanStore";
+import { isEntitled, subscriptionPatchFromApiUser } from "../../lib/permissions";
+import TrialBanner from "../../components/subscription/TrialBanner";
+import SubscriptionPaywall from "../../components/subscription/SubscriptionPaywall";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { LanguageToggle } from "../../components/ui/LanguageToggle";
 import { BrandLogo } from "../../components/ui/BrandLogo";
@@ -304,7 +307,7 @@ function DashboardLayoutInner({ children }) {
 
   const planUser = useUserPlanStore((s) => s.user);
   const hydratePlan = useUserPlanStore((s) => s.hydrate);
-  const setPlanUser = useUserPlanStore((s) => s.setUser);
+  const setFromApiUser = useUserPlanStore((s) => s.setFromApiUser);
   const hydrateUx = useDashboardUxStore((s) => s.hydrate);
   const expandedNavGroupId = useDashboardUxStore((s) => s.expandedNavGroupId);
   const setExpandedNavGroupId = useDashboardUxStore((s) => s.setExpandedNavGroupId);
@@ -333,6 +336,22 @@ function DashboardLayoutInner({ children }) {
   const [queryAiOnboardOpen, setQueryAiOnboardOpen] = useState(false);
 
   const needsActiveMenu = pathRequiresActiveMenu(pathname);
+  const isBillingRoute = pathname === "/dashboard/billing" || pathname.startsWith("/dashboard/billing/");
+  const subscriptionBlocked =
+    authed &&
+    authUser?.role === "owner" &&
+    !isCashier &&
+    planUser &&
+    !isEntitled(planUser);
+
+  useEffect(() => {
+    if (!authed || !authResolved) return;
+    if (isCashier || authUser?.role !== "owner") return;
+    if (isBillingRoute) return;
+    if (!isEntitled(planUser)) {
+      router.replace("/dashboard/billing?reason=expired");
+    }
+  }, [authed, authResolved, authUser?.role, isBillingRoute, isCashier, planUser, router]);
 
   useEffect(() => {
     setMounted(true);
@@ -424,32 +443,17 @@ function DashboardLayoutInner({ children }) {
             router.replace("/mall-dashboard");
             return;
           }
-          const extractedPlan = typeof nextUser?.plan === "string" 
-            ? nextUser.plan 
-            : nextUser?.plan?.slug 
-              || nextUser?.plan_slug 
-              || nextUser?.plan_name 
-              || nextUser?.subscription?.plan?.slug 
-              || nextUser?.active_subscription?.plan?.slug
-              || (nextUser?.subscription?.plan?.name ? String(nextUser.subscription.plan.name).toLowerCase() : undefined);
-            
-          const extractedStatus = typeof nextUser?.subscription_status === "string"
-            ? nextUser.subscription_status
-            : nextUser?.subscription?.status || nextUser?.active_subscription?.status;
-
-          const nextPlanPatch = {
-            ...(extractedPlan ? { plan: extractedPlan } : {}),
-            ...(extractedStatus ? { subscription_status: extractedStatus } : {}),
-          };
-          if (Object.keys(nextPlanPatch).length > 0) {
-            setPlanUser(nextPlanPatch);
+          setFromApiUser(nextUser);
+          const patch = subscriptionPatchFromApiUser(nextUser);
+          if (patch) {
+            setAuthUser({ ...nextUser, ...patch });
           }
         }
       } catch {
         // keep cached user if /auth/me is temporarily unavailable
       }
     })();
-  }, [authed, setPlanUser, router]);
+  }, [authed, setFromApiUser, router]);
 
   const loadMenus = useCallback(async () => {
     if (!authed) {
@@ -1245,10 +1249,15 @@ function DashboardLayoutInner({ children }) {
                     <Button onClick={() => router.push("/dashboard/orders")}>{t("dash.accessRestricted.cta")}</Button>
                   </CardContent>
                 </Card>
+              ) : subscriptionBlocked && !isBillingRoute ? (
+                <SubscriptionPaywall reason="expired" />
               ) : (
                 <>
                   {showLayoutQuickActions ? (
                     <DashboardQuickActions pathname={pathname} hasActiveMenu={hasActiveMenu} isCashier={isCashier} />
+                  ) : null}
+                  {!isBillingRoute && authUser?.role === "owner" && !isCashier ? (
+                    <TrialBanner className="mb-4" />
                   ) : null}
                   {children}
                 </>

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { isSubscriptionActive, normalizeUser } from "../lib/permissions";
+import { isEntitled, normalizeUser, parseSubscriptionUser } from "../lib/permissions";
 
 const STORAGE_KEY = "safrah_user_subscription_v1";
 
@@ -25,33 +25,29 @@ function writeStored(user) {
   }
 }
 
-/**
- * Subscription state until API provides `user` object.
- * Shape matches SaaS expectations: user.plan, user.subscription_status
- */
+const DEFAULT_USER = {
+  plan: "starter",
+  subscription_status: "trialing",
+  is_entitled: true,
+  trial_ends_at: null,
+  trial_days_left: null,
+  usage: {},
+  quotas: {},
+};
+
 export const useUserPlanStore = create((set, get) => ({
   hydrated: false,
-  /** @type {{ plan: string, subscription_status: string }} */
-  user: { plan: "free", subscription_status: "active" },
+  user: DEFAULT_USER,
 
   hydrate: () => {
     const stored = readStored();
     const base = stored && typeof stored === "object" ? stored : {};
-    let user = normalizeUser(base);
-    // Local billing demo: Pro in storage but a stale status (e.g. canceled) revokes template access
-    // while the billing page still shows Pro — repair to active so plan + entitlements match.
-    if (user.plan === "pro" && !isSubscriptionActive(user)) {
-      user = normalizeUser({ ...user, subscription_status: "active" });
-      writeStored(user);
-    }
-    set({
-      user,
-      hydrated: true,
-    });
+    const user = normalizeUser(base);
+    set({ user, hydrated: true });
   },
 
   /**
-   * @param {Partial<{ plan: string, subscription_status: string }>} patch
+   * @param {Partial<typeof DEFAULT_USER>} patch
    */
   setUser: (patch) => {
     const next = normalizeUser({ ...get().user, ...patch });
@@ -59,12 +55,12 @@ export const useUserPlanStore = create((set, get) => ({
     set({ user: next });
   },
 
-  /** Demo / billing UI until Stripe webhook exists */
   setPlan: (plan) => {
     const next = normalizeUser({
       ...get().user,
       plan,
       subscription_status: "active",
+      is_entitled: true,
     });
     writeStored(next);
     set({ user: next });
@@ -75,4 +71,13 @@ export const useUserPlanStore = create((set, get) => ({
     writeStored(next);
     set({ user: next });
   },
+
+  /** Full replace from /auth/me */
+  setFromApiUser: (apiUser) => {
+    const parsed = parseSubscriptionUser(apiUser);
+    writeStored(parsed);
+    set({ user: parsed });
+  },
+
+  getIsEntitled: () => isEntitled(get().user),
 }));

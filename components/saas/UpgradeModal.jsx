@@ -35,7 +35,7 @@ function LockIcon({ className }) {
  * @param {string} [props.title]
  * @param {string} [props.description]
  * @param {string[]} [props.benefits]
- * @param {'pro'} [props.ctaPlan]
+ * @param {'growth'} [props.ctaPlan]
  */
 export default function UpgradeModal({
   open,

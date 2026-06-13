@@ -8,7 +8,7 @@ import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../../components/ui/cn";
 import { landingCtaPrimary, landingCtaPrimaryOnDark, landingCtaPrimarySm, landingCtaSecondary } from "../../components/landing/ctaStyles";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
-import { getPlanCatalog } from "../../lib/saas/planCatalog";
+import { getPlanCatalog, TRIAL_DAYS } from "../../lib/saas/planCatalog";
 
 export default function PricingPage() {
   const { dir, isAr, locale } = useI18n();
@@ -17,7 +17,7 @@ export default function PricingPage() {
   const currencyLocale = locale === "ar" ? "ar" : "en";
 
   // State to toggle billing cycle: 'monthly' | 'annually'
-  const [billingCycle, setBillingCycle] = useState("monthly");
+  const [billingCycle, setBillingCycle] = useState("annually");
   
   // State for FAQ accordion
   const [activeFaq, setActiveFaq] = useState(null);
@@ -28,40 +28,37 @@ export default function PricingPage() {
 
   const faqs = [
     {
-      q: isAr ? "هل أحتاج إلى بطاقة ائتمان للبدء بالخطة المجانية؟" : "Do I need a credit card to start the free plan?",
-      a: isAr 
-        ? "لا، لا تحتاج إلى بطاقة ائتمان على الإطلاق. يمكنك إنشاء قائمة طعامك واستخدامها مجاناً للأبد دون الحاجة لأي تفاصيل دفع." 
-        : "No, you do not need a credit card at all. You can build your menu and use it for free forever without entering any payment details."
+      q: isAr ? "هل أحتاج بطاقة ائتمان للتجربة؟" : "Do I need a credit card for the trial?",
+      a: isAr
+        ? `لا. عند التسجيل تحصل على ${TRIAL_DAYS} يوم تجربة Starter بدون أي تفاصيل دفع.`
+        : `No. Register to get a ${TRIAL_DAYS}-day Starter trial with no payment details.`,
     },
     {
-      q: isAr ? "كيف يتم تفعيل خطة Pro المدفوعة؟" : "How is the Pro plan activated?",
-      a: isAr 
-        ? "لتسهيل المدفوعات المحلية، نقوم بتفعيل الاشتراكات بالتنسيق المباشر مع مندوب المبيعات أو الإدارة، حيث ندعم الدفع عبر زين كاش، آسيا حوالة، أو الدفع النقدي." 
-        : "To facilitate local payments, subscriptions are activated via direct coordination with your sales rep or platform admin. We support Zain Cash, AsiaHawala, or cash payments."
+      q: isAr ? "ماذا يحدث بعد التجربة؟" : "What happens after the trial?",
+      a: isAr
+        ? "بدون اشتراك، تتوقف لوحة التحكم والقائمة العامة حتى تدفع Starter أو Growth."
+        : "Without a subscription, your dashboard and public menu go offline until you pay for Starter or Growth.",
     },
     {
-      q: isAr ? "هل يمكنني الترقية أو إلغاء اشتراكي في أي وقت؟" : "Can I upgrade or cancel my subscription anytime?",
-      a: isAr 
-        ? "نعم، يمكنك الترقية إلى خطط أعلى أو إلغاء اشتراكك متى تشاء. عند إلغاء اشتراك Pro، ستظل خدمتك فعالة حتى نهاية فترة الفوترة الحالية دون أي رسوم إضافية." 
-        : "Yes, you can upgrade to higher tiers or cancel your subscription at any time. If you cancel, your Pro service will remain active until the end of your current billing period."
+      q: isAr ? "كيف أدفع؟" : "How do I pay?",
+      a: isAr
+        ? "من لوحة التحكم → الفوترة عبر AlQaseh، أو تفعيل يدوي من فريق المبيعات."
+        : "From Dashboard → Billing via AlQaseh, or manual activation by our sales team.",
     },
     {
-      q: isAr ? "هل تدعم المنصة الفروع المتعددة أو مجموعات المطاعم؟" : "Does the platform support multiple branches or groups?",
-      a: isAr 
-        ? "نعم بالتأكيد! تتيح لك خطة Pro إنشاء عدد غير محدود من قوائم الطعام (Menus)، وهو ما يمكنّك من إدارة جميع فروعك وقوائمك من لوحة تحكم موحدة ومترابطة." 
-        : "Yes, absolutely! The Pro plan allows you to create unlimited menus, making it easy to manage all your branches and templates from a single, unified dashboard."
-    }
+      q: isAr ? "هل يمكن الترقية إلى Growth؟" : "Can I upgrade to Growth?",
+      a: isAr ? "نعم، في أي وقت من صفحة الفوترة." : "Yes, anytime from the billing page.",
+    },
   ];
 
   const comparisonFeatures = [
-    { name: isAr ? "عدد قوائم الطعام النشطة" : "Active Menus Limit", free: "1", pro: isAr ? "غير محدود" : "Unlimited" },
-    { name: isAr ? "عدد الأصناف المتاحة" : "Available Items Limit", free: "40", pro: isAr ? "غير محدود" : "Unlimited" },
-    { name: isAr ? "مجموعات القوالب المتاحة" : "Available Design Templates", free: isAr ? "القوالب الأساسية فقط" : "Starter Templates", pro: isAr ? "جميع القوالب (الاحترافية والحديثة)" : "All Templates (Pro & Space)" },
-    { name: isAr ? "محرر المظهر المتقدم" : "Advanced Visual Editor", free: isAr ? "محدود" : "Basic", pro: isAr ? "مفتوح بالكامل مع تحكم مخصص" : "Fully unlocked (colors, covers, logos)" },
-    { name: isAr ? "التحليلات وتقارير الأداء" : "Analytics & Reports", free: isAr ? "غير متوفر" : "Not Available", pro: isAr ? "مشمول (أعداد الزيارات، تفاعل الأصناف)" : "Included (visits, order stats)" },
-    { name: isAr ? "إدارة طلبات الطاولة المباشرة" : "Live Table Ordering Flow", free: isAr ? "محدود" : "Basic", pro: isAr ? "مشمول بالكامل مع لوحة كاشير" : "Fully included with cashier features" },
-    { name: isAr ? "أدوار الموظفين والكاشير" : "Staff & Cashier Management", free: isAr ? "غير متوفر" : "Not Available", pro: isAr ? "مشمول" : "Included" },
-    { name: isAr ? "الدعم الفني وتحديثات المنصة" : "Support & Updates", free: isAr ? "دعم مجتمعي" : "Community support", pro: isAr ? "دعم مباشر ذو أولوية 24/7" : "Priority 24/7 direct support" }
+    { name: isAr ? "تجربة مجانية" : "Free trial", starter: `${TRIAL_DAYS} ${isAr ? "يوم" : "days"}`, growth: `${TRIAL_DAYS} ${isAr ? "يوم" : "days"}` },
+    { name: isAr ? "قوائم نشطة" : "Active menus", starter: "1", growth: isAr ? "غير محدود" : "Unlimited" },
+    { name: isAr ? "الأصناف" : "Menu items", starter: "150", growth: "500" },
+    { name: isAr ? "القوالب" : "Templates", starter: "Starter", growth: isAr ? "الكل" : "All" },
+    { name: isAr ? "التحليلات" : "Analytics", starter: "—", growth: isAr ? "مشمول" : "Included" },
+    { name: "Ayan / mo", starter: "50", growth: "150" },
+    { name: isAr ? "استيراد صور / شهر" : "Photo imports / mo", starter: "3", growth: "10" },
   ];
 
   return (
@@ -82,9 +79,9 @@ export default function PricingPage() {
               {isAr ? "خطط مرنة تناسب حجم مطعمك" : "Flexible plans that scale with you"}
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-ash">
-              {isAr 
-                ? "ابدأ بتجربة قائمة طعامك مجاناً، وقم بالترقية عندما تحتاج فروعاً أكثر وتخصيصاً أعمق لأدوات التشغيل والمظهر." 
-                : "Start building your menu for free, and upgrade whenever you need more branches, advanced tools, or priority support."}
+              {isAr
+                ? `سجّل وابدأ بتجربة Starter ${TRIAL_DAYS} يوماً. بعدها اختر Starter أو Growth سنوياً.`
+                : `Register for a ${TRIAL_DAYS}-day Starter trial, then choose Starter or Growth annually.`}
             </p>
 
             {/* Billing cycle toggle button */}
@@ -122,41 +119,37 @@ export default function PricingPage() {
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
           <div className="grid gap-8 lg:grid-cols-2 lg:items-stretch">
             {plans.map((plan) => {
-              const isPro = plan.id === "pro";
-              // Calculate pricing details based on toggle state
-              const calculatedPrice = billingCycle === "annually" 
-                ? plan.priceIqd * 12 * 0.8  // 20% discount on annual
-                : plan.priceIqd;
+              const isGrowth = plan.id === "growth";
+              const calculatedPrice = plan.priceIqd;
 
               return (
                 <article
                   key={plan.id}
                   className={cn(
                     "rounded-3xl p-8 transition duration-300 transform hover:-translate-y-1 flex flex-col justify-between relative",
-                    isPro 
-                      ? "bg-gradient-to-br from-zinc-900 via-zinc-950 to-black text-white shadow-2xl border-2 border-brand/35 hover:shadow-brand/20" 
+                    isGrowth
+                      ? "bg-gradient-to-br from-zinc-900 via-zinc-950 to-black text-white shadow-2xl border-2 border-brand/35 hover:shadow-brand/20"
                       : "bg-white text-ink border border-black/5 shadow-md hover:shadow-xl hover:border-brand/20"
                   )}
                 >
-                  {/* Glowing red accent for Pro */}
-                  {isPro && (
+                  {isGrowth && (
                     <div className="absolute top-0 right-1/2 translate-x-1/2 h-[3px] w-1/2 bg-gradient-to-r from-transparent via-brand to-transparent" aria-hidden />
                   )}
 
                   <div>
                     {/* Header of Card */}
                     <div className="flex items-center justify-between">
-                      <h3 className={cn("text-xl font-bold", isPro ? "text-white" : "text-ink")}>
+                      <h3 className={cn("text-xl font-bold", isGrowth ? "text-white" : "text-ink")}>
                         {isAr ? plan.name.ar : plan.name.en}
                       </h3>
-                      {isPro && (
+                      {isGrowth && (
                         <span className="rounded-full bg-brand px-3 py-1 text-xs font-extrabold text-white uppercase tracking-wider animate-pulse shadow-md shadow-brand/30">
                           {isAr ? "الأكثر شعبية" : "Popular"}
                         </span>
                       )}
                     </div>
 
-                    <p className={cn("mt-4 text-sm leading-6", isPro ? "text-zinc-300" : "text-ash")}>
+                    <p className={cn("mt-4 text-sm leading-6", isGrowth ? "text-zinc-300" : "text-ash")}>
                       {isAr ? plan.summary.ar : plan.summary.en}
                     </p>
 
@@ -168,10 +161,8 @@ export default function PricingPage() {
                           : formatMenuCurrency(calculatedPrice, "IQD", currencyLocale)}
                       </span>
                       {calculatedPrice > 0 && (
-                        <span className={cn("text-xs font-semibold", isPro ? "text-zinc-400" : "text-ash")}>
-                          {billingCycle === "annually" 
-                            ? (isAr ? "/سنوياً" : "/year") 
-                            : (isAr ? "/شهرياً" : "/month")}
+                        <span className={cn("text-xs font-semibold", isGrowth ? "text-zinc-400" : "text-ash")}>
+                          {isAr ? "/سنوياً" : "/year"}
                         </span>
                       )}
                     </div>
@@ -187,10 +178,10 @@ export default function PricingPage() {
                     <ul className="mt-8 space-y-4 border-t border-black/5 pt-6 lg:border-white/5">
                       {(isAr ? plan.features.ar : plan.features.en).map((feature) => (
                         <li key={feature} className="flex items-start gap-3 text-sm">
-                          <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold", isPro ? "bg-brand/20 text-brand" : "bg-zinc-100 text-zinc-700")}>
+                          <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold", isGrowth ? "bg-brand/20 text-brand" : "bg-zinc-100 text-zinc-700")}>
                             ✓
                           </span>
-                          <span className={isPro ? "text-zinc-200" : "text-graphite"}>{feature}</span>
+                          <span className={isGrowth ? "text-zinc-200" : "text-graphite"}>{feature}</span>
                         </li>
                       ))}
                     </ul>
@@ -199,17 +190,15 @@ export default function PricingPage() {
                   {/* Action CTA */}
                   <div className="mt-8 pt-4">
                     <Link
-                      href={plan.id === "free" ? "/auth/register" : "/dashboard/billing"}
+                      href="/auth/register"
                       className={cn(
                         "w-full text-center py-3.5 text-sm font-bold rounded-2xl shadow-sm transition-all duration-300 block",
-                        isPro 
-                          ? landingCtaPrimaryOnDark 
-                          : landingCtaPrimary
+                        isGrowth ? landingCtaPrimaryOnDark : landingCtaPrimary,
                       )}
                     >
                       {isAr ? plan.cta.ar : plan.cta.en}
                     </Link>
-                    <p className={cn("mt-3 text-center text-xs", isPro ? "text-zinc-500" : "text-ash")}>
+                    <p className={cn("mt-3 text-center text-xs", isGrowth ? "text-zinc-500" : "text-ash")}>
                       {isAr ? plan.note.ar : plan.note.en}
                     </p>
                   </div>
@@ -238,15 +227,15 @@ export default function PricingPage() {
                 <tr className="border-b border-black/5 bg-zinc-50/50 font-semibold text-ink">
                   <th className="px-6 py-4 text-start font-bold">{isAr ? "الميزة / الصلاحية" : "Feature / Capacity"}</th>
                   <th className="px-6 py-4 text-start w-1/4 font-bold">{isAr ? "خطة البداية (Starter)" : "Starter Plan"}</th>
-                  <th className="px-6 py-4 text-start w-1/4 font-bold text-brand">{isAr ? "خطة المحترفين (Pro)" : "Pro Plan"}</th>
+                  <th className="px-6 py-4 text-start w-1/4 font-bold text-brand">{isAr ? "Growth" : "Growth"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/5 text-graphite">
                 {comparisonFeatures.map((feat, idx) => (
                   <tr key={idx} className="hover:bg-zinc-50/30 transition duration-150">
                     <td className="px-6 py-4 font-medium text-ink">{feat.name}</td>
-                    <td className="px-6 py-4 font-normal">{feat.free}</td>
-                    <td className="px-6 py-4 font-semibold text-zinc-900">{feat.pro}</td>
+                    <td className="px-6 py-4 font-normal">{feat.starter}</td>
+                    <td className="px-6 py-4 font-semibold text-zinc-900">{feat.growth}</td>
                   </tr>
                 ))}
               </tbody>
