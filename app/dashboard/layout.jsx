@@ -335,6 +335,7 @@ function DashboardLayoutInner({ children }) {
   const [aiOnboardingInitialMode, setAiOnboardingInitialMode] = useState("photo");
   const [queryAiOnboardOpen, setQueryAiOnboardOpen] = useState(false);
 
+  const isCashier = authUser?.role === "cashier";
   const needsActiveMenu = pathRequiresActiveMenu(pathname);
   const isBillingRoute = pathname === "/dashboard/billing" || pathname.startsWith("/dashboard/billing/");
   const subscriptionBlocked =
@@ -508,7 +509,6 @@ function DashboardLayoutInner({ children }) {
   }, [pathname, loadMenus]);
 
   const activeMenuName = activeMenu?.name || t("dash.switchMenu.placeholder");
-  const isCashier = authUser?.role === "cashier";
   const isPlatformAdminUser = isPlatformAdmin(authUser);
   const isSalesUser = authUser?.role === "sales_rep" || authUser?.role === "sales_manager";
 
