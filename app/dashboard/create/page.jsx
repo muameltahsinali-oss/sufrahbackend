@@ -15,7 +15,7 @@ import { getAuthUser } from "../../../lib/authSession";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { listPublishedTemplateIds } from "../../../templates/registry";
 import MenuAssetUploadField from "../../../components/dashboard/MenuAssetUploadField";
-import { TemplateStylePreview } from "../../../components/templates/TemplateStylePreview";
+import TemplateLivePreview from "../../../components/templates/TemplateLivePreview";
 import { uploadMenuImage } from "../../../lib/api/menuAssetUpload";
 import MenuPhotoAiLauncher from "../../../components/dashboard/MenuPhotoAiLauncher";
 
@@ -568,8 +568,13 @@ export default function CreateMenuWizardPage() {
                       ) : null}
                       <div className="text-sm font-semibold text-zinc-900">{t(`create.template.${tid}.name`)}</div>
                       <div className="mt-1 text-xs text-zinc-600">{t(`create.template.${tid}.desc`)}</div>
-                      <div className="mt-3 overflow-hidden rounded-lg border border-zinc-200/80">
-                        <TemplateStylePreview templateId={tid} className="h-28 w-full" />
+                      <div className="mt-3 aspect-[4/3] overflow-hidden rounded-lg border border-zinc-200/80">
+                        <TemplateLivePreview
+                          templateId={tid}
+                          variant="card"
+                          menuName={draft.name || undefined}
+                          className="h-full w-full"
+                        />
                       </div>
                     </button>
                   );
