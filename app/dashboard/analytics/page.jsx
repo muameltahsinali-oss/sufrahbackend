@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../../store/menuContext";
 import { useUserPlanStore } from "../../../store/userPlanStore";
-import { canAccessFeature } from "../../../lib/permissions";
+import { isEntitled } from "../../../lib/permissions";
+import { canConsumeAiQuota } from "../../../lib/saas/aiQuotas";
 import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
 import { Skeleton } from "../../../components/ui/Skeleton";
 import { Button } from "../../../components/ui/Button";
@@ -129,7 +130,8 @@ export default function AnalyticsPage() {
   const [aiData, setAiData] = useState(null);
   const [aiError, setAiError] = useState("");
 
-  const analyticsAllowed = canAccessFeature(planUser, "analytics").allowed;
+  const entitled = isEntitled(planUser);
+  const aiInsightQuota = canConsumeAiQuota(planUser, "ai_insight");
 
   const currency = useMemo(
     () =>
@@ -154,7 +156,7 @@ export default function AnalyticsPage() {
   }, [hydrated, activeMenu, router]);
 
   async function fetchAnalytics() {
-    if (!isAuthenticated() || !analyticsAllowed || !activeMenu?.id) return;
+    if (!isAuthenticated() || !entitled || !activeMenu?.id) return;
     setLoading(true);
     setError("");
     try {
@@ -168,7 +170,7 @@ export default function AnalyticsPage() {
   }
 
   async function fetchAiInsights() {
-    if (!activeMenu?.id) return;
+    if (!activeMenu?.id || !aiInsightQuota.allowed) return;
     setAiLoading(true);
     setAiError("");
     try {
@@ -183,12 +185,12 @@ export default function AnalyticsPage() {
   }
 
   useEffect(() => {
-    if (activeMenu?.id && analyticsAllowed) fetchAnalytics();
-  }, [activeMenu?.id, analyticsAllowed]);
+    if (activeMenu?.id && entitled) fetchAnalytics();
+  }, [activeMenu?.id, entitled]);
 
   if (!planHydrated) return <Skeleton className="h-40 w-full" />;
 
-  if (!analyticsAllowed) {
+  if (!entitled) {
     return (
       <div className="space-y-6">
         <h1 className="text-xl font-bold">{t("analytics.title")}</h1>
@@ -347,11 +349,30 @@ export default function AnalyticsPage() {
                     {t("analytics.v3.aiInsights") || "Gemini AI Insights"}
                   </h2>
                   <p className="opacity-90 mt-2">
-                    Automated analysis of your restaurant&apos;s performance.
+                    {locale === "ar"
+                      ? "تقرير ملخّص بالذكاء الاصطناعي — باقي التحليلات (مخططات وطلبات) متاحة بدون حد."
+                      : "AI summary report — standard charts and metrics stay unlimited."}
+                  </p>
+                  <p className="mt-3 text-sm font-medium text-indigo-100">
+                    {locale === "ar"
+                      ? `الحصة الشهرية: ${aiInsightQuota.used}/${aiInsightQuota.limit} تقارير`
+                      : `Monthly quota: ${aiInsightQuota.used}/${aiInsightQuota.limit} reports`}
                   </p>
                 </div>
                 <CardContent className="p-6">
-                  {!aiData && !aiLoading && !aiError && (
+                  {!aiInsightQuota.allowed ? (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-center">
+                      <p className="text-sm font-semibold text-amber-900">
+                        {locale === "ar"
+                          ? "استنفدت تقارير AI لهذا الشهر. باقي التحليلات ما زالت متاحة في التبويبات الأخرى."
+                          : "You have used all AI reports for this month. Other analytics tabs remain available."}
+                      </p>
+                      <Button className="mt-4" onClick={() => router.push("/dashboard/billing")}>
+                        {t("analytics.viewPlans")}
+                      </Button>
+                    </div>
+                  ) : null}
+                  {!aiData && !aiLoading && !aiError && aiInsightQuota.allowed && (
                     <div className="text-center py-10">
                       <Button onClick={fetchAiInsights} className="bg-indigo-600 hover:bg-indigo-700">
                         <Sparkles className="w-4 h-4 mr-2" />

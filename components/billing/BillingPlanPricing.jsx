@@ -139,8 +139,8 @@ export default function BillingPlanPricing({
       {
         key: "analytics",
         label: isAr ? "لوحة التحليلات" : "Analytics dashboard",
-        starter: "—",
-        growth: isAr ? "مشمول" : "Included",
+        starter: isAr ? "مفتوح" : "Unlimited",
+        growth: isAr ? "مفتوح" : "Unlimited",
       },
       {
         key: "editor",

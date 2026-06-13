@@ -20,8 +20,8 @@ let mockSubscriptionStatus = process.env.E2E_SUBSCRIPTION_STATUS || "trialing";
 let mockUsage = { ayan: 0, photo_import: 0, voice_import: 0, ai_insight: 0 };
 
 const mockQuotas = {
-  starter: { ayan: 50, photo_import: 3, voice_import: 3, ai_insight: 2 },
-  growth: { ayan: 150, photo_import: 10, voice_import: 10, ai_insight: 8 },
+  starter: { ayan: 100, photo_import: 9, voice_import: 15, ai_insight: 2 },
+  growth: { ayan: 300, photo_import: 25, voice_import: 35, ai_insight: 8 },
 };
 
 const mockPlans = [

@@ -56,9 +56,11 @@ export default function PricingPage() {
     { name: isAr ? "قوائم نشطة" : "Active menus", starter: "1", growth: isAr ? "غير محدود" : "Unlimited" },
     { name: isAr ? "الأصناف" : "Menu items", starter: "150", growth: "500" },
     { name: isAr ? "القوالب" : "Templates", starter: "Starter", growth: isAr ? "الكل" : "All" },
-    { name: isAr ? "التحليلات" : "Analytics", starter: "—", growth: isAr ? "مشمول" : "Included" },
-    { name: "Ayan / mo", starter: "50", growth: "150" },
-    { name: isAr ? "استيراد صور / شهر" : "Photo imports / mo", starter: "3", growth: "10" },
+    { name: isAr ? "التحليلات (مخططات)" : "Analytics (charts)", starter: isAr ? "مفتوح" : "Unlimited", growth: isAr ? "مفتوح" : "Unlimited" },
+    { name: isAr ? "تقارير AI" : "AI reports / mo", starter: "2", growth: "8" },
+    { name: "Ayan / mo", starter: "100", growth: "300" },
+    { name: isAr ? "استيراد صور / شهر" : "Photo imports / mo", starter: "9", growth: "25" },
+    { name: isAr ? "استيراد صوت / شهر" : "Voice imports / mo", starter: "15", growth: "35" },
   ];
 
   return (
