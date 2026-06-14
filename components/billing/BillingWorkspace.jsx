@@ -22,6 +22,7 @@ import { TRIAL_DAYS } from "../../lib/saas/planContract";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { formatAdminMinorUnits } from "../../lib/currencyFormat";
 import { setAuthUser } from "../../lib/authSession";
+import { formatBillingError } from "../../lib/billing/billingErrors";
 
 const BILLING_PAYMENT_STORAGE_KEY = "tawlah_billing_payment_id";
 
@@ -127,7 +128,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
             }
           } catch (e) {
             setPollMessage("");
-            setError(e?.message || t("billing.failed"));
+            setError(formatBillingError(e?.message, t));
             clearBillingReturnState();
             return;
           }
@@ -191,7 +192,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
       } catch (e) {
         if (!cancelled) {
           setPlans([]);
-          if (e?.status !== 503) setError(e?.message || "Error");
+          if (e?.status !== 503) setError(formatBillingError(e?.message, t));
         }
       } finally {
         if (!cancelled) setLoadingPlans(false);
@@ -236,7 +237,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
       if (!payUrl) throw new Error(t("billing.failed"));
       window.location.href = payUrl;
     } catch (e) {
-      setError(e?.message || t("billing.failed"));
+      setError(formatBillingError(e?.message, t));
       setCheckoutPlanId(null);
     }
   }
