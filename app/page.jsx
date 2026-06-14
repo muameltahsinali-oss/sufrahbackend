@@ -1,9 +1,9 @@
 import { LandingPage } from "../components/landing/LandingPage";
 
 export const metadata = {
-  title: "Tawlah — Create a digital restaurant menu that drives more orders",
+  title: "Tawlah — Digital restaurant menu from a photo | Image to Menu",
   description:
-    "Turn your restaurant menu into a modern ordering experience with QR menus, instant updates, and a simple dashboard.",
+    "Turn a photo of your paper menu into a digital QR menu with AI. Manage items, receive orders, and update prices instantly.",
 };
 
 export default function HomePage() {

@@ -1,21 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { LanguageToggle } from "../ui/LanguageToggle";
 import { BrandLogo } from "../ui/BrandLogo";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { isAuthenticated } from "../../lib/auth";
+import { getLandingWhatsAppUrl } from "../../lib/landing/landingContact";
 import { cn } from "../ui/cn";
-import { landingCtaPrimarySm } from "./ctaStyles";
+import { landingCtaPrimarySm, landingCtaSecondary } from "./ctaStyles";
 
 export function LandingNav({ className }) {
   const pathname = usePathname();
-  const { t, isAr } = useI18n();
+  const { isAr } = useI18n();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const whatsappUrl = getLandingWhatsAppUrl(isAr);
 
   useEffect(() => {
     const syncAuth = () => setLoggedIn(isAuthenticated());
@@ -32,9 +34,7 @@ export function LandingNav({ className }) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Close mobile nav on path changes
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileNavOpen(false);
   }, [pathname]);
 
@@ -43,10 +43,10 @@ export function LandingNav({ className }) {
   };
 
   const navLinks = [
+    { href: getLinkHref("#demo"), label: isAr ? "Image to Menu" : "Image to Menu" },
     { href: getLinkHref("#how-it-works"), label: isAr ? "كيف تعمل" : "How It Works" },
-    { href: getLinkHref("#features"), label: isAr ? "المميزات" : "Features" },
+    { href: getLinkHref("#showcase"), label: isAr ? "قوائم حية" : "Live Menus" },
     { href: "/pricing", label: isAr ? "الأسعار" : "Pricing" },
-    { href: "/contact-us", label: isAr ? "تواصل معنا" : "Contact Us" },
   ];
 
   return (
@@ -59,7 +59,6 @@ export function LandingNav({ className }) {
         className
       )}
     >
-      {/* Subtle Red Top Accent line */}
       <div className="h-[3px] w-full bg-brand animate-pulse duration-[3000ms]" />
 
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
@@ -67,7 +66,6 @@ export function LandingNav({ className }) {
           <BrandLogo isAr={isAr} priority />
         </Link>
 
-        {/* Desktop Nav */}
         <nav className="hidden items-center gap-1.5 text-sm font-medium text-ash lg:flex">
           {navLinks.map((l) => (
             <Link
@@ -78,19 +76,29 @@ export function LandingNav({ className }) {
               {l.label}
             </Link>
           ))}
-          
+
+          {whatsappUrl ? (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="transition-all duration-200 hover:text-[#25D366] px-3 py-1.5 rounded-lg hover:bg-[#25D366]/5"
+            >
+              {isAr ? "واتساب" : "WhatsApp"}
+            </a>
+          ) : null}
+
           <Link
             href={loggedIn ? "/dashboard" : "/auth/register"}
             className={cn(landingCtaPrimarySm, "shadow-md hover:shadow-brand/20 ms-2")}
           >
             {loggedIn
               ? isAr ? "لوحة التحكم" : "Dashboard"
-              : isAr ? "أنشئ قائمة مجانية" : "Create Free Menu"}
+              : isAr ? "ابدأ الآن" : "Get started"}
           </Link>
           <LanguageToggle variant="icon" className="ms-1" />
         </nav>
 
-        {/* Mobile controls */}
         <div className="flex items-center gap-2 lg:hidden">
           <LanguageToggle variant="icon" />
           <button
@@ -114,7 +122,6 @@ export function LandingNav({ className }) {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileNavOpen && (
         <div className="border-t border-brand/10 bg-paper/95 backdrop-blur-lg px-4 py-6 sm:px-6 lg:hidden shadow-xl animate-in slide-in-from-top-5 duration-200">
           <nav className="flex flex-col gap-1 text-base font-semibold text-graphite">
@@ -128,9 +135,21 @@ export function LandingNav({ className }) {
                 {l.label}
               </Link>
             ))}
-            
+
+            {whatsappUrl ? (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileNavOpen(false)}
+                className="rounded-xl px-4 py-3 hover:bg-[#25D366]/10 hover:text-[#25D366] transition duration-200"
+              >
+                {isAr ? "تواصل عبر واتساب" : "Chat on WhatsApp"}
+              </a>
+            ) : null}
+
             <div className="my-3 border-t border-brand/5" />
-            
+
             <div className="flex flex-col gap-2">
               <Link
                 href={loggedIn ? "/dashboard" : "/auth/register"}
@@ -139,13 +158,13 @@ export function LandingNav({ className }) {
               >
                 {loggedIn
                   ? isAr ? "لوحة التحكم" : "Dashboard"
-                  : isAr ? "أنشئ قائمة مجانية" : "Create Free Menu"}
+                  : isAr ? "ابدأ الآن" : "Get started"}
               </Link>
-              
+
               {!loggedIn && (
                 <Link
                   href="/auth/login"
-                  className="flex w-full items-center justify-center rounded-xl border border-black/10 bg-white py-3 text-sm font-semibold text-ink transition hover:bg-zinc-50"
+                  className={cn("w-full justify-center py-3 text-sm font-semibold", landingCtaSecondary)}
                   onClick={() => setMobileNavOpen(false)}
                 >
                   {isAr ? "تسجيل الدخول" : "Sign in"}

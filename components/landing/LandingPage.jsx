@@ -3,12 +3,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { gsap, registerLandingGsap } from "../../lib/landing/gsapClient";
-import { isAuthenticated } from "../../lib/auth";
 import { BeforeAfterSection } from "./BeforeAfterSection";
 import { LandingFooter } from "./LandingFooter";
-import { LanguageToggle } from "../ui/LanguageToggle";
-import { BrandLogo } from "../ui/BrandLogo";
 import { LandingNav } from "./LandingNav";
+import { LandingProductDemo } from "./LandingProductDemo";
+import { LandingWhatsAppButton } from "./LandingWhatsAppButton";
+import { RestaurantsSection } from "./RestaurantsSection";
+import { ShowcaseMenusSection } from "./ShowcaseMenusSection";
+import { useLandingPartners } from "../../lib/landing/useLandingPartners";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 import {
@@ -23,53 +25,35 @@ import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { getPlanCatalog } from "../../lib/saas/planCatalog";
 
 const heroHighlights = [
-  { en: "Voice-first menu setup", ar: "إدخال صوتي سريع" },
+  { en: "Image to menu with AI", ar: "من صورة إلى منيو بالذكاء الاصطناعي" },
   { en: "QR ready in minutes", ar: "QR جاهز خلال دقائق" },
-  { en: "Mobile-ready from day one", ar: "جاهز للموبايل من أول يوم" },
-];
-
-const proof = [
-  { label: { en: "Setup time", ar: "وقت الإعداد" }, value: { en: "10 minutes", ar: "10 دقائق" } },
-  { label: { en: "Price updates", ar: "تحديث الأسعار" }, value: { en: "Instant", ar: "فوري" } },
-  { label: { en: "Ordering flow", ar: "رحلة الطلب" }, value: { en: "QR to checkout", ar: "من QR إلى الطلب" } },
+  { en: "Mobile orders from day one", ar: "طلبات موبايل من أول يوم" },
 ];
 
 const stepFlow = [
   {
     id: "1",
-    title: { en: "Speak your menu", ar: "احجي المنيو بصوتك" },
-    detail: { en: "Say dish names and prices naturally, and let the system structure everything.", ar: "قول أسماء الأطباق والأسعار بشكل طبيعي وخلي النظام يرتب كلشي." },
+    title: { en: "Photograph your menu", ar: "صوّر قائمتك الورقية" },
+    detail: {
+      en: "Upload a photo or PDF — Tawlah reads items and prices with AI (Image to Menu).",
+      ar: "ارفع صورة أو PDF — طاولة تقرأ الأصناف والأسعار بالذكاء الاصطناعي (Image to Menu).",
+    },
   },
   {
     id: "2",
-    title: { en: "Edit in seconds", ar: "عدّل إذا تحب" },
-    detail: { en: "Add photos or tweak any item quickly before publishing.", ar: "تقدر تضيف صور أو تعدّل أي شي بسهولة قبل النشر." },
+    title: { en: "Review and customize", ar: "راجع وخصّص" },
+    detail: {
+      en: "Add dish photos, pick a template, and adjust anything before publishing.",
+      ar: "أضف صور الأطباق، اختر قالباً، وعدّل أي شي قبل النشر.",
+    },
   },
   {
     id: "3",
-    title: { en: "Publish your link", ar: "انشر الرابط" },
-    detail: { en: "Get a ready menu link and share it instantly with customers.", ar: "يصير عندك منيو جاهز برابط خاص تقدر تشاركه فوراً." },
-  },
-];
-
-const previewTabs = [
-  {
-    id: "dashboard",
-    label: { en: "Dashboard", ar: "لوحة التحكم" },
-    title: { en: "Track performance and menu health", ar: "تابع الأداء وحالة القائمة" },
-    description: { en: "See visits, top items, and recent updates in a single overview.", ar: "شاهد الزيارات والأصناف الأفضل وآخر التحديثات في شاشة واحدة." },
-  },
-  {
-    id: "menu",
-    label: { en: "Menu", ar: "القائمة" },
-    title: { en: "Edit your menu with clear structure", ar: "عدّل القائمة بهيكل واضح" },
-    description: { en: "Organize categories and items, then publish changes instantly.", ar: "رتّب التصنيفات والأصناف ثم انشر التحديث فوراً." },
-  },
-  {
-    id: "orders",
-    label: { en: "Orders", ar: "الطلبات" },
-    title: { en: "Keep service flow under control", ar: "حافظ على سير الخدمة" },
-    description: { en: "Review incoming requests and reduce confusion during busy shifts.", ar: "راجع الطلبات الواردة وقلّل الضغط وقت الذروة." },
+    title: { en: "Share QR & link", ar: "شارك QR والرابط" },
+    detail: {
+      en: "Guests scan, browse, and order from their phone — you manage everything in one dashboard.",
+      ar: "الزبون يمسح ويتصفح ويطلب من جواله — وأنت تدير كلشي من لوحة واحدة.",
+    },
   },
 ];
 
@@ -90,30 +74,20 @@ const solutionRows = [
 
 const featureCards = [
   {
-    title: { en: "Voice input instead of typing", ar: "إدخال صوتي سريع بدل الكتابة" },
-    body: { en: "Describe your menu naturally and publish faster.", ar: "احجي المنيو بطريقتك وخلي النظام يبنيه بسرعة." },
+    title: { en: "Image to Menu (AI)", ar: "من صورة إلى منيو (AI)" },
+    body: {
+      en: "Snap your paper menu — AI extracts items, prices, and categories. Review before publish.",
+      ar: "صوّر المنيو الورقي — الذكاء الاصطناعي يستخرج الأصناف والأسعار. راجع قبل النشر.",
+    },
   },
   {
     title: { en: "Clean ready-made design", ar: "تصميم جاهز يطلع مرتب" },
     body: { en: "Get a polished menu layout without design effort.", ar: "شكله احترافي وجاهز بدون تعب تصميم." },
   },
   {
-    title: { en: "Link + QR + mobile ready", ar: "رابط خاص + QR + موبايل" },
-    body: { en: "Share one link, print QR, and manage updates anytime.", ar: "شارك رابطك، اطبع QR، وعدّل بأي وقت بسهولة." },
+    title: { en: "Link + QR + mobile orders", ar: "رابط + QR + طلبات موبايل" },
+    body: { en: "Share one link, print QR, and receive orders in your dashboard.", ar: "شارك رابطك، اطبع QR، واستقبل الطلبات في لوحتك." },
   },
-];
-
-const statusCycle = [
-  { en: "Preparing", ar: "قيد التحضير" },
-  { en: "Ready", ar: "جاهز" },
-  { en: "Out for table", ar: "في طريقه للطاولة" },
-];
-const demoFlowSteps = [
-  { id: 0, en: "Create menu", ar: "إنشاء القائمة" },
-  { id: 1, en: "Generate QR", ar: "إنشاء QR" },
-  { id: 2, en: "Customer interaction", ar: "تفاعل الزبون" },
-  { id: 3, en: "Order received", ar: "استلام الطلب" },
-  { id: 4, en: "Dashboard updates", ar: "تحديثات اللوحة" },
 ];
 
 const menuData = {
@@ -564,19 +538,18 @@ function HeroProductVisual({ isAr }) {
   );
 }
 
-function StepVisual({ stepId, liveStatus, menuPrice, lastUpdated, liveOrders, isAr, isActive }) {
+function StepVisual({ stepId, isAr, isActive }) {
   if (stepId === "1") {
     return (
       <div className={`rounded-lg border bg-white p-3 transition ${isActive ? "border-brand/35" : "border-black/5"}`}>
-        <p className="text-[11px] text-ash">{isAr ? "منشئ القائمة" : "Menu builder"}</p>
-        <div className="mt-2 space-y-1.5">
-          <div className="rounded bg-mist/40 px-2 py-1 text-[11px] text-graphite">Burgers</div>
-          <div className="rounded bg-mist/40 px-2 py-1 text-[11px] text-graphite">Main dishes</div>
-          <div className="rounded bg-mist/40 px-2 py-1 text-[11px] text-graphite">Drinks</div>
+        <p className="text-[11px] text-ash">{isAr ? "Image to Menu" : "Image to Menu"}</p>
+        <div className="mt-2 rounded-lg border-2 border-dashed border-brand/25 bg-brand/5 p-3 text-center">
+          <span className="text-lg" aria-hidden>📷</span>
+          <p className="mt-1 text-[10px] font-medium text-brand">{isAr ? "رفع صورة المنيو" : "Upload menu photo"}</p>
         </div>
         <div className="mt-2 flex items-center justify-between rounded border border-black/5 bg-mist/40 px-2 py-1 text-[10px]">
-          <span className="text-ash">{isAr ? "تم تعديل Chicken Bowl" : "Chicken Bowl edited"}</span>
-          <span className="font-medium text-ink">{menuPrice}</span>
+          <span className="text-ash">{isAr ? "AI يستخرج الأصناف…" : "AI extracting items…"}</span>
+          <span className="font-medium text-brand">✓</span>
         </div>
       </div>
     );
@@ -593,8 +566,8 @@ function StepVisual({ stepId, liveStatus, menuPrice, lastUpdated, liveOrders, is
             ))}
           </div>
           <div className="text-[10px] text-ash">
-            <p className="font-medium text-graphite">tawlah.app/almasa</p>
-            <p>{isAr ? `تم المسح ${liveOrders + 16} مرة اليوم` : `Scanned ${liveOrders + 16} times today`}</p>
+            <p className="font-medium text-graphite">tawlah.rest/menu</p>
+            <p>{isAr ? "QR جاهز للطباعة" : "QR ready to print"}</p>
           </div>
         </div>
       </div>
@@ -605,10 +578,10 @@ function StepVisual({ stepId, liveStatus, menuPrice, lastUpdated, liveOrders, is
     <div className={`rounded-lg border bg-white p-3 transition ${isActive ? "border-brand/35" : "border-black/5"}`}>
       <p className="text-[11px] text-ash">{isAr ? "طلبات مباشرة" : "Live orders"}</p>
       <div className="mt-2 flex items-center justify-between rounded bg-mist/40 px-2 py-1.5 text-[11px]">
-        <span className="text-graphite">Order #{liveOrders + 260}</span>
-        <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-brand">{liveStatus}</span>
+        <span className="text-graphite">{isAr ? "طلب #124" : "Order #124"}</span>
+        <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-brand">{isAr ? "جديد" : "New"}</span>
       </div>
-      <p className="mt-2 text-[10px] text-ash">{isAr ? `آخر تحديث ${lastUpdated}` : `Updated ${lastUpdated}`}</p>
+      <p className="mt-2 text-[10px] text-ash">{isAr ? "آخر تحديث: الآن" : "Updated: just now"}</p>
     </div>
   );
 }
@@ -628,152 +601,17 @@ function SolutionResponseItem({ problemLabel, solutionLabel, isAr }) {
   );
 }
 
-function PreviewPanel({ tab, liveOrders, liveStatus, menuPrice, lastUpdated, isAr }) {
-  if (tab === "menu") {
-    return (
-      <div className="rounded-xl border border-black/5 bg-white p-4">
-        <p className="text-xs text-ash">{isAr ? "محرر القائمة" : "Menu editor"}</p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-[170px_1fr]">
-          <div className="rounded-lg border border-black/5 p-2">
-            <p className="text-[11px] text-ash">{isAr ? "التصنيفات" : "Sections"}</p>
-            {["Breakfast", "Lunch", "Desserts"].map((s) => (
-              <div key={s} className="mt-1 rounded bg-mist/40 px-2 py-1 text-[11px] text-graphite">{s}</div>
-            ))}
-          </div>
-          <div className="rounded-lg border border-black/5 p-2">
-            <p className="text-[11px] text-ash">{isAr ? "الأصناف" : "Items"}</p>
-            {[
-              ["Egg Burrito", "$5.5"],
-              ["Chicken Wrap", menuPrice],
-              ["Orange Cake", "$4.0"],
-            ].map((item) => (
-              <div key={item[0]} className="mt-1 flex items-center justify-between rounded bg-mist/40 px-2 py-1 text-[11px]">
-                <span className="text-graphite">{item[0]}</span>
-                <span className="text-ash">{item[1]}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <p className="mt-2 text-[11px] text-ash">{isAr ? `آخر تعديل: ${lastUpdated}` : `Last menu edit: ${lastUpdated}`}</p>
-      </div>
-    );
-  }
-
-  if (tab === "orders") {
-    return (
-      <div className="rounded-xl border border-black/5 bg-white p-4">
-        <p className="text-xs text-ash">{isAr ? "لوحة الطلبات" : "Orders board"}</p>
-        <div className="mt-3 grid gap-2">
-          {[
-            [`#${liveOrders + 260}`, "2x Burger + Fries", liveStatus],
-            ["#285", "1x Pasta Alfredo", "Preparing"],
-            ["#286", "3x Iced Tea", "Ready"],
-          ].map((order, idx) => (
-            <div key={`${order[0]}-${idx}`} className="flex items-center justify-between rounded-lg border border-black/5 bg-mist/40 px-3 py-2">
-              <div>
-                <p className="text-xs font-medium text-graphite">{order[0]}</p>
-                <p className="text-[11px] text-ash">{order[1]}</p>
-              </div>
-              <span className="rounded-full bg-brand/10 px-2 py-1 text-[11px] text-brand">{order[2]}</span>
-            </div>
-          ))}
-          <p className="text-[11px] text-ash">{isAr ? `طابور مباشر: ${liveOrders} طلب اليوم` : `Live queue: ${liveOrders} orders today`}</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-xl border border-black/5 bg-white p-4">
-      <p className="text-xs text-ash">{isAr ? "نظرة عامة على اللوحة" : "Dashboard overview"}</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-black/5 p-3">
-          <p className="text-[11px] text-ash">{isAr ? "الزيارات" : "Visits"}</p>
-          <p className="mt-1 text-lg font-semibold text-ink">1,240</p>
-        </div>
-        <div className="rounded-lg border border-black/5 p-3">
-          <p className="text-[11px] text-ash">{isAr ? "التحويل" : "Conversion"}</p>
-          <p className="mt-1 text-lg font-semibold text-ink">37%</p>
-        </div>
-        <div className="rounded-lg border border-black/5 p-3">
-          <p className="text-[11px] text-ash">{isAr ? "أفضل تصنيف" : "Top category"}</p>
-          <p className="mt-1 text-sm font-semibold text-ink">{isAr ? "الأطباق الرئيسية" : "Mains"}</p>
-        </div>
-      </div>
-      <div className="mt-3 rounded-lg border border-black/5 p-3">
-        <p className="text-[11px] text-ash">{isAr ? "آخر نشاط" : "Recent activity"}</p>
-        <p className="mt-1 text-[11px] text-graphite">{isAr ? "تم تحديث سعر Grilled Salmon" : "Price updated for Grilled Salmon"}</p>
-      </div>
-    </div>
-  );
-}
-
 export function LandingPage() {
-  const { t, locale, dir, isAr } = useI18n();
+  const { locale, dir, isAr } = useI18n();
+  const { partners, loading: partnersLoading } = useLandingPartners();
   const currencyLocale = locale === "ar" ? "ar" : "en";
   const year = new Date().getFullYear();
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [activeTab, setActiveTab] = useState("dashboard");
-  const [liveOrders, setLiveOrders] = useState(24);
-  const [statusIndex, setStatusIndex] = useState(0);
-  const [menuPrice, setMenuPrice] = useState("$9.25");
-  const [lastUpdated, setLastUpdated] = useState(isAr ? "الآن" : "just now");
   const [activeStepId, setActiveStepId] = useState("1");
-  const [benefitView, setBenefitView] = useState("solution");
-  const [activeQuote, setActiveQuote] = useState(0);
-  const [liveEvent, setLiveEvent] = useState(isAr ? "تم تحديث صنف في المنيو" : "Menu item updated");
-  const [demoStep, setDemoStep] = useState(0);
   const rootRef = useRef(null);
   const heroCopyRef = useRef(null);
   const heroImageRef = useRef(null);
-  const previewPanelRef = useRef(null);
   const L = (v) => (typeof v === "string" ? v : v?.[locale] ?? v?.en ?? "");
   const landingPricingPlans = useMemo(() => getPlanCatalog(), []);
-  const activePreview = previewTabs.find((tab) => tab.id === activeTab) ?? previewTabs[0];
-  const liveStatus = L(statusCycle[statusIndex % statusCycle.length]);
-
-  useEffect(() => {
-    const syncAuth = () => setLoggedIn(isAuthenticated());
-    syncAuth();
-    window.addEventListener("storage", syncAuth);
-    return () => window.removeEventListener("storage", syncAuth);
-  }, []);
-
-  useEffect(() => {
-    const stepStatusMap = [0, 0, 1, 0, 1];
-    const stepEventEn = [
-      "Menu item updated",
-      "QR code generated",
-      "Customer scanned menu",
-      "New order received",
-      "Dashboard synced",
-    ];
-    const stepEventAr = [
-      "تم تحديث صنف في المنيو",
-      "تم إنشاء رمز QR",
-      "قام الزبون بمسح المنيو",
-      "تم استقبال طلب جديد",
-      "تمت مزامنة لوحة التحكم",
-    ];
-    const stepTab = ["menu", "menu", "menu", "orders", "dashboard"];
-    const stepCard = ["1", "2", "2", "3", "3"];
-
-    const ticker = window.setInterval(() => {
-      setDemoStep((current) => {
-        const next = (current + 1) % 5;
-        setActiveTab(stepTab[next]);
-        setActiveStepId(stepCard[next]);
-        setStatusIndex(stepStatusMap[next]);
-        setActiveQuote(next % 3);
-        setMenuPrice((value) => (value === "$9.25" ? "$9.50" : "$9.25"));
-        setLiveOrders((value) => (value >= 29 ? 24 : value + 1));
-        setLastUpdated(next === 4 ? (isAr ? "الآن" : "just now") : (isAr ? "منذ دقيقة" : "1 min ago"));
-        setLiveEvent(isAr ? stepEventAr[next] : stepEventEn[next]);
-        return next;
-      });
-    }, 3200);
-    return () => window.clearInterval(ticker);
-  }, [isAr]);
 
   useLayoutEffect(() => {
     registerLandingGsap();
@@ -913,11 +751,6 @@ export function LandingPage() {
     };
   }, []);
 
-  useLayoutEffect(() => {
-    if (!previewPanelRef.current) return;
-    gsap.fromTo(previewPanelRef.current, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.35, ease: "power1.out" });
-  }, [activeTab]);
-
   return (
     <div ref={rootRef} className="min-h-dvh bg-paper text-ink antialiased" dir={dir}>
       <LandingNav />
@@ -930,22 +763,22 @@ export function LandingPage() {
               data-hero-item
             >
               <span className="h-2 w-2 shrink-0 rounded-full bg-brand" />
-              {isAr ? "منيوك الجاهز يبدأ بصوتك" : "Build your menu by voice"}
+              {isAr ? "من صورة إلى منيو بالذكاء الاصطناعي" : "Image to menu with AI"}
             </div>
             <h1 className="mt-5 font-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl" data-hero-item>
-              {isAr ? "سوي منيو مطعمك خلال دقائق... بدون تعب" : "Create your restaurant menu in minutes, without the hassle."}
+              {isAr ? "صوّر قائمتك… وطاولة تبني منيوك خلال دقائق" : "Photograph your menu — Tawlah builds it in minutes"}
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-8 text-ash" data-hero-item>
               {isAr
-                ? "بدل إدخال كل صنف يدوي، احجي المنيو بصوتك وخلي النظام يرتب كلشي عنك."
-                : "Skip manual item entry. Speak your menu and let the system structure it for you."}
+                ? "ارفع صورة المنيو الورقي، ودع الذكاء الاصطناعي يستخرج الأصناف والأسعار. راجع، انشر QR، واستقبل الطلبات."
+                : "Upload a photo of your paper menu, let AI extract items and prices, review, publish QR, and receive orders."}
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4" data-hero-item>
               <Link href="/auth/register" className={cn(landingCtaPrimary)} data-hover="button">
-                {isAr ? "ابدأ الآن مجاناً" : "Start free now"}
+                {isAr ? "ابدأ الآن" : "Get started"}
               </Link>
-              <a href="#how-it-works" className={cn(landingCtaSecondary)} data-hover="button">
-                {isAr ? "شوف مثال حقيقي" : "See a real demo"}
+              <a href="#demo" className={cn(landingCtaSecondary)} data-hover="button">
+                {isAr ? "شاهد Image to Menu" : "See Image to Menu"}
               </a>
             </div>
             <div className="mt-7 flex flex-wrap gap-2" data-hero-item>
@@ -1053,6 +886,12 @@ export function LandingPage() {
           <BeforeAfterSection />
         </div>
 
+        <LandingProductDemo />
+
+        <ShowcaseMenusSection partners={partners} loading={partnersLoading} />
+
+        <RestaurantsSection partners={partners} loading={partnersLoading} />
+
         <section id="how-it-works" className="border-t border-black/5 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:translate-y-1">
             <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl" data-reveal>
@@ -1078,15 +917,7 @@ export function LandingPage() {
                     <h3 className="text-lg font-medium text-ink">{L(step.title)}</h3>
                     <p className="mt-1 text-sm text-ash">{L(step.detail)}</p>
                   </div>
-                  <StepVisual
-                    stepId={step.id}
-                    liveStatus={liveStatus}
-                    menuPrice={menuPrice}
-                    lastUpdated={lastUpdated}
-                    liveOrders={liveOrders}
-                    isAr={isAr}
-                    isActive={activeStepId === step.id}
-                  />
+                  <StepVisual stepId={step.id} isAr={isAr} isActive={activeStepId === step.id} />
                 </article>
               ))}
             </div>
@@ -1117,49 +948,10 @@ export function LandingPage() {
                     className={`mb-5 flex h-11 w-11 items-center justify-center rounded-lg text-lg ${index === 1 ? "bg-white/15 text-white" : "bg-brand/10 text-brand"
                       }`}
                   >
-                    {index === 0 ? "QR" : index === 1 ? "++" : "UI"}
+                    {index === 0 ? "AI" : index === 1 ? "UI" : "QR"}
                   </div>
                   <h3 className={`text-lg font-semibold ${index === 1 ? "text-white" : "text-ink"}`}>{L(card.title)}</h3>
                   <p className={`mt-3 text-sm leading-7 ${index === 1 ? "text-white/90" : "text-ash"}`}>{L(card.body)}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="how-it-works-legacy" className="hidden border-t border-black/5 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:translate-y-1">
-            <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl" data-reveal>{isAr ? "كيف تعمل" : "How it works"}</h2>
-            <p className="mt-2 text-sm text-ash">{isAr ? "ثلاث خطوات فقط للانتقال من الفوضى إلى تجربة بيع مرتبة." : "Just three steps to move from chaos to a polished selling experience."}</p>
-            <div className="mt-8 grid gap-6" data-stagger="steps">
-              {stepFlow.map((step, index) => (
-                <article
-                  key={step.id}
-                  className={`group grid items-center gap-6 rounded-xl border p-5 transition md:grid-cols-[auto_1fr_220px] md:p-6 hover:bg-white ${activeStepId === step.id ? "border-brand/35 bg-white" : "border-black/5 bg-mist/40"
-                    }`}
-                  data-stagger-item
-                  data-hover="card"
-                  onMouseEnter={() => setActiveStepId(step.id)}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
-                      {step.id}
-                    </span>
-                    {index < stepFlow.length - 1 ? <span className="hidden h-px w-12 bg-silver md:block" aria-hidden /> : null}
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-medium text-ink">{L(step.title)}</h3>
-                    <p className="mt-1 text-sm text-ash">{L(step.detail)}</p>
-                  </div>
-                  <StepVisual
-                    stepId={step.id}
-                    liveStatus={liveStatus}
-                    menuPrice={menuPrice}
-                    lastUpdated={lastUpdated}
-                    liveOrders={liveOrders}
-                    isAr={isAr}
-                    isActive={activeStepId === step.id}
-                  />
                 </article>
               ))}
             </div>
@@ -1214,7 +1006,7 @@ export function LandingPage() {
                     className={cn("mt-7 w-full", plan.highlight ? landingCtaPrimaryOnDark : landingCtaPrimary)}
                     data-hover="button"
                   >
-                    {isAr ? "أنشئ حسابك الآن" : "Create your account"}
+                    {isAr ? "ابدأ مع طاولة" : "Start with Tawlah"}
                   </Link>
                 </article>
               ))}
@@ -1226,13 +1018,13 @@ export function LandingPage() {
                   <p className="text-sm font-semibold text-ink">{isAr ? "جاهز تبدأ مع طاولة؟" : "Ready to start with Tawlah?"}</p>
                   <p className="mt-1 text-sm text-ash">
                     {isAr
-                      ? "أنشئ حسابك المجاني الآن، وابدأ تحويل قائمتك إلى تجربة طلب أسرع خلال دقائق."
-                      : "Create your free account now and turn your menu into a faster ordering experience in minutes."}
+                      ? "أنشئ حسابك وابدأ بتحويل قائمتك إلى تجربة رقمية خلال دقائق."
+                      : "Create your account and turn your menu into a digital experience in minutes."}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
                   <Link href="/auth/register" className={cn(landingCtaPrimarySm)} data-hover="button">
-                    {isAr ? "إنشاء حساب مجاني" : "Create free account"}
+                    {isAr ? "إنشاء حساب" : "Create account"}
                   </Link>
                   <Link href="/pricing" className={cn(landingCtaSecondary)} data-hover="button">
                     {isAr ? "تفاصيل الاشتراكات" : "Subscription details"}
@@ -1243,108 +1035,31 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="preview" className="hidden border-t border-black/5 bg-mist/40/60">
-          <div className="mx-auto max-w-6xl px-4 py-18 sm:px-6 lg:px-8 lg:-translate-y-1" data-reveal>
-            <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{isAr ? "داخل المنتج" : "Inside the product"}</h2>
-            <p className="mt-2 text-sm text-ash">
-              {isAr ? "شاهد كيف تتحول التعديلات والطلبات إلى تشغيل أوضح وأسرع." : "See how edits, orders, and operations come together in one cleaner flow."}
-            </p>
-            <div className="mt-6 inline-flex rounded-md border border-black/5 bg-white p-1">
-              {previewTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`rounded-md px-3 py-2 text-sm transition ${activeTab === tab.id ? "bg-brand text-white" : "text-ash hover:bg-mist"
-                    }`}
-                  data-hover="button"
-                >
-                  {L(tab.label)}
-                </button>
-              ))}
-            </div>
-            <div className="mt-8 grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-              <div>
-                <h3 className="text-xl font-semibold text-ink">{L(activePreview.title)}</h3>
-                <p className="mt-3 text-ash">{L(activePreview.description)}</p>
-                <p className="mt-2 text-xs text-ash">{isAr ? `آخر حدث: ${liveEvent}` : `Latest event: ${liveEvent}`}</p>
-                <dl className="mt-6 space-y-3">
-                  {proof.map((item) => (
-                    <div key={item.label.en} className="flex items-center justify-between border-b border-black/5 pb-2">
-                      <dt className="text-sm text-ash">{L(item.label)}</dt>
-                      <dd className="text-sm font-medium text-ink">{L(item.value)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-              <div ref={previewPanelRef} className="transition" data-hover="card">
-                <PreviewPanel
-                  tab={activePreview.id}
-                  liveOrders={liveOrders}
-                  liveStatus={liveStatus}
-                  menuPrice={menuPrice}
-                  lastUpdated={lastUpdated}
-                  isAr={isAr}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="hidden border-t border-black/5 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-18 sm:px-6 lg:px-8" data-reveal>
-            <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{isAr ? "دليل ثقة" : "Social proof"}</h2>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              <blockquote className={`rounded-xl border bg-white p-5 text-sm leading-6 text-graphite ${activeQuote === 0 ? "border-brand/35" : "border-black/5"}`} data-hover="card">
-                <div className="mb-3 flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-mist text-xs font-semibold text-graphite">RM</span>
-                  <span className="text-xs text-ash">{isAr ? "مدير مطعم" : "Restaurant manager"}</span>
-                </div>
-                {isAr ? '"نقدر نحدّث الأطباق خلال دقائق قبل الذروة."' : '"We can update dishes in minutes before peak hours."'}
-                <p className="mt-2 text-[11px] text-ash">{isAr ? "قبل دقيقتين" : "2 min ago"}</p>
-              </blockquote>
-              <blockquote className={`rounded-xl border bg-white p-5 text-sm leading-6 text-graphite ${activeQuote === 1 ? "border-brand/35" : "border-black/5"}`} data-hover="card">
-                <div className="mb-3 flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-mist text-xs font-semibold text-graphite">OL</span>
-                  <span className="text-xs text-ash">{isAr ? "مسؤول التشغيل" : "Operations lead"}</span>
-                </div>
-                {isAr ? '"منيو QR خفّض تكاليف الطباعة في فروعنا."' : '"The QR menu reduced printing costs across our branches."'}
-                <p className="mt-2 text-[11px] text-ash">{isAr ? "الآن" : "just now"}</p>
-              </blockquote>
-              <blockquote className={`rounded-xl border bg-white p-5 text-sm leading-6 text-graphite ${activeQuote === 2 ? "border-brand/35" : "border-black/5"}`} data-hover="card">
-                <div className="mb-3 flex items-center gap-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-mist text-xs font-semibold text-graphite">CO</span>
-                  <span className="text-xs text-ash">{isAr ? "صاحب مقهى" : "Cafe owner"}</span>
-                </div>
-                {isAr ? '"الزبائن يلقون اللي يريدوه أسرع، والخدمة صارت أسلس."' : '"Guests find what they need faster, so service is smoother."'}
-                <p className="mt-2 text-[11px] text-ash">{isAr ? "منذ 5 دقائق" : "5 min ago"}</p>
-              </blockquote>
-            </div>
-          </div>
-        </section>
-
         <section className="border-t border-black/5 bg-gradient-to-b from-white to-paper">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
             <div className="rounded-2xl border border-black/5 bg-white px-6 py-14 text-center shadow-[0_30px_80px_rgba(0,0,0,0.06)] sm:px-10">
-              <h2 className="text-3xl font-semibold tracking-tight text-ink">{isAr ? "لا تضيع وقتك بعد" : "Stop wasting time on manual menu setup"}</h2>
+              <h2 className="text-3xl font-semibold tracking-tight text-ink">
+                {isAr ? "حوّل صورة قائمتك إلى منيو رقمي اليوم" : "Turn your menu photo into a digital menu today"}
+              </h2>
               <p className="mx-auto mt-3 max-w-2xl text-ash">
-                {isAr ? "سوي منيوك خلال دقائق وخلي شغلك يبين بشكل احترافي." : "Launch your menu in minutes and present your business professionally."}
+                {isAr ? "Image to Menu، QR، وطلبات موبايل — كلها من منصة واحدة." : "Image to Menu, QR, and mobile orders — all from one platform."}
               </p>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                 <Link href="/auth/register" className={cn(landingCtaPrimaryLg)} data-hover="button">
-                  {isAr ? "ابدأ الآن" : "Start now"}
+                  {isAr ? "ابدأ الآن" : "Get started"}
                 </Link>
-                <a href="#how-it-works" className={cn(landingCtaSecondaryMuted)} data-hover="button">
-                  {isAr ? "شاهد المثال" : "View demo"}
+                <a href="#demo" className={cn(landingCtaSecondaryMuted)} data-hover="button">
+                  {isAr ? "شاهد العرض" : "Watch demo"}
                 </a>
               </div>
-              <p className="mt-4 text-sm text-ash">{isAr ? "بدون إعداد معقد." : "No complicated setup."}</p>
+              <p className="mt-4 text-sm text-ash">{isAr ? "اشتراك سنوي — بدون إعداد معقد." : "Annual subscription — no complicated setup."}</p>
             </div>
           </div>
         </section>
       </main>
 
       <LandingFooter year={year} />
+      <LandingWhatsAppButton />
     </div>
   );
 }
