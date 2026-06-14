@@ -155,14 +155,29 @@ export function LandingFooter({ className, year }) {
                 {t("landing.footer.legalNote")}
               </li>
               <li>
-                <a href="#" className={linkClass}>
+                <Link href="/terms" className={linkClass}>
                   {isAr ? "شروط الخدمة" : "Terms of Service"}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#" className={linkClass}>
+                <Link href="/privacy" className={linkClass}>
                   {isAr ? "سياسة الخصوصية" : "Privacy Policy"}
-                </a>
+                </Link>
+              </li>
+              <li>
+                <Link href="/acceptable-use" className={linkClass}>
+                  {isAr ? "سياسة الاستخدام المقبول" : "Acceptable Use Policy"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/cookies" className={linkClass}>
+                  {isAr ? "سياسة ملفات تعريف الارتباط" : "Cookie Policy"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/data-processing" className={linkClass}>
+                  {isAr ? "إشعار معالجة البيانات" : "Data Processing Notice"}
+                </Link>
               </li>
             </ul>
           </div>
