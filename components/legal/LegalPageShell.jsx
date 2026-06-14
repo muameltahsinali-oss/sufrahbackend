@@ -12,7 +12,7 @@ export function LegalPageShell({ children, className }) {
   return (
     <div
       className={cn(
-        "legal-page-root min-h-dvh bg-paper text-ink antialiased flex flex-col transition-colors duration-300",
+        "legal-page-root min-h-dvh bg-paper text-ink antialiased flex flex-col",
         className,
       )}
       dir={dir}

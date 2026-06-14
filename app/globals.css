@@ -735,42 +735,6 @@ html[lang="ar"] .safrah-hero-headline {
   padding-top: 0.25rem;
 }
 
-.legal-dark {
-  --ink: #f0f0ec;
-  --paper: #0c0c0e;
-  --mist: #1a1a1f;
-  color-scheme: dark;
-  background-color: var(--paper);
-  color: var(--ink);
-}
-
-.legal-dark .legal-heading,
-.legal-dark .legal-heading-sub,
-.legal-dark h1 {
-  color: var(--ink);
-}
-
-.legal-dark .text-ink {
-  color: var(--ink) !important;
-}
-
-.legal-dark .text-ash {
-  color: color-mix(in srgb, var(--ink) 72%, transparent) !important;
-}
-
-.legal-dark .border-ink\/10 {
-  border-color: color-mix(in srgb, var(--ink) 12%, transparent) !important;
-}
-
-.legal-dark .bg-brand\/10 {
-  background-color: color-mix(in srgb, var(--brand-red) 14%, transparent) !important;
-}
-
-.legal-dark .hover\:bg-mist\/80:hover,
-.legal-dark .hover\:bg-mist:hover {
-  background-color: color-mix(in srgb, var(--mist) 80%, transparent) !important;
-}
-
 @media print {
   .legal-page-root header,
   .legal-page-root footer,
@@ -778,8 +742,7 @@ html[lang="ar"] .safrah-hero-headline {
   .legal-sidebar-left,
   .legal-sidebar-right,
   .legal-mobile-nav,
-  .legal-copy-link,
-  .legal-theme-toggle {
+  .legal-copy-link {
     display: none !important;
   }
 

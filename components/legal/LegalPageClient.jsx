@@ -12,7 +12,6 @@ import { LegalSection } from "./LegalSection";
 import { LegalNavigation } from "./LegalNavigation";
 import { LegalTableOfContents } from "./LegalTableOfContents";
 import { LegalLanguageSwitcher } from "./LegalLanguageSwitcher";
-import { LegalThemeToggle } from "./LegalThemeToggle";
 
 /**
  * @param {object} props
@@ -51,7 +50,6 @@ export function LegalPageClient({ slug }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 print:hidden">
-              <LegalThemeToggle />
               <LegalLanguageSwitcher />
             </div>
           </div>
