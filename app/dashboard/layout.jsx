@@ -543,7 +543,7 @@ function DashboardLayoutInner({ children }) {
         items: section.items.filter((it) => !it.requiresMenu),
       }))
       .filter((section) => section.items.length > 0);
-  }, [t, isCashier, hasActiveMenu]);
+  }, [t, isCashier, hasActiveMenu, activeMenu]);
 
   useEffect(() => {
     if (!needsActiveMenu || !menusLoaded) return;

@@ -139,7 +139,7 @@ export default function SearchSheet({ open, onClose, flatItems, settings, runtim
                       >
                         <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-zinc-100">
                           {it.image ? (
-                            // eslint-disable-next-line @next/next/no-img-element
+                             
                             <img src={String(it.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
                           ) : (
                             <span className="text-xs font-semibold text-zinc-500">{initials(it.name)}</span>

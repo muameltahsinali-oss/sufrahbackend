@@ -115,7 +115,7 @@ export default function ItemCard({
           {showImages ? (
             <div className={cn("h-14 w-14 shrink-0 overflow-hidden rounded-[calc(var(--safrah-radius)-6px)] border", isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-zinc-50")}>
               {item.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
+                 
                 <img src={String(item.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
               ) : (
                 <div className={cn("grid h-full w-full place-items-center text-sm font-semibold", muted)}>
@@ -185,7 +185,7 @@ export default function ItemCard({
           {showImages ? (
             <div className={cn("h-24 w-28 shrink-0 overflow-hidden rounded-[var(--safrah-radius)] border sm:h-28 sm:w-36", isDark ? "border-white/15 bg-black/25" : "border-zinc-200 bg-zinc-50")}>
               {item.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
+                 
                 <img src={String(item.image)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
               ) : (
                 <div className={cn("grid h-full w-full place-items-center text-sm font-semibold", muted)}>
@@ -237,7 +237,7 @@ export default function ItemCard({
         {showImages ? (
           <div className="relative aspect-square w-full overflow-hidden bg-zinc-100">
             {item.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
+               
               <img src={String(item.image)} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" loading="lazy" />
             ) : (
               <div
@@ -297,7 +297,7 @@ export default function ItemCard({
       {showImages ? (
         <div className={cn("aspect-[4/3] w-full shrink-0 overflow-hidden border-b", isDark ? "border-white/10 bg-white/5" : "border-zinc-200/70 bg-zinc-50")}>
           {item.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
+             
             <img src={String(item.image)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
           ) : (
             <div className={cn("grid h-full w-full place-items-center text-lg font-semibold", muted)}>

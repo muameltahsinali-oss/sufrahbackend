@@ -382,7 +382,7 @@ export default function DesignTab({ embedded = false }) {
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 overflow-hidden rounded-xl border border-zinc-200 bg-white">
                   {logo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
+                     
                     <img src={resolveAssetUrl(logo)} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-zinc-500">
@@ -423,7 +423,7 @@ export default function DesignTab({ embedded = false }) {
               </div>
               {cover ? (
                 <div className="mt-3 overflow-hidden rounded-xl border border-zinc-200 bg-white">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img src={resolveAssetUrl(cover)} alt="" className="h-28 w-full object-cover" />
                 </div>
               ) : (

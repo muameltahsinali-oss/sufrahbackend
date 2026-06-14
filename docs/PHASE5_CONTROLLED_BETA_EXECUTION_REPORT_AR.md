@@ -1,7 +1,9 @@
 # Phase 5 Report — Controlled Beta Launch Execution
 
+> **تحديث 2026-06-14:** Wave 0 **جاهز للتوسيع** · Lint/CI/E2E **أخضر** · فعّل Sentry قبل Wave 1
+
 تاريخ البدء: 2026-05-12  
-الوضع الحالي: **Wave 0 — In Progress**
+الوضع الحالي: **Wave 0 — Ready for expansion**
 
 ---
 

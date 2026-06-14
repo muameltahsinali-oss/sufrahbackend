@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import Pusher from "pusher-js";
 import { menuApi } from "../../features/menu/menu.api";
 import QRCode from "qrcode";
@@ -29,7 +29,7 @@ export default function TrackingPage({ runtime }) {
     { id: "completed", label: "تم الاستلام", timestampKey: "updated_at" },
   ];
 
-  const fetchOrder = async () => {
+  const fetchOrder = useCallback(async () => {
     if (!trackingId) return;
     try {
       const res = await menuApi.getPublicTrackingOrder(trackingId);
@@ -40,7 +40,7 @@ export default function TrackingPage({ runtime }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [trackingId]);
 
   useEffect(() => {
     fetchOrder();
@@ -87,7 +87,7 @@ export default function TrackingPage({ runtime }) {
         clearInterval(pollInterval);
       }
     };
-  }, [trackingId]);
+  }, [trackingId, fetchOrder]);
 
   // Sync order status back to useOrderRuntime and localStorage
   useEffect(() => {

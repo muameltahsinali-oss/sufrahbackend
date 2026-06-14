@@ -638,7 +638,7 @@ export default function CreateMenuWizardPage() {
                   {logoPreviewUrl ? (
                     <div className="mb-3 flex items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
                       <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-white">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        { }
                         <img src={logoPreviewUrl} alt="" className="h-full w-full object-contain" />
                       </div>
                       <div className="min-w-0 text-xs text-zinc-600">{t("create.logoPreviewHint")}</div>
@@ -661,7 +661,7 @@ export default function CreateMenuWizardPage() {
                 <div className="sm:col-span-2">
                   {coverPreviewUrl ? (
                     <div className="mb-3 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      { }
                       <img src={coverPreviewUrl} alt="" className="h-32 w-full object-cover" />
                     </div>
                   ) : null}

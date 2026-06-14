@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { isAuthenticated } from "../../lib/auth";
 import { menuApi } from "../../features/menu/menu.api";
 import { BrandLogo } from "../../components/ui/BrandLogo";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
 import AyanFloatingButton from "../../components/support/AyanFloatingButton";
+import { useIsAuthenticated } from "../../lib/hooks/useIsAuthenticated";
 
 function NavIcon({ name }) {
   if (name === "overview")
@@ -93,20 +93,17 @@ function NavIcon({ name }) {
 export default function MallDashboardLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [authed, setAuthed] = useState(false);
-  const [user, setUser] = useState(null);
+  const authed = useIsAuthenticated();
+  const [user, setUser] = useState(() => (typeof window !== "undefined" ? getAuthUser() : null));
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    const ok = isAuthenticated();
-    if (!ok) {
+    if (!authed) {
       router.replace(`/auth/login?next=/mall-dashboard`);
-    } else {
-      setAuthed(true);
-      const cached = getAuthUser();
-      if (cached) setUser(cached);
+      return;
+    }
 
-      menuApi.getMe().then(async (res) => {
+    menuApi.getMe().then(async (res) => {
         if (res?.data?.user) {
           setAuthUser(res.data.user);
           setUser(res.data.user);
@@ -126,8 +123,7 @@ export default function MallDashboardLayout({ children }) {
           }
         }
       }).catch(() => {});
-    }
-  }, [router, pathname]);
+  }, [authed, router, pathname]);
 
   if (!authed) return null;
 

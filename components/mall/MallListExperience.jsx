@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Search, Bell, Home, Receipt } from "lucide-react";
 import MallThemeStyles from "./MallThemeStyles";
@@ -24,7 +24,9 @@ export default function MallListExperience({ mall }) {
 
   const [announcementsOpen, setAnnouncementsOpen] = useState(false);
   const [guestOrdersOpen, setGuestOrdersOpen] = useState(false);
-  const [lastOrderTracking, setLastOrderTracking] = useState(null);
+  const [lastOrderTracking] = useState(() =>
+    typeof window !== "undefined" ? getLastMallOrderTracking() : null,
+  );
 
   const {
     searchQuery,
@@ -36,10 +38,6 @@ export default function MallListExperience({ mall }) {
   } = useMallDiscovery(mall);
 
   useMallAnnouncementsPush(slug, announcements);
-
-  useEffect(() => {
-    setLastOrderTracking(getLastMallOrderTracking());
-  }, []);
 
   return (
     <div className="min-h-screen bg-[#F9FAFB] pb-24 font-sans text-slate-900 mall-theme" dir="rtl">

@@ -48,7 +48,7 @@ export default function MenuQrPage() {
       return `${window.location.origin}/${encodeURIComponent(activeMenu.slug)}?mall=${encodeURIComponent(activeMenu.malls[0].slug)}&source=qr`;
     }
     return `${window.location.origin}/${encodeURIComponent(activeMenu.slug)}`;
-  }, [activeMenu?.slug, activeMenu?.malls_count, activeMenu?.malls]);
+  }, [activeMenu]);
 
   useEffect(() => {
     const menuId = activeMenu?.id;

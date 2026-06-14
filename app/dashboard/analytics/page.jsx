@@ -155,7 +155,7 @@ export default function AnalyticsPage() {
     if (hydrated && !activeMenu) router.replace("/dashboard");
   }, [hydrated, activeMenu, router]);
 
-  async function fetchAnalytics() {
+  const fetchAnalytics = useCallback(async () => {
     if (!isAuthenticated() || !entitled || !activeMenu?.id) return;
     setLoading(true);
     setError("");
@@ -167,7 +167,7 @@ export default function AnalyticsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [activeMenu?.id, entitled, t]);
 
   async function fetchAiInsights() {
     if (!activeMenu?.id || !aiInsightQuota.allowed) return;
@@ -186,7 +186,7 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     if (activeMenu?.id && entitled) fetchAnalytics();
-  }, [activeMenu?.id, entitled]);
+  }, [activeMenu?.id, entitled, fetchAnalytics]);
 
   if (!planHydrated) return <Skeleton className="h-40 w-full" />;
 

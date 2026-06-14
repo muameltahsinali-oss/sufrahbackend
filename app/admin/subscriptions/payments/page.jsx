@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminApi } from "../../../../features/admin/admin.api";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import { useAdminUxStore } from "../../../../store/adminUxStore";
@@ -26,7 +26,7 @@ export default function AdminPaymentsPage() {
     note: "",
   });
 
-  async function load(filter = statusFilter) {
+  const load = useCallback(async (filter = statusFilter) => {
     setLoading(true);
     setError("");
     try {
@@ -40,11 +40,11 @@ export default function AdminPaymentsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [statusFilter]);
 
   useEffect(() => {
     void load(statusFilter);
-  }, [statusFilter]);
+  }, [load, statusFilter]);
 
   const effectiveFilter = taskMode ? "failed" : statusFilter;
 

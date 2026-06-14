@@ -4,6 +4,16 @@ import { Home, ShoppingCart, Star, Info, LayoutGrid } from "lucide-react";
 import { cn } from "../ui/cn";
 import { useRouter } from "next/navigation";
 
+const ACTIVE_ORDER_WINDOW_MS = 7200000;
+
+function isRecentActiveOrder(lastOrderId, lastOrderStatus, lastOrderPlacedAt) {
+  if (!lastOrderId) return false;
+  if (lastOrderStatus === "completed" || lastOrderStatus === "cancelled" || lastOrderStatus === "declined") {
+    return false;
+  }
+  return Date.now() - lastOrderPlacedAt < ACTIVE_ORDER_WINDOW_MS;
+}
+
 export default function BottomNavigationBar({ runtime, mallSlug }) {
   const router = useRouter();
   
@@ -23,11 +33,11 @@ export default function BottomNavigationBar({ runtime, mallSlug }) {
     
     if (tab === "home") runtime.setMallView("browse");
     else if (tab === "cart") {
-        const hasActiveOrder = runtime.lastOrderId && 
-                               runtime.lastOrderStatus !== "completed" && 
-                               runtime.lastOrderStatus !== "cancelled" && 
-                               runtime.lastOrderStatus !== "declined" &&
-                               (Date.now() - runtime.lastOrderPlacedAt < 7200000); // 2 hours
+        const hasActiveOrder = isRecentActiveOrder(
+          runtime.lastOrderId,
+          runtime.lastOrderStatus,
+          runtime.lastOrderPlacedAt,
+        );
         if (hasActiveOrder) {
             runtime.setMallView("tracking");
         } else {

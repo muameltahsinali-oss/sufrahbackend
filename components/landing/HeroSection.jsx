@@ -435,7 +435,7 @@ export function HeroSection({ className }) {
                 {/* Header Image */}
                 <div className="relative h-36 w-full overflow-hidden">
                   <div className="absolute inset-0 bg-black/10 z-10" />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img 
                     src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&h=300&q=80" 
                     alt="Chef Special Burger"

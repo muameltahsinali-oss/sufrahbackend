@@ -213,8 +213,9 @@ export default function BillingWorkspace({ audience, returnPath }) {
     }
 
     void resolveReturnPolling();
+    const pollTimer = pollRef.current;
     return () => {
-      if (pollRef.current) clearTimeout(pollRef.current);
+      if (pollTimer) clearTimeout(pollTimer);
     };
   }, [legacyPaymentIdParam, orderIdParam, resolveReturnPolling, tawlahPaymentIdParam]);
 

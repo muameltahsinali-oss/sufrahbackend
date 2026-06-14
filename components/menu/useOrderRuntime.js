@@ -113,6 +113,45 @@ function normalizePreferencesMap(preferences) {
   return Object.fromEntries(entries);
 }
 
+function preferenceKeyForGroup(group) {
+  const key = String(group.preference_key ?? "").trim();
+  if (key) return key;
+  return String(group.id);
+}
+
+function resolvePreferenceSelections(item, preferencesInput) {
+  const normalizedPrefs = normalizePreferencesMap(preferencesInput);
+  const selections = [];
+  for (const group of item.optionGroups ?? []) {
+    if ((group.kind ?? "option") !== "preference") continue;
+    const key = preferenceKeyForGroup(group);
+    const raw = normalizedPrefs[key];
+    const inputType = group.preference_input_type ?? "single";
+    if (inputType === "text") {
+      const text = String(raw ?? "").trim();
+      if (text) {
+        selections.push({ groupId: Number(group.id), groupName: group.name, key, inputType, text, values: [] });
+      }
+      continue;
+    }
+    const requested = Array.isArray(raw) ? raw : raw ? [raw] : [];
+    const values = [];
+    for (const value of requested) {
+      const option = (group.options ?? []).find((opt) => {
+        if (!opt.available) return false;
+        if (String(opt.id) === String(value)) return true;
+        if (String(opt.value ?? "").trim() && String(opt.value) === String(value)) return true;
+        return String(opt.name) === String(value);
+      });
+      if (option) values.push(String(option.value ?? option.name));
+    }
+    if (values.length > 0) {
+      selections.push({ groupId: Number(group.id), groupName: group.name, key, inputType, text: "", values });
+    }
+  }
+  return selections;
+}
+
 function createOrderIdempotencyKey(menuId) {
   const safeMenuId = String(menuId ?? "unknown");
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -392,45 +431,6 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     });
   }
 
-  function preferenceKeyForGroup(group) {
-    const key = String(group.preference_key ?? "").trim();
-    if (key) return key;
-    return String(group.id);
-  }
-
-  function resolvePreferenceSelections(item, preferencesInput) {
-    const normalizedPrefs = normalizePreferencesMap(preferencesInput);
-    const selections = [];
-    for (const group of item.optionGroups ?? []) {
-      if ((group.kind ?? "option") !== "preference") continue;
-      const key = preferenceKeyForGroup(group);
-      const raw = normalizedPrefs[key];
-      const inputType = group.preference_input_type ?? "single";
-      if (inputType === "text") {
-        const text = String(raw ?? "").trim();
-        if (text) {
-          selections.push({ groupId: Number(group.id), groupName: group.name, key, inputType, text, values: [] });
-        }
-        continue;
-      }
-      const requested = Array.isArray(raw) ? raw : raw ? [raw] : [];
-      const values = [];
-      for (const value of requested) {
-        const option = (group.options ?? []).find((opt) => {
-          if (!opt.available) return false;
-          if (String(opt.id) === String(value)) return true;
-          if (String(opt.value ?? "").trim() && String(opt.value) === String(value)) return true;
-          return String(opt.name) === String(value);
-        });
-        if (option) values.push(String(option.value ?? option.name));
-      }
-      if (values.length > 0) {
-        selections.push({ groupId: Number(group.id), groupName: group.name, key, inputType, text: "", values });
-      }
-    }
-    return selections;
-  }
-
   function validatePreferenceSelection(item, preferencesInput) {
     const preferences = normalizePreferencesMap(preferencesInput);
     const allowedKeys = new Set();
@@ -594,7 +594,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     if (normalizedNote.length > 2000) errs.customerNote = "الملاحظة طويلة جداً (الحد الأقصى 2000 حرف).";
     if (normalizedTime.length > 255) errs.requestedTime = "الوقت المفضل طويل جداً (الحد الأقصى 255 حرف).";
     return errs;
-  }, [normalizedName, normalizedPhone, addressOk, normalizedAddress, normalizedNote, normalizedTime, isDineIn, t]);
+  }, [normalizedName, normalizedPhone, addressOk, normalizedAddress, normalizedNote, normalizedTime, isDineIn, t, needsAddress]);
 
 
   const canPlace =
@@ -619,7 +619,6 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     menu?.id,
     cartLines.length,
     fieldErrors,
-    fulfillmentType,
     t,
   ]);
 

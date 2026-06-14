@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../store/menuContext";
 import { menuApi } from "../../features/menu/menu.api";
@@ -11,13 +11,14 @@ import { cn } from "../../components/ui/cn";
 import TenantSidebar from "../../components/tenant-dashboard/TenantSidebar";
 import RestaurantOpenToggle from "../../components/dashboard/RestaurantOpenToggle";
 import AyanFloatingButton from "../../components/support/AyanFloatingButton";
+import { useClientMounted } from "../../lib/hooks/useClientMounted";
 
 function TenantDashboardLayoutInner({ children }) {
   const router = useRouter();
   const { t, lang } = useI18n();
   const isAr = lang === "ar";
   
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   
   const hydrated = useMenuContext((s) => s.hydrated);
@@ -30,29 +31,28 @@ function TenantDashboardLayoutInner({ children }) {
   const [menusLoaded, setMenusLoaded] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
     hydrate();
   }, [hydrate]);
 
-  const loadMenus = useCallback(async () => {
-    try {
-      const res = await menuApi.listMenus();
-      const loadedMenus = Array.isArray(res?.data) ? res.data : [];
-      setMenus(loadedMenus);
-      setMenusLoaded(true);
-    } catch (err) {
-      if (err?.response?.status === 401 || err?.response?.status === 403) {
-        router.push("/auth/login");
-      }
-    }
-  }, [router]);
-
   useEffect(() => {
-    void loadMenus();
-  }, [loadMenus]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await menuApi.listMenus();
+        if (cancelled) return;
+        const loadedMenus = Array.isArray(res?.data) ? res.data : [];
+        setMenus(loadedMenus);
+        setMenusLoaded(true);
+      } catch (err) {
+        if (err?.response?.status === 401 || err?.response?.status === 403) {
+          router.push("/auth/login");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   useEffect(() => {
     if (!menusLoaded) return;

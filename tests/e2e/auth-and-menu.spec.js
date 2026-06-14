@@ -1,9 +1,8 @@
 const { test, expect } = require("@playwright/test");
-
-const apiBase = "http://127.0.0.1:8000/api";
+const { MOCK_API, seedOwnerBrowserSession } = require("./helpers/session");
 
 function mockAuthMe(page) {
-  return page.route(`${apiBase}/auth/me`, async (route) => {
+  return page.route(`${MOCK_API}/auth/me`, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -25,20 +24,8 @@ function mockAuthMe(page) {
 
 test("login surface renders and authenticated session reaches dashboard", async ({ page }) => {
   await mockAuthMe(page);
-  await page.addInitScript(() => {
-    window.localStorage.setItem("safrah_api_token_v1", "test-token");
-    window.localStorage.setItem(
-      "safrah_auth_user_v1",
-      JSON.stringify({
-        id: 1,
-        name: "Owner User",
-        email: "owner@example.com",
-        role: "owner",
-        owner_id: null,
-      }),
-    );
-  });
-  await page.route(`${apiBase}/menus`, async (route) => {
+  await seedOwnerBrowserSession(page);
+  await page.route(`${MOCK_API}/menus`, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -54,22 +41,9 @@ test("login surface renders and authenticated session reaches dashboard", async 
 });
 
 test("authenticated owner can access the create menu wizard", async ({ page }) => {
-  await page.addInitScript(() => {
-    window.localStorage.setItem("safrah_api_token_v1", "test-token");
-    window.localStorage.setItem(
-      "safrah_auth_user_v1",
-      JSON.stringify({
-        id: 1,
-        name: "Owner User",
-        email: "owner@example.com",
-        role: "owner",
-        owner_id: null,
-      }),
-    );
-  });
-
+  await seedOwnerBrowserSession(page);
   await mockAuthMe(page);
-  await page.route(`${apiBase}/menus`, async (route) => {
+  await page.route(`${MOCK_API}/menus`, async (route) => {
     const request = route.request();
     if (request.method() === "POST") {
       const body = request.postDataJSON();

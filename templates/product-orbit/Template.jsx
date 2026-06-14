@@ -1224,45 +1224,41 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     return (categories || []).filter(c => c.items && c.items.length > 0);
   }, [categories]);
 
-  // Set initial category to the first one with items
-  useEffect(() => {
-    if (activeCategories.length > 0 && selectedCategoryId === "all") {
-      setSelectedCategoryId(String(activeCategories[0].id));
-    }
-  }, [activeCategories, selectedCategoryId]);
+  // Set initial category to the first one with items (derived — no effect)
+  const resolvedCategoryId = useMemo(() => {
+    if (selectedCategoryId !== "all") return selectedCategoryId;
+    return activeCategories.length > 0 ? String(activeCategories[0].id) : "all";
+  }, [selectedCategoryId, activeCategories]);
 
   // Current category name
   const currentCategoryName = useMemo(() => {
-    if (selectedCategoryId === "all") return "كل الأطباق";
-    const found = activeCategories.find(c => String(c.id) === selectedCategoryId);
+    if (resolvedCategoryId === "all") return "كل الأطباق";
+    const found = activeCategories.find(c => String(c.id) === resolvedCategoryId);
     return found ? found.name : "القائمة";
-  }, [selectedCategoryId, activeCategories]);
+  }, [resolvedCategoryId, activeCategories]);
 
   // Filter items in the current active category
   const orbitItems = useMemo(() => {
     let items = allItems;
-    if (selectedCategoryId !== "all") {
-      items = items.filter(i => String(i.categoryId) === selectedCategoryId);
+    if (resolvedCategoryId !== "all") {
+      items = items.filter(i => String(i.categoryId) === resolvedCategoryId);
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       items = items.filter(i => i.name.toLowerCase().includes(q) || (i.description || "").toLowerCase().includes(q));
     }
     return items;
-  }, [allItems, selectedCategoryId, searchQuery]);
+  }, [allItems, resolvedCategoryId, searchQuery]);
 
   // Active Orbit Product Index
   const [activeIndex, setActiveIndex] = useState(0);
 
-  // Reset index when category or search changes
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [selectedCategoryId, searchQuery]);
+  const safeActiveIndex = orbitItems.length === 0 ? 0 : Math.min(activeIndex, orbitItems.length - 1);
 
   const activeProduct = useMemo(() => {
     if (orbitItems.length === 0) return null;
-    return orbitItems[activeIndex % orbitItems.length] || orbitItems[0];
-  }, [orbitItems, activeIndex]);
+    return orbitItems[safeActiveIndex] || orbitItems[0];
+  }, [orbitItems, safeActiveIndex]);
 
   // Favorites Hook
   const { favorites, toggleFav } = useFavorites(menu?.id, isBuilder);
@@ -1283,12 +1279,6 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     });
   }, []);
 
-  const navTab = useCallback((tab) => {
-    setActiveTab(tab);
-    setHistory([tab]);
-    setSearchQuery("");
-  }, []);
-
   // Notifications Tracker in Background
   const tracker = useOrderTracker({
     menuId: menu?.id,
@@ -1297,6 +1287,28 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     setOrderStatus: runtime?.setLastOrderStatus,
     sheetOpen: true,
   });
+
+  const [lastViewedStatus, setLastViewedStatus] = useState(() => {
+    if (typeof window === "undefined" || !menu?.id) return null;
+    try {
+      return window.localStorage.getItem(`safrah:orbit:last_viewed_status:${menu.id}`);
+    } catch {
+      return null;
+    }
+  });
+
+  const navTab = useCallback((tab) => {
+    setActiveTab(tab);
+    setHistory([tab]);
+    setSearchQuery("");
+    setActiveIndex(0);
+    if (tab === "notifications" && !isBuilder && tracker.status && menu?.id) {
+      try {
+        window.localStorage.setItem(`safrah:orbit:last_viewed_status:${menu.id}`, tracker.status);
+      } catch {}
+      setLastViewedStatus(tracker.status);
+    }
+  }, [isBuilder, tracker.status, menu]);
 
   // Order status toast
   const { toast: statusToast, showToast, dismissToast } = useOrderStatusToast();
@@ -1317,7 +1329,10 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     if (info) showToast({ id: tracker.status, ...info });
   }, [tracker.status, isBuilder, showToast]);
 
-  const [unreadNotifications, setUnreadNotifications] = useState(false);
+  const [timelineNow] = useState(() => Date.now());
+
+  const unreadNotifications =
+    !isBuilder && Boolean(tracker.status) && lastViewedStatus !== tracker.status;
 
   const dynamicNotifications = useMemo(() => {
     if (isBuilder || !runtime?.lastOrderId || !tracker.status) return [];
@@ -1352,7 +1367,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
         const minutesOffset = { sent: 0, accepted: 2, preparing: 5, ready: 15, done: 25, cancelled: 1 };
         const offset = minutesOffset[status] || 0;
         const statusTime = new Date(baseDate.getTime() + offset * 60 * 1000);
-        const finalTime = statusTime.getTime() > Date.now() ? new Date() : statusTime;
+        const finalTime = statusTime.getTime() > timelineNow ? new Date(timelineNow) : statusTime;
         timeStr = finalTime.toLocaleTimeString("ar-EG", { hour: '2-digit', minute: '2-digit' });
       } else {
         timeStr = "الآن";
@@ -1366,28 +1381,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
         time: timeStr,
       };
     });
-  }, [tracker.status, runtime?.lastOrderId, runtime?.lastOrderPlacedAt, isBuilder]);
-
-  useEffect(() => {
-    if (isBuilder || !tracker.status || !menu?.id) return;
-    try {
-      const lastViewed = window.localStorage.getItem(`safrah:orbit:last_viewed_status:${menu.id}`);
-      if (lastViewed !== tracker.status) {
-        setUnreadNotifications(true);
-      } else {
-        setUnreadNotifications(false);
-      }
-    } catch {}
-  }, [tracker.status, menu?.id, isBuilder]);
-
-  useEffect(() => {
-    if (activeTab === "notifications" && !isBuilder && tracker.status && menu?.id) {
-       try {
-         window.localStorage.setItem(`safrah:orbit:last_viewed_status:${menu.id}`, tracker.status);
-       } catch {}
-       setUnreadNotifications(false);
-    }
-  }, [activeTab, tracker.status, menu?.id, isBuilder]);
+  }, [tracker.status, runtime, isBuilder, timelineNow]);
 
   // Swipe gesture hooks (simplified custom swipe detection)
   const touchStartY = useRef(0);
@@ -1978,7 +1972,10 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setActiveIndex(0);
+                  }}
                   placeholder="ابحث عن طبق محدد..."
                   className="w-full bg-gray-50 border border-gray-100 rounded-full pr-11 pl-4 py-3 text-xs outline-none focus:border-emerald-500 transition-colors"
                 />
@@ -1992,6 +1989,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                       key={c.id}
                       onClick={() => {
                         setSelectedCategoryId(String(c.id));
+                        setActiveIndex(0);
                         setShowCategoryPicker(false);
                       }}
                       className={`w-full text-right p-4 rounded-2xl font-black text-xs transition-all flex items-center justify-between ${

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { subscribePlaceholderImagesBusy } from "../../lib/ai/placeholderImagesProgress";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
+import { useClientMounted } from "../../lib/hooks/useClientMounted";
 
 function Spinner({ className = "" }) {
   return (
@@ -20,11 +21,7 @@ function Spinner({ className = "" }) {
 
 export function PlaceholderImagesLoadingOverlay({ open }) {
   const { t } = useI18n();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useClientMounted();
 
   useEffect(() => {
     if (!open) return undefined;

@@ -351,12 +351,13 @@ export function listPublishedTemplateIds() {
 
 /**
  * List of registry entries available to a given plan tier (cumulative).
- * Plan order: free < pro.
- * @param {'free'|'pro'} plan
+ * Plan order: starter < growth (legacy free/pro still accepted).
+ * @param {'starter'|'growth'|'free'|'pro'} plan
  * @returns {import('./_shared/propsContract').TemplateRegistryEntry[]}
  */
 export function templatesAllowedForPlan(plan) {
-  const tier = plan === "pro" ? 2 : 1;
-  const rank = (p) => (p === "pro" ? 2 : 1);
+  const normalized = plan === "pro" || plan === "growth" ? "growth" : "starter";
+  const tier = normalized === "growth" ? 2 : 1;
+  const rank = (p) => (p === "pro" || p === "growth" ? 2 : 1);
   return TEMPLATE_REGISTRY_META.filter((t) => rank(t.plan) <= tier);
 }

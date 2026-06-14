@@ -153,7 +153,7 @@ export default function MallDashboardOverview() {
       <div>
         <h1 className="text-2xl font-bold text-ink">{mallName || "Mall Overview"}</h1>
         <p className="mt-1 text-sm text-graphite">
-          Monitor your mall's restaurants, activity, and performance at a glance.
+          Monitor your mall&apos;s restaurants, activity, and performance at a glance.
         </p>
       </div>
 

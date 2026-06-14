@@ -34,7 +34,7 @@ export default function DishEditorialHero(props) {
     <section className={`relative min-h-[52vh] overflow-hidden rounded-[var(--safrah-radius)] border p-4 shadow-soft sm:min-h-[44vh] sm:p-6 ${shellClass}`}>
       {hero.cover ? (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img
             src={hero.cover}
             alt=""

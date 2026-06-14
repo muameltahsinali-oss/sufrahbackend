@@ -121,7 +121,7 @@ export default function DynamicInspector({
                 <div className="text-xs font-semibold text-zinc-700">{field.label}</div>
                 {value ? (
                   <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    { }
                     <img src={resolveAssetUrl(value)} alt="" className="h-28 w-full object-cover" />
                   </div>
                 ) : null}
@@ -181,7 +181,7 @@ export default function DynamicInspector({
               />
               {value ? (
                 <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  { }
                   <img src={resolveAssetUrl(value)} alt="" className="h-24 w-full object-cover" />
                 </div>
               ) : null}

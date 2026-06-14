@@ -5,6 +5,8 @@ playwright-report/
 coverage/
 dist/
 build/
+tools/**/dist/
+lint-output.txt
 
 .env
 .env.local

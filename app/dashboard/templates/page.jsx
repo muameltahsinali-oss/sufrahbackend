@@ -35,21 +35,6 @@ export default function TemplatesPage() {
 
   const isMallRestaurant = activeMenu?.is_mall_restaurant;
 
-  if (isMallRestaurant) {
-    return (
-      <div className="mx-auto max-w-2xl text-center py-16 px-6 bg-white rounded-3xl border border-zinc-150 shadow-sm mt-8" dir="rtl">
-        <div className="text-4xl mb-4">🔒</div>
-        <h1 className="text-2xl font-bold text-zinc-900 mb-2">القالب مخصص بواسطة المول</h1>
-        <p className="text-zinc-600 text-sm leading-relaxed mb-6">
-          هذا المطعم جزء من صالة طعام المول. قالب التصميم وإعدادات المظهر يتم اختيارها وتعديلها من قبل مالك المول مباشرة وتطبق تلقائياً على جميع المطاعم.
-        </p>
-        <Button onClick={() => router.push("/dashboard")}>
-          العودة للوحة التحكم
-        </Button>
-      </div>
-    );
-  }
-
   const [filter, setFilter] = useState(
     /** @type {"all" | "fast-food" | "cafe" | "premium" | "creative"} */ ("all"),
   );
@@ -70,6 +55,21 @@ export default function TemplatesPage() {
     const tr = t(`tmpl.catalog.${selectedMeta.id}.name`);
     return tr.startsWith("tmpl.catalog.") ? selectedMeta.name : tr;
   }, [selectedMeta, t]);
+
+  if (isMallRestaurant) {
+    return (
+      <div className="mx-auto max-w-2xl text-center py-16 px-6 bg-white rounded-3xl border border-zinc-150 shadow-sm mt-8" dir="rtl">
+        <div className="text-4xl mb-4">🔒</div>
+        <h1 className="text-2xl font-bold text-zinc-900 mb-2">القالب مخصص بواسطة المول</h1>
+        <p className="text-zinc-600 text-sm leading-relaxed mb-6">
+          هذا المطعم جزء من صالة طعام المول. قالب التصميم وإعدادات المظهر يتم اختيارها وتعديلها من قبل مالك المول مباشرة وتطبق تلقائياً على جميع المطاعم.
+        </p>
+        <Button onClick={() => router.push("/dashboard")}>
+          العودة للوحة التحكم
+        </Button>
+      </div>
+    );
+  }
 
   function handleSelect(template) {
     if (!isTemplateAllowed(planUser, template.id)) {
