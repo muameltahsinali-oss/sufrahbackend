@@ -70,6 +70,10 @@ export const menuApi = {
     return publicJson(`/menu/${idSeg(slug)}${qs}`);
   },
 
+  /** Top public menus by visits for landing showcase (no Bearer). */
+  getShowcaseMenus: (limit = 6) =>
+    publicJson(`/public/showcase/menus?limit=${encodeURIComponent(limit)}`),
+
   /** Fetch public mall details including restaurants list. */
   getPublicMall: (slug) => publicJson(`/public/malls/${idSeg(slug)}`),
 
