@@ -25,34 +25,35 @@ import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { getPlanCatalog } from "../../lib/saas/planCatalog";
 
 const heroHighlights = [
-  { en: "Image to menu with AI", ar: "من صورة إلى منيو بالذكاء الاصطناعي" },
-  { en: "QR ready in minutes", ar: "QR جاهز خلال دقائق" },
-  { en: "Mobile orders from day one", ar: "طلبات موبايل من أول يوم" },
+  { en: "Digital menu & templates", ar: "قائمة رقمية وقوالب جاهزة" },
+  { en: "QR & shareable link", ar: "QR ورابط مشاركة" },
+  { en: "Mobile orders", ar: "طلبات من الجوال" },
+  { en: "Smart import from photo", ar: "استيراد ذكي من صورة" },
 ];
 
 const stepFlow = [
   {
     id: "1",
-    title: { en: "Photograph your menu", ar: "صوّر قائمتك الورقية" },
+    title: { en: "Create your menu", ar: "أنشئ قائمتك" },
     detail: {
-      en: "Upload a photo or PDF — Tawlah reads items and prices with AI (Image to Menu).",
-      ar: "ارفع صورة أو PDF — طاولة تقرأ الأصناف والأسعار بالذكاء الاصطناعي (Image to Menu).",
+      en: "Add categories and dishes manually, or upload a photo and let AI pre-fill items and prices for review.",
+      ar: "أضف الأقسام والأطباق يدوياً، أو ارفع صورة ودع الذكاء الاصطناعي يعبّئ الأصناف والأسعار لتُراجعها.",
     },
   },
   {
     id: "2",
-    title: { en: "Review and customize", ar: "راجع وخصّص" },
+    title: { en: "Customize your look", ar: "خصّص المظهر" },
     detail: {
-      en: "Add dish photos, pick a template, and adjust anything before publishing.",
-      ar: "أضف صور الأطباق، اختر قالباً، وعدّل أي شي قبل النشر.",
+      en: "Pick a template, add your logo and colors, and attach dish photos before publishing.",
+      ar: "اختر قالباً، أضف شعارك وألوانك، وارفق صور الأطباق قبل النشر.",
     },
   },
   {
     id: "3",
-    title: { en: "Share QR & link", ar: "شارك QR والرابط" },
+    title: { en: "Share QR & take orders", ar: "شارك QR واستقبل الطلبات" },
     detail: {
       en: "Guests scan, browse, and order from their phone — you manage everything in one dashboard.",
-      ar: "الزبون يمسح ويتصفح ويطلب من جواله — وأنت تدير كلشي من لوحة واحدة.",
+      ar: "الزبون يمسح ويتصفح ويطلب من جواله — وأنت تدير كل شيء من لوحة واحدة.",
     },
   },
 ];
@@ -74,19 +75,39 @@ const solutionRows = [
 
 const featureCards = [
   {
-    title: { en: "Image to Menu (AI)", ar: "من صورة إلى منيو (AI)" },
+    title: { en: "Digital menu & templates", ar: "قائمة رقمية وقوالب جاهزة" },
     body: {
-      en: "Snap your paper menu — AI extracts items, prices, and categories. Review before publish.",
-      ar: "صوّر المنيو الورقي — الذكاء الاصطناعي يستخرج الأصناف والأسعار. راجع قبل النشر.",
+      en: "A polished menu page your guests can browse on any phone — no app download.",
+      ar: "صفحة منيو أنيقة يتصفحها زبونك من أي جوال — بدون تحميل تطبيق.",
     },
+    icon: "UI",
   },
   {
-    title: { en: "Clean ready-made design", ar: "تصميم جاهز يطلع مرتب" },
-    body: { en: "Get a polished menu layout without design effort.", ar: "شكله احترافي وجاهز بدون تعب تصميم." },
+    title: { en: "QR, link & mobile orders", ar: "QR ورابط وطلبات موبايل" },
+    body: {
+      en: "Share one link, print a QR code, and receive orders straight in your dashboard.",
+      ar: "شارك رابطاً واحداً، اطبع QR، واستقبل الطلبات مباشرة في لوحتك.",
+    },
+    icon: "QR",
+    highlight: true,
   },
   {
-    title: { en: "Link + QR + mobile orders", ar: "رابط + QR + طلبات موبايل" },
-    body: { en: "Share one link, print QR, and receive orders in your dashboard.", ar: "شارك رابطك، اطبع QR، واستقبل الطلبات في لوحتك." },
+    title: { en: "Live updates & control", ar: "تحديثات فورية وتحكم كامل" },
+    body: {
+      en: "Change prices, hide sold-out items, and publish updates instantly from one place.",
+      ar: "غيّر الأسعار، أخفِ الأصناف النافدة، وانشر التحديث فوراً من مكان واحد.",
+    },
+    icon: "⚡",
+  },
+  {
+    title: { en: "Smart import from photo", ar: "استيراد ذكي من صورة" },
+    body: {
+      en: "Upload a paper menu photo — AI extracts items and prices so you review instead of retyping.",
+      ar: "ارفع صورة المنيو الورقي — الذكاء الاصطناعي يستخرج الأصناف والأسعار لتُراجعها بدل الكتابة اليدوية.",
+    },
+    icon: "AI",
+    badge: { en: "New", ar: "جديد" },
+    anchor: "#smart-import",
   },
 ];
 
@@ -542,14 +563,14 @@ function StepVisual({ stepId, isAr, isActive }) {
   if (stepId === "1") {
     return (
       <div className={`rounded-lg border bg-white p-3 transition ${isActive ? "border-brand/35" : "border-black/5"}`}>
-        <p className="text-[11px] text-ash">{isAr ? "Image to Menu" : "Image to Menu"}</p>
-        <div className="mt-2 rounded-lg border-2 border-dashed border-brand/25 bg-brand/5 p-3 text-center">
-          <span className="text-lg" aria-hidden>📷</span>
-          <p className="mt-1 text-[10px] font-medium text-brand">{isAr ? "رفع صورة المنيو" : "Upload menu photo"}</p>
-        </div>
-        <div className="mt-2 flex items-center justify-between rounded border border-black/5 bg-mist/40 px-2 py-1 text-[10px]">
-          <span className="text-ash">{isAr ? "AI يستخرج الأصناف…" : "AI extracting items…"}</span>
-          <span className="font-medium text-brand">✓</span>
+        <p className="text-[11px] text-ash">{isAr ? "إنشاء القائمة" : "Menu setup"}</p>
+        <div className="mt-2 space-y-1.5">
+          <div className="rounded border border-black/5 bg-mist/40 px-2 py-1 text-[10px] text-graphite">
+            {isAr ? "برجر كلاسيك — 8,500 د.ع" : "Classic Burger — 8,500 IQD"}
+          </div>
+          <div className="rounded-lg border-2 border-dashed border-brand/25 bg-brand/5 px-2 py-1.5 text-center text-[10px] font-medium text-brand">
+            {isAr ? "+ استيراد من صورة" : "+ Import from photo"}
+          </div>
         </div>
       </div>
     );
@@ -558,17 +579,14 @@ function StepVisual({ stepId, isAr, isActive }) {
   if (stepId === "2") {
     return (
       <div className={`rounded-lg border bg-white p-3 transition ${isActive ? "border-brand/35" : "border-black/5"}`}>
-        <p className="text-[11px] text-ash">{isAr ? "مشاركة QR" : "QR share"}</p>
-        <div className="mt-2 flex items-center gap-3">
-          <div className="grid h-14 w-14 grid-cols-4 gap-[2px] rounded border border-silver bg-white p-1">
-            {Array.from({ length: 16 }).map((_, i) => (
-              <span key={i} className={i % 3 === 0 ? "bg-ink" : "bg-mist"} />
-            ))}
-          </div>
-          <div className="text-[10px] text-ash">
-            <p className="font-medium text-graphite">tawlah.rest/menu</p>
-            <p>{isAr ? "QR جاهز للطباعة" : "QR ready to print"}</p>
-          </div>
+        <p className="text-[11px] text-ash">{isAr ? "قالب وهوية" : "Template & branding"}</p>
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
+          <div className="rounded-lg bg-brand/10 p-2 text-[10px] font-medium text-brand">{isAr ? "قهوة" : "Coffee"}</div>
+          <div className="rounded-lg bg-mist/60 p-2 text-[10px] text-graphite">{isAr ? "شارع" : "Street"}</div>
+        </div>
+        <div className="mt-2 flex items-center gap-2 rounded border border-black/5 px-2 py-1 text-[10px] text-ash">
+          <span className="h-4 w-4 rounded-full bg-brand/20" aria-hidden />
+          {isAr ? "شعار + ألوان العلامة" : "Logo + brand colors"}
         </div>
       </div>
     );
@@ -576,12 +594,18 @@ function StepVisual({ stepId, isAr, isActive }) {
 
   return (
     <div className={`rounded-lg border bg-white p-3 transition ${isActive ? "border-brand/35" : "border-black/5"}`}>
-      <p className="text-[11px] text-ash">{isAr ? "طلبات مباشرة" : "Live orders"}</p>
-      <div className="mt-2 flex items-center justify-between rounded bg-mist/40 px-2 py-1.5 text-[11px]">
-        <span className="text-graphite">{isAr ? "طلب #124" : "Order #124"}</span>
-        <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-brand">{isAr ? "جديد" : "New"}</span>
+      <p className="text-[11px] text-ash">{isAr ? "QR وطلبات" : "QR & orders"}</p>
+      <div className="mt-2 flex items-center gap-3">
+        <div className="grid h-14 w-14 grid-cols-4 gap-[2px] rounded border border-silver bg-white p-1">
+          {Array.from({ length: 16 }).map((_, i) => (
+            <span key={i} className={i % 3 === 0 ? "bg-ink" : "bg-mist"} />
+          ))}
+        </div>
+        <div className="text-[10px] text-ash">
+          <p className="font-medium text-graphite">tawlah.rest/menu</p>
+          <p>{isAr ? "طلب #124 — جديد" : "Order #124 — new"}</p>
+        </div>
       </div>
-      <p className="mt-2 text-[10px] text-ash">{isAr ? "آخر تحديث: الآن" : "Updated: just now"}</p>
     </div>
   );
 }
@@ -763,22 +787,22 @@ export function LandingPage() {
               data-hero-item
             >
               <span className="h-2 w-2 shrink-0 rounded-full bg-brand" />
-              {isAr ? "من صورة إلى منيو بالذكاء الاصطناعي" : "Image to menu with AI"}
+              {isAr ? "منصة المنيو الرقمي للمطاعم" : "Digital menu platform for restaurants"}
             </div>
             <h1 className="mt-5 font-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl" data-hero-item>
-              {isAr ? "صوّر قائمتك… وطاولة تبني منيوك خلال دقائق" : "Photograph your menu — Tawlah builds it in minutes"}
+              {isAr ? "حوّل قائمة مطعمك إلى تجربة رقمية احترافية" : "Turn your restaurant menu into a polished digital experience"}
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-8 text-ash" data-hero-item>
               {isAr
-                ? "ارفع صورة المنيو الورقي، ودع الذكاء الاصطناعي يستخرج الأصناف والأسعار. راجع، انشر QR، واستقبل الطلبات."
-                : "Upload a photo of your paper menu, let AI extract items and prices, review, publish QR, and receive orders."}
+                ? "أنشئ قائمتك، اختر قالباً، شارك QR، واستقبل الطلبات — مع استيراد ذكي من صورة عندما تحتاج سرعة أكبر."
+                : "Build your menu, pick a template, share a QR, and take orders — with smart photo import when you need a faster start."}
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4" data-hero-item>
               <Link href="/auth/register" className={cn(landingCtaPrimary)} data-hover="button">
                 {isAr ? "ابدأ الآن" : "Get started"}
               </Link>
-              <a href="#demo" className={cn(landingCtaSecondary)} data-hover="button">
-                {isAr ? "شاهد Image to Menu" : "See Image to Menu"}
+              <a href="#features" className={cn(landingCtaSecondary)} data-hover="button">
+                {isAr ? "استكشف المميزات" : "Explore features"}
               </a>
             </div>
             <div className="mt-7 flex flex-wrap gap-2" data-hero-item>
@@ -886,8 +910,6 @@ export function LandingPage() {
           <BeforeAfterSection />
         </div>
 
-        <LandingProductDemo />
-
         <ShowcaseMenusSection partners={partners} loading={partnersLoading} />
 
         <RestaurantsSection partners={partners} loading={partnersLoading} />
@@ -933,30 +955,54 @@ export function LandingPage() {
               </h2>
               <div className="mt-4 h-1 w-24 rounded-full bg-brand/80" aria-hidden />
             </div>
-            <div className="mt-10 grid gap-4 lg:grid-cols-3" data-stagger="feature-cards">
-              {featureCards.map((card, index) => (
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-stagger="feature-cards">
+              {featureCards.map((card) => (
                 <article
                   key={card.title.en}
-                  className={`rounded-xl border p-6 transition hover:-translate-y-0.5 hover:shadow-card ${index === 1
+                  className={cn(
+                    "relative rounded-xl border p-6 transition hover:-translate-y-0.5 hover:shadow-card",
+                    card.highlight
                       ? "border-brand/60 bg-[color:var(--brand-red)] text-white"
-                      : "border-black/10 bg-white hover:border-brand/30"
-                    }`}
+                      : card.badge
+                        ? "border-brand/25 bg-white hover:border-brand/35"
+                        : "border-black/10 bg-white hover:border-brand/30",
+                  )}
                   data-stagger-item
                   data-hover="card"
                 >
+                  {card.badge ? (
+                    <span className="absolute end-4 top-4 rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+                      {L(card.badge)}
+                    </span>
+                  ) : null}
                   <div
-                    className={`mb-5 flex h-11 w-11 items-center justify-center rounded-lg text-lg ${index === 1 ? "bg-white/15 text-white" : "bg-brand/10 text-brand"
-                      }`}
+                    className={cn(
+                      "mb-5 flex h-11 w-11 items-center justify-center rounded-lg text-sm font-semibold",
+                      card.highlight ? "bg-white/15 text-white" : "bg-brand/10 text-brand",
+                    )}
                   >
-                    {index === 0 ? "AI" : index === 1 ? "UI" : "QR"}
+                    {card.icon}
                   </div>
-                  <h3 className={`text-lg font-semibold ${index === 1 ? "text-white" : "text-ink"}`}>{L(card.title)}</h3>
-                  <p className={`mt-3 text-sm leading-7 ${index === 1 ? "text-white/90" : "text-ash"}`}>{L(card.body)}</p>
+                  <h3 className={cn("text-lg font-semibold", card.highlight ? "text-white" : "text-ink")}>{L(card.title)}</h3>
+                  <p className={cn("mt-3 text-sm leading-7", card.highlight ? "text-white/90" : "text-ash")}>{L(card.body)}</p>
+                  {card.anchor ? (
+                    <a
+                      href={card.anchor}
+                      className={cn(
+                        "mt-4 inline-flex text-sm font-semibold transition hover:opacity-80",
+                        card.highlight ? "text-white" : "text-brand",
+                      )}
+                    >
+                      {isAr ? "اعرف أكثر ←" : "Learn more →"}
+                    </a>
+                  ) : null}
                 </article>
               ))}
             </div>
           </div>
         </section>
+
+        <LandingProductDemo />
 
         <section id="pricing" className="border-t border-brand/15 bg-gradient-to-b from-paper to-white">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
@@ -1039,17 +1085,19 @@ export function LandingPage() {
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
             <div className="rounded-2xl border border-black/5 bg-white px-6 py-14 text-center shadow-[0_30px_80px_rgba(0,0,0,0.06)] sm:px-10">
               <h2 className="text-3xl font-semibold tracking-tight text-ink">
-                {isAr ? "حوّل صورة قائمتك إلى منيو رقمي اليوم" : "Turn your menu photo into a digital menu today"}
+                {isAr ? "ابدأ قائمة طعامك الرقمية اليوم" : "Start your digital menu today"}
               </h2>
               <p className="mx-auto mt-3 max-w-2xl text-ash">
-                {isAr ? "Image to Menu، QR، وطلبات موبايل — كلها من منصة واحدة." : "Image to Menu, QR, and mobile orders — all from one platform."}
+                {isAr
+                  ? "منيو رقمي، QR، طلبات موبايل، واستيراد ذكي من صورة — كلها من منصة واحدة."
+                  : "Digital menu, QR, mobile orders, and smart photo import — all from one platform."}
               </p>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                 <Link href="/auth/register" className={cn(landingCtaPrimaryLg)} data-hover="button">
                   {isAr ? "ابدأ الآن" : "Get started"}
                 </Link>
-                <a href="#demo" className={cn(landingCtaSecondaryMuted)} data-hover="button">
-                  {isAr ? "شاهد العرض" : "Watch demo"}
+                <a href="#how-it-works" className={cn(landingCtaSecondaryMuted)} data-hover="button">
+                  {isAr ? "كيف تعمل" : "How it works"}
                 </a>
               </div>
               <p className="mt-4 text-sm text-ash">{isAr ? "اشتراك سنوي — بدون إعداد معقد." : "Annual subscription — no complicated setup."}</p>

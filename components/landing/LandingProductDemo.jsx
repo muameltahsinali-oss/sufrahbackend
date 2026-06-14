@@ -9,7 +9,7 @@ const DEMO_STEPS = [
     id: "photo",
     title: { ar: "① صوّر قائمتك", en: "① Snap your menu" },
     desc: {
-      ar: "ارفع صورة للمنيو الورقي أو PDF — لا حاجة للكتابة اليدوية.",
+      ar: "ارفع صورة للمنيو الورقي أو PDF — بدون كتابة يدوية.",
       en: "Upload a photo of your paper menu or PDF — no manual typing.",
     },
   },
@@ -138,19 +138,24 @@ export function LandingProductDemo() {
   const step = DEMO_STEPS[active];
 
   return (
-    <section id="demo" className="scroll-mt-24 border-t border-black/5 bg-white">
+    <section id="smart-import" className="scroll-mt-24 border-t border-black/5 bg-mist/30">
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="max-w-2xl" data-reveal>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">
-            {isAr ? "من صورة إلى منيو" : "Image to menu"}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">
+              {isAr ? "استيراد ذكي من صورة" : "Smart import from photo"}
+            </p>
+            <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+              {isAr ? "جديد" : "New"}
+            </span>
+          </div>
           <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            {isAr ? "صوّر قائمتك… وطاولة تبنيها عنك" : "Photograph your menu — Tawlah builds it for you"}
+            {isAr ? "ارفع صورة قائمتك… وطاولة تجهّز البيانات لك" : "Upload a menu photo — Tawlah prepares the data for you"}
           </h2>
           <p className="mt-4 text-base leading-7 text-ash">
             {isAr
-              ? "ميزة Image to Menu تستخدم الذكاء الاصطناعي لاستخراج الأصناف والأسعار من صورة المنيو. راجع النتائج قبل النشر — دقة أعلى ووقت أقل."
-              : "Image to Menu uses AI to extract items and prices from a menu photo. Review before publishing — less typing, faster launch."}
+              ? "ميزة تسريع اختيارية ضمن المنصة: الذكاء الاصطناعي يستخرج الأصناف والأسعار من صورة المنيو، وأنت تراجع وتعدّل قبل النشر."
+              : "An optional speed boost within the platform: AI extracts items and prices from a menu photo, and you review and adjust before publishing."}
           </p>
         </div>
 
@@ -164,8 +169,8 @@ export function LandingProductDemo() {
                 className={cn(
                   "w-full rounded-xl border px-4 py-3 text-start transition duration-200",
                   active === i
-                    ? "border-brand/40 bg-brand/5 shadow-sm"
-                    : "border-black/5 bg-paper hover:border-brand/20",
+                    ? "border-brand/40 bg-white shadow-sm"
+                    : "border-black/5 bg-white/80 hover:border-brand/20",
                 )}
               >
                 <p className={cn("text-sm font-semibold", active === i ? "text-brand" : "text-ink")}>{L(s.title)}</p>
@@ -174,7 +179,7 @@ export function LandingProductDemo() {
             ))}
           </div>
 
-          <div className="flex min-h-[280px] items-center justify-center rounded-2xl border border-black/5 bg-gradient-to-b from-paper to-mist/40 p-6">
+          <div className="flex min-h-[280px] items-center justify-center rounded-2xl border border-black/5 bg-gradient-to-b from-white to-paper p-6">
             <DemoPanel stepId={step.id} isAr={isAr} />
           </div>
         </div>

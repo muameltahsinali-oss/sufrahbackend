@@ -43,7 +43,7 @@ export function LandingNav({ className }) {
   };
 
   const navLinks = [
-    { href: getLinkHref("#demo"), label: isAr ? "Image to Menu" : "Image to Menu" },
+    { href: getLinkHref("#features"), label: isAr ? "المميزات" : "Features" },
     { href: getLinkHref("#how-it-works"), label: isAr ? "كيف تعمل" : "How It Works" },
     { href: getLinkHref("#showcase"), label: isAr ? "قوائم حية" : "Live Menus" },
     { href: "/pricing", label: isAr ? "الأسعار" : "Pricing" },
