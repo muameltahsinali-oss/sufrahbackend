@@ -439,7 +439,7 @@ export default function AyanChatPanel({
       if (!message) return;
       sendMessage(message, { wizard_event: event, wizard_draft: nextDraft });
     },
-    [booting, busy, isAr, sendMessage, wizardDraft],
+    [booting, busy, isAr, sendMessage, wizardDraft, persistWizardDraft],
   );
 
   const handlePreviewTemplate = useCallback(

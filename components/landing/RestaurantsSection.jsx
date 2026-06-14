@@ -44,7 +44,7 @@ export function RestaurantsSection({ trusted = DEFAULT_TRUSTED_RESTAURANTS }) {
                   : "hover:border-white/20 hover:bg-white/[0.06] hover:shadow-lg",
               );
               const content = r.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
+                 
                 <img src={r.logoUrl} alt="" className="max-h-10 max-w-[120px] object-contain opacity-90 transition duration-500 group-hover:scale-105 group-hover:opacity-100" />
               ) : (
                 <div className="flex items-center gap-2.5 opacity-80 transition duration-500 group-hover:opacity-100 group-hover:scale-105">

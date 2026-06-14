@@ -106,7 +106,7 @@ export default function Hero({
             <div className="flex items-center gap-3">
               <div className={cn("h-14 w-14 shrink-0 overflow-hidden rounded-[calc(var(--safrah-radius)-6px)] border", isDark ? "border-white/15 bg-white/5" : "border-zinc-200 bg-zinc-50")}>
                 {logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
+                   
                   <img src={logo} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <div className={cn("grid h-full w-full place-items-center text-base font-semibold", isDark ? "text-white/80" : "text-zinc-600")}>
@@ -166,7 +166,7 @@ export default function Hero({
           </div>
           <div className="relative aspect-[4/3] overflow-hidden rounded-[calc(var(--safrah-radius)-2px)] border bg-zinc-50">
             {cover ? (
-              // eslint-disable-next-line @next/next/no-img-element
+               
               <img src={cover} alt="" className="h-full w-full object-cover" />
             ) : (
               <div
@@ -188,7 +188,7 @@ export default function Hero({
       <div className="relative h-56 sm:h-64 md:h-72">
         {cover ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+            { }
             <img src={cover} alt="" className="h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/0" />
           </>
@@ -207,7 +207,7 @@ export default function Hero({
             <div className="flex min-w-0 items-end gap-3">
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[var(--safrah-radius)] border border-white/25 bg-white/90 shadow-card backdrop-blur">
                 {logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
+                   
                   <img src={logo} alt="" className="h-full w-full object-cover" />
                 ) : (
                   <div className="grid h-full w-full place-items-center text-sm font-semibold text-zinc-700">

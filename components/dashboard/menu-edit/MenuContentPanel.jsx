@@ -149,7 +149,7 @@ export default function MenuContentPanel({ embedded = false }) {
     return () => {
       cancelled = true;
     };
-  }, [activeMenu?.id, hydrated, pushToast, t, templateId]);
+  }, [activeMenu?.id, hydrated, pushToast, t, templateId, activeMenu]);
 
   const onSave = useCallback(async () => {
     if (!activeMenu?.id || saving || !isDirty) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import Pusher from "pusher-js";
 import { menuApi } from "../../../../../features/menu/menu.api";
 import QRCode from "qrcode";
@@ -29,7 +29,7 @@ export default function OrderTrackingClient({ trackingId, initialOrder }) {
     { id: "completed", label: "تم الاستلام", timestampKey: "updated_at" },
   ];
 
-  const fetchOrder = async () => {
+  const fetchOrder = useCallback(async () => {
     try {
       const res = await menuApi.getPublicTrackingOrder(trackingId);
       if (res?.data) setOrder(res.data);
@@ -39,7 +39,7 @@ export default function OrderTrackingClient({ trackingId, initialOrder }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [trackingId]);
 
   useEffect(() => {
     if (!initialOrder) fetchOrder();
@@ -84,7 +84,7 @@ export default function OrderTrackingClient({ trackingId, initialOrder }) {
         clearInterval(pollInterval);
       }
     };
-  }, [trackingId, initialOrder]);
+  }, [trackingId, initialOrder, fetchOrder]);
 
   // Generate QR Code
   useEffect(() => {

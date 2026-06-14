@@ -8,7 +8,7 @@ export function HeroCoverBackdrop({ cover, className = "", overlayClassName = ""
   if (!cover) return null;
   return (
     <div className={cn("absolute inset-0", className)} aria-hidden>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      { }
       <img src={cover} alt="" className="h-full w-full object-cover" loading="eager" fetchPriority="high" />
       {overlayClassName ? <div className={cn("absolute inset-0", overlayClassName)} /> : null}
     </div>
@@ -19,7 +19,7 @@ export function HeroLogoChip({ logo, menuName, className = "" }) {
   return (
     <div className={cn("grid h-14 w-14 shrink-0 place-items-center overflow-hidden border text-sm font-semibold", className)}>
       {logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
+         
         <img src={logo} alt="" className="h-full w-full object-cover" />
       ) : (
         initials(menuName || "مطعم")

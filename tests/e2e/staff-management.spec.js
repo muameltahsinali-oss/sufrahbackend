@@ -1,22 +1,5 @@
 const { test, expect } = require("@playwright/test");
-
-const apiBase = "http://127.0.0.1:8000/api";
-
-function seedOwnerAuth(page) {
-  return page.addInitScript(() => {
-    window.localStorage.setItem("safrah_api_token_v1", "test-token");
-    window.localStorage.setItem(
-      "safrah_auth_user_v1",
-      JSON.stringify({
-        id: 1,
-        name: "Owner User",
-        email: "owner@example.com",
-        role: "owner",
-        owner_id: null,
-      }),
-    );
-  });
-}
+const { MOCK_API, seedOwnerBrowserSession } = require("./helpers/session");
 
 test("owner can open staff page and create modal", async ({ page }) => {
   let cashiers = [
@@ -28,9 +11,9 @@ test("owner can open staff page and create modal", async ({ page }) => {
     },
   ];
 
-  await seedOwnerAuth(page);
+  await seedOwnerBrowserSession(page);
 
-  await page.route(`${apiBase}/auth/me`, async (route) => {
+  await page.route(`${MOCK_API}/auth/me`, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -49,7 +32,7 @@ test("owner can open staff page and create modal", async ({ page }) => {
     });
   });
 
-  await page.route(`${apiBase}/menus`, async (route) => {
+  await page.route(`${MOCK_API}/menus`, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -60,7 +43,7 @@ test("owner can open staff page and create modal", async ({ page }) => {
     });
   });
 
-  await page.route(`${apiBase}/staff/cashiers`, async (route) => {
+  await page.route(`${MOCK_API}/staff/cashiers`, async (route) => {
     const method = route.request().method();
     if (method === "POST") {
       const body = route.request().postDataJSON();
@@ -88,7 +71,7 @@ test("owner can open staff page and create modal", async ({ page }) => {
     });
   });
 
-  await page.route(`${apiBase}/staff/cashiers/*/menus`, async (route) => {
+  await page.route(`${MOCK_API}/staff/cashiers/*/menus`, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -96,7 +79,7 @@ test("owner can open staff page and create modal", async ({ page }) => {
     });
   });
 
-  await page.route(`${apiBase}/staff/cashiers/*`, async (route) => {
+  await page.route(`${MOCK_API}/staff/cashiers/*`, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -109,4 +92,3 @@ test("owner can open staff page and create modal", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /Staff management|إدارة الموظفين/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /Create cashier|إنشاء كاشير/i })).toBeVisible();
 });
-

@@ -14,8 +14,8 @@ function haversineKm(lat1, lon1, lat2, lon2) {
 }
 
 export function useMallDiscovery(mall) {
-  const menus = mall?.menus || [];
-  const trendingProducts = mall?.trending_products || [];
+  const menus = useMemo(() => mall?.menus || [], [mall?.menus]);
+  const trendingProducts = useMemo(() => mall?.trending_products || [], [mall?.trending_products]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [userCoords, setUserCoords] = useState(null);

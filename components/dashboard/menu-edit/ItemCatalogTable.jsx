@@ -33,7 +33,7 @@ function ItemTableRow({
       <td className="w-12 px-2 py-2 align-middle">
         <div className="h-9 w-9 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
           {item.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
+             
             <img src={item.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-zinc-500">

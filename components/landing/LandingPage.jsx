@@ -367,7 +367,7 @@ function HeroProductVisual({ isAr }) {
             {/* Header Image */}
             <div className="relative h-24 sm:h-26 w-full overflow-hidden">
               <div className="absolute inset-0 bg-black/10 z-10" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              { }
               <img
                 src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=400&h=300&q=80"
                 alt="Chef Special Burger"
@@ -548,7 +548,7 @@ function HeroProductVisual({ isAr }) {
         className="absolute -right-2 sm:-right-4 top-[35%] z-30 flex h-16 w-16 sm:h-18 sm:w-18 flex-col items-center justify-center rounded-[1.125rem] bg-white border border-brand/20 shadow-[0_12px_30px_rgba(220,37,33,0.08)] transition-all duration-300 hover:scale-105 hover:border-brand/45 hover:shadow-[0_16px_36px_rgba(220,37,33,0.14)] active:scale-95 cursor-pointer p-2.5 animate-[safrahLandingFloat_5s_ease-in-out_infinite]"
       >
         <div className="w-full flex-1 flex items-center justify-center overflow-hidden rounded-md">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          { }
           <img
             src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https%3A%2F%2Ftawlah.rest&color=dc2521"
             alt="Tawlah Menu QR Code"

@@ -146,7 +146,7 @@ export function BeforeAfterSection() {
                             k === ((activeTemplate % 3) + 1) ? "translate-x-0 opacity-100 shadow-sm" : "translate-x-1 opacity-80"
                           }`}
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          { }
                           <img
                             src={templateSlides[activeTemplate].images[k - 1]}
                             alt={isAr ? "صورة طبق" : "Dish photo"}

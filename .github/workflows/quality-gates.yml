@@ -33,6 +33,7 @@ jobs:
   backend:
     name: Backend Tests
     runs-on: ubuntu-latest
+    if: hashFiles('backend/composer.json') != ''
     defaults:
       run:
         working-directory: backend

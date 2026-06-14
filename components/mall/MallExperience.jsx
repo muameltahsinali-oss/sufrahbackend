@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { Search, Bell, Home, Receipt, User, SlidersHorizontal } from "lucide-react";
 import MallThemeStyles from "./MallThemeStyles";
@@ -8,6 +8,7 @@ import MallGuestOrdersSheet from "./MallGuestOrdersSheet";
 import { getLastMallOrderTracking, logMallEvent, operatingStatusLabel } from "./mallExperienceUtils";
 import { useMallDiscovery } from "./useMallDiscovery";
 import { useMallAnnouncementsPush, requestMallNotificationPermission } from "./useMallAnnouncementsPush";
+import { useClientMounted } from "../../lib/hooks/useClientMounted";
 
 export default function MallExperience({ mall }) {
     const { 
@@ -17,13 +18,21 @@ export default function MallExperience({ mall }) {
         categories = [], 
         menus = [], 
     } = mall || {};
-    const announcements = Array.isArray(mall?.announcements) ? mall.announcements : [];
-    const promotions = Array.isArray(mall?.promotions) ? mall.promotions : [];
+    const announcements = useMemo(
+        () => (Array.isArray(mall?.announcements) ? mall.announcements : []),
+        [mall],
+    );
+    const promotions = useMemo(
+        () => (Array.isArray(mall?.promotions) ? mall.promotions : []),
+        [mall],
+    );
     
-    const [isMounted, setIsMounted] = useState(false);
+    const isMounted = useClientMounted();
     const [announcementsOpen, setAnnouncementsOpen] = useState(false);
     const [guestOrdersOpen, setGuestOrdersOpen] = useState(false);
-    const [lastOrderTracking, setLastOrderTracking] = useState(null);
+    const [lastOrderTracking] = useState(() =>
+        typeof window !== "undefined" ? getLastMallOrderTracking() : null,
+    );
 
     const {
         searchQuery,
@@ -36,14 +45,6 @@ export default function MallExperience({ mall }) {
 
     useMallAnnouncementsPush(mall?.slug, announcements);
 
-    useEffect(() => {
-        setLastOrderTracking(getLastMallOrderTracking());
-    }, []);
-
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
-
     const featuredPromotion = useMemo(() => {
         const active = promotions.filter((p) => String(p?.status || "active") === "active");
         return active.find((p) => p.type === "featured" || p.type === "week") || mall?.featured_promotion || null;
@@ -53,7 +54,7 @@ export default function MallExperience({ mall }) {
         if (mall?.featured_restaurant) return mall.featured_restaurant;
         if (!featuredPromotion?.menu_id) return null;
         return (menus || []).find((m) => String(m.id) === String(featuredPromotion.menu_id)) || featuredPromotion.menu || null;
-    }, [featuredPromotion, menus, mall?.featured_restaurant]);
+    }, [featuredPromotion, menus, mall]);
 
     const sponsoredMenuIds = useMemo(() => {
         return new Set(
@@ -71,7 +72,7 @@ export default function MallExperience({ mall }) {
               ? "featured_restaurant_click"
               : "restaurant_discovery_source";
         logMallEvent(mall.slug, eventType, { menu_id: menu.id, source });
-    }, [mall?.slug, sponsoredMenuIds, featuredMenu]);
+    }, [mall, sponsoredMenuIds, featuredMenu]);
 
     const getInitials = (str) => str ? str.substring(0, 2).toUpperCase() : "NA";
 
