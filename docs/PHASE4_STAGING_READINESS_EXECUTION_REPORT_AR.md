@@ -1,5 +1,7 @@
 # Phase 4 Report — Staging Readiness Execution (Ops + QA)
 
+> **تحديث 2026-06-14:** Smoke script **4/5** على `api.tawlah.rest` · يتطلب `STAGING_*` credentials للـ QA الكامل
+
 تاريخ التنفيذ: 2026-05-12  
 الوضع: **Phase 4 مكتمل (Execution Pack جاهز)**
 

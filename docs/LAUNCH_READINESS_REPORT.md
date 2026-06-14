@@ -1,5 +1,7 @@
 # تقرير جاهزية النشر — Safrah (Tawlah)
 
+> **تحديث 2026-06-14:** ESLint **0/0** · Build **✓** · E2E **10/10** · Sentry **مُدمَج** (يتطلب DSN) · راجع [`FINAL_PRODUCTION_READINESS_REPORT_AR.md`](./FINAL_PRODUCTION_READINESS_REPORT_AR.md) — **Go مشروط 8.2/10**
+
 **بعد إصلاحات ما قبل الإطلاق** · مراجعة كودية + تقييم منتج
 
 > **المنهجية:** يعتمد هذا التقرير على قراءة المستودع الحالي (`lib/api/`, `store/`, `app/`, `features/menu/menu.api.js`, `components/dashboard/…`) وليس على اختبار حيّ ضد API إنتاج حقيقي. أي سلوك خادم يُفترض أن يطابق عقد REST الذي تستدعيه الواجهة.
@@ -16,7 +18,7 @@
 | اتساق المسارات                  | **محسّن**              | `/dashboard/login` يمرّر `next`؛ `/dashboard/menu/items` يوحّد إلى مساحة العمل           |
 | توثيق البيئة                    | **جزئي**               | يوجد `.env.example` لـ `NEXT_PUBLIC_API_BASE_URL` — يجب ضبط القيمة في كل بيئة            |
 | الأمان (التوكن، XSS، CSP)       | **يحتاج سياسة**        | التوكن لا يزال في `localStorage` — مقبول لكن يتطلب مراجعة إنتاج                          |
-| مراقبة الأخطاء (Sentry وغيره)   | **غير مطبّق في الكود** | موصى به قبل توسيع قاعدة المستخدمين                                                       |
+| مراقبة الأخطاء (Sentry وغيره)   | **مُدمَج**             | `instrumentation-client.js` + error boundaries — فعّل `NEXT_PUBLIC_SENTRY_DSN` على Vercel |
 | اختبار طرف-إلى-طرف على Staging  | **خارج الكود**         | **شرط** قبل الإعلان للجمهور                                                              |
 
 
