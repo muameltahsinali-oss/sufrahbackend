@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 
@@ -18,6 +19,76 @@ function ArrowIcon({ className }) {
   );
 }
 
+function ExternalIcon({ className }) {
+  return (
+    <svg viewBox="0 0 20 20" className={className} fill="none" aria-hidden>
+      <path
+        d="M11 3h6v6M17 3l-8.5 8.5M7 5H4a1 1 0 00-1 1v10a1 1 0 001 1h10a1 1 0 001-1v-3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function MenuPhonePreview({ slug, name, isAr }) {
+  const [loaded, setLoaded] = useState(false);
+  const menuUrl = useMemo(() => {
+    if (!slug || typeof window === "undefined") return "";
+    return `${window.location.origin}/${encodeURIComponent(slug)}`;
+  }, [slug]);
+
+  useEffect(() => {
+    setLoaded(false);
+  }, [slug]);
+
+  return (
+    <div className="relative mx-auto w-full max-w-[280px]">
+      <div className="absolute -inset-4 rounded-[2.5rem] bg-gradient-to-br from-brand/10 via-transparent to-brand/5 blur-2xl" aria-hidden />
+
+      <div className="relative mx-auto aspect-[9/18.5] w-full max-w-[260px] rounded-[2.25rem] border-[5px] border-zinc-900 bg-zinc-950 p-[0.35rem] shadow-[0_20px_50px_rgba(17,19,21,0.18)]">
+        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[1.9rem] bg-white">
+          <div className="absolute left-1/2 top-2 z-20 h-3 w-16 -translate-x-1/2 rounded-full bg-zinc-950" aria-hidden />
+
+          <div className="flex items-center justify-between border-b border-black/5 bg-mist/30 px-4 pb-2 pt-7">
+            <span className="truncate text-[10px] font-semibold text-ink">{name}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide text-emerald-600">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+              Live
+            </span>
+          </div>
+
+          <div className="relative min-h-0 flex-1 bg-white">
+            {!loaded ? (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-white">
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand/20 border-t-brand" />
+                <p className="text-[10px] text-ash">{isAr ? "جاري التحميل…" : "Loading…"}</p>
+              </div>
+            ) : null}
+
+            {menuUrl ? (
+              <iframe
+                key={slug}
+                title={name}
+                src={menuUrl}
+                onLoad={() => setLoaded(true)}
+                className="h-full w-full border-0 bg-white"
+                sandbox="allow-same-origin allow-scripts allow-popups allow-forms"
+              />
+            ) : null}
+          </div>
+
+          <div className="flex items-center justify-center border-t border-black/5 bg-mist/20 py-1.5">
+            <div className="h-1 w-10 rounded-full bg-zinc-300" aria-hidden />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /**
  * @param {object} props
  * @param {Array<{ id: string; slug: string; name: string; logoUrl?: string | null }>} props.partners
@@ -27,53 +98,138 @@ export function ShowcaseMenusSection({ partners = [], loading = false }) {
   const { t, dir, isAr } = useI18n();
   const items = partners.slice(0, 3);
   const hasAny = items.length > 0;
+  const [activeId, setActiveId] = useState(null);
+
+  useEffect(() => {
+    if (items.length && !items.some((m) => m.id === activeId)) {
+      setActiveId(items[0].id);
+    }
+  }, [items, activeId]);
+
+  const activeMenu = items.find((m) => m.id === activeId) ?? items[0] ?? null;
 
   return (
-    <section id="showcase" className="relative scroll-mt-24 border-t border-black/5 bg-mist/30 px-4 py-16 sm:px-6 sm:py-20 lg:px-8" dir={dir}>
-      <div className="mx-auto max-w-6xl">
-        <h2 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-          {t("landing.showcase.title")}
-        </h2>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-ash sm:text-[15px]">
-          {t("landing.showcase.sub")}
-        </p>
+    <section
+      id="showcase"
+      className="relative scroll-mt-24 overflow-hidden border-t border-black/5 bg-gradient-to-b from-mist/50 via-white to-mist/30 px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+      dir={dir}
+    >
+      <div className="pointer-events-none absolute -end-24 top-10 h-64 w-64 rounded-full bg-brand/5 blur-3xl" aria-hidden />
+      <div className="pointer-events-none absolute -start-16 bottom-0 h-48 w-48 rounded-full bg-brand/8 blur-3xl" aria-hidden />
+
+      <div className="relative mx-auto max-w-6xl">
+        <div className="max-w-2xl">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand">
+            <span className="h-1 w-6 rounded-full bg-brand" aria-hidden />
+            {t("landing.showcase.livePreview")}
+          </p>
+          <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            {t("landing.showcase.title")}
+          </h2>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-ash sm:text-[15px]">
+            {t("landing.showcase.sub")}
+          </p>
+        </div>
 
         {loading ? (
-          <div className="mt-10 grid gap-4 sm:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-36 animate-pulse rounded-xl border border-black/5 bg-white" />
-            ))}
+          <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
+            <div className="space-y-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-20 animate-pulse rounded-2xl border border-black/5 bg-white" />
+              ))}
+            </div>
+            <div className="mx-auto aspect-[9/18.5] w-full max-w-[260px] animate-pulse rounded-[2.25rem] border border-black/5 bg-white" />
+          </div>
+        ) : hasAny ? (
+          <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-12">
+            <div className="space-y-3" role="tablist" aria-label={t("landing.showcase.selectMenu")}>
+              {items.map((m, i) => {
+                const isActive = activeMenu?.id === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveId(m.id)}
+                    className={cn(
+                      "group flex w-full items-center gap-4 rounded-2xl border p-4 text-start transition-all duration-200",
+                      isActive
+                        ? "border-brand/40 bg-white shadow-[0_8px_30px_rgba(220,37,33,0.08)] ring-1 ring-brand/15"
+                        : "border-black/8 bg-white/80 hover:border-brand/25 hover:bg-white hover:shadow-soft",
+                    )}
+                  >
+                    {m.logoUrl ? (
+                      <img
+                        src={m.logoUrl}
+                        alt=""
+                        className={cn(
+                          "h-14 w-14 shrink-0 rounded-xl border object-cover transition",
+                          isActive ? "border-brand/20 shadow-sm" : "border-black/5",
+                        )}
+                      />
+                    ) : (
+                      <div
+                        className={cn(
+                          "flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-sm font-bold transition",
+                          isActive ? "bg-brand text-white shadow-sm" : "bg-brand/10 text-brand",
+                        )}
+                      >
+                        {String(i + 1).padStart(2, "0")}
+                      </div>
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-base font-semibold text-ink">{m.name}</h3>
+                      <p className={cn("mt-0.5 text-xs transition", isActive ? "text-brand" : "text-ash")}>
+                        {isActive ? t("landing.showcase.livePreview") : t("landing.showcase.open")}
+                      </p>
+                    </div>
+
+                    <ArrowIcon
+                      className={cn(
+                        "h-5 w-5 shrink-0 transition",
+                        isActive ? "text-brand" : "text-ash/50 group-hover:text-brand",
+                        "rtl:rotate-180",
+                      )}
+                    />
+                  </button>
+                );
+              })}
+
+              {activeMenu ? (
+                <Link
+                  href={`/${activeMenu.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold text-brand transition hover:gap-3 hover:text-brand/80"
+                >
+                  <span>{t("landing.showcase.viewFull")}</span>
+                  <ExternalIcon className="h-4 w-4" />
+                </Link>
+              ) : null}
+            </div>
+
+            <div className="relative flex flex-col items-center">
+              {activeMenu ? (
+                <>
+                  <MenuPhonePreview slug={activeMenu.slug} name={activeMenu.name} isAr={isAr} />
+                  <Link
+                    href={`/${activeMenu.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-6 inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-brand/20 transition hover:-translate-y-0.5 hover:bg-brand/90 hover:shadow-lg"
+                  >
+                    <span>{t("landing.showcase.open")}</span>
+                    <ArrowIcon className="h-4 w-4 rtl:rotate-180" />
+                  </Link>
+                </>
+              ) : null}
+            </div>
           </div>
         ) : (
-          <div className="mt-10 grid gap-4 sm:grid-cols-3">
-            {items.map((m, i) => (
-              <Link
-                key={m.id}
-                href={`/${m.slug}`}
-                className="group block rounded-xl border border-black/10 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-card"
-              >
-                <div className="mb-4 flex items-center gap-3">
-                  {m.logoUrl ? (
-                    <img src={m.logoUrl} alt="" className="h-11 w-11 rounded-lg border border-black/5 object-cover" />
-                  ) : (
-                    <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand/10 text-sm font-bold text-brand">
-                      {String(i + 1).padStart(2, "0")}
-                    </div>
-                  )}
-                  <h3 className="text-base font-semibold text-ink">{m.name}</h3>
-                </div>
-                <div className="flex items-center gap-2 text-sm font-medium text-brand">
-                  <span>{t("landing.showcase.open")}</span>
-                  <ArrowIcon className="h-4 w-4 transition group-hover:translate-x-0.5 rtl:-translate-x-0.5 rtl:rotate-180" />
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {!loading && !hasAny ? (
           <p className="mt-8 max-w-lg text-sm leading-relaxed text-ash">{t("landing.showcase.hint")}</p>
-        ) : null}
+        )}
       </div>
     </section>
   );

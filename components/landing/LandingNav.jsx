@@ -7,7 +7,6 @@ import { LanguageToggle } from "../ui/LanguageToggle";
 import { BrandLogo } from "../ui/BrandLogo";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { isAuthenticated } from "../../lib/auth";
-import { getLandingWhatsAppUrl } from "../../lib/landing/landingContact";
 import { cn } from "../ui/cn";
 import { landingCtaPrimarySm, landingCtaSecondary } from "./ctaStyles";
 
@@ -17,8 +16,6 @@ export function LandingNav({ className }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const whatsappUrl = getLandingWhatsAppUrl(isAr);
-
   useEffect(() => {
     const syncAuth = () => setLoggedIn(isAuthenticated());
     syncAuth();
@@ -77,17 +74,6 @@ export function LandingNav({ className }) {
             </Link>
           ))}
 
-          {whatsappUrl ? (
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="transition-all duration-200 hover:text-[#25D366] px-3 py-1.5 rounded-lg hover:bg-[#25D366]/5"
-            >
-              {isAr ? "واتساب" : "WhatsApp"}
-            </a>
-          ) : null}
-
           <Link
             href={loggedIn ? "/dashboard" : "/auth/register"}
             className={cn(landingCtaPrimarySm, "shadow-md hover:shadow-brand/20 ms-2")}
@@ -135,18 +121,6 @@ export function LandingNav({ className }) {
                 {l.label}
               </Link>
             ))}
-
-            {whatsappUrl ? (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setMobileNavOpen(false)}
-                className="rounded-xl px-4 py-3 hover:bg-[#25D366]/10 hover:text-[#25D366] transition duration-200"
-              >
-                {isAr ? "تواصل عبر واتساب" : "Chat on WhatsApp"}
-              </a>
-            ) : null}
 
             <div className="my-3 border-t border-brand/5" />
 
