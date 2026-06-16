@@ -39,7 +39,7 @@ import MenuPhotoAiLauncher from "../../components/dashboard/MenuPhotoAiLauncher"
 import PlaceholderImagesLoadingHost from "../../components/dashboard/PlaceholderImagesLoadingOverlay";
 import RestaurantOpenToggle from "../../components/dashboard/RestaurantOpenToggle";
 import AyanFloatingButton from "../../components/support/AyanFloatingButton";
-import { clearActingOwnerId, setActingOwnerId } from "../../lib/actingOwner";
+import { clearActingOwnerId, getActingOwnerId, setActingOwnerId } from "../../lib/actingOwner";
 
 function Icon({ name, className = "" }) {
   const common = { className: cn("h-4 w-4", className), fill: "none", "aria-hidden": true, viewBox: "0 0 24 24" };
@@ -511,17 +511,26 @@ function DashboardLayoutInner({ children }) {
   const activeMenuName = activeMenu?.name || t("dash.switchMenu.placeholder");
   const isPlatformAdminUser = isPlatformAdmin(authUser);
   const isSalesUser = authUser?.role === "sales_rep" || authUser?.role === "sales_manager";
+  const [actingOwnerId, setActingOwnerIdState] = useState("");
 
   useEffect(() => {
     if (!isSalesUser) return;
     const fromQuery = String(searchParams?.get("ownerId") || "").trim();
-    if (!fromQuery) return;
     if (fromQuery === "clear") {
       clearActingOwnerId();
+      setActingOwnerIdState("");
       return;
     }
-    if (/^\d+$/.test(fromQuery)) setActingOwnerId(fromQuery);
+    if (/^\d+$/.test(fromQuery)) {
+      setActingOwnerId(fromQuery);
+      setActingOwnerIdState(fromQuery);
+      return;
+    }
+    setActingOwnerIdState(getActingOwnerId());
   }, [isSalesUser, searchParams]);
+
+  const salesClientsPath = authUser?.role === "sales_manager" ? "/sales/clients" : "/rep/clients";
+  const showSalesClientGate = Boolean(isSalesUser && !actingOwnerId);
 
   useEffect(() => {
     if (!hasActiveMenu) return;
@@ -1152,6 +1161,22 @@ function DashboardLayoutInner({ children }) {
                   <CardContent className="px-0 pb-0 mt-6">
                     <Button onClick={() => router.push("/tenant-dashboard")} className="mx-auto">
                       الانتقال إلى لوحة تحكم المطعم
+                    </Button>
+                  </CardContent>
+                </Card>
+              ) : showSalesClientGate ? (
+                <Card className="border-none shadow-none">
+                  <CardHeader className="px-0 pt-0">
+                    <div className="text-base font-semibold tracking-tight text-ink">
+                      {t("sales.dashboard.pickClient.title")}
+                    </div>
+                    <div className="mt-1 text-sm text-ash">
+                      {t("sales.dashboard.pickClient.desc")}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="px-0 pb-0">
+                    <Button onClick={() => router.push(salesClientsPath)}>
+                      {t("sales.dashboard.pickClient.cta")}
                     </Button>
                   </CardContent>
                 </Card>

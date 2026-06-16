@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { salesApi } from "../../../features/sales/sales.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { Button } from "../../../components/ui/Button";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import LeadsKanban from "../../../components/sales/LeadsKanban";
 import { useToastStore } from "../../../components/ui/toastStore";
-import { ConvertMallModal } from "../../../components/sales/ConvertMallModal";
+import { ConvertLeadModal } from "../../../components/sales/ConvertLeadModal";
 
 export default function SalesLeadsPage() {
   const { t } = useI18n();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const pushToast = useToastStore((s) => s.push);
   const [leads, setLeads] = useState([]);
@@ -33,13 +34,19 @@ export default function SalesLeadsPage() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkRepId, setBulkRepId] = useState("");
   const [bulkSaving, setBulkSaving] = useState(false);
-  
+  const [showCreateForm, setShowCreateForm] = useState(false);
+
   const [convertModalOpen, setConvertModalOpen] = useState(false);
   const [convertingLead, setConvertingLead] = useState(null);
 
   const statuses = ["new", "contacted", "visit_scheduled", "demo_done", "won", "lost"];
   const statusOptions = statuses.map((id) => ({ id, label: t(`sales.lead.status.${id}`) }));
   const queryStatus = String(searchParams?.get("status") || "");
+  const shouldOpenCreate = searchParams?.get("new") === "1";
+
+  useEffect(() => {
+    if (shouldOpenCreate) setShowCreateForm(true);
+  }, [shouldOpenCreate]);
 
   useEffect(() => {
     setFilters((prev) => (prev.status === queryStatus ? prev : { ...prev, status: queryStatus }));
@@ -90,6 +97,7 @@ export default function SalesLeadsPage() {
         lead_type: draft.lead_type,
       });
       setDraft({ restaurant_name: "", contact_name: "", phone: "", assigned_rep_id: "", zone_id: "", lead_type: "restaurant" });
+      setShowCreateForm(false);
       pushToast({ variant: "success", message: t("sales.leads.toast.created") });
       await load();
     } catch (e) {
@@ -101,16 +109,34 @@ export default function SalesLeadsPage() {
     }
   }
 
+  function openConvertModal(lead) {
+    setConvertingLead(lead);
+    setConvertModalOpen(true);
+  }
+
   async function moveLeadToStatus(leadId, status) {
     const lead = leads.find((it) => it.id === leadId);
     if (!lead || lead.status === status) return;
-    
-    if (status === "won" && lead.lead_type === "mall") {
-      setConvertingLead(lead);
-      setConvertModalOpen(true);
+
+    if (status === "won") {
+      setMovingLeadId(leadId);
+      setError("");
+      setLeads((prev) => prev.map((item) => (item.id === leadId ? { ...item, status } : item)));
+      try {
+        await salesApi.updateLead(leadId, { status });
+        pushToast({ variant: "success", message: t("sales.leads.toast.statusUpdated") });
+        openConvertModal({ ...lead, status });
+      } catch (e) {
+        const message = e?.message || t("sales.error.save");
+        setLeads((prev) => prev.map((item) => (item.id === leadId ? { ...item, status: lead.status } : item)));
+        setError(message);
+        pushToast({ variant: "danger", message });
+      } finally {
+        setMovingLeadId(0);
+      }
       return;
     }
-    
+
     setMovingLeadId(leadId);
     setError("");
     setLeads((prev) => prev.map((item) => (item.id === leadId ? { ...item, status } : item)));
@@ -170,47 +196,59 @@ export default function SalesLeadsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">{t("sales.leads.title")}</h1>
-        <p className="mt-1 text-sm text-graphite">{t("sales.leads.subtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-ink">{t("sales.leads.title")}</h1>
+          <p className="mt-1 text-sm text-graphite">{t("sales.leads.subtitle")}</p>
+        </div>
+        <Button type="button" onClick={() => setShowCreateForm((s) => !s)}>
+          {showCreateForm ? t("common.close") : t("sales.leads.add")}
+        </Button>
       </div>
 
-      <form onSubmit={createLead} className="grid gap-3 rounded-xl border border-black/10 bg-paper p-3 md:grid-cols-3">
-        <FloatingInput id="lead-rest" label={draft.lead_type === "mall" ? "Mall Name" : t("sales.leads.field.restaurant")} value={draft.restaurant_name} onChange={(e) => setDraft((v) => ({ ...v, restaurant_name: e.target.value }))} />
-        <FloatingInput id="lead-contact" label={t("sales.leads.field.contact")} value={draft.contact_name} onChange={(e) => setDraft((v) => ({ ...v, contact_name: e.target.value }))} />
-        <FloatingInput id="lead-phone" label={t("sales.leads.field.phone")} value={draft.phone} onChange={(e) => setDraft((v) => ({ ...v, phone: e.target.value }))} />
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
-            <input type="radio" name="lead_type" value="restaurant" checked={draft.lead_type === "restaurant"} onChange={() => setDraft((v) => ({ ...v, lead_type: "restaurant" }))} />
-            Restaurant
-          </label>
-          <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
-            <input type="radio" name="lead_type" value="mall" checked={draft.lead_type === "mall"} onChange={() => setDraft((v) => ({ ...v, lead_type: "mall" }))} />
-            Mall
-          </label>
-        </div>
-        <select value={draft.assigned_rep_id} onChange={(e) => setDraft((v) => ({ ...v, assigned_rep_id: e.target.value }))} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink">
-          <option value="">{t("sales.leads.pickRep")}</option>
-          {reps.map((rep) => (
-            <option key={rep.id} value={String(rep.id)}>
-              {rep.name}
-            </option>
-          ))}
-        </select>
-        <select value={draft.zone_id} onChange={(e) => setDraft((v) => ({ ...v, zone_id: e.target.value }))} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink">
-          <option value="">{t("sales.leads.pickZone")}</option>
-          {zones.map((zone) => (
-            <option key={zone.id} value={String(zone.id)}>
-              {zone.name}
-            </option>
-          ))}
-        </select>
-        <div className="flex items-end">
-          <Button type="submit" loading={saving} disabled={!draft.restaurant_name.trim() || !draft.assigned_rep_id}>
-            {t("sales.leads.add")}
-          </Button>
-        </div>
-      </form>
+      {showCreateForm ? (
+        <form onSubmit={createLead} className="grid gap-3 rounded-xl border border-black/10 bg-paper p-3 md:grid-cols-3">
+          <FloatingInput
+            id="lead-rest"
+            label={draft.lead_type === "mall" ? t("sales.leads.field.mall") : t("sales.leads.field.restaurant")}
+            value={draft.restaurant_name}
+            onChange={(e) => setDraft((v) => ({ ...v, restaurant_name: e.target.value }))}
+          />
+          <FloatingInput id="lead-contact" label={t("sales.leads.field.contact")} value={draft.contact_name} onChange={(e) => setDraft((v) => ({ ...v, contact_name: e.target.value }))} />
+          <FloatingInput id="lead-phone" label={t("sales.leads.field.phone")} value={draft.phone} onChange={(e) => setDraft((v) => ({ ...v, phone: e.target.value }))} />
+          <div className="flex items-center gap-4">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+              <input type="radio" name="lead_type" value="restaurant" checked={draft.lead_type === "restaurant"} onChange={() => setDraft((v) => ({ ...v, lead_type: "restaurant" }))} />
+              {t("sales.leads.type.restaurant")}
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+              <input type="radio" name="lead_type" value="mall" checked={draft.lead_type === "mall"} onChange={() => setDraft((v) => ({ ...v, lead_type: "mall" }))} />
+              {t("sales.leads.type.mall")}
+            </label>
+          </div>
+          <select value={draft.assigned_rep_id} onChange={(e) => setDraft((v) => ({ ...v, assigned_rep_id: e.target.value }))} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink">
+            <option value="">{t("sales.leads.pickRep")}</option>
+            {reps.map((rep) => (
+              <option key={rep.id} value={String(rep.id)}>
+                {rep.name}
+              </option>
+            ))}
+          </select>
+          <select value={draft.zone_id} onChange={(e) => setDraft((v) => ({ ...v, zone_id: e.target.value }))} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink">
+            <option value="">{t("sales.leads.pickZone")}</option>
+            {zones.map((zone) => (
+              <option key={zone.id} value={String(zone.id)}>
+                {zone.name}
+              </option>
+            ))}
+          </select>
+          <div className="flex items-end">
+            <Button type="submit" loading={saving} disabled={!draft.restaurant_name.trim() || !draft.assigned_rep_id}>
+              {t("sales.leads.add")}
+            </Button>
+          </div>
+        </form>
+      ) : null}
 
       <div className="grid gap-3 rounded-xl border border-black/10 bg-paper p-3 md:grid-cols-4">
         <select
@@ -221,9 +259,9 @@ export default function SalesLeadsPage() {
           }}
           className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink"
         >
-          <option value="">All Types</option>
-          <option value="restaurant">Restaurant</option>
-          <option value="mall">Mall</option>
+          <option value="">{t("sales.leads.filter.allTypes")}</option>
+          <option value="restaurant">{t("sales.leads.type.restaurant")}</option>
+          <option value="mall">{t("sales.leads.type.mall")}</option>
         </select>
         <select
           value={filters.status}
@@ -276,18 +314,18 @@ export default function SalesLeadsPage() {
         <div className="grid gap-3 rounded-xl border border-black/10 bg-paper p-3 md:grid-cols-3">
           <div className="flex items-center text-sm text-ink">{t("sales.leads.bulk.selected", { count: selectedIds.length })}</div>
           <select value={bulkRepId} onChange={(e) => setBulkRepId(e.target.value)} className="h-11 rounded-xl border border-black/10 bg-white px-3 text-sm text-ink">
-          <option value="">{t("sales.leads.pickRep")}</option>
-          {reps.map((rep) => (
-            <option key={rep.id} value={String(rep.id)}>
-              {rep.name}
-            </option>
-          ))}
-        </select>
-        <div className="flex items-end">
-          <Button type="button" variant="secondary" loading={bulkSaving} disabled={!bulkRepId || !selectedIds.length} onClick={runBulkAssign}>
-            {t("sales.leads.bulk.assign")}
-          </Button>
-        </div>
+            <option value="">{t("sales.leads.pickRep")}</option>
+            {reps.map((rep) => (
+              <option key={rep.id} value={String(rep.id)}>
+                {rep.name}
+              </option>
+            ))}
+          </select>
+          <div className="flex items-end">
+            <Button type="button" variant="secondary" loading={bulkSaving} disabled={!bulkRepId || !selectedIds.length} onClick={runBulkAssign}>
+              {t("sales.leads.bulk.assign")}
+            </Button>
+          </div>
         </div>
       ) : null}
 
@@ -307,6 +345,10 @@ export default function SalesLeadsPage() {
               onDropLead={moveLeadToStatus}
               selectAllLabel={t("sales.leads.kanban.selectAll")}
               dragLabel={t("sales.leads.kanban.drag")}
+              clientsBasePath="/sales/clients"
+              viewClientLabel={t("sales.lead.convert.viewClient")}
+              convertOpenLabel={t("rep.leads.convert.open")}
+              onConvertLead={openConvertModal}
             />
           ) : (
             <p className="text-sm text-graphite">{t("sales.leads.empty")}</p>
@@ -314,9 +356,11 @@ export default function SalesLeadsPage() {
         </>
       )}
 
-      {convertModalOpen && convertingLead && (
-        <ConvertMallModal
+      {convertModalOpen && convertingLead ? (
+        <ConvertLeadModal
           lead={convertingLead}
+          loadPlans={() => salesApi.listPlans()}
+          convertFn={(id, body) => salesApi.convertLead(id, body)}
           onClose={() => {
             setConvertModalOpen(false);
             setConvertingLead(null);
@@ -324,10 +368,12 @@ export default function SalesLeadsPage() {
           onSuccess={() => {
             setConvertModalOpen(false);
             setConvertingLead(null);
+            pushToast({ variant: "success", message: t("rep.leads.convert.success") });
             load();
+            router.push("/sales/clients");
           }}
         />
-      )}
+      ) : null}
     </div>
   );
 }

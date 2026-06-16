@@ -4,7 +4,20 @@ import { useMemo } from "react";
 import { DndContext, PointerSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import LeadKanbanCard from "./LeadKanbanCard";
 
-function KanbanColumn({ status, title, leads, selectedIds, onToggleSelect, onToggleSelectAll, selectAllLabel, dragLabel }) {
+function KanbanColumn({
+  status,
+  title,
+  leads,
+  selectedIds,
+  onToggleSelect,
+  onToggleSelectAll,
+  selectAllLabel,
+  dragLabel,
+  clientsBasePath,
+  viewClientLabel,
+  convertOpenLabel,
+  onConvertLead,
+}) {
   const { isOver, setNodeRef } = useDroppable({ id: status });
   const allChecked = leads.length > 0 && leads.every((lead) => selectedIds.includes(lead.id));
 
@@ -32,6 +45,10 @@ function KanbanColumn({ status, title, leads, selectedIds, onToggleSelect, onTog
             onToggle={onToggleSelect}
             statusLabel={title}
             dragLabel={dragLabel}
+            clientsBasePath={clientsBasePath}
+            viewClientLabel={viewClientLabel}
+            convertOpenLabel={convertOpenLabel}
+            onConvertLead={onConvertLead}
           />
         ))}
       </div>
@@ -48,6 +65,10 @@ export default function LeadsKanban({
   onDropLead,
   selectAllLabel,
   dragLabel,
+  clientsBasePath,
+  viewClientLabel,
+  convertOpenLabel,
+  onConvertLead,
 }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const grouped = useMemo(() => {
@@ -87,6 +108,10 @@ export default function LeadsKanban({
               onToggleSelectAll={onToggleSelectAll}
               selectAllLabel={selectAllLabel}
               dragLabel={dragLabel}
+              clientsBasePath={clientsBasePath}
+              viewClientLabel={viewClientLabel}
+              convertOpenLabel={convertOpenLabel}
+              onConvertLead={onConvertLead}
             />
           ))}
         </div>

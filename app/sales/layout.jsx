@@ -42,7 +42,7 @@ export default function SalesLayout({ children }) {
           setUser(nextUser);
         }
         const role = nextUser?.role || cached?.role;
-        if (!cancelled) setGate(role === "sales_manager" ? "ok" : "forbidden");
+        if (!cancelled) setGate(role === "sales_manager" || role === "platform_admin" ? "ok" : "forbidden");
       } catch {
         if (!cancelled) setGate("error");
       }
@@ -102,13 +102,12 @@ export default function SalesLayout({ children }) {
   const navItems = [
     { href: "/sales", key: "sales.nav.dashboard" },
     { href: "/sales/reps", key: "sales.nav.reps" },
-    { href: "/sales/clients", label: "Clients" },
-    { href: "/sales/zones", key: "sales.nav.zones" },
     { href: "/sales/leads", key: "sales.nav.leads" },
+    { href: "/sales/clients", key: "sales.nav.clients" },
+    { href: "/sales/zones", key: "sales.nav.zones" },
     { href: "/sales/tasks", key: "sales.nav.tasks" },
     { href: "/sales/targets", key: "sales.nav.targets" },
     { href: "/sales/activity", key: "sales.nav.activity" },
-    { href: "/dashboard/menu", label: "Dashboard" },
   ];
 
   return (

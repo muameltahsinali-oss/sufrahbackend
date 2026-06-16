@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { menuApi } from "../../../features/menu/menu.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { Button } from "../../../components/ui/Button";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { useToastStore } from "../../../components/ui/toastStore";
-import { ConvertMallModal } from "../../../components/sales/ConvertMallModal";
+import { ConvertLeadModal } from "../../../components/sales/ConvertLeadModal";
 
 export default function RepLeadsPage() {
   const { t } = useI18n();
@@ -18,14 +19,24 @@ export default function RepLeadsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [savingId, setSavingId] = useState(0);
-  const [convertLead, setConvertLead] = useState(null);
-  const [convertName, setConvertName] = useState("");
-  const [converting, setConverting] = useState(false);
   const [convertModalOpen, setConvertModalOpen] = useState(false);
-  const [convertingMallLead, setConvertingMallLead] = useState(null);
+  const [convertingLead, setConvertingLead] = useState(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [draft, setDraft] = useState({
+    restaurant_name: "",
+    contact_name: "",
+    phone: "",
+    lead_type: "restaurant",
+  });
 
   const statuses = ["new", "contacted", "visit_scheduled", "demo_done", "won", "lost"];
   const statusFilter = String(searchParams?.get("status") || "").trim();
+  const shouldOpenCreate = searchParams?.get("new") === "1";
+
+  useEffect(() => {
+    if (shouldOpenCreate) setShowCreateForm(true);
+  }, [shouldOpenCreate]);
 
   async function load() {
     setLoading(true);
@@ -45,12 +56,54 @@ export default function RepLeadsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter]);
 
+  async function createLead(e) {
+    e.preventDefault();
+    if (creating) return;
+    setCreating(true);
+    setError("");
+    try {
+      await menuApi.createSalesRepLead({
+        restaurant_name: draft.restaurant_name.trim(),
+        contact_name: draft.contact_name.trim() || null,
+        phone: draft.phone.trim() || null,
+        lead_type: draft.lead_type,
+      });
+      setDraft({ restaurant_name: "", contact_name: "", phone: "", lead_type: "restaurant" });
+      setShowCreateForm(false);
+      pushToast({ variant: "success", message: t("rep.leads.toast.created") });
+      await load();
+    } catch (e) {
+      const message = e?.message || t("rep.error.load");
+      setError(message);
+      pushToast({ variant: "danger", message });
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  function openConvertModal(lead) {
+    setConvertingLead(lead);
+    setConvertModalOpen(true);
+  }
+
   async function updateStatus(lead, next) {
     if (!next || lead.status === next) return;
 
-    if (next === "won" && lead.lead_type === "mall") {
-      setConvertingMallLead(lead);
-      setConvertModalOpen(true);
+    if (next === "won") {
+      setSavingId(lead.id);
+      setError("");
+      try {
+        await menuApi.updateSalesRepLead(lead.id, { status: next });
+        pushToast({ variant: "success", message: t("rep.leads.toast.statusUpdated") });
+        await load();
+        openConvertModal({ ...lead, status: next });
+      } catch (e) {
+        const message = e?.message || t("rep.error.load");
+        setError(message);
+        pushToast({ variant: "danger", message });
+      } finally {
+        setSavingId(0);
+      }
       return;
     }
 
@@ -60,10 +113,6 @@ export default function RepLeadsPage() {
       await menuApi.updateSalesRepLead(lead.id, { status: next });
       pushToast({ variant: "success", message: t("rep.leads.toast.statusUpdated") });
       await load();
-      if (next === "won" && lead.lead_type !== "mall") {
-        setConvertLead(lead);
-        setConvertName(lead.restaurant_name || lead.contact_name || "");
-      }
     } catch (e) {
       const message = e?.message || t("rep.error.load");
       setError(message);
@@ -73,37 +122,69 @@ export default function RepLeadsPage() {
     }
   }
 
-  async function convertNow(e) {
-    e.preventDefault();
-    if (!convertLead || converting) return;
-    setConverting(true);
-    setError("");
-    try {
-      const payload = {
-        name: (convertName || convertLead.restaurant_name || convertLead.contact_name || "").trim(),
-        phone: convertLead.phone || undefined,
-      };
-      await menuApi.convertSalesRepLead(convertLead.id, payload);
-      pushToast({ variant: "success", message: t("rep.leads.convert.success") });
-      setConvertLead(null);
-      setConvertName("");
-      await load();
-      router.push("/rep/clients");
-    } catch (e) {
-      const message = e?.message || t("rep.leads.convert.error");
-      setError(message);
-      pushToast({ variant: "danger", message });
-    } finally {
-      setConverting(false);
-    }
-  }
+  const clientsBasePath = "/rep/clients";
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">{t("rep.leads.title")}</h1>
-        <p className="mt-1 text-sm text-graphite">{t("rep.leads.subtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-ink">{t("rep.leads.title")}</h1>
+          <p className="mt-1 text-sm text-graphite">{t("rep.leads.subtitle")}</p>
+        </div>
+        <Button type="button" onClick={() => setShowCreateForm((s) => !s)}>
+          {showCreateForm ? t("common.close") : t("rep.leads.add")}
+        </Button>
       </div>
+
+      {showCreateForm ? (
+        <form onSubmit={createLead} className="grid gap-3 rounded-xl border border-black/10 bg-paper p-3 md:grid-cols-3">
+          <FloatingInput
+            id="rep-lead-name"
+            label={draft.lead_type === "mall" ? t("sales.leads.field.mall") : t("sales.leads.field.restaurant")}
+            value={draft.restaurant_name}
+            onChange={(e) => setDraft((v) => ({ ...v, restaurant_name: e.target.value }))}
+          />
+          <FloatingInput
+            id="rep-lead-contact"
+            label={t("sales.leads.field.contact")}
+            value={draft.contact_name}
+            onChange={(e) => setDraft((v) => ({ ...v, contact_name: e.target.value }))}
+          />
+          <FloatingInput
+            id="rep-lead-phone"
+            label={t("sales.leads.field.phone")}
+            value={draft.phone}
+            onChange={(e) => setDraft((v) => ({ ...v, phone: e.target.value }))}
+          />
+          <div className="flex items-center gap-4 md:col-span-2">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+              <input
+                type="radio"
+                name="rep_lead_type"
+                value="restaurant"
+                checked={draft.lead_type === "restaurant"}
+                onChange={() => setDraft((v) => ({ ...v, lead_type: "restaurant" }))}
+              />
+              {t("sales.leads.type.restaurant")}
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+              <input
+                type="radio"
+                name="rep_lead_type"
+                value="mall"
+                checked={draft.lead_type === "mall"}
+                onChange={() => setDraft((v) => ({ ...v, lead_type: "mall" }))}
+              />
+              {t("sales.leads.type.mall")}
+            </label>
+          </div>
+          <div className="flex items-end">
+            <Button type="submit" loading={creating} disabled={!draft.restaurant_name.trim()}>
+              {t("rep.leads.add")}
+            </Button>
+          </div>
+        </form>
+      ) : null}
 
       <div className="grid gap-2 rounded-xl border border-black/10 bg-paper p-3 sm:grid-cols-2 md:grid-cols-4">
         <select
@@ -113,6 +194,7 @@ export default function RepLeadsPage() {
             const q = new URLSearchParams(searchParams?.toString() || "");
             if (next) q.set("status", next);
             else q.delete("status");
+            q.delete("new");
             const href = q.toString() ? `/rep/leads?${q.toString()}` : "/rep/leads";
             router.replace(href);
           }}
@@ -141,12 +223,22 @@ export default function RepLeadsPage() {
                   <div className="flex items-center gap-2">
                     <p className="font-medium text-ink">{lead.restaurant_name}</p>
                     {lead.lead_type === "mall" ? (
-                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">Mall</span>
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
+                        {t("sales.leads.type.mall")}
+                      </span>
                     ) : null}
                   </div>
                   <p className="text-sm text-graphite">{lead.contact_name || lead.phone || "—"}</p>
+                  {lead.converted_owner_id ? (
+                    <Link
+                      href={`${clientsBasePath}/${lead.converted_owner_id}`}
+                      className="mt-1 inline-flex text-xs font-medium text-ink underline-offset-2 hover:underline"
+                    >
+                      {t("sales.lead.convert.viewClient")}
+                    </Link>
+                  ) : null}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full border border-black/10 bg-mist px-2 py-1 text-xs text-ink">
                     {t(`sales.lead.status.${lead.status}`)}
                   </span>
@@ -167,16 +259,8 @@ export default function RepLeadsPage() {
                       {t("rep.leads.lost")}
                     </Button>
                   ) : null}
-                  {lead.status === "won" && lead.lead_type !== "mall" ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        setConvertLead(lead);
-                        setConvertName(lead.restaurant_name || lead.contact_name || "");
-                      }}
-                    >
+                  {lead.status === "won" && !lead.converted_owner_id ? (
+                    <Button type="button" size="sm" variant="secondary" onClick={() => openConvertModal(lead)}>
                       {t("rep.leads.convert.open")}
                     </Button>
                   ) : null}
@@ -187,46 +271,21 @@ export default function RepLeadsPage() {
         </div>
       )}
 
-      {convertLead ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <form onSubmit={convertNow} className="w-full max-w-md space-y-3 rounded-2xl border border-black/10 bg-white p-4 shadow-xl">
-            <div>
-              <h2 className="text-base font-semibold text-ink">{t("rep.leads.convert.title")}</h2>
-              <p className="mt-1 text-sm text-graphite">{t("rep.leads.convert.subtitle")}</p>
-            </div>
-            <FloatingInput id="convert-name" label={t("rep.leads.convert.name")} value={convertName} onChange={(e) => setConvertName(e.target.value)} />
-            <div className="flex items-center justify-end gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setConvertLead(null);
-                  setConvertName("");
-                }}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button type="submit" loading={converting} disabled={!convertName.trim()}>
-                {t("rep.leads.convert.submit")}
-              </Button>
-            </div>
-          </form>
-        </div>
-      ) : null}
-
-      {convertModalOpen && convertingMallLead ? (
-        <ConvertMallModal
-          lead={convertingMallLead}
+      {convertModalOpen && convertingLead ? (
+        <ConvertLeadModal
+          lead={convertingLead}
+          loadPlans={() => menuApi.getSalesRepPlans()}
           convertFn={(id, body) => menuApi.convertSalesRepLead(id, body)}
           onClose={() => {
             setConvertModalOpen(false);
-            setConvertingMallLead(null);
+            setConvertingLead(null);
           }}
           onSuccess={() => {
             setConvertModalOpen(false);
-            setConvertingMallLead(null);
+            setConvertingLead(null);
             pushToast({ variant: "success", message: t("rep.leads.convert.success") });
             load();
+            router.push("/rep/clients");
           }}
         />
       ) : null}

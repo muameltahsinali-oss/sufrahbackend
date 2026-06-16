@@ -50,7 +50,7 @@ export default function RepLayout({ children }) {
           setUserState(fresh);
         }
         const role = fresh?.role || cached?.role;
-        setGate(role === "sales_rep" ? "ok" : "forbidden");
+        setGate(role === "sales_rep" || role === "platform_admin" ? "ok" : "forbidden");
       } catch {
         if (!cancelled) setGate("error");
       }
@@ -113,7 +113,6 @@ export default function RepLayout({ children }) {
     { href: "/rep/tasks", key: "rep.nav.tasks" },
     { href: "/rep/clients", key: "rep.nav.clients" },
     { href: "/rep/activity", key: "rep.nav.activity" },
-    { href: "/dashboard/menu", label: "Dashboard" },
   ];
 
   return (

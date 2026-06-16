@@ -1,11 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
+import { Button } from "../ui/Button";
 import { cn } from "../ui/cn";
 
-export default function LeadKanbanCard({ lead, checked, onToggle, statusLabel, dragLabel }) {
+export default function LeadKanbanCard({
+  lead,
+  checked,
+  onToggle,
+  statusLabel,
+  dragLabel,
+  clientsBasePath = "/sales/clients",
+  viewClientLabel = "View client",
+  convertOpenLabel = "Convert",
+  onConvertLead,
+}) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `lead-${lead.id}`,
     data: { type: "lead", leadId: lead.id, status: lead.status },
@@ -54,6 +66,21 @@ export default function LeadKanbanCard({ lead, checked, onToggle, statusLabel, d
         <span className="rounded-full border border-black/10 bg-mist px-2 py-0.5 text-ink">{statusLabel}</span>
         <span>#{lead.id}</span>
       </div>
+
+      {lead.converted_owner_id ? (
+        <Link
+          href={`${clientsBasePath}/${lead.converted_owner_id}`}
+          className="mb-2 inline-flex text-xs font-medium text-ink underline-offset-2 hover:underline"
+        >
+          {viewClientLabel}
+        </Link>
+      ) : null}
+
+      {lead.status === "won" && !lead.converted_owner_id && onConvertLead ? (
+        <Button type="button" size="sm" variant="secondary" className="mb-2 w-full" onClick={() => onConvertLead(lead)}>
+          {convertOpenLabel}
+        </Button>
+      ) : null}
 
       <button
         type="button"

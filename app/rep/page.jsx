@@ -44,17 +44,26 @@ export default function RepDashboardPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">{t("rep.dashboard.title")}</h1>
-        <p className="mt-1 text-sm text-graphite">{t("rep.dashboard.subtitle")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-ink">{t("rep.dashboard.title")}</h1>
+          <p className="mt-1 text-sm text-graphite">{t("rep.dashboard.subtitle")}</p>
+        </div>
+        <Link
+          href="/rep/leads?new=1"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-ink/90"
+        >
+          {t("rep.leads.add")}
+        </Link>
       </div>
 
       {error ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div> : null}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Link href="/rep/clients" className="rounded-xl border border-black/10 bg-white px-3 py-3 transition hover:bg-mist/50">
+        <Link href="/rep/clients" className="rounded-xl border border-black/10 bg-white px-3 py-3 transition hover:bg-mist/50" title={t("rep.kpi.clientsHint")}>
           <p className="text-xs text-graphite">{t("rep.kpi.clients")}</p>
           <p className="mt-1 text-lg font-semibold text-ink">{dashboard?.clients_count ?? 0}</p>
+          <p className="mt-0.5 text-[10px] text-graphite">{t("rep.kpi.clientsHint")}</p>
         </Link>
         <Link href="/rep/tasks" className="rounded-xl border border-black/10 bg-white px-3 py-3 transition hover:bg-mist/50">
           <p className="text-xs text-graphite">{t("rep.kpi.tasksToday")}</p>

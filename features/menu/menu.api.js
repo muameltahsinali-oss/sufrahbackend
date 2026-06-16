@@ -187,6 +187,7 @@ export const menuApi = {
   getSalesRepActivity: () => api.get("/rep/activity"),
   getSalesRepPlans: () => api.get("/rep/plans"),
   getSalesRepClients: () => api.get("/rep/clients"),
+  createSalesRepLead: (body) => api.post("/rep/leads", body),
   getSalesRepLeads: (params = {}) => {
     const q = new URLSearchParams();
     if (params?.status) q.set("status", String(params.status));
