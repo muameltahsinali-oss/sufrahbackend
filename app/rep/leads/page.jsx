@@ -9,6 +9,7 @@ import { Button } from "../../../components/ui/Button";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { ConvertLeadModal } from "../../../components/sales/ConvertLeadModal";
+import { LostReasonModal } from "../../../components/sales/LostReasonModal";
 
 export default function RepLeadsPage() {
   const { t } = useI18n();
@@ -21,6 +22,9 @@ export default function RepLeadsPage() {
   const [savingId, setSavingId] = useState(0);
   const [convertModalOpen, setConvertModalOpen] = useState(false);
   const [convertingLead, setConvertingLead] = useState(null);
+  const [lostModalOpen, setLostModalOpen] = useState(false);
+  const [losingLead, setLosingLead] = useState(null);
+  const [lostSaving, setLostSaving] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState({
@@ -89,6 +93,12 @@ export default function RepLeadsPage() {
   async function updateStatus(lead, next) {
     if (!next || lead.status === next) return;
 
+    if (next === "lost") {
+      setLosingLead(lead);
+      setLostModalOpen(true);
+      return;
+    }
+
     if (next === "won") {
       setSavingId(lead.id);
       setError("");
@@ -119,6 +129,25 @@ export default function RepLeadsPage() {
       pushToast({ variant: "danger", message });
     } finally {
       setSavingId(0);
+    }
+  }
+
+  async function confirmLostLead(payload) {
+    if (!losingLead || lostSaving) return;
+    setLostSaving(true);
+    setError("");
+    try {
+      await menuApi.updateSalesRepLead(losingLead.id, { status: "lost", ...payload });
+      pushToast({ variant: "success", message: t("rep.leads.toast.statusUpdated") });
+      setLostModalOpen(false);
+      setLosingLead(null);
+      await load();
+    } catch (e) {
+      const message = e?.message || t("rep.error.load");
+      setError(message);
+      pushToast({ variant: "danger", message });
+    } finally {
+      setLostSaving(false);
     }
   }
 
@@ -289,6 +318,17 @@ export default function RepLeadsPage() {
           }}
         />
       ) : null}
+
+      <LostReasonModal
+        open={lostModalOpen}
+        loading={lostSaving}
+        onClose={() => {
+          if (lostSaving) return;
+          setLostModalOpen(false);
+          setLosingLead(null);
+        }}
+        onConfirm={confirmLostLead}
+      />
     </div>
   );
 }

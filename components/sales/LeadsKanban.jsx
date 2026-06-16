@@ -8,6 +8,11 @@ function KanbanColumn({
   status,
   title,
   leads,
+  totalCount,
+  hasMore,
+  onLoadMore,
+  loadMoreLabel,
+  loadingMore,
   selectedIds,
   onToggleSelect,
   onToggleSelectAll,
@@ -20,6 +25,7 @@ function KanbanColumn({
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: status });
   const allChecked = leads.length > 0 && leads.every((lead) => selectedIds.includes(lead.id));
+  const badge = totalCount != null ? `${leads.length}/${totalCount}` : String(leads.length);
 
   return (
     <section
@@ -28,7 +34,7 @@ function KanbanColumn({
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-ink">{title}</h3>
-        <span className="rounded-full border border-black/10 bg-white px-2 py-0.5 text-xs text-graphite">{leads.length}</span>
+        <span className="rounded-full border border-black/10 bg-white px-2 py-0.5 text-xs text-graphite">{badge}</span>
       </div>
       {leads.length > 0 ? (
         <label className="mb-2 inline-flex items-center gap-2 text-xs text-graphite">
@@ -52,6 +58,16 @@ function KanbanColumn({
           />
         ))}
       </div>
+      {hasMore && onLoadMore ? (
+        <button
+          type="button"
+          onClick={() => onLoadMore(status)}
+          disabled={loadingMore}
+          className="mt-2 w-full rounded-lg border border-black/10 bg-white px-2 py-1.5 text-xs font-medium text-ink hover:bg-mist disabled:opacity-60"
+        >
+          {loadingMore ? "…" : loadMoreLabel}
+        </button>
+      ) : null}
     </section>
   );
 }
@@ -59,6 +75,10 @@ function KanbanColumn({
 export default function LeadsKanban({
   leads,
   statuses,
+  columnMeta = {},
+  onLoadMoreColumn,
+  loadingColumn = "",
+  loadMoreLabel = "Load more",
   selectedIds,
   onToggleSelect,
   onToggleSelectAll,
@@ -103,6 +123,11 @@ export default function LeadsKanban({
               status={status.id}
               title={status.label}
               leads={grouped[status.id] || []}
+              totalCount={columnMeta[status.id]?.total}
+              hasMore={columnMeta[status.id]?.has_more}
+              onLoadMore={onLoadMoreColumn}
+              loadMoreLabel={loadMoreLabel}
+              loadingMore={loadingColumn === status.id}
               selectedIds={selectedIds}
               onToggleSelect={onToggleSelect}
               onToggleSelectAll={onToggleSelectAll}

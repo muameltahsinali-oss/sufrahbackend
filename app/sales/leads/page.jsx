@@ -9,6 +9,7 @@ import { FloatingInput } from "../../../components/ui/FloatingInput";
 import LeadsKanban from "../../../components/sales/LeadsKanban";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { ConvertLeadModal } from "../../../components/sales/ConvertLeadModal";
+import { LostReasonModal } from "../../../components/sales/LostReasonModal";
 
 export default function SalesLeadsPage() {
   const { t } = useI18n();
@@ -16,6 +17,8 @@ export default function SalesLeadsPage() {
   const searchParams = useSearchParams();
   const pushToast = useToastStore((s) => s.push);
   const [leads, setLeads] = useState([]);
+  const [columnMeta, setColumnMeta] = useState({});
+  const [loadingColumn, setLoadingColumn] = useState("");
   const [reps, setReps] = useState([]);
   const [zones, setZones] = useState([]);
   const [error, setError] = useState("");
@@ -38,6 +41,9 @@ export default function SalesLeadsPage() {
 
   const [convertModalOpen, setConvertModalOpen] = useState(false);
   const [convertingLead, setConvertingLead] = useState(null);
+  const [lostModalOpen, setLostModalOpen] = useState(false);
+  const [losingLead, setLosingLead] = useState(null);
+  const [lostSaving, setLostSaving] = useState(false);
 
   const statuses = ["new", "contacted", "visit_scheduled", "demo_done", "won", "lost"];
   const statusOptions = statuses.map((id) => ({ id, label: t(`sales.lead.status.${id}`) }));
@@ -53,27 +59,90 @@ export default function SalesLeadsPage() {
     setSelectedIds([]);
   }, [queryStatus]);
 
+  function flattenKanbanColumns(columns) {
+    const all = [];
+    statuses.forEach((status) => {
+      const items = columns?.[status]?.items;
+      if (Array.isArray(items)) all.push(...items);
+    });
+    return all;
+  }
+
+  function buildKanbanParams(extra = {}) {
+    const params = {
+      per_column: 50,
+      columns: statuses.join(","),
+      assigned_rep_id: filters.assigned_rep_id || undefined,
+      zone_id: filters.zone_id || undefined,
+      lead_type: filters.lead_type || undefined,
+      ...extra,
+    };
+    return params;
+  }
+
   async function load() {
     setLoading(true);
     setError("");
     try {
       const [leadRes, repRes, zoneRes] = await Promise.all([
-        salesApi.listLeads({
-          status: filters.status || undefined,
-          assigned_rep_id: filters.assigned_rep_id || undefined,
-          zone_id: filters.zone_id || undefined,
-          lead_type: filters.lead_type || undefined,
-        }),
+        salesApi.listLeadsKanban(buildKanbanParams()),
         salesApi.listReps(),
         salesApi.listZones(),
       ]);
-      setLeads(Array.isArray(leadRes?.data) ? leadRes.data : []);
+      const columns = leadRes?.data?.columns || {};
+      const meta = {};
+      statuses.forEach((status) => {
+        meta[status] = {
+          total: columns[status]?.total ?? 0,
+          has_more: Boolean(columns[status]?.has_more),
+          next_cursor: columns[status]?.next_cursor || null,
+        };
+      });
+      setColumnMeta(meta);
+      setLeads(flattenKanbanColumns(columns));
       setReps(Array.isArray(repRes?.data) ? repRes.data : []);
       setZones(Array.isArray(zoneRes?.data) ? zoneRes.data : []);
     } catch (e) {
       setError(e?.message || t("sales.error.load"));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadMoreColumn(status) {
+    const cursor = columnMeta[status]?.next_cursor;
+    if (!cursor || loadingColumn) return;
+    setLoadingColumn(status);
+    setError("");
+    try {
+      const res = await salesApi.listLeadsKanban(
+        buildKanbanParams({
+          columns: status,
+          [`cursor_${status}`]: cursor,
+        }),
+      );
+      const col = res?.data?.columns?.[status];
+      if (!col) return;
+      setLeads((prev) => {
+        const ids = new Set(prev.map((l) => l.id));
+        const merged = [...prev];
+        (col.items || []).forEach((item) => {
+          if (!ids.has(item.id)) merged.push(item);
+        });
+        return merged;
+      });
+      setColumnMeta((prev) => ({
+        ...prev,
+        [status]: {
+          total: col.total ?? prev[status]?.total ?? 0,
+          has_more: Boolean(col.has_more),
+          next_cursor: col.next_cursor || null,
+        },
+      }));
+    } catch (e) {
+      setError(e?.message || t("sales.error.load"));
+    } finally {
+      setLoadingColumn("");
     }
   }
 
@@ -118,6 +187,12 @@ export default function SalesLeadsPage() {
     const lead = leads.find((it) => it.id === leadId);
     if (!lead || lead.status === status) return;
 
+    if (status === "lost") {
+      setLosingLead(lead);
+      setLostModalOpen(true);
+      return;
+    }
+
     if (status === "won") {
       setMovingLeadId(leadId);
       setError("");
@@ -150,6 +225,29 @@ export default function SalesLeadsPage() {
       pushToast({ variant: "danger", message });
     } finally {
       setMovingLeadId(0);
+    }
+  }
+
+  async function confirmLostLead(payload) {
+    if (!losingLead || lostSaving) return;
+    setLostSaving(true);
+    setError("");
+    setLeads((prev) => prev.map((item) => (item.id === losingLead.id ? { ...item, status: "lost" } : item)));
+    try {
+      await salesApi.updateLead(losingLead.id, { status: "lost", ...payload });
+      pushToast({ variant: "success", message: t("sales.leads.toast.statusUpdated") });
+      setLostModalOpen(false);
+      setLosingLead(null);
+      await load();
+    } catch (e) {
+      const message = e?.message || t("sales.error.save");
+      setLeads((prev) =>
+        prev.map((item) => (item.id === losingLead.id ? { ...item, status: losingLead.status } : item)),
+      );
+      setError(message);
+      pushToast({ variant: "danger", message });
+    } finally {
+      setLostSaving(false);
     }
   }
 
@@ -339,6 +437,10 @@ export default function SalesLeadsPage() {
             <LeadsKanban
               leads={leads}
               statuses={statusOptions}
+              columnMeta={columnMeta}
+              onLoadMoreColumn={loadMoreColumn}
+              loadingColumn={loadingColumn}
+              loadMoreLabel={t("sales.leads.kanban.loadMore")}
               selectedIds={selectedIds}
               onToggleSelect={toggleSelect}
               onToggleSelectAll={toggleSelectAllInStatus}
@@ -374,6 +476,17 @@ export default function SalesLeadsPage() {
           }}
         />
       ) : null}
+
+      <LostReasonModal
+        open={lostModalOpen}
+        loading={lostSaving}
+        onClose={() => {
+          if (lostSaving) return;
+          setLostModalOpen(false);
+          setLosingLead(null);
+        }}
+        onConfirm={confirmLostLead}
+      />
     </div>
   );
 }

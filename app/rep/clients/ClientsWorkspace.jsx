@@ -12,7 +12,8 @@ import { Button } from "../../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { useToastStore } from "../../../components/ui/toastStore";
-import { setActingOwnerId } from "../../../lib/actingOwner";
+import { setImpersonationSession } from "../../../lib/actingOwner";
+import { crmApi } from "../../../features/crm/crm.api";
 
 function formatDate(iso, locale) {
   if (!iso) return "—";
@@ -98,6 +99,22 @@ export default function ClientsWorkspace({ mode = "rep" }) {
     }, 350);
     return () => window.clearTimeout(platformSearchTimer.current);
   }, [platformQuery, policy, isManagerMode]);
+
+  async function handleManageMenu(ownerId, e) {
+    if (e) e.preventDefault();
+    const id = String(ownerId);
+    try {
+      if (!isManagerMode) {
+        const res = await crmApi.startImpersonation(id);
+        setImpersonationSession({ ownerId: res?.data?.owner?.id || id, token: res?.data?.token });
+      } else {
+        setImpersonationSession({ ownerId: id });
+      }
+      window.location.href = `/dashboard/menu?ownerId=${encodeURIComponent(id)}`;
+    } catch (err) {
+      pushToast({ variant: "danger", message: err?.message || t("rep.error.load") });
+    }
+  }
 
   async function activateForExisting(ownerId) {
     if (!ownerId || activating.saving) return;
@@ -375,13 +392,13 @@ export default function ClientsWorkspace({ mode = "rep" }) {
                       <Link href={`${detailsBasePath}/${c.id}`} className="mr-2 inline-flex text-xs font-medium text-ink underline-offset-2 hover:underline">
                         {t("common.view")}
                       </Link>
-                      <Link
+                      <a
                         href={`/dashboard/menu?ownerId=${encodeURIComponent(String(c.id))}`}
                         className="mr-2 inline-flex text-xs font-medium text-ink underline-offset-2 hover:underline"
-                        onClick={() => setActingOwnerId(String(c.id))}
+                        onClick={(e) => handleManageMenu(c.id, e)}
                       >
                         {t("rep.nav.manageMenu")}
-                      </Link>
+                      </a>
                       {canActivate ? (
                         open ? (
                           <div className="flex flex-wrap items-center justify-end gap-2">

@@ -47,7 +47,8 @@ export function ConvertLeadModal({ lead, onClose, onSuccess, convertFn, loadPlan
 
   const normalizedPhone = useMemo(() => normalizePhone(phone), [phone]);
   const phoneValid = !normalizedPhone || PHONE_REGEX.test(normalizedPhone);
-  const canSubmit = name.trim().length >= 2 && phoneValid && (!activateSubscription || Boolean(planId));
+  const canSubmit =
+    name.trim().length >= 2 && normalizedPhone && phoneValid && (!activateSubscription || Boolean(planId));
 
   async function handleSubmit(e) {
     e.preventDefault();

@@ -23,6 +23,8 @@ function StatCard({ label, value, href }) {
 export default function SalesDashboardPage() {
   const { t } = useI18n();
   const [data, setData] = useState(null);
+  const [funnel, setFunnel] = useState(null);
+  const [ranking, setRanking] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -31,8 +33,14 @@ export default function SalesDashboardPage() {
       setLoading(true);
       setError("");
       try {
-        const res = await salesApi.getDashboard();
-        setData(res?.data ?? null);
+        const [dashRes, funnelRes, rankRes] = await Promise.all([
+          salesApi.getDashboard(),
+          salesApi.getFunnel().catch(() => ({ data: null })),
+          salesApi.getRepRanking({ days: 30 }).catch(() => ({ data: [] })),
+        ]);
+        setData(dashRes?.data ?? null);
+        setFunnel(funnelRes?.data ?? null);
+        setRanking(Array.isArray(rankRes?.data) ? rankRes.data : []);
       } catch (e) {
         setError(e?.message || t("sales.error.load"));
       } finally {
@@ -99,6 +107,57 @@ export default function SalesDashboardPage() {
           )}
         </CardContent>
       </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <h2 className="text-lg font-semibold text-ink">{t("sales.analytics.funnel.title")}</h2>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <p className="text-sm text-graphite">{t("common.loading")}</p>
+            ) : funnel ? (
+              <div className="space-y-2">
+                {statuses.map((status) => (
+                  <div key={status} className="flex items-center justify-between rounded-lg border border-black/10 bg-paper px-3 py-2 text-sm">
+                    <span className="text-graphite">{t(`sales.lead.status.${status}`)}</span>
+                    <span className="font-semibold text-ink">{String(funnel[status] ?? 0)}</span>
+                  </div>
+                ))}
+                <p className="pt-1 text-xs text-graphite">
+                  {t("sales.analytics.funnel.rate")}: {String(funnel?._meta?.conversion_rate ?? 0)}%
+                </p>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <h2 className="text-lg font-semibold text-ink">{t("sales.analytics.ranking.title")}</h2>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <p className="text-sm text-graphite">{t("common.loading")}</p>
+            ) : ranking.length ? (
+              <div className="space-y-2">
+                {ranking.slice(0, 8).map((row, idx) => (
+                  <div key={row.rep_id} className="flex items-center justify-between rounded-lg border border-black/10 bg-paper px-3 py-2 text-sm">
+                    <span className="text-ink">
+                      {idx + 1}. {row.rep_name}
+                    </span>
+                    <span className="text-graphite">
+                      {row.conversions} {t("sales.analytics.ranking.conversions")}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-graphite">{t("sales.analytics.ranking.empty")}</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

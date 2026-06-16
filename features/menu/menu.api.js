@@ -195,7 +195,10 @@ export const menuApi = {
     return api.get(`/rep/leads${s ? `?${s}` : ""}`);
   },
   updateSalesRepLead: (id, body) => api.patch(`/rep/leads/${idSeg(id)}`, body),
-  convertSalesRepLead: (id, body) => api.post(`/rep/leads/${idSeg(id)}/convert`, body),
+  convertSalesRepLead: (id, body, options = {}) =>
+    api.post(`/rep/leads/${idSeg(id)}/convert`, body, {
+      idempotencyKey: options.idempotencyKey || globalThis.crypto?.randomUUID?.(),
+    }),
   getSalesRepTasks: (params = {}) => {
     const q = new URLSearchParams();
     if (params?.status) q.set("status", String(params.status));

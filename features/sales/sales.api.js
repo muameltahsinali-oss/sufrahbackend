@@ -40,10 +40,14 @@ export const salesApi = {
   assignZoneReps: (id, body) => api.post(`/sales/zones/${idSeg(id)}/assign`, body),
 
   listLeads: (params = {}) => api.get(`/sales/leads${qs(params)}`),
+  listLeadsKanban: (params = {}) => api.get(`/sales/leads/kanban${qs(params)}`),
   createLead: (body) => api.post("/sales/leads", body),
   bulkAssignLeads: (body) => api.post("/sales/leads/bulk-assign", body),
   updateLead: (id, body) => api.patch(`/sales/leads/${idSeg(id)}`, body),
-  convertLead: (id, body) => api.post(`/sales/leads/${idSeg(id)}/convert`, body),
+  convertLead: (id, body, options = {}) =>
+    api.post(`/sales/leads/${idSeg(id)}/convert`, body, {
+      idempotencyKey: options.idempotencyKey || globalThis.crypto?.randomUUID?.(),
+    }),
 
   listTasks: (params = {}) => api.get(`/sales/tasks${qs(params)}`),
   createTask: (body) => api.post("/sales/tasks", body),
@@ -77,4 +81,7 @@ export const salesApi = {
   deleteTarget: (id) => api.delete(`/sales/targets/${idSeg(id)}`),
 
   listActivity: (params = {}) => api.get(`/sales/activity${qs(params)}`),
+
+  getFunnel: (params = {}) => api.get(`/sales/analytics/funnel${qs(params)}`),
+  getRepRanking: (params = {}) => api.get(`/sales/analytics/rep-ranking${qs(params)}`),
 };

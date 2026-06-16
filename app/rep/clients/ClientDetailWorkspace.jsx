@@ -8,7 +8,8 @@ import { useI18n } from "../../../lib/i18n/useI18n";
 import { Button } from "../../../components/ui/Button";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { useToastStore } from "../../../components/ui/toastStore";
-import { setActingOwnerId } from "../../../lib/actingOwner";
+import { setImpersonationSession } from "../../../lib/actingOwner";
+import { crmApi } from "../../../features/crm/crm.api";
 
 export default function ClientDetailWorkspace({ mode = "rep", ownerId }) {
   const isManagerMode = String(mode || "").toLowerCase() === "manager";
@@ -54,6 +55,22 @@ export default function ClientDetailWorkspace({ mode = "rep", ownerId }) {
   }, [ownerId, isManagerMode, t]);
 
   const client = useMemo(() => clients.find((it) => Number(it.id) === ownerId) || null, [clients, ownerId]);
+
+  async function handleManageMenu(e) {
+    if (e) e.preventDefault();
+    const id = String(client?.id || ownerId);
+    try {
+      if (!isManagerMode) {
+        const res = await crmApi.startImpersonation(id);
+        setImpersonationSession({ ownerId: res?.data?.owner?.id || id, token: res?.data?.token });
+      } else {
+        setImpersonationSession({ ownerId: id });
+      }
+      window.location.href = `/dashboard/menu?ownerId=${encodeURIComponent(id)}`;
+    } catch (err) {
+      pushToast({ variant: "danger", message: err?.message || t("rep.error.load") });
+    }
+  }
 
   async function issueDiscount(e) {
     e.preventDefault();
@@ -132,13 +149,13 @@ export default function ClientDetailWorkspace({ mode = "rep", ownerId }) {
                 >
                   {t("rep.client.openMenu")}
                 </a>
-                <Link
+                <a
                   href={`/dashboard/menu?ownerId=${encodeURIComponent(String(client.id))}`}
                   className="inline-flex min-h-10 items-center rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold text-ink shadow-sm hover:bg-mist"
-                  onClick={() => setActingOwnerId(String(client.id))}
+                  onClick={handleManageMenu}
                 >
                   {t("rep.nav.manageMenu")}
-                </Link>
+                </a>
               </div>
             ) : (
               <p className="mt-2 text-sm text-graphite">{t("rep.client.noMenu")}</p>
