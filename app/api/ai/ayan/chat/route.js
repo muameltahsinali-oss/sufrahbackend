@@ -44,7 +44,11 @@ function cleanText(value) {
 }
 
 function extractGeminiParts(payload) {
-  return payload?.candidates?.[0]?.content?.parts || [];
+  const candidate = payload?.candidates?.[0];
+  if (!candidate?.content?.parts?.length) {
+    return [];
+  }
+  return candidate.content.parts;
 }
 
 function extractGeminiText(parts) {
@@ -52,6 +56,34 @@ function extractGeminiText(parts) {
     .map((part) => (typeof part?.text === "string" ? part.text : ""))
     .join("\n")
     .trim();
+}
+
+async function synthesizeToolReply({ apiKey, model, baseUrl, systemInstruction, contents, locale }) {
+  const synthesisContents = [
+    ...contents,
+    {
+      role: "user",
+      parts: [
+        {
+          text:
+            locale === "ar"
+              ? "اكتب رداً نهائياً للمستخدم بالعربية اعتماداً على نتائج الأدوات أعلاه. كن محدداً ولا تستدعِ أدوات جديدة."
+              : "Write a final user-facing reply in English based on the tool results above. Be specific and do not call more tools.",
+        },
+      ],
+    },
+  ];
+
+  const payload = await callGemini({
+    apiKey,
+    model,
+    baseUrl,
+    systemInstruction,
+    contents: synthesisContents,
+    tools: [],
+  });
+
+  return extractGeminiText(extractGeminiParts(payload));
 }
 
 function jsonError(message, status, extraHeaders = {}) {
@@ -350,6 +382,17 @@ export async function POST(request) {
         locale === "ar"
           ? "وجدت مشكلة محتملة وأستطيع إصلاحها بعد تأكيدك. راجع التفاصيل ثم اضغط تأكيد."
           : "I found a likely issue and can fix it after you confirm. Review the details and press Confirm.";
+    }
+    if (!reply && toolIterations > 0) {
+      reply = await synthesizeToolReply({
+        apiKey,
+        model,
+        baseUrl,
+        systemInstruction: systemPrompt,
+        contents,
+        locale,
+      });
+      geminiCalls += 1;
     }
     if (!reply) return jsonError("Ayan returned an empty response.", 502);
 
