@@ -4,6 +4,7 @@
  */
 
 import { getToken } from "../../lib/auth";
+import { getActingOwnerId, getImpersonationToken } from "../../lib/actingOwner";
 import { api, publicJson, uploadForm } from "../../lib/api/apiClient";
 
 function idSeg(id) {
@@ -37,6 +38,10 @@ export const menuApi = {
     const headers = { Accept: "application/json" };
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
+    const actingOwnerId = getActingOwnerId();
+    if (actingOwnerId) headers["X-Safrah-Owner-Id"] = actingOwnerId;
+    const impersonationToken = getImpersonationToken();
+    if (impersonationToken) headers["X-Safrah-Impersonation-Token"] = impersonationToken;
     const response = await fetch("/api/ai/menu-photo", {
       method: "POST",
       body: formData,

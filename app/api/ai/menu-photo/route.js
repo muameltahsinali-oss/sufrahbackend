@@ -95,7 +95,16 @@ export async function POST(request) {
 
   const authHeader = request.headers.get("authorization") || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-  const quota = await assertServerAiQuota(token, "photo_import", { consume: true });
+  const ownerId = request.headers.get("x-safrah-owner-id") || request.headers.get("X-Safrah-Owner-Id") || "";
+  const impersonationToken =
+    request.headers.get("x-safrah-impersonation-token") ||
+    request.headers.get("X-Safrah-Impersonation-Token") ||
+    "";
+  const quota = await assertServerAiQuota(token, "photo_import", {
+    consume: true,
+    ownerId: ownerId || undefined,
+    impersonationToken: impersonationToken || undefined,
+  });
   if (!quota.ok) {
     return jsonError(quota.message, quota.status);
   }
