@@ -85,7 +85,7 @@ Add the same keys as **Variables** on the **API / sufrahlogic** service (not the
 | `TWILIO_ACCOUNT_SID` | **Required** when `TWILIO_SID` starts with `SK…`. May be set alone as `AC…` with `TWILIO_AUTH_TOKEN` if your backend supports the fallback (see repo `AppServiceProvider`). |
 | `TWILIO_AUTH_TOKEN` | Account **Auth Token**, or API Key **Secret** if `TWILIO_SID` is `SK…`. |
 | `TWILIO_VERIFY_SERVICE_SID` | Verify service SID `VA...` used for send and verification checks. |
-| `TWILIO_VERIFY_CHANNEL` | `whatsapp` (production). SMS auto-fallback is disabled. |
+| `TWILIO_VERIFY_CHANNEL` | `whatsapp` (production). On WhatsApp delivery errors the API automatically retries via **SMS**, then optional email if `TWILIO_VERIFY_EMAIL_FALLBACK` is set. |
 | `TWILIO_VERIFY_EMAIL_FALLBACK` | Optional test inbox: if WhatsApp fails (60242, etc.), send the same OTP via Verify **email** to this address. Enable **Email** on the Verify service in Twilio Console. |
 | `TWILIO_VERIFY_LOCALE` | Optional: `ar` or `en`. If empty, backend auto-selects based on phone prefix. |
 | `TWILIO_WHATSAPP_FROM` | WhatsApp-enabled sender, E.164, e.g. `+14155238886` (sandbox). |
