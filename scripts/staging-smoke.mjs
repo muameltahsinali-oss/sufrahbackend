@@ -165,6 +165,89 @@ async function main() {
     pass("Menu upload", "skipped (set STAGING_OWNER_TOKEN + STAGING_MENU_ID)");
   }
 
+  // Billing / Al Qaseh — public route probes (no token required)
+  try {
+    const webhook = await request("POST", "/webhooks/alqaseh", {
+      body: {},
+      expectStatuses: [403, 503],
+    });
+    if (webhook.status === 403) {
+      pass("AlQaseh webhook", "403 invalid signature — route registered");
+    } else if (webhook.status === 503) {
+      pass("AlQaseh webhook", "503 gateway disabled");
+    } else {
+      fail("AlQaseh webhook", `status ${webhook.status}`);
+    }
+  } catch (e) {
+    fail("AlQaseh webhook", e.message);
+  }
+
+  try {
+    const plansAuth = await request("GET", "/billing/plans", {
+      expectStatuses: [401],
+    });
+    if (plansAuth.status === 401) pass("Billing plans route", "401 without token");
+    else fail("Billing plans route", `expected 401, got ${plansAuth.status}`);
+  } catch (e) {
+    fail("Billing plans route", e.message);
+  }
+
+  try {
+    const checkoutAuth = await request("POST", "/billing/checkout", {
+      body: { plan_id: 1 },
+      expectStatuses: [401],
+    });
+    if (checkoutAuth.status === 401) pass("Billing checkout route", "401 without token");
+    else fail("Billing checkout route", `expected 401, got ${checkoutAuth.status}`);
+  } catch (e) {
+    fail("Billing checkout route", e.message);
+  }
+
+  if (ownerToken) {
+    let ownerPlans = null;
+    try {
+      ownerPlans = await request("GET", "/billing/plans", {
+        headers: { Authorization: `Bearer ${ownerToken}` },
+        expectStatuses: [200, 403],
+      });
+      if (ownerPlans.status === 200 && ownerPlans.json?.ok) {
+        const count = Array.isArray(ownerPlans.json?.data) ? ownerPlans.json.data.length : 0;
+        pass("Billing plans (owner)", `${count} active plan(s)`);
+      } else {
+        fail("Billing plans (owner)", `status ${ownerPlans.status} ${JSON.stringify(ownerPlans.json)?.slice(0, 120)}`);
+      }
+    } catch (e) {
+      fail("Billing plans (owner)", e.message);
+    }
+
+    try {
+      const planId = ownerPlans?.json?.data?.[0]?.id;
+      if (planId) {
+        const checkout = await request("POST", "/billing/checkout", {
+          body: { plan_id: planId },
+          headers: { Authorization: `Bearer ${ownerToken}` },
+          expectStatuses: [201, 422, 503],
+        });
+        if (checkout.status === 201 && checkout.json?.data?.pay_url) {
+          pass("Billing checkout (owner)", "pay_url returned");
+        } else if (checkout.status === 503) {
+          pass("Billing checkout (owner)", "503 — set BILLING_GATEWAY_ENABLED=true on API");
+        } else if (checkout.status === 422) {
+          pass("Billing checkout (owner)", `422 — ${checkout.json?.message || "validation"}`);
+        } else {
+          fail("Billing checkout (owner)", `status ${checkout.status} ${JSON.stringify(checkout.json)?.slice(0, 160)}`);
+        }
+      } else {
+        pass("Billing checkout (owner)", "skipped — no plans in response");
+      }
+    } catch (e) {
+      fail("Billing checkout (owner)", e.message);
+    }
+  } else {
+    pass("Billing plans (owner)", "skipped (set STAGING_OWNER_TOKEN)");
+    pass("Billing checkout (owner)", "skipped (set STAGING_OWNER_TOKEN)");
+  }
+
   const failed = results.filter((r) => !r.ok).length;
   console.log(`\n${results.length - failed}/${results.length} checks passed`);
   process.exit(failed > 0 ? 1 : 0);
