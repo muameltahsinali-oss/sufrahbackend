@@ -186,8 +186,8 @@ export default function DeliveryZonesPanel({ value, onChange }) {
         <label className="flex items-center gap-2 text-sm font-medium text-zinc-800">
           <Switch
             checked={delivery.enabled}
-            onCheckedChange={(checked) => patch({ enabled: checked })}
-            aria-label={t("delivery.settings.enable")}
+            onChange={(checked) => patch({ enabled: checked })}
+            label={t("delivery.settings.enable")}
           />
           {t("delivery.settings.enable")}
         </label>
