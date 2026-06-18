@@ -43,6 +43,7 @@ import { isStockPlaceholderImage } from "../../../lib/ai/placeholderImages.share
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
 import { hasItemSale, getSaleDiscountPercent, isBrokenSaleItem, hasDiscountState, isCollapsedMenuPrice, readCompareAtPrice } from "../../../lib/menu/itemPricing";
+import { normalizeOptionGroupsForApi, validateOptionGroupsInput } from "../../../lib/menu/optionGroups";
 import { toStoredAssetRef } from "../../../lib/api/assetUrl";
 
 function normalizePriceInput(value) {
@@ -52,62 +53,7 @@ function normalizePriceInput(value) {
   return `${parts[0]}.${parts.slice(1).join("")}`;
 }
 
-function normalizeOptionGroupsInput(groups) {
-  if (!Array.isArray(groups)) return [];
-  return groups.map((group, groupIndex) => {
-    const kind = group?.kind === "preference" ? "preference" : "option";
-    const preferenceInputType = kind === "preference" ? (group?.preference_input_type || "single") : null;
-    const options = Array.isArray(group?.options) ? group.options : [];
-    const normalizedGroup = {
-      ...(group?.id ? { id: Number(group.id) } : {}),
-      name: String(group?.name ?? "").trim(),
-      kind,
-      required: Boolean(group?.required),
-      min_select: Math.max(0, Number(group?.min_select ?? (group?.required ? 1 : 0))),
-      max_select: Math.max(1, Number(group?.max_select ?? 1)),
-      sort_order: Number(group?.sort_order ?? groupIndex),
-      options:
-        kind === "preference" && preferenceInputType === "text"
-          ? []
-          : options.map((option, optionIndex) => ({
-              ...(option?.id ? { id: Number(option.id) } : {}),
-              name: String(option?.name ?? "").trim(),
-              value: String(option?.value ?? "").trim() || null,
-              price_delta: kind === "preference" ? 0 : Math.max(0, Number(option?.price_delta ?? 0)),
-              available: option?.available !== false,
-              sort_order: Number(option?.sort_order ?? optionIndex),
-            })),
-    };
-    if (kind === "preference") {
-      normalizedGroup.preference_key = String(group?.preference_key ?? "").trim();
-      normalizedGroup.preference_input_type = preferenceInputType;
-      if (preferenceInputType === "text") {
-        normalizedGroup.preference_max_length = Math.max(1, Number(group?.preference_max_length ?? 250));
-      }
-    }
-    return normalizedGroup;
-  });
-}
-
-function validateOptionGroupsInput(groups) {
-  for (const group of groups) {
-    if (!group.name) return "Each group needs a name.";
-    if (group.max_select < group.min_select) return `Max select must be >= min select for ${group.name}.`;
-    if (group.kind === "option" && (!Array.isArray(group.options) || group.options.length === 0)) {
-      return `Option group ${group.name} needs at least one option.`;
-    }
-    if (group.kind === "preference") {
-      if ((group.preference_input_type ?? "single") === "text") continue;
-      if (!Array.isArray(group.options) || group.options.length === 0) {
-        return `Preference group ${group.name} needs at least one choice.`;
-      }
-    }
-    if ((group.options ?? []).some((option) => !option.name)) {
-      return `Each option in ${group.name} needs a name.`;
-    }
-  }
-  return "";
-}
+const normalizeOptionGroupsInput = normalizeOptionGroupsForApi;
 
 async function uploadItemImage({ menuId, file }) {
   const form = new FormData();
@@ -197,6 +143,7 @@ export default function ItemsTab({ embedded = false }) {
   const error = useMenuStore((s) => s.error);
   const addItemToStore = useMenuStore((s) => s.addItem);
   const editItemInStore = useMenuStore((s) => s.editItem);
+  const editItemPricingInStore = useMenuStore((s) => s.editItemPricing);
   const deleteItemFromStore = useMenuStore((s) => s.deleteItem);
   const toggleItemAvailability = useMenuStore((s) => s.toggleItemAvailability);
   const addCategoryToStore = useMenuStore((s) => s.addCategory);
@@ -757,7 +704,7 @@ export default function ItemsTab({ embedded = false }) {
         if (unchanged && !isBrokenSaleItem(item) && !falseFullOff) continue;
         if (discountMode === "percent" && value < 100 && nextPrice <= 0) continue;
 
-        await editItemInStore(item.id, next);
+        await editItemPricingInStore(item.id, next);
         updated += 1;
       }
       await fetchMenu();
@@ -826,7 +773,7 @@ export default function ItemsTab({ embedded = false }) {
         const nextPrice = Number(next.price);
         const nextCompare = Number(next.compareAtPrice ?? 0) || null;
         if (nextPrice === prevPrice && nextCompare === prevCompare) continue;
-        await editItemInStore(item.id, next);
+        await editItemPricingInStore(item.id, next);
         updated += 1;
       }
       await fetchMenu();

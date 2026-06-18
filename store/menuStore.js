@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { menuApi } from "../features/menu/menu.api";
 import { resolveAssetUrl } from "../lib/api/assetUrl";
 import { resolveMenuItemImage } from "../lib/ai/placeholderImages.shared";
+import { normalizeOptionGroupsForApi } from "../lib/menu/optionGroups.js";
 import { useMenuContext } from "./menuContext";
 
 const PUBLISHED_MENU_KEY = "safrah_published_menu_v1";
@@ -30,7 +31,7 @@ function normalizeItemInput(input) {
         ? input.compareAtPrice
         : Number(input?.compareAtPrice);
   const compareAtPrice = Number.isFinite(compareAtNum) && compareAtNum > 0 ? compareAtNum : null;
-  const optionGroups = Array.isArray(input?.optionGroups) ? input.optionGroups : [];
+  const optionGroups = normalizeOptionGroupsForApi(input?.optionGroups);
   return { name, description, contents, price: priceNum, compareAtPrice, categoryId, imageUrl, available, optionGroups };
 }
 
@@ -252,6 +253,42 @@ export const useMenuStore = create((set, get) => ({
       }));
     } catch (e) {
       set({ error: e?.message || "Failed to update item." });
+      throw e;
+    }
+  },
+
+  editItemPricing: async (id, patch) => {
+    if (!id) throw new Error("Item id is required.");
+    const current = get().items.find((it) => it.id === id);
+    if (!current) throw new Error("Item not found.");
+
+    const priceNum = typeof patch?.price === "number" ? patch.price : Number(patch?.price);
+    if (!Number.isFinite(priceNum) || priceNum < 0) throw new Error("Invalid item price.");
+
+    const compareAtNum =
+      patch?.compareAtPrice === null || patch?.compareAtPrice === ""
+        ? null
+        : typeof patch?.compareAtPrice === "number"
+          ? patch.compareAtPrice
+          : Number(patch?.compareAtPrice);
+    const compareAtPrice = Number.isFinite(compareAtNum) && compareAtNum > 0 ? compareAtNum : null;
+
+    set({ error: "" });
+    try {
+      const menuId = getActiveMenuId();
+      if (!menuId) throw new Error("Select an active menu first.");
+      await menuApi.updateItem(menuId, id, {
+        price: priceNum,
+        compare_at_price: compareAtPrice,
+      });
+
+      set((s) => ({
+        items: s.items.map((it) =>
+          it.id === id ? { ...it, price: priceNum, compareAtPrice } : it,
+        ),
+      }));
+    } catch (e) {
+      set({ error: e?.message || "Failed to update item price." });
       throw e;
     }
   },
