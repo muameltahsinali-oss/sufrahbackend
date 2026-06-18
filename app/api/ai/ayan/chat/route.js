@@ -29,6 +29,8 @@ import {
 } from "../../../../../lib/ai/ayan/intentRouter";
 import { getFaqCachedReply, setFaqCachedReply } from "../../../../../lib/ai/ayan/faqCache";
 import { estimateContentsTokens } from "../../../../../lib/ai/ayan/tokenEstimate";
+import { runAyanFastPath } from "../../../../../lib/ai/ayan/orchestrator";
+import { callGeminiWithResilience, GeminiOverloadError } from "../../../../../lib/ai/geminiClient";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,7 +76,7 @@ async function synthesizeToolReply({ apiKey, model, baseUrl, systemInstruction, 
     },
   ];
 
-  const payload = await callGemini({
+  const payload = await callGeminiWithResilience({
     apiKey,
     model,
     baseUrl,
@@ -83,11 +85,12 @@ async function synthesizeToolReply({ apiKey, model, baseUrl, systemInstruction, 
     tools: [],
   });
 
-  return extractGeminiText(extractGeminiParts(payload));
+  return extractGeminiText(extractGeminiParts(payload.json));
 }
 
-function jsonError(message, status, extraHeaders = {}) {
-  return NextResponse.json({ message }, { status, headers: extraHeaders });
+function jsonError(message, status, extra = {}) {
+  const { headers, ...body } = extra;
+  return NextResponse.json({ message, ...body }, { status, headers });
 }
 
 async function fetchConversationMemory(token, { audience, menuId, sessionId }) {
@@ -124,28 +127,15 @@ async function fetchExtraPrompt(token) {
 }
 
 async function callGemini({ apiKey, model, baseUrl, systemInstruction, contents, tools }) {
-  const normalizedBaseUrl = baseUrl.replace(/\/+$/, "");
-  const url = `${normalizedBaseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const payload = {
-    systemInstruction: { parts: [{ text: systemInstruction }] },
+  const result = await callGeminiWithResilience({
+    apiKey,
+    model,
+    baseUrl,
+    systemInstruction,
     contents,
-    generationConfig: { temperature: 0.4 },
-  };
-  if (tools?.length) {
-    payload.tools = tools;
-  }
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-    cache: "no-store",
+    tools,
   });
-  const json = await res.json().catch(() => null);
-  if (!res.ok) {
-    throw new Error(json?.error?.message || "Gemini request failed.");
-  }
-  return json;
+  return result.json;
 }
 
 async function persistSessionMessages(token, sessionId, message, reply, metadata) {
@@ -185,26 +175,23 @@ export async function POST(request) {
   const ip = getRequestClientIp(request);
   const ipCheck = checkRateLimit({ key: `ayan:ip:${ip}`, limit: 60, windowMs: RATE_WINDOW_MS });
   if (!ipCheck.allowed) {
-    return jsonError("Too many requests. Try again later.", 429, rateLimitResponseHeaders(ipCheck, 60));
+    return jsonError("Too many requests. Try again later.", 429, {
+      headers: rateLimitResponseHeaders(ipCheck, 60),
+    });
   }
 
   const userId = auth.user?.id ?? "unknown";
   const userCheck = checkRateLimit({ key: `ayan:user:${userId}`, limit: RATE_PER_USER, windowMs: RATE_WINDOW_MS });
   if (!userCheck.allowed) {
-    return jsonError("Message limit reached. Try again later.", 429, rateLimitResponseHeaders(userCheck, RATE_PER_USER));
+    return jsonError("Message limit reached. Try again later.", 429, {
+      headers: rateLimitResponseHeaders(userCheck, RATE_PER_USER),
+    });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return jsonError("Server is missing GEMINI_API_KEY.", 500);
 
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
-
-  if (String(auth.user?.role || "").toLowerCase() === "owner") {
-    const quota = await assertServerAiQuota(token, "ayan", { consume: true });
-    if (!quota.ok) {
-      return jsonError(quota.message, quota.status);
-    }
-  }
 
   let geminiCalls = 0;
   let inputTokensEstimate = 0;
@@ -218,6 +205,7 @@ export async function POST(request) {
     const history = Array.isArray(body?.history) ? body.history.slice(-AYAN_HISTORY_LIMIT) : [];
     const sessionId = body?.session_id ?? body?.sessionId ?? null;
     const pageContextInput = body?.page_context ?? body?.pageContext ?? null;
+    const workflowId = body?.workflow_id ?? body?.workflowId ?? null;
     const wizardEvent = body?.wizard_event ?? body?.wizardEvent ?? null;
     let wizardDraft = mergeWizardDraft(emptyWizardDraft(), body?.wizard_draft ?? body?.wizardDraft ?? {});
     if (wizardEvent) {
@@ -227,18 +215,65 @@ export async function POST(request) {
     if (!message) return jsonError("Message is required.", 400);
 
     const wizardActive = isWizardDraftActive(wizardDraft);
-    const tier = classifyAyanIntent(message, { wizardActive });
 
-    if (tier === "A") {
+    const fastPath = await runAyanFastPath({
+      message,
+      locale,
+      token,
+      user: auth.user,
+      audience,
+      menuId,
+      pageContextInput,
+      workflowId,
+      wizardActive,
+    });
+
+    if (fastPath) {
+      await persistSessionMessages(token, sessionId, message, fastPath.reply, {
+        tier: `v2-${fastPath.tier}`,
+        path: "fast",
+        workflow_id: fastPath.workflowId,
+        intent_id: fastPath.intentId,
+        card: fastPath.card,
+        proposed_action: fastPath.proposed_action,
+        suggested_actions: fastPath.suggested_actions,
+      });
+
+      return NextResponse.json({
+        data: {
+          reply: fastPath.reply,
+          card: fastPath.card,
+          proposed_action: fastPath.proposed_action,
+          suggested_actions: fastPath.suggested_actions,
+          wizard_ui: null,
+          wizard_draft: wizardDraft,
+          session_id: sessionId,
+        },
+        meta: {
+          model: "fast-path",
+          tier: `v2-${fastPath.tier}`,
+          path: "fast",
+          workflow_id: fastPath.workflowId,
+          intent_id: fastPath.intentId,
+          match: fastPath.match,
+          gemini_calls: 0,
+          input_tokens_estimate: 0,
+          faq_cache_hit: false,
+        },
+      });
+    }
+
+    if (!wizardActive) {
       const cachedReply = getFaqCachedReply(message, locale);
       if (cachedReply) {
         await persistSessionMessages(token, sessionId, message, cachedReply, {
-          tier,
+          tier: "A",
           faq_cache_hit: true,
         });
         return NextResponse.json({
           data: {
             reply: cachedReply,
+            card: null,
             proposed_action: null,
             suggested_actions: [],
             wizard_ui: null,
@@ -247,7 +282,8 @@ export async function POST(request) {
           },
           meta: {
             model: "faq-cache",
-            tier,
+            tier: "A",
+            path: "faq",
             gemini_calls: 0,
             input_tokens_estimate: 0,
             faq_cache_hit: true,
@@ -255,6 +291,16 @@ export async function POST(request) {
         });
       }
     }
+
+    const isOwner = String(auth.user?.role || "").toLowerCase() === "owner";
+    if (isOwner) {
+      const quota = await assertServerAiQuota(token, "ayan", { consume: false });
+      if (!quota.ok) {
+        return jsonError(quota.message, quota.status, { code: quota.code });
+      }
+    }
+
+    const tier = classifyAyanIntent(message, { wizardActive });
 
     const envModel = cleanText(process.env.GEMINI_MODEL) || DEFAULT_MODEL;
     const model = modelForTier(tier, envModel);
@@ -396,6 +442,13 @@ export async function POST(request) {
     }
     if (!reply) return jsonError("Ayan returned an empty response.", 502);
 
+    if (isOwner) {
+      const consumeResult = await assertServerAiQuota(token, "ayan", { consume: true });
+      if (!consumeResult.ok) {
+        return jsonError(consumeResult.message, consumeResult.status, { code: consumeResult.code });
+      }
+    }
+
     if (tier === "A" && !proposedAction && !wizardUi) {
       setFaqCachedReply(message, locale, reply);
     }
@@ -412,6 +465,7 @@ export async function POST(request) {
     return NextResponse.json({
       data: {
         reply,
+        card: null,
         proposed_action: proposedAction,
         suggested_actions: suggestedActions,
         wizard_ui: wizardUi,
@@ -428,6 +482,12 @@ export async function POST(request) {
       },
     });
   } catch (error) {
+    if (error instanceof GeminiOverloadError) {
+      return jsonError(error.message, error.status, {
+        code: error.code,
+        retryable: error.retryable,
+      });
+    }
     return jsonError(error?.message || "Chat failed.", 500);
   }
 }

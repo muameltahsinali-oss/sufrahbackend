@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyBearerFromRequest } from "../../../../../lib/api/serverAuth";
 import { buildApiUrl } from "../../../../../lib/api/config";
+import { callGeminiWithResilience, getDefaultGeminiBaseUrl } from "../../../../../lib/ai/geminiClient";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,12 +14,8 @@ function cleanText(value) {
 }
 
 async function suggestSubject(apiKey, model, locale, snapshot) {
+  const fallback = locale === "ar" ? "طلب دعم من Ayan" : "Support request from Ayan";
   const lang = locale === "en" ? "English" : "Arabic";
-  const baseUrl = (process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(
-    /\/+$/,
-    "",
-  );
-  const url = `${baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const prompt = [
     `Generate a short support ticket subject in ${lang} (max 80 chars) summarizing this conversation.`,
@@ -26,18 +23,19 @@ async function suggestSubject(apiKey, model, locale, snapshot) {
     JSON.stringify(snapshot.slice(-10)),
   ].join("\n");
 
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+  try {
+    const { json } = await callGeminiWithResilience({
+      apiKey,
+      model,
+      baseUrl: getDefaultGeminiBaseUrl(),
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.2 },
-    }),
-    cache: "no-store",
-  });
-  const json = await res.json().catch(() => null);
-  const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "";
-  return cleanText(text).slice(0, 200) || (locale === "ar" ? "طلب دعم من Ayan" : "Support request from Ayan");
+      temperature: 0.2,
+    });
+    const text = json?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "";
+    return cleanText(text).slice(0, 200) || fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 export async function POST(request) {

@@ -18,7 +18,7 @@ import {
   startMenuWizard,
   WIZARD_DRAFT_KEY_PREFIX,
 } from "../../lib/ai/ayan/menuWizard.shared";
-import { buildPageContext, getContextualQuickPrompts } from "../../lib/ai/ayan/pageContext";
+import { buildPageContext, getContextualQuickPromptEntries } from "../../lib/ai/ayan/pageContext";
 import { getAuthUser } from "../../lib/authSession";
 import {
   buildAyanHandoffWhatsAppMessage,
@@ -32,6 +32,7 @@ import { Button } from "../ui/Button";
 import AyanActionConfirmModal from "./AyanActionConfirmModal";
 import AyanHandoffModal from "./AyanHandoffModal";
 import AyanMessageContent from "./AyanMessageContent";
+import AyanCard from "./AyanCard";
 import AyanTemplatePreviewModal from "./AyanTemplatePreviewModal";
 import AyanVoiceInput from "./AyanVoiceInput";
 import AyanWizardUI from "./AyanWizardUI";
@@ -80,6 +81,34 @@ function ThinkingIndicator({ label }) {
   );
 }
 
+function resolveAyanErrorMessage(error, t) {
+  if (error?.code === "model_overloaded" || error?.retryable) {
+    return t("support.ayan.overloadFinal");
+  }
+  return error?.message || t("support.ayan.error");
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function sendAyanWithRetry(requestBody, { t, onRetrying }) {
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      return await supportApi.sendAyanMessage(requestBody);
+    } catch (error) {
+      lastError = error;
+      if (!error?.retryable || attempt > 0) {
+        throw error;
+      }
+      onRetrying?.();
+      await sleep(2000);
+    }
+  }
+  throw lastError;
+}
+
 function formatSessionDate(value, locale) {
   if (!value) return "";
   try {
@@ -114,6 +143,7 @@ export default function AyanChatPanel({
   const [handoffOpen, setHandoffOpen] = useState(false);
   const [supportSettings, setSupportSettings] = useState(null);
   const [error, setError] = useState("");
+  const [failedRequest, setFailedRequest] = useState(null);
   const [sessionId, setSessionId] = useState(null);
   const [pastSessions, setPastSessions] = useState([]);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -148,7 +178,7 @@ export default function AyanChatPanel({
       menuName,
       audience,
     });
-    return getContextualQuickPrompts(page, locale);
+    return getContextualQuickPromptEntries(page, locale);
   }, [pathname, menuId, menuName, audience, locale]);
 
   const buildWelcomeMessage = useCallback(() => {
@@ -316,6 +346,7 @@ export default function AyanChatPanel({
       persistWizardDraft(draftPayload);
 
       setError("");
+      setFailedRequest(null);
       setBusy(true);
       setSuggestedActions([]);
       setWizardUi(null);
@@ -329,20 +360,28 @@ export default function AyanChatPanel({
           .slice(-12)
           .map((m) => ({ role: m.role, content: m.content }));
 
-        const res = await supportApi.sendAyanMessage({
-          message: trimmed,
-          locale,
-          audience,
-          menu_id: menuId,
-          session_id: sessionId,
-          history,
-          page_context: pageContext,
-          wizard_draft: isWizardDraftActive(draftPayload) ? draftPayload : null,
-          wizard_event: event,
-        });
+        const res = await sendAyanWithRetry(
+          {
+            message: trimmed,
+            locale,
+            audience,
+            menu_id: menuId,
+            session_id: sessionId,
+            history,
+            page_context: pageContext,
+            workflow_id: options.workflowId || null,
+            wizard_draft: isWizardDraftActive(draftPayload) ? draftPayload : null,
+            wizard_event: event,
+          },
+          {
+            t,
+            onRetrying: () => setError(t("support.ayan.overload")),
+          },
+        );
 
         const data = res?.data ?? res;
         const reply = data?.reply || "";
+        const card = data?.card || null;
         const proposed = data?.proposed_action || null;
         const navActions = Array.isArray(data?.suggested_actions) ? data.suggested_actions : [];
         const nextWizardUi = isWizardDraftActive(draftPayload) ? data?.wizard_ui || null : null;
@@ -359,6 +398,7 @@ export default function AyanChatPanel({
           {
             role: "assistant",
             content: reply,
+            card,
             proposed_action: proposed,
           },
         ]);
@@ -371,7 +411,8 @@ export default function AyanChatPanel({
           setConfirmOpen(true);
         }
       } catch (e) {
-        setError(e?.message || t("support.ayan.error"));
+        setError(resolveAyanErrorMessage(e, t));
+        setFailedRequest({ text: trimmed, options });
         setMessages((prev) => prev.slice(0, -1));
         setInput(trimmed);
       } finally {
@@ -599,6 +640,17 @@ export default function AyanChatPanel({
     }
   }
 
+  function handleCardAction(action) {
+    if (action?.type === "navigate" && action.href) {
+      window.location.href = action.href;
+      return;
+    }
+    if (action?.proposed_action) {
+      setPendingAction(action.proposed_action);
+      setConfirmOpen(true);
+    }
+  }
+
   function handleSuggestedAction(action) {
     if (action?.type === "navigate" && action.href) {
       window.location.href = action.href;
@@ -709,6 +761,13 @@ export default function AyanChatPanel({
               )}
             >
               <AyanMessageContent content={m.content} inverted={m.role === "user"} />
+              {m.role === "assistant" && m.card ? (
+                <AyanCard
+                  card={m.card}
+                  onAction={handleCardAction}
+                  onNavigate={handleSuggestedAction}
+                />
+              ) : null}
             </div>
           ))}
           {busy ? <ThinkingIndicator label={t("support.ayan.thinking")} /> : null}
@@ -736,19 +795,37 @@ export default function AyanChatPanel({
           <div ref={bottomRef} />
         </div>
 
-        {error ? <p className="shrink-0 px-3 pb-1 text-xs text-rose-600 sm:px-4">{error}</p> : null}
+        {error ? (
+          <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-1 sm:px-4">
+            <p className="text-xs text-rose-600">{error}</p>
+            {failedRequest ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const payload = failedRequest;
+                  setFailedRequest(null);
+                  sendMessage(payload.text, payload.options || {});
+                }}
+                disabled={busy || booting}
+                className="shrink-0 text-xs font-medium text-brand hover:underline disabled:opacity-50"
+              >
+                {t("site.error.retry")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="shrink-0 border-t border-black/5 bg-white">
           <div className="flex gap-2 overflow-x-auto px-3 py-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {quickPrompts.map((q) => (
+            {quickPrompts.map((entry) => (
               <button
-                key={q}
+                key={entry.text}
                 type="button"
-                onClick={() => sendMessage(q)}
+                onClick={() => sendMessage(entry.text, { workflowId: entry.workflowId })}
                 disabled={busy || booting}
                 className="shrink-0 rounded-full border border-black/10 bg-paper/50 px-3 py-1.5 text-[11px] text-graphite transition hover:border-brand/25 hover:bg-brand/5 hover:text-brand disabled:opacity-50"
               >
-                {q}
+                {entry.text}
               </button>
             ))}
           </div>

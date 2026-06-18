@@ -63,7 +63,11 @@ export const supportApi = {
         payload && typeof payload === "object" && typeof payload.message === "string"
           ? payload.message
           : `Ayan request failed (${response.status}).`;
-      throw new Error(message);
+      const err = new Error(message);
+      err.status = response.status;
+      err.code = payload?.code || null;
+      err.retryable = payload?.retryable === true;
+      throw err;
     }
     return payload;
   },
