@@ -42,7 +42,7 @@ import { withPlaceholderImagesWork } from "../../../lib/ai/placeholderImagesProg
 import { isStockPlaceholderImage } from "../../../lib/ai/placeholderImages.shared";
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
-import { hasItemSale, getSaleDiscountPercent, isBrokenSaleItem } from "../../../lib/menu/itemPricing";
+import { hasItemSale, getSaleDiscountPercent, isBrokenSaleItem, hasDiscountState } from "../../../lib/menu/itemPricing";
 import { toStoredAssetRef } from "../../../lib/api/assetUrl";
 
 function normalizePriceInput(value) {
@@ -711,7 +711,7 @@ export default function ItemsTab({ embedded = false }) {
 
   function resolveDiscountTargets() {
     if (discountScope === "selected") {
-      return items.filter((item) => selectedItemIds.has(item.id));
+      return items.filter((item) => selectedItemIds.has(String(item.id)));
     }
     if (discountScope === "category" && discountCategoryId) {
       return items.filter((item) => item.categoryId === discountCategoryId);
@@ -789,9 +789,9 @@ export default function ItemsTab({ embedded = false }) {
 
   function resolveClearDiscountTargets() {
     if (selectionMode && selectedItemIds.size) {
-      return items.filter((item) => selectedItemIds.has(item.id) && hasItemSale(item));
+      return items.filter((item) => selectedItemIds.has(String(item.id)));
     }
-    return items.filter((item) => hasItemSale(item));
+    return items.filter((item) => hasDiscountState(item));
   }
 
   async function clearBulkDiscount() {
@@ -806,14 +806,36 @@ export default function ItemsTab({ embedded = false }) {
     }
     setBulkBusy(true);
     try {
+      let updated = 0;
       for (const item of targets) {
         const next = clearItemSaleDiscount(item);
+        const prevPrice = Number(item.price);
+        const prevCompare = Number(item.compareAtPrice ?? item.compare_at_price ?? 0) || null;
+        const nextPrice = Number(next.price);
+        const nextCompare = Number(next.compareAtPrice ?? 0) || null;
+        if (nextPrice === prevPrice && nextCompare === prevCompare) continue;
         await editItemInStore(item.id, next);
+        updated += 1;
+      }
+      await fetchMenu();
+      if (!updated) {
+        pushToast({
+          title: t("items.bulk.clearDiscount"),
+          message: t("items.bulk.discountNoChanges"),
+          variant: "danger",
+        });
+        return;
       }
       pushToast({
         title: t("items.bulk.clearDiscount"),
-        message: t("items.bulk.clearDiscountSuccess", { count: targets.length }),
+        message: t("items.bulk.clearDiscountSuccess", { count: updated }),
         variant: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: t("items.bulk.clearDiscount"),
+        message: err?.message || t("dash.home.tryAgain"),
+        variant: "danger",
       });
     } finally {
       setBulkBusy(false);
