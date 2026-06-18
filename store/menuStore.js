@@ -216,9 +216,9 @@ export const useMenuStore = create((set, get) => ({
   },
 
   editItem: async (id, patch) => {
-    if (!id) return;
+    if (!id) throw new Error("Item id is required.");
     const current = get().items.find((it) => it.id === id);
-    if (!current) return;
+    if (!current) throw new Error("Item not found.");
 
     const merged = { ...current, ...patch };
     const { name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups } =

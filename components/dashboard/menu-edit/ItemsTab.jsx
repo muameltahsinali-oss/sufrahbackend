@@ -735,21 +735,35 @@ export default function ItemsTab({ embedded = false }) {
 
     setBulkBusy(true);
     try {
+      await fetchMenu();
+      const freshItems = useMenuStore.getState().items;
+      const freshTargets =
+        discountScope === "selected"
+          ? freshItems.filter((item) => selectedItemIds.has(item.id))
+          : discountScope === "category" && discountCategoryId
+            ? freshItems.filter((item) => item.categoryId === discountCategoryId)
+            : freshItems;
+
+      if (!freshTargets.length) {
+        pushToast({
+          title: t("items.bulk.discountTitle"),
+          message: t("items.bulk.discountNoTargets"),
+          variant: "danger",
+        });
+        return;
+      }
+
       let updated = 0;
-      let skipped = 0;
-      for (const item of targets) {
+      for (const item of freshTargets) {
         const next = applyItemSaleDiscount(item, { mode: discountMode, value });
-        const samePrice = Number(next.price) === Number(item.price);
-        const sameCompare =
-          (next.compareAtPrice ?? null) === (item.compareAtPrice ?? item.compare_at_price ?? null);
-        if (samePrice && sameCompare) {
-          skipped += 1;
-          continue;
-        }
-        if (discountMode === "percent" && value < 100 && Number(next.price) <= 0) {
-          skipped += 1;
-          continue;
-        }
+        const prevPrice = Number(item.price);
+        const prevCompare = Number(item.compareAtPrice ?? item.compare_at_price ?? 0) || null;
+        const nextPrice = Number(next.price);
+        const nextCompare = Number(next.compareAtPrice ?? 0) || null;
+        const unchanged = nextPrice === prevPrice && nextCompare === prevCompare;
+        if (unchanged) continue;
+        if (discountMode === "percent" && value < 100 && nextPrice <= 0) continue;
+
         await editItemInStore(item.id, next);
         updated += 1;
       }
@@ -757,7 +771,7 @@ export default function ItemsTab({ embedded = false }) {
       if (!updated) {
         pushToast({
           title: t("items.bulk.discountTitle"),
-          message: t("items.bulk.discountNoTargets"),
+          message: t("items.bulk.discountNoChanges"),
           variant: "danger",
         });
         return;
