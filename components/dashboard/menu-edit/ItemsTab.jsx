@@ -42,7 +42,7 @@ import { withPlaceholderImagesWork } from "../../../lib/ai/placeholderImagesProg
 import { isStockPlaceholderImage } from "../../../lib/ai/placeholderImages.shared";
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
-import { hasItemSale, getSaleDiscountPercent, isBrokenSaleItem, hasDiscountState } from "../../../lib/menu/itemPricing";
+import { hasItemSale, getSaleDiscountPercent, isBrokenSaleItem, hasDiscountState, isCollapsedMenuPrice, readCompareAtPrice } from "../../../lib/menu/itemPricing";
 import { toStoredAssetRef } from "../../../lib/api/assetUrl";
 
 function normalizePriceInput(value) {
@@ -762,9 +762,12 @@ export default function ItemsTab({ embedded = false }) {
       }
       await fetchMenu();
       if (!updated) {
+        const corrupted = workItems.every((item) => isCollapsedMenuPrice(item));
         pushToast({
           title: t("items.bulk.discountTitle"),
-          message: t("items.bulk.discountNoChanges"),
+          message: corrupted
+            ? t("items.bulk.discountPricesCorrupted")
+            : t("items.bulk.discountNoChanges"),
           variant: "danger",
         });
         return;
@@ -806,8 +809,17 @@ export default function ItemsTab({ embedded = false }) {
     }
     setBulkBusy(true);
     try {
+      const snapshot = targets.map((item) => ({ ...item }));
+      try {
+        await fetchMenu();
+      } catch {
+        // Keep working from the snapshot if refresh fails.
+      }
+      const freshById = new Map(useMenuStore.getState().items.map((item) => [String(item.id), item]));
+      const workItems = snapshot.map((item) => ({ ...item, ...(freshById.get(String(item.id)) ?? {}) }));
+
       let updated = 0;
-      for (const item of targets) {
+      for (const item of workItems) {
         const next = clearItemSaleDiscount(item);
         const prevPrice = Number(item.price);
         const prevCompare = Number(item.compareAtPrice ?? item.compare_at_price ?? 0) || null;
@@ -819,9 +831,12 @@ export default function ItemsTab({ embedded = false }) {
       }
       await fetchMenu();
       if (!updated) {
+        const hadStoredOriginal = workItems.some((item) => readCompareAtPrice(item));
         pushToast({
           title: t("items.bulk.clearDiscount"),
-          message: t("items.bulk.discountNoChanges"),
+          message: hadStoredOriginal
+            ? t("items.bulk.discountNoChanges")
+            : t("items.bulk.clearDiscountNoStoredOriginal"),
           variant: "danger",
         });
         return;
