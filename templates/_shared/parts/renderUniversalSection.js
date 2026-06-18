@@ -4,6 +4,7 @@ import Spacer from "./Spacer";
 import HorizontalRail from "./HorizontalRail";
 import TemplateBottomNav from "./TemplateBottomNav";
 import CategoryTabs from "./CategoryTabs";
+import SmartBanner from "./SmartBanner";
 
 /**
  * Render section types that all templates share (gallery / testimonials / spacer).
@@ -81,6 +82,22 @@ export function renderUniversalSection(section, ctx = {}) {
         onSelect={ctx.onSelectCategory}
         tone={tone}
         className="mt-4"
+      />
+    );
+  }
+  if (type === "banner") {
+    return (
+      <SmartBanner
+        variant="section"
+        sectionProps={section.props}
+        settings={ctx.settings}
+        flatItems={ctx.flatItems}
+        locale={ctx.locale}
+        sectionId={section.id}
+        builder={builder}
+        builderEnabled={builderEnabled}
+        tone={tone}
+        onNavigate={ctx.onBannerNavigate}
       />
     );
   }

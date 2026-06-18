@@ -53,8 +53,36 @@ function rowDisplayName(row, t) {
 
 function BannerBody({ row, onUpdate, t }) {
   const props = row?.props || {};
+  const smartEnabled = props.smartEnabled !== false;
   return (
     <div className="space-y-3">
+      <label className="flex items-center gap-2 text-xs text-graphite">
+        <input
+          type="checkbox"
+          checked={smartEnabled}
+          onChange={(e) => onUpdate(row.id, { smartEnabled: e.target.checked })}
+          className="rounded border-black/20"
+        />
+        {t("editor.smartBanner.enable")}
+      </label>
+      <p className="text-[11px] leading-relaxed text-ash">{t("editor.smartBanner.placeholdersHint")}</p>
+      <FloatingInput
+        id={`sec-${row.id}-new-days`}
+        label={t("editor.smartBanner.newItemDays")}
+        type="number"
+        value={String(props.newItemDays ?? 7)}
+        onChange={(e) =>
+          onUpdate(row.id, {
+            newItemDays: Math.max(1, Math.min(30, Number(e.target.value || 7))),
+          })
+        }
+      />
+      <FloatingInput
+        id={`sec-${row.id}-badge`}
+        label={t("editor.label.badge")}
+        value={String(props.badge || "")}
+        onChange={(e) => onUpdate(row.id, { badge: e.target.value })}
+      />
       <FloatingInput
         id={`sec-${row.id}-title`}
         label={t("editor.label.title")}

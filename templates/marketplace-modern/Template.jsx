@@ -6,6 +6,7 @@ import MenuItemImage from "../../components/menu/MenuItemImage";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
 import { menuApi } from "../../features/menu/menu.api";
+import SmartBanner from "../_shared/parts/SmartBanner";
 
 // --- Icons ---
 function MapPinIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>; }
@@ -851,27 +852,15 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         ) : (
           <>
             {/* Promotions Carousel */}
-            {settings?.extras?.bannerEnabled !== false && settings?.extras?.bannerEnabled !== "false" && (
-              <div 
-                className="relative rounded-[28px] p-6 text-white overflow-hidden shadow-sm active:scale-[0.98] transition-transform cursor-pointer"
-                style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
-              >
-                <div className="relative z-10 w-2/3">
-                  <span className="inline-block bg-white/20 backdrop-blur-md px-2 py-1 rounded-md text-[10px] font-extrabold uppercase tracking-wider text-white mb-3 shadow-sm">
-                    {settings?.extras?.bannerBadge || "عرض خاص"}
-                  </span>
-                  <h3 className="text-2xl font-black leading-tight mb-4 drop-shadow-sm whitespace-pre-line">
-                    {settings?.extras?.bannerTitle || "خصم 50% على طلبك الأول!"}
-                  </h3>
-                  <button className="bg-black text-white text-xs font-extrabold px-5 py-2.5 rounded-full shadow-lg">
-                    {settings?.extras?.bannerButtonText || "اطلب الآن"}
-                  </button>
-                </div>
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 text-8xl opacity-90 -rotate-12 drop-shadow-2xl -translate-x-4">
-                  {settings?.extras?.bannerEmoji || "🍔"}
-                </div>
-              </div>
-            )}
+            <SmartBanner
+              variant="marketplace"
+              settings={settings}
+              flatItems={allItems}
+              locale="ar"
+              primaryColor={primaryColor}
+              secondaryColor={secondaryColor}
+              onNavigate={navigateTo}
+            />
 
             {/* Horizontal Category Rail */}
             <div>

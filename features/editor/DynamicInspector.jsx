@@ -282,13 +282,16 @@ export default function DynamicInspector({
         }
 
         return (
-          <div key={`${path}-${idx}`}>
+          <div key={`${path}-${idx}`} className="space-y-1">
             <FloatingInput
               id={inputId}
               label={field.label}
               value={String(value ?? "")}
               onChange={(e) => apply(e.target.value)}
             />
+            {field.hintKey ? (
+              <p className="text-[11px] leading-relaxed text-zinc-500">{t(field.hintKey)}</p>
+            ) : null}
           </div>
         );
       })}
