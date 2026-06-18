@@ -64,7 +64,7 @@ export const useMenuStore = create((set, get) => ({
     try {
       const menuId = getActiveMenuId();
       if (!menuId) {
-        set({ categories: [], items: [], hydrated: true, error: "Select an active menu first." });
+        set({ error: "Select an active menu first.", hydrated: true });
         return;
       }
       const [catsRes, itemsRes] = await Promise.all([menuApi.getCategories(menuId), menuApi.getItems(menuId)]);

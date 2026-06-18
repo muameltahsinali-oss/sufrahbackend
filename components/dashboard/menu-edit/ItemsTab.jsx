@@ -42,7 +42,7 @@ import { withPlaceholderImagesWork } from "../../../lib/ai/placeholderImagesProg
 import { isStockPlaceholderImage } from "../../../lib/ai/placeholderImages.shared";
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
-import { hasItemSale } from "../../../lib/menu/itemPricing";
+import { hasItemSale, getSaleDiscountPercent, isBrokenSaleItem } from "../../../lib/menu/itemPricing";
 import { toStoredAssetRef } from "../../../lib/api/assetUrl";
 
 function normalizePriceInput(value) {
@@ -735,33 +735,26 @@ export default function ItemsTab({ embedded = false }) {
 
     setBulkBusy(true);
     try {
-      await fetchMenu();
-      const freshItems = useMenuStore.getState().items;
-      const freshTargets =
-        discountScope === "selected"
-          ? freshItems.filter((item) => selectedItemIds.has(item.id))
-          : discountScope === "category" && discountCategoryId
-            ? freshItems.filter((item) => item.categoryId === discountCategoryId)
-            : freshItems;
-
-      if (!freshTargets.length) {
-        pushToast({
-          title: t("items.bulk.discountTitle"),
-          message: t("items.bulk.discountNoTargets"),
-          variant: "danger",
-        });
-        return;
+      const snapshot = targets.map((item) => ({ ...item }));
+      try {
+        await fetchMenu();
+      } catch {
+        // Keep working from the snapshot if refresh fails.
       }
+      const freshById = new Map(useMenuStore.getState().items.map((item) => [String(item.id), item]));
+      const workItems = snapshot.map((item) => ({ ...item, ...(freshById.get(String(item.id)) ?? {}) }));
 
       let updated = 0;
-      for (const item of freshTargets) {
+      for (const item of workItems) {
         const next = applyItemSaleDiscount(item, { mode: discountMode, value });
         const prevPrice = Number(item.price);
         const prevCompare = Number(item.compareAtPrice ?? item.compare_at_price ?? 0) || null;
         const nextPrice = Number(next.price);
         const nextCompare = Number(next.compareAtPrice ?? 0) || null;
+        const falseFullOff =
+          discountMode === "percent" && value < 100 && getSaleDiscountPercent(item) >= 100;
         const unchanged = nextPrice === prevPrice && nextCompare === prevCompare;
-        if (unchanged) continue;
+        if (unchanged && !isBrokenSaleItem(item) && !falseFullOff) continue;
         if (discountMode === "percent" && value < 100 && nextPrice <= 0) continue;
 
         await editItemInStore(item.id, next);
