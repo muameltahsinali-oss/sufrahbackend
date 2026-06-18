@@ -735,13 +735,36 @@ export default function ItemsTab({ embedded = false }) {
 
     setBulkBusy(true);
     try {
+      let updated = 0;
+      let skipped = 0;
       for (const item of targets) {
         const next = applyItemSaleDiscount(item, { mode: discountMode, value });
+        const samePrice = Number(next.price) === Number(item.price);
+        const sameCompare =
+          (next.compareAtPrice ?? null) === (item.compareAtPrice ?? item.compare_at_price ?? null);
+        if (samePrice && sameCompare) {
+          skipped += 1;
+          continue;
+        }
+        if (discountMode === "percent" && value < 100 && Number(next.price) <= 0) {
+          skipped += 1;
+          continue;
+        }
         await editItemInStore(item.id, next);
+        updated += 1;
+      }
+      await fetchMenu();
+      if (!updated) {
+        pushToast({
+          title: t("items.bulk.discountTitle"),
+          message: t("items.bulk.discountNoTargets"),
+          variant: "danger",
+        });
+        return;
       }
       pushToast({
         title: t("items.bulk.discountTitle"),
-        message: t("items.bulk.discountSuccess", { count: targets.length }),
+        message: t("items.bulk.discountSuccess", { count: updated }),
         variant: "success",
       });
       setDiscountOpen(false);

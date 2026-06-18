@@ -223,9 +223,9 @@ export const useMenuStore = create((set, get) => ({
     const merged = { ...current, ...patch };
     const { name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups } =
       normalizeItemInput(merged);
-    if (!name) return;
-    if (!Number.isFinite(price) || price < 0) return;
-    if (!categoryId) return;
+    if (!name) throw new Error("Item name is required.");
+    if (!Number.isFinite(price) || price < 0) throw new Error("Invalid item price.");
+    if (!categoryId) throw new Error("Item category is required.");
 
     set({ error: "" });
     try {
@@ -252,6 +252,7 @@ export const useMenuStore = create((set, get) => ({
       }));
     } catch (e) {
       set({ error: e?.message || "Failed to update item." });
+      throw e;
     }
   },
 
