@@ -61,8 +61,8 @@ export const SECTION_TYPE_CATALOG = [
     defaultProps: {
       smartEnabled: true,
       newItemDays: 7,
-      badge: "خصم {discount}%",
-      title: "وفر على {itemName}!",
+      badge: "",
+      title: "",
       subtitle: "",
       ctaLabel: "اطلب الآن",
       ctaHref: "#",

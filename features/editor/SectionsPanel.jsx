@@ -65,7 +65,7 @@ function BannerBody({ row, onUpdate, t }) {
         />
         {t("editor.smartBanner.enable")}
       </label>
-      <p className="text-[11px] leading-relaxed text-ash">{t("editor.smartBanner.placeholdersHint")}</p>
+      <p className="text-[11px] leading-relaxed text-ash">{t("editor.smartBanner.autoHint")}</p>
       <FloatingInput
         id={`sec-${row.id}-new-days`}
         label={t("editor.smartBanner.newItemDays")}
@@ -79,14 +79,16 @@ function BannerBody({ row, onUpdate, t }) {
       />
       <FloatingInput
         id={`sec-${row.id}-badge`}
-        label={t("editor.label.badge")}
+        label={t("editor.smartBanner.customBadge")}
         value={String(props.badge || "")}
+        placeholder={t("editor.smartBanner.optionalPlaceholder")}
         onChange={(e) => onUpdate(row.id, { badge: e.target.value })}
       />
       <FloatingInput
         id={`sec-${row.id}-title`}
-        label={t("editor.label.title")}
+        label={t("editor.smartBanner.customTitle")}
         value={String(props.title || "")}
+        placeholder={t("editor.smartBanner.optionalPlaceholder")}
         onChange={(e) => onUpdate(row.id, { title: e.target.value })}
       />
       <FloatingInput
