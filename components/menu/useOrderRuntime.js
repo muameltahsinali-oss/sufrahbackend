@@ -10,6 +10,9 @@ import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { useLocaleStore } from "../../store/localeStore";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useAnalyticsTracker } from "./useAnalyticsTracker";
+import { isDeliveryEnabled, buildDeliveryAddress, resolveCoverage } from "../../lib/menu/deliveryZones";
+import { getGovernorates, getNeighborhoods, resolveNeighborhood, governorateLabel, neighborhoodLabel } from "../../lib/geo/iraqLocations";
+import { computeOrderPricing, isPricingPlaceable } from "../../lib/menu/orderPricing";
 
 function lastOrderStorageKey(menuId) {
   const safe = String(menuId ?? "unknown");
@@ -215,6 +218,16 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
 
   const currency = useMemo(() => normalizeMenuSettings(menu?.settings).currency || "IQD", [menu?.settings]);
 
+  const menuSettings = useMemo(() => normalizeMenuSettings(menu?.settings), [menu?.settings]);
+  const deliverySettings = menuSettings.delivery;
+  const deliveryEnabled = useMemo(() => isDeliveryEnabled(menuSettings), [menuSettings]);
+  const deliveryCoverage = useMemo(() => resolveCoverage(menuSettings), [menuSettings]);
+
+  const customerGovernorateOptions = useMemo(() => {
+    if (!deliveryEnabled) return [];
+    return getGovernorates().filter((g) => deliveryCoverage.governorateIds.includes(g.id));
+  }, [deliveryEnabled, deliveryCoverage.governorateIds]);
+
   const formatMoney = useCallback(
     (value) => formatMenuCurrency(value, currency, uiLocale === "ar" ? "ar" : "en"),
     [currency, uiLocale],
@@ -260,6 +273,9 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [addressDetail, setAddressDetail] = useState("");
+  const [deliveryGovernorateId, setDeliveryGovernorateId] = useState("");
+  const [deliveryNeighborhoodId, setDeliveryNeighborhoodId] = useState("");
   const [customerNote, setCustomerNote] = useState("");
   const [fulfillmentType, setFulfillmentType] = useState("counter_pickup");
   const [requestedTime, setRequestedTime] = useState("");
@@ -363,6 +379,36 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   }, [cartLines]);
 
   const cartTotal = useMemo(() => cartLines.reduce((sum, l) => sum + l.lineTotal, 0), [cartLines]);
+
+  const isDelivery = fulfillmentType === "delivery";
+  const isDineIn = fulfillmentType === "dine_in" || fulfillmentType === "table_delivery";
+
+  const pricing = useMemo(
+    () =>
+      computeOrderPricing({
+        cartLines,
+        fulfillmentType,
+        deliverySettings,
+        governorateId: deliveryGovernorateId,
+        neighborhoodId: deliveryNeighborhoodId,
+      }),
+    [cartLines, fulfillmentType, deliverySettings, deliveryGovernorateId, deliveryNeighborhoodId],
+  );
+
+  const deliveryNeighborhoodOptions = useMemo(() => {
+    if (!deliveryEnabled || !isDelivery) return [];
+    const govIds = deliveryGovernorateId
+      ? [deliveryGovernorateId]
+      : deliveryCoverage.governorateIds;
+    return getNeighborhoods({ governorateIds: govIds, activeOnly: true });
+  }, [deliveryEnabled, isDelivery, deliveryGovernorateId, deliveryCoverage.governorateIds]);
+
+  useEffect(() => {
+    if (!deliveryEnabled || fulfillmentType !== "delivery") return;
+    if (customerGovernorateOptions.length === 1 && !deliveryGovernorateId) {
+      setDeliveryGovernorateId(customerGovernorateOptions[0].id);
+    }
+  }, [deliveryEnabled, fulfillmentType, customerGovernorateOptions, deliveryGovernorateId]);
 
   function selectedKey(optionIds, preferences) {
     const optionsKey = [...new Set((optionIds ?? []).map((id) => Number(id)).filter((id) => id > 0))]
@@ -566,10 +612,26 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     setCartLinesState([]);
   }
 
-  const isDineIn = fulfillmentType === "dine_in" || fulfillmentType === "table_delivery";
-  const needsAddress = fulfillmentType === "delivery" || isDineIn;
-  const addressOk = address.trim().length > 0;
-  const normalizedAddress = address.trim() || (needsAddress ? "" : "استلام من الكاونتر");
+  const isDineInLegacy = isDineIn;
+  const needsAddress = isDelivery || isDineInLegacy;
+  const addressOk = isDelivery
+    ? addressDetail.trim().length > 0
+    : address.trim().length > 0;
+  const normalizedAddressDetail = addressDetail.trim();
+  const normalizedAddress = isDelivery
+    ? buildDeliveryAddress({
+        neighborhoodName: neighborhoodLabel(
+          resolveNeighborhood(deliveryNeighborhoodId)?.neighborhood,
+          uiLocale,
+        ),
+        governorateName: governorateLabel(
+          customerGovernorateOptions.find((g) => g.id === deliveryGovernorateId) ??
+            resolveNeighborhood(deliveryNeighborhoodId)?.governorate,
+          uiLocale,
+        ),
+        addressDetail: normalizedAddressDetail,
+      })
+    : address.trim() || (needsAddress ? "" : "استلام من الكاونتر");
   const normalizedName = customerName.trim();
   const normalizedPhone = normalizePhone(phone);
   const normalizedNote = customerNote.trim();
@@ -587,21 +649,50 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     }
 
     if (needsAddress) {
-      if (!addressOk) errs.address = isDineIn ? t("checkout.hint.tableNumber") : t("checkout.hint.address");
-      else if (normalizedAddress.length > 255) errs.address = "العنوان طويل جداً (الحد الأقصى 255 حرف).";
+      if (isDelivery) {
+        if (!deliveryGovernorateId) errs.deliveryGovernorate = t("checkout.hint.governorate");
+        if (!deliveryNeighborhoodId) errs.deliveryNeighborhood = t("checkout.hint.neighborhood");
+        if (!normalizedAddressDetail) errs.addressDetail = t("checkout.hint.addressDetail");
+        else if (normalizedAddressDetail.length > 500) errs.addressDetail = t("checkout.hint.addressDetailLong");
+        if (pricing.meta?.deliveryError === "outside_delivery_zone") {
+          errs.deliveryNeighborhood = t("checkout.outsideZone");
+        }
+        if (pricing.meta?.deliveryError === "min_order_not_met") {
+          errs.minOrder = t("checkout.minOrderNotMet");
+        }
+      } else if (!addressOk) {
+        errs.address = isDineInLegacy ? t("checkout.hint.tableNumber") : t("checkout.hint.address");
+      } else if (normalizedAddress.length > 255) {
+        errs.address = t("checkout.hint.addressLong");
+      }
     }
 
     if (normalizedNote.length > 2000) errs.customerNote = "الملاحظة طويلة جداً (الحد الأقصى 2000 حرف).";
     if (normalizedTime.length > 255) errs.requestedTime = "الوقت المفضل طويل جداً (الحد الأقصى 255 حرف).";
     return errs;
-  }, [normalizedName, normalizedPhone, addressOk, normalizedAddress, normalizedNote, normalizedTime, isDineIn, t, needsAddress]);
-
+  }, [
+    normalizedName,
+    normalizedPhone,
+    addressOk,
+    normalizedAddress,
+    normalizedAddressDetail,
+    normalizedNote,
+    normalizedTime,
+    isDineInLegacy,
+    isDelivery,
+    deliveryGovernorateId,
+    deliveryNeighborhoodId,
+    pricing.meta?.deliveryError,
+    t,
+    needsAddress,
+  ]);
 
   const canPlace =
     orderingEnabled &&
     !!menu?.id &&
     cartLines.length > 0 &&
     Object.keys(fieldErrors).length === 0 &&
+    isPricingPlaceable(pricing) &&
     !placing;
 
   const checkoutHint = useMemo(() => {
@@ -611,6 +702,10 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     if (fieldErrors.customerName) return fieldErrors.customerName;
     if (fieldErrors.phone) return fieldErrors.phone;
     if (fieldErrors.address) return fieldErrors.address;
+    if (fieldErrors.addressDetail) return fieldErrors.addressDetail;
+    if (fieldErrors.deliveryNeighborhood) return fieldErrors.deliveryNeighborhood;
+    if (fieldErrors.deliveryGovernorate) return fieldErrors.deliveryGovernorate;
+    if (fieldErrors.minOrder) return fieldErrors.minOrder;
     if (fieldErrors.customerNote) return fieldErrors.customerNote;
     if (fieldErrors.requestedTime) return fieldErrors.requestedTime;
     return "";
@@ -640,6 +735,13 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
         customer_name: normalizedName,
         phone: normalizedPhone,
         address: normalizedAddress,
+        ...(isDelivery
+          ? {
+              address_detail: normalizedAddressDetail,
+              delivery_governorate_id: deliveryGovernorateId,
+              delivery_neighborhood_id: deliveryNeighborhoodId,
+            }
+          : {}),
         items: cartLines.map((l) => ({
           item_id: Number(l.item.id),
           quantity: l.quantity,
@@ -680,7 +782,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
       // Actually we prioritize tracking_id in extractOrderId
       const trackingId = placedResponse?.data?.tracking_id || placedResponse?.tracking_id;
 
-      const totalFormatted = formatMoney(cartTotal);
+      const totalFormatted = formatMoney(pricing.total);
 
       const waPhone = normalizeWaNumber(menu?.whatsapp || menu?.phone);
       if (waPhone) {
@@ -718,6 +820,9 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
       setCustomerName("");
       setPhone("");
       setAddress("");
+      setAddressDetail("");
+      setDeliveryGovernorateId("");
+      setDeliveryNeighborhoodId("");
       setCustomerNote("");
       setFulfillmentType("counter_pickup");
       setRequestedTime("");
@@ -731,6 +836,14 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
         const code = e?.payload?.code;
         if (code === "orders_paused") {
           setError(t("checkout.hint.closed"));
+        } else if (code === "outside_delivery_zone") {
+          setError(t("checkout.outsideZone"));
+        } else if (code === "min_order_not_met") {
+          setError(t("checkout.minOrderNotMet"));
+        } else if (code === "address_detail_required") {
+          setError(t("checkout.hint.addressDetail"));
+        } else if (code === "delivery_disabled") {
+          setError(t("checkout.deliveryDisabled"));
         } else {
           setError(e?.message || "تعذّر إرسال الطلب.");
         }
@@ -752,8 +865,20 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     cartLines,
     cartCount,
     cartTotal,
+    pricing,
     currency,
     formatMoney,
+    deliveryEnabled,
+    deliverySettings,
+    deliveryCoverage,
+    customerGovernorateOptions,
+    deliveryNeighborhoodOptions,
+    deliveryGovernorateId,
+    setDeliveryGovernorateId,
+    deliveryNeighborhoodId,
+    setDeliveryNeighborhoodId,
+    addressDetail,
+    setAddressDetail,
     addToCart,
     setQty,
     clearCart,

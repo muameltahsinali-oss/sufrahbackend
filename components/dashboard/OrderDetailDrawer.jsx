@@ -121,6 +121,22 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
                   <dt className="text-xs text-zinc-500">{t("common.address")}</dt>
                   <dd>{order.address || "—"}</dd>
                 </div>
+                {order.address_detail ? (
+                  <div>
+                    <dt className="text-xs text-zinc-500">{t("checkout.addressDetail")}</dt>
+                    <dd className="whitespace-pre-wrap">{order.address_detail}</dd>
+                  </div>
+                ) : null}
+                {order.delivery_neighborhood_name || order.delivery_governorate_name ? (
+                  <div>
+                    <dt className="text-xs text-zinc-500">{t("checkout.neighborhood")}</dt>
+                    <dd>
+                      {[order.delivery_neighborhood_name, order.delivery_governorate_name]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </dd>
+                  </div>
+                ) : null}
                 {order.customer_note || order.notes ? (
                   <div>
                     <dt className="text-xs text-zinc-500">{t("common.note")}</dt>
@@ -130,7 +146,13 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
                 {order.fulfillment_type ? (
                   <div>
                     <dt className="text-xs text-zinc-500">{t("common.fulfillment")}</dt>
-                    <dd>{order.fulfillment_type === "dine_in" ? t("common.pickup") : t("common.delivery")}</dd>
+                    <dd>
+                      {order.fulfillment_type === "delivery"
+                        ? t("checkout.delivery")
+                        : order.fulfillment_type === "table_delivery"
+                          ? t("checkout.table")
+                          : t("checkout.pickup")}
+                    </dd>
                   </div>
                 ) : null}
                 {order.requested_time ? (
@@ -183,9 +205,17 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
                   </tbody>
                 </table>
               </div>
-              <div className="mt-3 flex justify-between text-base font-semibold text-zinc-900">
-                <span>{t("common.total")}</span>
-                <span>{formatPrice(order.total)}</span>
+              <div className="mt-3 space-y-1 text-sm">
+                {Number(order.delivery_fee) > 0 ? (
+                  <div className="flex justify-between text-zinc-600">
+                    <span>{t("checkout.deliveryFee")}</span>
+                    <span>{formatPrice(order.delivery_fee)}</span>
+                  </div>
+                ) : null}
+                <div className="flex justify-between text-base font-semibold text-zinc-900">
+                  <span>{t("common.total")}</span>
+                  <span>{formatPrice(order.total)}</span>
+                </div>
               </div>
             </div>
           </div>

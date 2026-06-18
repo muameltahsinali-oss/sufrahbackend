@@ -13,6 +13,7 @@ import MenuRenderer from "../../../../components/menu/MenuRenderer";
 import { isTemplateAllowed } from "../../../../lib/permissions";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
 import { useI18n } from "../../../../lib/i18n/useI18n";
+import DeliveryZonesPanel from "../../../../components/dashboard/DeliveryZonesPanel";
 import { listTemplateIds } from "../../../../templates/registry";
 
 const TEMPLATE_IDS = listTemplateIds();
@@ -359,6 +360,11 @@ export default function MenuSettingsPage() {
             </span>
           </div>
           <p className="text-xs text-zinc-500">{t("settings.currencyHint")}</p>
+
+          <DeliveryZonesPanel
+            value={baseSettings.delivery}
+            onChange={(delivery) => setBaseSettings(normalizeMenuSettings({ ...baseSettings, delivery }))}
+          />
 
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" loading={saving} disabled={saving || !name.trim()}>

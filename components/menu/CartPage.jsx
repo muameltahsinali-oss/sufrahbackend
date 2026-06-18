@@ -6,10 +6,8 @@ import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { ArrowRight, Trash2, Clock } from "lucide-react";
 
 export default function CartPage({ runtime }) {
-  // Force pickup for mall
-  const isPickup = true;
-  
-  const finalTotal = runtime.cartTotal;
+  const pricing = runtime.pricing ?? { total: runtime.cartTotal };
+  const finalTotal = pricing.total;
 
 
 

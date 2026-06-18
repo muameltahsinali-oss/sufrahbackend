@@ -15,6 +15,8 @@ import { resolveAssetUrl, toStoredAssetRef } from "../../../../lib/api/assetUrl"
 import { Switch } from "../../../../components/ui/Switch";
 import { manualAcceptingOrders } from "../../../../lib/menuOperatingStatus";
 import { useI18n } from "../../../../lib/i18n/useI18n";
+import DeliveryZonesPanel from "../../../../components/dashboard/DeliveryZonesPanel";
+import { normalizeDeliverySettings } from "../../../../lib/menu/deliveryZones";
 
 const MODE_IDS = /** @type {const} */ (["online", "internal", "both"]);
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -105,6 +107,7 @@ export default function TenantMenuSettingsPage() {
   const [website, setWebsite] = useState("");
   const [operatingHours, setOperatingHours] = useState([]);
   const [acceptingOrders, setAcceptingOrders] = useState(true);
+  const [deliverySettings, setDeliverySettings] = useState(() => normalizeDeliverySettings({}));
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
 
@@ -196,6 +199,7 @@ export default function TenantMenuSettingsPage() {
     });
     setOperatingHours(mergedHours);
     setAcceptingOrders(manualAcceptingOrders(normalized));
+    setDeliverySettings(normalized.delivery ?? normalizeDeliverySettings({}));
   }, []);
 
   const loadMenu = useCallback(async () => {
@@ -285,8 +289,9 @@ export default function TenantMenuSettingsPage() {
       website,
       operating_hours: operatingHours,
       accepting_orders: acceptingOrders,
+      delivery: deliverySettings,
     });
-  }, [baseSettings, logo, cover, description, instagram, website, operatingHours, acceptingOrders]);
+  }, [baseSettings, logo, cover, description, instagram, website, operatingHours, acceptingOrders, deliverySettings]);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -305,6 +310,7 @@ export default function TenantMenuSettingsPage() {
         website: website.trim(),
         operating_hours: operatingHours,
         accepting_orders: acceptingOrders,
+        delivery: deliverySettings,
       });
       const payload = {
         name: name.trim(),
@@ -561,6 +567,8 @@ export default function TenantMenuSettingsPage() {
               ))}
             </div>
           </div>
+
+          <DeliveryZonesPanel value={deliverySettings} onChange={setDeliverySettings} />
 
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" loading={saving} disabled={saving || !name.trim()}>
