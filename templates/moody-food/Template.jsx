@@ -340,7 +340,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
   });
 
   return (
-    <div dir="rtl" className="fixed inset-0 z-[100] flex flex-col overflow-hidden text-right" style={{ backgroundColor: theme.bg, color: theme.text }}>
+    <div dir="rtl" className="absolute inset-0 z-[100] flex flex-col overflow-hidden text-right" style={{ backgroundColor: theme.bg, color: theme.text }}>
       <div className="relative flex-shrink-0 pt-6 pb-20 px-4" style={{ backgroundColor: theme.surface }}>
         <div className="absolute top-6 left-4 right-4 flex justify-between items-center z-10">
           <button type="button" onClick={onBack} className="w-10 h-10 rounded-full flex items-center justify-center active:scale-90 shadow-md" style={{ backgroundColor: theme.card, color: theme.text }}>
@@ -1061,33 +1061,37 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
     const item = allItems.find((i) => String(i.id) === id);
     if (item) {
       return (
-        <ProductDetailsPage
-          item={item}
-          runtime={runtime}
-          accent={primaryColor}
-          theme={theme}
-          settings={settings}
-          orderingEnabled={orderingEnabled}
-          onBack={navigateBack}
-          onAdded={navigateBack}
-          isFavorite={favorites.includes(String(item.id))}
-          toggleFav={toggleFav}
-        />
+        <div dir="rtl" className="relative min-h-screen text-right font-sans" style={{ backgroundColor: theme.bg, color: theme.text }}>
+          <ProductDetailsPage
+            item={item}
+            runtime={runtime}
+            accent={primaryColor}
+            theme={theme}
+            settings={settings}
+            orderingEnabled={orderingEnabled}
+            onBack={navigateBack}
+            onAdded={navigateBack}
+            isFavorite={favorites.includes(String(item.id))}
+            toggleFav={toggleFav}
+          />
+        </div>
       );
     }
   }
 
   return (
-    <div dir="rtl" className="min-h-screen text-right font-sans" style={{ backgroundColor: theme.bg, color: theme.text }}>
-      {activeTab === "explore" && renderExplorePage()}
-      {activeTab === "cart" && renderCartPage()}
-      {activeTab === "favorites" && renderFavoritesPage()}
-      {activeTab === "reviews" && renderReviewsPage()}
-      {activeTab === "profile" && renderProfilePage()}
-      {activeTab === "notifications" && renderNotificationsPage()}
+    <div dir="rtl" className="relative flex min-h-screen flex-col text-right font-sans" style={{ backgroundColor: theme.bg, color: theme.text }}>
+      <div className="flex-1 min-h-0">
+        {activeTab === "explore" && renderExplorePage()}
+        {activeTab === "cart" && renderCartPage()}
+        {activeTab === "favorites" && renderFavoritesPage()}
+        {activeTab === "reviews" && renderReviewsPage()}
+        {activeTab === "profile" && renderProfilePage()}
+        {activeTab === "notifications" && renderNotificationsPage()}
+      </div>
 
       <div
-        className="fixed bottom-0 left-0 right-0 z-50 pb-safe border-t"
+        className="relative z-50 flex-shrink-0 pb-safe border-t"
         style={{ backgroundColor: theme.navBg, borderColor: theme.navBorder, boxShadow: theme.mode === "dark" ? "0 -4px 24px rgba(0,0,0,0.4)" : "0 -4px 20px rgba(0,0,0,0.06)" }}
       >
         <div className="relative w-full h-[68px] flex items-center justify-around px-4">
