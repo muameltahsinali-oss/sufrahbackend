@@ -92,8 +92,10 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
 
   if (!menu) return null;
 
+  const APP_TEMPLATES_WITH_NAV = new Set(["fresh-bistro", "product-orbit", "moody-food"]);
   const tone = entry?.meta?.tone || "light";
   const isAlwaysVisible = resolvedId === "fast-food";
+  const hideFloatingCart = APP_TEMPLATES_WITH_NAV.has(resolvedId);
 
   const templateProps = { menu, categories, settings: theme.settings, runtime, builder };
 
@@ -173,7 +175,7 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
           onClose={runtime.closeCustomize}
         />
       ) : null}
-      {!hideChrome && !builder?.enabled && resolvedId !== "mall-browse" ? (
+      {!hideChrome && !builder?.enabled && !hideFloatingCart && resolvedId !== "mall-browse" ? (
         <FloatingCartButton
           runtime={runtime}
           alwaysVisible={isAlwaysVisible}

@@ -13,6 +13,8 @@ import { useAnalyticsTracker } from "./useAnalyticsTracker";
 import { isDeliveryEnabled, buildDeliveryAddress, resolveCoverage } from "../../lib/menu/deliveryZones";
 import { getGovernorates, getNeighborhoods, resolveNeighborhood, governorateLabel, neighborhoodLabel } from "../../lib/geo/iraqLocations";
 import { computeOrderPricing, isPricingPlaceable } from "../../lib/menu/orderPricing";
+import { resolveCheckoutTheme } from "./checkoutTheme";
+import { resolveAssetUrl } from "../../lib/api/assetUrl";
 
 function lastOrderStorageKey(menuId) {
   const safe = String(menuId ?? "unknown");
@@ -219,6 +221,11 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const currency = useMemo(() => normalizeMenuSettings(menu?.settings).currency || "IQD", [menu?.settings]);
 
   const menuSettings = useMemo(() => normalizeMenuSettings(menu?.settings), [menu?.settings]);
+  const checkoutTheme = useMemo(
+    () => resolveCheckoutTheme(menu?.settings, menu?.template),
+    [menu?.settings, menu?.template],
+  );
+  const menuLogo = useMemo(() => resolveAssetUrl(menuSettings.logo), [menuSettings.logo]);
   const deliverySettings = menuSettings.delivery;
   const deliveryEnabled = useMemo(() => isDeliveryEnabled(menuSettings), [menuSettings]);
   const deliveryCoverage = useMemo(() => resolveCoverage(menuSettings), [menuSettings]);
@@ -261,6 +268,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const setCheckoutOpen = useCallback((open) => {
     if (open) {
       setError("");
+      setSuccess(false);
       setMallView("cart");
       setMallActiveTab("cart");
     } else {
@@ -269,6 +277,27 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     }
     setCheckoutOpenState(open);
   }, []);
+
+  const resetCheckoutFields = useCallback(() => {
+    setCustomerName("");
+    setPhone("");
+    setAddress("");
+    setAddressDetail("");
+    setDeliveryGovernorateId("");
+    setDeliveryNeighborhoodId("");
+    setCustomerNote("");
+    setFulfillmentType("counter_pickup");
+    setRequestedTime("");
+    setSuccess(false);
+    setWaLink("");
+    setError("");
+    idempotencyKeyRef.current = "";
+  }, []);
+
+  const dismissCheckoutSuccess = useCallback(() => {
+    resetCheckoutFields();
+    setCheckoutOpen(false);
+  }, [resetCheckoutFields, setCheckoutOpen]);
 
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -802,35 +831,19 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
       clearCart();
       setPlacing(false);
       setSuccess(true);
-      setCheckoutOpen(false);
-      
-      // Auto-switch to tracking view
-      setMallView("tracking");
-      setMallActiveTab("cart");
-
-      // Auto-switch back after delay (only for standard template, not mall)
-      setTimeout(() => {
-        pushToast({
-          title: t("toast.orderPlaced.title"),
-          message: t("toast.orderPlaced.msg"),
-          variant: "success",
-        });
-      }, 500);
-      setCheckoutOpen(false);
-      setCustomerName("");
-      setPhone("");
-      setAddress("");
-      setAddressDetail("");
-      setDeliveryGovernorateId("");
-      setDeliveryNeighborhoodId("");
-      setCustomerNote("");
-      setFulfillmentType("counter_pickup");
-      setRequestedTime("");
-      idempotencyKeyRef.current = "";
 
       if (trackingId) {
+        resetCheckoutFields();
+        setCheckoutOpen(false);
         router.push(`/mall/order/${trackingId}`);
+        return;
       }
+
+      pushToast({
+        title: t("toast.orderPlaced.title"),
+        message: t("toast.orderPlaced.msg"),
+        variant: "success",
+      });
     } catch (e) {
       if (e?.name !== "AbortError") {
         const code = e?.payload?.code;
@@ -918,5 +931,10 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     setLastOrderStatus,
     clearLastOrder,
     lightweight,
+    checkoutTheme,
+    menuName: menu?.name || "",
+    menuLogo,
+    dismissCheckoutSuccess,
+    resetCheckoutFields,
   };
 }

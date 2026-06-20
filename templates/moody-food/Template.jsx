@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import ItemPriceDisplay from "../_shared/parts/ItemPriceDisplay";
@@ -118,6 +119,38 @@ function useOnboarding(menuId, isBuilder) {
     if (!isBuilder) try { window.localStorage.setItem(`safrah:onboard:${menuId}`, "1"); } catch { /* ignore */ }
   }, [menuId, isBuilder]);
   return { show, dismiss };
+}
+
+function BottomNavShell({ isBuilder, children }) {
+  const [mountEl, setMountEl] = useState(null);
+
+  useEffect(() => {
+    if (isBuilder || typeof document === "undefined") return;
+    setMountEl(document.getElementById("safrah-bottom-nav-mount"));
+  }, [isBuilder]);
+
+  if (isBuilder) {
+    return (
+      <div
+        className="relative z-50 flex-shrink-0 px-3 pt-2"
+        style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
+      >
+        {children}
+      </div>
+    );
+  }
+
+  if (!mountEl) return null;
+
+  return createPortal(
+    <div
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-[30] mx-auto w-full max-w-md px-3 pt-2"
+      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
+    >
+      <div className="pointer-events-auto">{children}</div>
+    </div>,
+    mountEl,
+  );
 }
 
 function ThemeToggleButton({ theme, onToggle }) {
@@ -518,8 +551,10 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
   const cartCount = Number(runtime?.cartCount || 0);
   const displayFontStyle = useMemo(() => resolveDisplayFontStyle(extras.displayFont), [extras.displayFont]);
   const bodyFontFamily = useMemo(() => resolveBodyFont(settings?.fontFamily), [settings?.fontFamily]);
-  const shellClass = "relative flex h-full min-h-0 flex-col overflow-hidden text-right";
-  const pagePadClass = "pb-6";
+  const shellClass = isBuilder
+    ? "relative mx-auto flex h-[720px] max-h-[720px] min-h-[720px] w-full max-w-md flex-col overflow-hidden text-right"
+    : "relative mx-auto flex h-[100dvh] max-h-[100dvh] min-h-[100dvh] w-full max-w-md flex-col overflow-hidden text-right";
+  const scrollPadClass = isBuilder ? "pb-4" : "pb-28";
 
   const defaultMode = extras.appearanceMode === "light" ? "light" : "dark";
   const { mode, toggle: toggleTheme } = useThemePreference(defaultMode, menu?.id, isBuilder);
@@ -714,7 +749,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
   function renderExplorePage() {
     const heroImage = coverUrl || extras.onboardingHeroImage;
     return (
-      <div className={`flex flex-col gap-0 ${pagePadClass}`} style={{ backgroundColor: theme.bg, color: theme.text }}>
+      <div className={`flex flex-col gap-0 ${scrollPadClass}`} style={{ backgroundColor: theme.bg, color: theme.text }}>
         {/* Cinematic hero band */}
         <div className="relative h-32 mx-5 mt-4 rounded-2xl overflow-hidden">
           {heroImage ? (
@@ -834,7 +869,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
 
   function renderNotificationsPage() {
     return (
-      <div className={`flex flex-col pt-6 ${pagePadClass} px-5`} style={{ backgroundColor: theme.bg }}>
+      <div className={`flex flex-col pt-6 ${scrollPadClass} px-5`} style={{ backgroundColor: theme.bg }}>
         <div className="flex items-center gap-4 mb-6">
           <button type="button" onClick={() => navTab("explore")} className="w-10 h-10 rounded-full flex items-center justify-center active:scale-90" style={{ backgroundColor: theme.surface, border: `1px solid ${theme.cardBorder}`, color: theme.text }}>
             <ArrowLeftIcon className="w-5 h-5 rotate-180" />
@@ -872,7 +907,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
   function renderFavoritesPage() {
     const favItems = allItems.filter((i) => favorites.includes(String(i.id)));
     return (
-      <div className={`flex flex-col pt-6 ${pagePadClass} px-5`} style={{ backgroundColor: theme.bg }}>
+      <div className={`flex flex-col pt-6 ${scrollPadClass} px-5`} style={{ backgroundColor: theme.bg }}>
         <h2 className="text-xl font-black mb-6" style={{ color: theme.text }}>مفضلاتك</h2>
         {favItems.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center mt-20">
@@ -892,7 +927,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
 
   function renderReviewsPage() {
     return (
-      <div className={`flex flex-col pt-6 ${pagePadClass} px-5`} style={{ backgroundColor: theme.bg }}>
+      <div className={`flex flex-col pt-6 ${scrollPadClass} px-5`} style={{ backgroundColor: theme.bg }}>
         <h2 className="text-xl font-black mb-6" style={{ color: theme.text }}>تقييم المطعم</h2>
         {generalSuccess ? (
           <div className="rounded-2xl p-6 flex flex-col items-center text-center mb-6" style={{ backgroundColor: theme.card, border: `1px solid ${theme.cardBorder}` }}>
@@ -963,7 +998,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
   function renderProfilePage() {
     const profileCover = coverUrl || "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&q=80";
     return (
-      <div className={`flex flex-col ${pagePadClass}`} style={{ backgroundColor: theme.bg }}>
+      <div className={`flex flex-col ${scrollPadClass}`} style={{ backgroundColor: theme.bg }}>
         <div className="relative w-full h-44 flex-shrink-0">
           <div className="absolute inset-0 bg-cover bg-center opacity-60" style={{ backgroundImage: `url('${resolveAssetUrl(profileCover)}')` }} />
           <div className="absolute inset-0" style={{ background: `linear-gradient(to top, ${theme.bg}, transparent)` }} />
@@ -1044,7 +1079,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
     const subtotal = runtime?.cartTotal || 0;
     if (lines.length === 0) {
       return (
-        <div className={`flex-1 flex flex-col items-center justify-center p-8 text-center ${pagePadClass}`} style={{ backgroundColor: theme.bg }}>
+        <div className={`flex flex-1 flex-col items-center justify-center p-8 text-center ${scrollPadClass}`} style={{ backgroundColor: theme.bg }}>
           <div className="w-24 h-24 rounded-full flex items-center justify-center mb-6" style={{ backgroundColor: theme.emptyBg }}>
             <ShoppingBagOutline className="w-10 h-10" style={{ color: theme.inactiveIcon }} />
           </div>
@@ -1057,7 +1092,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
       );
     }
     return (
-      <div className={`flex flex-col pt-6 ${pagePadClass} px-5`} style={{ backgroundColor: theme.bg }}>
+      <div className={`flex flex-col pt-6 ${scrollPadClass} px-5`} style={{ backgroundColor: theme.bg }}>
         <h2 className="text-lg font-black mb-6 text-center" style={{ color: theme.text }}>السلة</h2>
         <div className="flex-1 overflow-y-auto mb-6">
           {lines.map((line) => (
@@ -1123,9 +1158,45 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
     }
   }
 
+  const navPill = (
+    <div
+      className="mx-auto max-w-md rounded-full border px-2 py-2 backdrop-blur-md"
+      style={{
+        backgroundColor: theme.navPillBg,
+        borderColor: theme.navBorder,
+        boxShadow: theme.mode === "dark" ? "0 8px 32px rgba(0,0,0,0.45)" : "0 8px 24px rgba(0,0,0,0.1)",
+      }}
+    >
+      <div className="relative flex h-[56px] w-full items-center justify-around">
+        <NavTabButton active={activeTab === "explore"} onClick={() => navTab("explore")} theme={theme} accent={primaryColor}>
+          {activeTab === "explore" ? <HomeSolidIcon className="w-5 h-5" /> : <HomeOutlineIcon className="w-6 h-6" />}
+        </NavTabButton>
+        <NavTabButton active={activeTab === "favorites"} onClick={() => navTab("favorites")} theme={theme} accent={primaryColor}>
+          {activeTab === "favorites" ? <HeartSolidIcon className="w-5 h-5" /> : <HeartOutlineIcon className="w-6 h-6" />}
+        </NavTabButton>
+        <div className="relative">
+          <NavTabButton active={activeTab === "cart"} onClick={() => navTab("cart")} theme={theme} accent={primaryColor}>
+            {activeTab === "cart" ? <CartSolidIcon className="w-5 h-5" /> : <CartOutlineIcon className="w-6 h-6" />}
+          </NavTabButton>
+          {cartCount > 0 ? (
+            <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[9px] font-black text-white" style={{ backgroundColor: "#EF4444" }}>
+              {cartCount}
+            </span>
+          ) : null}
+        </div>
+        <NavTabButton active={activeTab === "reviews"} onClick={() => navTab("reviews")} theme={theme} accent={primaryColor}>
+          {activeTab === "reviews" ? <StarSolidIcon className="w-5 h-5" /> : <StarOutlineIcon className="w-6 h-6" />}
+        </NavTabButton>
+        <NavTabButton active={activeTab === "profile"} onClick={() => navTab("profile")} theme={theme} accent={primaryColor}>
+          {activeTab === "profile" ? <UserSolidIcon className="w-5 h-5" /> : <UserOutlineIcon className="w-6 h-6" />}
+        </NavTabButton>
+      </div>
+    </div>
+  );
+
   return (
     <div dir="rtl" className={shellClass} style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily }}>
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y ${scrollPadClass}`}>
         {activeTab === "explore" && renderExplorePage()}
         {activeTab === "cart" && renderCartPage()}
         {activeTab === "favorites" && renderFavoritesPage()}
@@ -1134,44 +1205,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
         {activeTab === "notifications" && renderNotificationsPage()}
       </div>
 
-      <div
-        className="flex-shrink-0 px-3 pt-2 z-50"
-        style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
-      >
-        <div
-          className="mx-auto max-w-md rounded-full backdrop-blur-md border px-2 py-2"
-          style={{
-            backgroundColor: theme.navPillBg,
-            borderColor: theme.navBorder,
-            boxShadow: theme.mode === "dark" ? "0 8px 32px rgba(0,0,0,0.45)" : "0 8px 24px rgba(0,0,0,0.1)",
-          }}
-        >
-          <div className="relative w-full h-[56px] flex items-center justify-around">
-            <NavTabButton active={activeTab === "explore"} onClick={() => navTab("explore")} theme={theme} accent={primaryColor}>
-              {activeTab === "explore" ? <HomeSolidIcon className="w-5 h-5" /> : <HomeOutlineIcon className="w-6 h-6" />}
-            </NavTabButton>
-            <NavTabButton active={activeTab === "favorites"} onClick={() => navTab("favorites")} theme={theme} accent={primaryColor}>
-              {activeTab === "favorites" ? <HeartSolidIcon className="w-5 h-5" /> : <HeartOutlineIcon className="w-6 h-6" />}
-            </NavTabButton>
-            <div className="relative">
-              <NavTabButton active={activeTab === "cart"} onClick={() => navTab("cart")} theme={theme} accent={primaryColor}>
-                {activeTab === "cart" ? <CartSolidIcon className="w-5 h-5" /> : <CartOutlineIcon className="w-6 h-6" />}
-              </NavTabButton>
-              {cartCount > 0 ? (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full px-1 flex items-center justify-center text-[9px] font-black text-white" style={{ backgroundColor: "#EF4444" }}>
-                  {cartCount}
-                </span>
-              ) : null}
-            </div>
-            <NavTabButton active={activeTab === "reviews"} onClick={() => navTab("reviews")} theme={theme} accent={primaryColor}>
-              {activeTab === "reviews" ? <StarSolidIcon className="w-5 h-5" /> : <StarOutlineIcon className="w-6 h-6" />}
-            </NavTabButton>
-            <NavTabButton active={activeTab === "profile"} onClick={() => navTab("profile")} theme={theme} accent={primaryColor}>
-              {activeTab === "profile" ? <UserSolidIcon className="w-5 h-5" /> : <UserOutlineIcon className="w-6 h-6" />}
-            </NavTabButton>
-          </div>
-        </div>
-      </div>
+      <BottomNavShell isBuilder={isBuilder}>{navPill}</BottomNavShell>
     </div>
   );
 }
