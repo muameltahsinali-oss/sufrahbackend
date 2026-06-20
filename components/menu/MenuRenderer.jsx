@@ -164,7 +164,7 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
       )}
 
       {!hideChrome ? <CheckoutModal runtime={runtime} /> : null}
-      {!hideChrome && resolvedId !== "marketplace-modern" && resolvedId !== "fresh-bistro" && resolvedId !== "product-orbit" && resolvedId !== "mall-browse" ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
+      {!hideChrome && resolvedId !== "marketplace-modern" && resolvedId !== "fresh-bistro" && resolvedId !== "product-orbit" && resolvedId !== "moody-food" && resolvedId !== "mall-browse" ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
       {!hideChrome && resolvedId !== "mall-browse" ? (
         <ItemDetailModal
           open={runtime.customizeOpen}

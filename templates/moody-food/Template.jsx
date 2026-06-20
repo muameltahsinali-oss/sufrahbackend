@@ -150,58 +150,71 @@ function NavTabButton({ active, onClick, children, theme, accent }) {
   );
 }
 
+function SectionHeader({ title, theme, accent }) {
+  return (
+    <div className="mb-4">
+      <h2 className="text-lg font-black" style={{ color: theme.text }}>{title}</h2>
+      <div className="mt-2 h-0.5 w-8 rounded-full" style={{ backgroundColor: accent }} />
+    </div>
+  );
+}
+
 function ProductCard({ item, theme, accent, onPress, isFav, onToggleFav, settings, runtime, orderingEnabled }) {
   const hasOptions = (item.optionGroups?.length > 0) || (item.option_groups?.length > 0);
   return (
     <div
-      className="relative w-full rounded-2xl overflow-hidden cursor-pointer active:scale-[0.98] transition-transform"
+      className="relative w-full rounded-2xl overflow-hidden cursor-pointer active:scale-[0.98] transition-transform shadow-lg"
       style={{ backgroundColor: theme.card, border: `1px solid ${theme.cardBorder}` }}
       onClick={onPress}
     >
-      <button
-        type="button"
-        onClick={(e) => onToggleFav(item.id, e)}
-        className="absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center z-10 active:scale-90"
-        style={{ backgroundColor: theme.mode === "dark" ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.9)" }}
-      >
-        {isFav ? <HeartSolidIcon className="w-4 h-4 text-red-500" /> : <HeartOutlineIcon className="w-4 h-4" style={{ color: theme.textMuted }} />}
-      </button>
-      {orderingEnabled ? (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            if (hasOptions) onPress();
-            else runtime?.addToCart?.(item.id);
-          }}
-          className="absolute bottom-14 right-3 w-8 h-8 rounded-full flex items-center justify-center z-10 active:scale-90 shadow-md"
-          style={{ backgroundColor: accent, color: theme.ctaText }}
-        >
-          <PlusIcon className="w-4 h-4" />
-        </button>
-      ) : null}
-      <div className="w-full aspect-square overflow-hidden">
+      <div className="relative w-full aspect-[4/5] overflow-hidden">
         {item.image
           ? <img src={resolveAssetUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
           : <div className="w-full h-full flex items-center justify-center text-5xl" style={{ backgroundColor: theme.emptyBg }}>🍽️</div>}
-      </div>
-      <div className="p-3">
-        <h4 className="font-bold text-sm truncate mb-1" style={{ color: accent }}>{item.name}</h4>
-        {item.categoryName ? (
-          <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full mb-2" style={{ backgroundColor: theme.badgeBg, color: theme.textMuted }}>
-            {item.categoryName}
-          </span>
+        <div className="absolute inset-0 pointer-events-none" style={{ background: theme.gradientOverlay }} />
+        <button
+          type="button"
+          onClick={(e) => onToggleFav(item.id, e)}
+          className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center z-10 active:scale-90 backdrop-blur-sm"
+          style={{ backgroundColor: "rgba(0,0,0,0.35)" }}
+        >
+          {isFav ? <HeartSolidIcon className="w-4 h-4 text-red-500" /> : <HeartOutlineIcon className="w-4 h-4 text-white" />}
+        </button>
+        {orderingEnabled ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (hasOptions) onPress();
+              else runtime?.addToCart?.(item.id);
+            }}
+            className="absolute bottom-3 left-3 w-9 h-9 rounded-full flex items-center justify-center z-10 active:scale-90 shadow-lg"
+            style={{ backgroundColor: accent, color: theme.ctaText, boxShadow: `0 4px 16px ${theme.glowAccent}` }}
+          >
+            <PlusIcon className="w-4 h-4" />
+          </button>
         ) : null}
-        <ItemPriceDisplay
-          item={item}
-          settings={settings}
-          locale="ar"
-          className="w-full"
-          priceClassName="text-sm font-black"
-          saleClassName="text-sm font-black"
-          compareClassName="text-xs line-through"
-          showBadge={false}
-        />
+        <div className="absolute inset-x-0 bottom-0 p-3 pt-10 pointer-events-none">
+          {item.categoryName ? (
+            <span
+              className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full mb-1.5 backdrop-blur-sm"
+              style={{ backgroundColor: theme.badgeBg, color: "#FFFFFF" }}
+            >
+              {item.categoryName}
+            </span>
+          ) : null}
+          <h4 className="font-bold text-sm leading-snug line-clamp-2 mb-1.5 text-white">{item.name}</h4>
+          <ItemPriceDisplay
+            item={item}
+            settings={settings}
+            locale="ar"
+            className="w-full"
+            priceClassName="text-sm font-black text-white"
+            saleClassName="text-sm font-black text-white"
+            compareClassName="text-xs line-through text-white/60"
+            showBadge={false}
+          />
+        </div>
       </div>
     </div>
   );
@@ -351,7 +364,14 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
           </button>
         </div>
         <div className="flex justify-center pt-8">
-          <div className="w-52 h-52 rounded-full overflow-hidden shadow-2xl border-4" style={{ borderColor: theme.cardBorder, backgroundColor: theme.card }}>
+          <div
+            className="w-52 h-52 rounded-full overflow-hidden border-4"
+            style={{
+              borderColor: theme.accentRing,
+              backgroundColor: theme.card,
+              boxShadow: `0 0 0 4px ${theme.accentRing}, 0 20px 60px rgba(0,0,0,0.5)`,
+            }}
+          >
             {item.image
               ? <img src={resolveAssetUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
               : <div className="w-full h-full flex items-center justify-center text-6xl">🍽️</div>}
@@ -688,87 +708,107 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
   }
 
   function renderExplorePage() {
+    const heroImage = coverUrl || extras.onboardingHeroImage;
     return (
-      <div className="flex flex-col gap-0 pb-28 pt-4 px-5 min-h-screen" style={{ backgroundColor: theme.bg, color: theme.text }}>
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2 min-w-0">
-            {logoUrl ? (
-              <img src={resolveAssetUrl(logoUrl)} alt="" className="w-9 h-9 rounded-full object-contain flex-shrink-0" style={{ border: `1px solid ${theme.cardBorder}` }} />
-            ) : (
-              <span className={`text-lg font-bold truncate ${displayFontClass}`} style={{ color: primaryColor }}>{menu?.name}</span>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
-            <button type="button" onClick={() => navTab("notifications")} className="relative w-10 h-10 rounded-full flex items-center justify-center active:scale-90" style={{ backgroundColor: theme.surface, border: `1px solid ${theme.cardBorder}`, color: theme.text }}>
-              <BellOutlineIcon className="w-5 h-5" />
-              {unreadNotifications ? <span className="absolute top-2 right-2 w-2 h-2 rounded-full" style={{ backgroundColor: primaryColor }} /> : null}
-            </button>
+      <div className="flex flex-col gap-0 pb-28 min-h-screen" style={{ backgroundColor: theme.bg, color: theme.text }}>
+        {/* Cinematic hero band */}
+        <div className="relative h-32 mx-5 mt-4 rounded-2xl overflow-hidden">
+          {heroImage ? (
+            <>
+              <img src={resolveAssetUrl(heroImage)} alt="" className="absolute inset-0 w-full h-full object-cover scale-110 blur-md" />
+              <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${theme.heroBlur} 0%, rgba(0,0,0,0.55) 100%)` }} />
+            </>
+          ) : (
+            <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${theme.surface} 0%, ${theme.bg} 100%)` }} />
+          )}
+          <div className="relative z-10 flex items-center justify-between h-full px-4">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              {logoUrl ? (
+                <img src={resolveAssetUrl(logoUrl)} alt="" className="w-10 h-10 rounded-full object-contain flex-shrink-0 ring-2 ring-white/20" />
+              ) : null}
+              <span className={`text-xl font-bold truncate text-white ${displayFontClass}`}>{menu?.name || "مطعمنا"}</span>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <ThemeToggleButton theme={theme} onToggle={toggleTheme} />
+              <button type="button" onClick={() => navTab("notifications")} className="relative w-10 h-10 rounded-full flex items-center justify-center active:scale-90 backdrop-blur-sm" style={{ backgroundColor: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.15)", color: "#fff" }}>
+                <BellOutlineIcon className="w-5 h-5" />
+                {unreadNotifications ? <span className="absolute top-2 right-2 w-2 h-2 rounded-full" style={{ backgroundColor: primaryColor }} /> : null}
+              </button>
+            </div>
           </div>
         </div>
 
-        {!orderingEnabled ? (
-          <div className="mb-4 rounded-2xl px-4 py-3 text-center text-sm font-bold" style={{ backgroundColor: theme.closedBannerBg, color: theme.closedBannerText, border: `1px solid ${theme.closedBannerBorder}` }}>
-            المطعم مغلق حالياً — لا يمكن تقديم طلبات جديدة
+        <div className="px-5 -mt-5 relative z-20">
+          <div className="mb-5 relative">
+            <SearchIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: theme.searchPlaceholder }} />
+            <input
+              type="text"
+              value={searchQ}
+              onChange={(e) => setSearchQ(e.target.value)}
+              placeholder="ابحث في القائمة..."
+              className="w-full rounded-full pr-12 pl-4 py-3.5 text-sm font-semibold outline-none shadow-lg"
+              style={{ backgroundColor: theme.searchBg, color: theme.searchText, border: `1px solid ${theme.cardBorder}` }}
+            />
           </div>
-        ) : null}
 
-        <SmartBanner variant="bistro" settings={settings} flatItems={allItems} locale="ar" primaryColor={primaryColor} onNavigate={navigateTo} />
+          {!orderingEnabled ? (
+            <div className="mb-4 rounded-2xl px-4 py-3 text-center text-sm font-bold" style={{ backgroundColor: theme.closedBannerBg, color: theme.closedBannerText, border: `1px solid ${theme.closedBannerBorder}` }}>
+              المطعم مغلق حالياً — لا يمكن تقديم طلبات جديدة
+            </div>
+          ) : null}
 
-        <div className="mb-5 relative mt-4">
-          <SearchIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: theme.searchPlaceholder }} />
-          <input
-            type="text"
-            value={searchQ}
-            onChange={(e) => setSearchQ(e.target.value)}
-            placeholder="ابحث في القائمة..."
-            className="w-full rounded-full pr-12 pl-4 py-3.5 text-sm font-semibold outline-none shadow-sm"
-            style={{ backgroundColor: theme.searchBg, color: theme.searchText, border: `1px solid ${theme.cardBorder}` }}
-          />
+          <div className="rounded-2xl overflow-hidden mb-4" style={{ border: `1px solid ${theme.cardBorder}` }}>
+            <SmartBanner variant="bistro" settings={settings} flatItems={allItems} locale="ar" primaryColor={primaryColor} onNavigate={navigateTo} />
+          </div>
+
+          {!searchQ && categories?.length > 0 ? (
+            <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar mb-2 px-1">
+              <button type="button" onClick={() => setSelectedCategoryId("all")} className="flex flex-col items-center gap-2 flex-shrink-0">
+                <div
+                  className="w-16 h-16 rounded-full flex items-center justify-center transition-all"
+                  style={{
+                    backgroundColor: theme.card,
+                    border: `2px solid ${selectedCategoryId === "all" ? primaryColor : theme.cardBorder}`,
+                    boxShadow: selectedCategoryId === "all" ? `0 0 0 2px ${theme.accentRing}, 0 0 20px ${theme.glowAccent}` : "none",
+                  }}
+                >
+                  <GridIcon className="w-7 h-7" style={{ color: selectedCategoryId === "all" ? primaryColor : theme.textMuted }} />
+                </div>
+                <span className="text-[11px] font-bold" style={{ color: selectedCategoryId === "all" ? primaryColor : theme.textMuted }}>الكل</span>
+              </button>
+              {categories.map((c) => {
+                const active = selectedCategoryId === String(c.id);
+                return (
+                  <button key={c.id} type="button" onClick={() => setSelectedCategoryId(String(c.id))} className="flex flex-col items-center gap-2 flex-shrink-0">
+                    <div
+                      className="w-16 h-16 rounded-full flex items-center justify-center overflow-hidden transition-all"
+                      style={{
+                        backgroundColor: theme.card,
+                        border: `2px solid ${active ? primaryColor : theme.cardBorder}`,
+                        boxShadow: active ? `0 0 0 2px ${theme.accentRing}, 0 0 20px ${theme.glowAccent}` : "none",
+                      }}
+                    >
+                      {c.image
+                        ? <img src={resolveAssetUrl(c.image)} alt={c.name} className="w-full h-full object-cover" />
+                        : <span className="text-xl">{c.emoji || "🍽️"}</span>}
+                    </div>
+                    <span className="text-[11px] font-bold max-w-[64px] truncate" style={{ color: active ? primaryColor : theme.textMuted }}>{c.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
 
-        {!searchQ && categories?.length > 0 ? (
-          <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar mb-2 px-1">
-            <button type="button" onClick={() => setSelectedCategoryId("all")} className="flex flex-col items-center gap-2 flex-shrink-0">
-              <div
-                className="w-14 h-14 rounded-full flex items-center justify-center transition-all"
-                style={{
-                  backgroundColor: theme.card,
-                  border: `2px solid ${selectedCategoryId === "all" ? primaryColor : theme.cardBorder}`,
-                }}
-              >
-                <GridIcon className="w-6 h-6" style={{ color: selectedCategoryId === "all" ? primaryColor : theme.textMuted }} />
-              </div>
-              <span className="text-[11px] font-bold" style={{ color: selectedCategoryId === "all" ? primaryColor : theme.textMuted }}>الكل</span>
-            </button>
-            {categories.map((c) => {
-              const active = selectedCategoryId === String(c.id);
-              return (
-                <button key={c.id} type="button" onClick={() => setSelectedCategoryId(String(c.id))} className="flex flex-col items-center gap-2 flex-shrink-0">
-                  <div
-                    className="w-14 h-14 rounded-full flex items-center justify-center overflow-hidden transition-all"
-                    style={{ backgroundColor: theme.card, border: `2px solid ${active ? primaryColor : theme.cardBorder}` }}
-                  >
-                    {c.image
-                      ? <img src={resolveAssetUrl(c.image)} alt={c.name} className="w-full h-full object-cover" />
-                      : <span className="text-xl">{c.emoji || "🍽️"}</span>}
-                  </div>
-                  <span className="text-[11px] font-bold max-w-[56px] truncate" style={{ color: active ? primaryColor : theme.textMuted }}>{c.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-
-        <div className="flex flex-col gap-6 pb-8 mt-2">
+        <div className="flex flex-col gap-8 pb-8 px-5 mt-2">
           {searchQ ? (
             <div>
-              <h2 className="text-lg font-black mb-4" style={{ color: theme.text }}>نتائج البحث ({filteredItems.length})</h2>
+              <SectionHeader title={`نتائج البحث (${filteredItems.length})`} theme={theme} accent={primaryColor} />
               {renderProductGrid(filteredItems)}
             </div>
           ) : selectedCategoryId !== "all" ? (
             <div>
-              <h2 className="text-lg font-black mb-4" style={{ color: theme.text }}>{categories.find((c) => String(c.id) === selectedCategoryId)?.name}</h2>
+              <SectionHeader title={categories.find((c) => String(c.id) === selectedCategoryId)?.name || ""} theme={theme} accent={primaryColor} />
               {renderProductGrid(filteredItems)}
             </div>
           ) : (
@@ -777,7 +817,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
               if (!catItems.length) return null;
               return (
                 <div key={cat.id}>
-                  <h2 className="text-lg font-black mb-4" style={{ color: theme.text }}>{cat.name}</h2>
+                  <SectionHeader title={cat.name} theme={theme} accent={primaryColor} />
                   {renderProductGrid(catItems)}
                 </div>
               );
@@ -1090,33 +1130,39 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
         {activeTab === "notifications" && renderNotificationsPage()}
       </div>
 
-      <div
-        className="relative z-50 flex-shrink-0 pb-safe border-t"
-        style={{ backgroundColor: theme.navBg, borderColor: theme.navBorder, boxShadow: theme.mode === "dark" ? "0 -4px 24px rgba(0,0,0,0.4)" : "0 -4px 20px rgba(0,0,0,0.06)" }}
-      >
-        <div className="relative w-full h-[68px] flex items-center justify-around px-4">
-          <NavTabButton active={activeTab === "explore"} onClick={() => navTab("explore")} theme={theme} accent={primaryColor}>
-            {activeTab === "explore" ? <HomeSolidIcon className="w-5 h-5" /> : <HomeOutlineIcon className="w-6 h-6" />}
-          </NavTabButton>
-          <NavTabButton active={activeTab === "favorites"} onClick={() => navTab("favorites")} theme={theme} accent={primaryColor}>
-            {activeTab === "favorites" ? <HeartSolidIcon className="w-5 h-5" /> : <HeartOutlineIcon className="w-6 h-6" />}
-          </NavTabButton>
-          <div className="relative">
-            <NavTabButton active={activeTab === "cart"} onClick={() => navTab("cart")} theme={theme} accent={primaryColor}>
-              {activeTab === "cart" ? <CartSolidIcon className="w-5 h-5" /> : <CartOutlineIcon className="w-6 h-6" />}
+      <div className="px-3 pb-3 pt-2 flex-shrink-0">
+        <div
+          className="mx-auto max-w-md rounded-full backdrop-blur-md border px-2 py-2"
+          style={{
+            backgroundColor: theme.navPillBg,
+            borderColor: theme.navBorder,
+            boxShadow: theme.mode === "dark" ? "0 8px 32px rgba(0,0,0,0.45)" : "0 8px 24px rgba(0,0,0,0.1)",
+          }}
+        >
+          <div className="relative w-full h-[56px] flex items-center justify-around">
+            <NavTabButton active={activeTab === "explore"} onClick={() => navTab("explore")} theme={theme} accent={primaryColor}>
+              {activeTab === "explore" ? <HomeSolidIcon className="w-5 h-5" /> : <HomeOutlineIcon className="w-6 h-6" />}
             </NavTabButton>
-            {cartCount > 0 ? (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full px-1 flex items-center justify-center text-[9px] font-black text-white" style={{ backgroundColor: "#EF4444" }}>
-                {cartCount}
-              </span>
-            ) : null}
+            <NavTabButton active={activeTab === "favorites"} onClick={() => navTab("favorites")} theme={theme} accent={primaryColor}>
+              {activeTab === "favorites" ? <HeartSolidIcon className="w-5 h-5" /> : <HeartOutlineIcon className="w-6 h-6" />}
+            </NavTabButton>
+            <div className="relative">
+              <NavTabButton active={activeTab === "cart"} onClick={() => navTab("cart")} theme={theme} accent={primaryColor}>
+                {activeTab === "cart" ? <CartSolidIcon className="w-5 h-5" /> : <CartOutlineIcon className="w-6 h-6" />}
+              </NavTabButton>
+              {cartCount > 0 ? (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full px-1 flex items-center justify-center text-[9px] font-black text-white" style={{ backgroundColor: "#EF4444" }}>
+                  {cartCount}
+                </span>
+              ) : null}
+            </div>
+            <NavTabButton active={activeTab === "reviews"} onClick={() => navTab("reviews")} theme={theme} accent={primaryColor}>
+              {activeTab === "reviews" ? <StarSolidIcon className="w-5 h-5" /> : <StarOutlineIcon className="w-6 h-6" />}
+            </NavTabButton>
+            <NavTabButton active={activeTab === "profile"} onClick={() => navTab("profile")} theme={theme} accent={primaryColor}>
+              {activeTab === "profile" ? <UserSolidIcon className="w-5 h-5" /> : <UserOutlineIcon className="w-6 h-6" />}
+            </NavTabButton>
           </div>
-          <NavTabButton active={activeTab === "reviews"} onClick={() => navTab("reviews")} theme={theme} accent={primaryColor}>
-            {activeTab === "reviews" ? <StarSolidIcon className="w-5 h-5" /> : <StarOutlineIcon className="w-6 h-6" />}
-          </NavTabButton>
-          <NavTabButton active={activeTab === "profile"} onClick={() => navTab("profile")} theme={theme} accent={primaryColor}>
-            {activeTab === "profile" ? <UserSolidIcon className="w-5 h-5" /> : <UserOutlineIcon className="w-6 h-6" />}
-          </NavTabButton>
         </div>
       </div>
     </div>
