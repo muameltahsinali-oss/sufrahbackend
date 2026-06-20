@@ -24,9 +24,9 @@ function pass(msg) {
   console.log(`✓ ${msg}`);
 }
 
-/** Read & parse the registry file as text and extract canonical ids + aliases. */
+/** Read & parse the registry metadata file and extract canonical ids + aliases. */
 function readRegistryText() {
-  const text = fs.readFileSync(path.join(TEMPLATES_DIR, "registry.js"), "utf8");
+  const text = fs.readFileSync(path.join(TEMPLATES_DIR, "registryMeta.js"), "utf8");
   const ids = [];
   const aliases = {};
   const plans = {};
@@ -52,17 +52,24 @@ function readRegistryText() {
       aliases[id] = list;
     }
   }
-  return { ids, aliases, plans };
+  return { ids, aliases, plans, text };
 }
 
-const { ids, aliases, plans } = readRegistryText();
+const { ids, aliases, plans, text } = readRegistryText();
 
-// 1. Required count + presence
-const EXPECTED_COUNT = 4;
-if (ids.length !== EXPECTED_COUNT) {
-  fail(`expected ${EXPECTED_COUNT} templates, got ${ids.length}`);
+// 1. Required count + presence (published templates only — excludes hidden mall-browse)
+const PUBLISHED_IDS = ids.filter((id) => {
+  const blockStart = text.indexOf(`id: "${id}"`);
+  if (blockStart < 0) return true;
+  const snippet = text.slice(blockStart, blockStart + 800);
+  return !/hidden:\s*true/.test(snippet);
+});
+
+const EXPECTED_COUNT = 5;
+if (PUBLISHED_IDS.length !== EXPECTED_COUNT) {
+  fail(`expected ${EXPECTED_COUNT} published templates, got ${PUBLISHED_IDS.length} (${PUBLISHED_IDS.join(", ")})`);
 } else {
-  pass(`registry has ${EXPECTED_COUNT} templates: ${ids.join(", ")}`);
+  pass(`registry has ${EXPECTED_COUNT} published templates: ${PUBLISHED_IDS.join(", ")}`);
 }
 
 const expected = [
@@ -70,6 +77,7 @@ const expected = [
   "fast-food-modern",
   "fresh-bistro",
   "product-orbit",
+  "moody-food",
 ];
 for (const id of expected) {
   if (!ids.includes(id)) fail(`missing template id: ${id}`);
