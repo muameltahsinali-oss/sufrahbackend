@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /** @typedef {"dark" | "light"} AppearanceMode */
 
@@ -129,6 +129,12 @@ export function useThemePreference(defaultMode, menuId, isBuilder) {
     },
     [menuId, isBuilder],
   );
+
+  useEffect(() => {
+    if (isBuilder) {
+      setModeState(defaultMode === "light" ? "light" : "dark");
+    }
+  }, [isBuilder, defaultMode]);
 
   const toggle = useCallback(() => {
     setMode(mode === "dark" ? "light" : "dark");

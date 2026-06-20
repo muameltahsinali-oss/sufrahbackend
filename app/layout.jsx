@@ -1,5 +1,5 @@
 import "./globals.css";
-import { Cairo, IBM_Plex_Sans_Arabic, Inter, Space_Grotesk } from "next/font/google";
+import { Cairo, El_Messiri, IBM_Plex_Sans_Arabic, Inter, Noto_Naskh_Arabic, Space_Grotesk, Amiri } from "next/font/google";
 import { Suspense } from "react";
 import { Toaster } from "../components/ui/Toaster";
 import { LocaleAttributes } from "../components/providers/LocaleAttributes";
@@ -38,6 +38,27 @@ const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   display: "swap",
 });
 
+const amiri = Amiri({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "700"],
+  variable: "--font-amiri-ar",
+  display: "swap",
+});
+
+const elMessiri = El_Messiri({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-el-messiri-ar",
+  display: "swap",
+});
+
+const notoNaskhArabic = Noto_Naskh_Arabic({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-naskh-ar",
+  display: "swap",
+});
+
 export const metadata = {
   title: "Tawlah",
   description: "SaaS food platform dashboard",
@@ -52,7 +73,7 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${inter.variable} ${cairo.variable} ${ibmPlexSansArabic.variable}`}
+      className={`${spaceGrotesk.variable} ${inter.variable} ${cairo.variable} ${ibmPlexSansArabic.variable} ${amiri.variable} ${elMessiri.variable} ${notoNaskhArabic.variable}`}
     >
       <head>
         <script

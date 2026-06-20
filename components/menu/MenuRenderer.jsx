@@ -173,7 +173,7 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
           onClose={runtime.closeCustomize}
         />
       ) : null}
-      {!hideChrome && resolvedId !== "mall-browse" ? (
+      {!hideChrome && !builder?.enabled && resolvedId !== "mall-browse" ? (
         <FloatingCartButton
           runtime={runtime}
           alwaysVisible={isAlwaysVisible}
