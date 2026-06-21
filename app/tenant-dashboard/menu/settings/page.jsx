@@ -16,6 +16,7 @@ import { Switch } from "../../../../components/ui/Switch";
 import { manualAcceptingOrders } from "../../../../lib/menuOperatingStatus";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import DeliveryZonesPanel from "../../../../components/dashboard/DeliveryZonesPanel";
+import OrderPaymentTimingSetting from "../../../../components/dashboard/OrderPaymentTimingSetting";
 import { normalizeDeliverySettings } from "../../../../lib/menu/deliveryZones";
 
 const MODE_IDS = /** @type {const} */ (["online", "internal", "both"]);
@@ -567,6 +568,13 @@ export default function TenantMenuSettingsPage() {
               ))}
             </div>
           </div>
+
+          <OrderPaymentTimingSetting
+            value={baseSettings.order_payment_timing}
+            onChange={(order_payment_timing) =>
+              setBaseSettings(normalizeMenuSettings({ ...baseSettings, order_payment_timing }))
+            }
+          />
 
           <DeliveryZonesPanel value={deliverySettings} onChange={setDeliverySettings} />
 

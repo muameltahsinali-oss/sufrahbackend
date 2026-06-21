@@ -3,24 +3,31 @@
 import { useEffect, useRef } from "react";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
-import { canTransition } from "../../lib/orderWorkflow";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
+import { fulfillmentLabel, formatOrderTimestamp } from "../../lib/orders/formatOrderMeta";
+import {
+  getPrimaryAction,
+  getSecondaryActions,
+} from "../../lib/orders/workflow";
+import OrderPrimaryAction from "./orders/OrderPrimaryAction";
+import OrderStatusStepper from "./orders/OrderStatusStepper";
 
-/**
- * @param {object} props
- * @param {boolean} props.open
- * @param {object | null} props.order
- * @param {() => void} props.onClose
- * @param {(orderId: string|number, next: string) => void} props.onStatusChange
- * @param {string | number | null} props.busyId
- */
-export default function OrderDetailDrawer({ open, order, onClose, onStatusChange, busyId }) {
+export default function OrderDetailDrawer({
+  open,
+  order,
+  menuSettings,
+  currency = "IQD",
+  onClose,
+  onStatusChange,
+  busyId,
+}) {
   const printRef = useRef(null);
   const { t, locale } = useI18n();
   const priceLocale = locale === "ar" ? "ar" : "en";
+
   function formatPrice(value) {
-    return formatMenuCurrency(value, "IQD", priceLocale);
+    return formatMenuCurrency(value, currency, priceLocale);
   }
 
   useEffect(() => {
@@ -35,15 +42,12 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
   if (!open || !order) return null;
 
   const id = order.id;
-  const st = String(order.status || "").toLowerCase();
+  const status = String(order.status || "").toLowerCase();
   const busy = busyId != null && String(busyId) === String(id);
-
-  function statusLabelLoc(s) {
-    const k = String(s || "").toLowerCase();
-    const key = `order.status.${k}`;
-    const tr = t(key);
-    return tr === key ? s : tr;
-  }
+  const primary = getPrimaryAction(order, menuSettings);
+  const secondary = getSecondaryActions(order, menuSettings).filter((a) => a.status !== "cancelled");
+  const cancelAction = getSecondaryActions(order, menuSettings).find((a) => a.status === "cancelled");
+  const statusLabel = t(`order.status.${status}`) === `order.status.${status}` ? status : t(`order.status.${status}`);
 
   function printOrder() {
     const w = window.open("", "_blank", "width=720,height=900");
@@ -54,7 +58,6 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
       <style>
         body{font-family:system-ui,sans-serif;padding:24px;color:#111}
         h1{font-size:18px;margin:0 0 8px}
-        .muted{color:#666;font-size:13px}
         table{width:100%;border-collapse:collapse;margin-top:16px}
         th,td{text-align:start;padding:8px;border-bottom:1px solid #eee;font-size:14px}
         .total{font-size:18px;font-weight:700;margin-top:16px}
@@ -72,7 +75,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
       <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]" aria-hidden onClick={onClose} />
       <div
         className={cn(
-          "fixed inset-y-0 end-0 z-50 flex w-full max-w-lg flex-col border-s border-zinc-200 bg-white shadow-2xl transition-transform duration-200 ease-out",
+          "fixed inset-y-0 end-0 z-50 flex w-full max-w-lg flex-col border-s border-zinc-200 bg-white shadow-2xl",
         )}
         role="dialog"
         aria-modal="true"
@@ -83,7 +86,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
             <h2 id="order-drawer-title" className="truncate text-base font-semibold text-zinc-900">
               {t("orders.drawer.title", { id })}
             </h2>
-            <p className="text-xs text-zinc-500">{statusLabelLoc(st)}</p>
+            <p className="text-xs text-zinc-500">{statusLabel}</p>
           </div>
           <div className="flex shrink-0 gap-2">
             <Button type="button" variant="secondary" className="text-xs" onClick={printOrder}>
@@ -103,6 +106,10 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="mb-4">
+            <OrderStatusStepper order={order} menuSettings={menuSettings} t={t} />
+          </div>
+
           <div ref={printRef} className="space-y-4">
             <div>
               <h3 className="text-sm font-semibold text-zinc-900">{t("orders.drawer.customer")}</h3>
@@ -146,13 +153,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
                 {order.fulfillment_type ? (
                   <div>
                     <dt className="text-xs text-zinc-500">{t("common.fulfillment")}</dt>
-                    <dd>
-                      {order.fulfillment_type === "delivery"
-                        ? t("checkout.delivery")
-                        : order.fulfillment_type === "table_delivery"
-                          ? t("checkout.table")
-                          : t("checkout.pickup")}
-                    </dd>
+                    <dd>{fulfillmentLabel(order.fulfillment_type, t)}</dd>
                   </div>
                 ) : null}
                 {order.requested_time ? (
@@ -163,7 +164,7 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
                 ) : null}
                 <div>
                   <dt className="text-xs text-zinc-500">{t("common.created")}</dt>
-                  <dd>{order.created_at ? new Date(order.created_at).toLocaleString() : "—"}</dd>
+                  <dd>{formatOrderTimestamp(order.created_at, locale)}</dd>
                 </div>
               </dl>
             </div>
@@ -222,38 +223,31 @@ export default function OrderDetailDrawer({ open, order, onClose, onStatusChange
         </div>
 
         <div className="border-t border-zinc-200 p-4">
-            <div className="flex flex-wrap gap-2">
-              {canTransition(st, "payment_pending") ? (
-                <Button type="button" disabled={busy} onClick={() => onStatusChange(id, "payment_pending")}>
-                  قيد الدفع
-                </Button>
-              ) : null}
-              {canTransition(st, "paid") ? (
-                <Button type="button" variant="secondary" disabled={busy} onClick={() => onStatusChange(id, "paid")}>
-                  تم الدفع
-                </Button>
-              ) : null}
-              {canTransition(st, "preparing") ? (
-                <Button type="button" variant="secondary" disabled={busy} onClick={() => onStatusChange(id, "preparing")}>
-                  قيد التحضير
-                </Button>
-              ) : null}
-              {canTransition(st, "ready") ? (
-                <Button type="button" variant="secondary" disabled={busy} onClick={() => onStatusChange(id, "ready")}>
-                  جاهز
-                </Button>
-              ) : null}
-              {canTransition(st, "completed") ? (
-                <Button type="button" disabled={busy} onClick={() => onStatusChange(id, "completed")}>
-                  مكتمل
-                </Button>
-              ) : null}
-              {canTransition(st, "cancelled") ? (
-                <Button type="button" variant="ghost" className="text-red-700" disabled={busy} onClick={() => onStatusChange(id, "cancelled")}>
-                  إلغاء
-                </Button>
-              ) : null}
-            </div>
+          <div className="flex flex-wrap gap-2">
+            <OrderPrimaryAction action={primary} busy={busy} onAction={(next) => onStatusChange(id, next)} t={t} />
+            {secondary.map((action) => (
+              <Button
+                key={action.status}
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => onStatusChange(id, action.status)}
+              >
+                {t(action.i18nKey)}
+              </Button>
+            ))}
+            {cancelAction ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-red-700"
+                disabled={busy}
+                onClick={() => onStatusChange(id, cancelAction.status)}
+              >
+                {t(cancelAction.i18nKey)}
+              </Button>
+            ) : null}
+          </div>
         </div>
       </div>
     </>

@@ -14,6 +14,7 @@ import { isTemplateAllowed } from "../../../../lib/permissions";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import DeliveryZonesPanel from "../../../../components/dashboard/DeliveryZonesPanel";
+import OrderPaymentTimingSetting from "../../../../components/dashboard/OrderPaymentTimingSetting";
 import { listTemplateIds } from "../../../../templates/registry";
 
 const TEMPLATE_IDS = listTemplateIds();
@@ -346,6 +347,13 @@ export default function MenuSettingsPage() {
               </option>
             ))}
           </SelectField>
+
+          <OrderPaymentTimingSetting
+            value={baseSettings.order_payment_timing}
+            onChange={(order_payment_timing) =>
+              setBaseSettings(normalizeMenuSettings({ ...baseSettings, order_payment_timing }))
+            }
+          />
 
           <div className="relative">
             <div

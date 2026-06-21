@@ -4,18 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { menuApi } from "../../features/menu/menu.api";
 import { useToastStore } from "../ui/toastStore";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { normalizeOrderStatus } from "../../lib/orders/normalizeOrder";
 
 /**
- * Map raw backend order statuses to the small UX state machine the
- * notifications sheet renders. Unknown statuses degrade to whatever
- * the caller already knew (or "sent").
+ * Map backend order statuses to the guest UX timeline
+ * (sent → accepted → preparing → ready → done).
  */
 const STATUS_MAP = new Map([
+  ["submitted", "sent"],
+  ["payment_pending", "sent"],
   ["pending", "sent"],
   ["sent", "sent"],
   ["new", "sent"],
   ["received", "sent"],
   ["queued", "sent"],
+  ["paid", "accepted"],
   ["accepted", "accepted"],
   ["approved", "accepted"],
   ["confirmed", "accepted"],
@@ -25,8 +28,8 @@ const STATUS_MAP = new Map([
   ["ready", "ready"],
   ["awaiting_pickup", "ready"],
   ["out_for_delivery", "ready"],
-  ["done", "done"],
   ["completed", "done"],
+  ["done", "done"],
   ["delivered", "done"],
   ["enjoy", "done"],
   ["closed", "done"],
@@ -36,11 +39,22 @@ const STATUS_MAP = new Map([
   ["failed", "cancelled"],
 ]);
 
+const TOAST_KEY_BY_RAW = {
+  submitted: "sent",
+  payment_pending: "payment_pending",
+  paid: "paid",
+  preparing: "preparing",
+  ready: "ready",
+  out_for_delivery: "out_for_delivery",
+  completed: "done",
+  cancelled: "cancelled",
+};
+
 const TERMINAL_STATUSES = new Set(["done", "cancelled"]);
 
 function normalizeStatus(raw, fallback) {
   if (!raw) return fallback || "sent";
-  const key = String(raw).toLowerCase().trim();
+  const key = normalizeOrderStatus(raw);
   if (STATUS_MAP.has(key)) return STATUS_MAP.get(key);
   return fallback || "sent";
 }
@@ -59,6 +73,11 @@ function pickStatus(payload) {
   return null;
 }
 
+function toastKeyForRaw(rawStatus) {
+  const key = normalizeOrderStatus(rawStatus);
+  return TOAST_KEY_BY_RAW[key] || normalizeStatus(key, "sent");
+}
+
 const POLL_INTERVAL_MS = 10_000;
 
 /**
@@ -66,13 +85,6 @@ const POLL_INTERVAL_MS = 10_000;
  * is true (or once on mount when an order id is available). Pushes a
  * toast on every status transition and persists the latest known
  * status back through the optional `setOrderStatus` setter.
- *
- * @param {Object} args
- * @param {string|number|null|undefined} args.menuId
- * @param {string|number|null|undefined} args.orderId
- * @param {string|null|undefined} args.initialStatus
- * @param {(status: string) => void} [args.setOrderStatus]
- * @param {boolean} args.sheetOpen
  */
 export function useOrderTracker({ menuId, orderId, initialStatus, setOrderStatus, sheetOpen }) {
   const { t } = useI18n();
@@ -82,6 +94,7 @@ export function useOrderTracker({ menuId, orderId, initialStatus, setOrderStatus
   const [error, setError] = useState("");
   const [lastCheckedAt, setLastCheckedAt] = useState(0);
   const lastStatusRef = useRef(status);
+  const lastRawStatusRef = useRef(normalizeOrderStatus(initialStatus));
   const initialFetchedRef = useRef(false);
 
   useEffect(() => {
@@ -90,6 +103,7 @@ export function useOrderTracker({ menuId, orderId, initialStatus, setOrderStatus
       lastStatusRef.current = next;
       setStatus(next);
     }
+    lastRawStatusRef.current = normalizeOrderStatus(initialStatus);
   }, [initialStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -103,14 +117,21 @@ export function useOrderTracker({ menuId, orderId, initialStatus, setOrderStatus
     try {
       const res = await menuApi.getPublicOrder(orderId, menuId);
       const raw = pickStatus(res);
+      const rawNormalized = raw ? normalizeOrderStatus(raw) : lastRawStatusRef.current;
       const mapped = normalizeStatus(raw, lastStatusRef.current || "sent");
       setLastCheckedAt(Date.now());
-      if (mapped !== lastStatusRef.current) {
+
+      const rawChanged = rawNormalized !== lastRawStatusRef.current;
+      const mappedChanged = mapped !== lastStatusRef.current;
+
+      if (rawChanged || mappedChanged) {
+        lastRawStatusRef.current = rawNormalized;
         lastStatusRef.current = mapped;
         setStatus(mapped);
         setOrderStatus?.(mapped);
+        const toastKey = toastKeyForRaw(rawNormalized);
         pushToast({
-          title: t(`order.toast.${mapped}`),
+          title: t(`order.toast.${toastKey}`),
           variant: mapped === "cancelled" ? "danger" : "success",
         });
       }
