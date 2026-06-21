@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Switch } from "../ui/Switch";
 import { cn } from "../ui/cn";
 import { useToastStore } from "../ui/toastStore";
@@ -9,19 +9,51 @@ import { useMenuContext } from "../../store/menuContext";
 import { normalizeMenuSettings } from "../../lib/menuSettings";
 import { manualAcceptingOrders } from "../../lib/menuOperatingStatus";
 
+function coerceMenuSettings(settings) {
+  if (typeof settings === "string") {
+    try {
+      const parsed = JSON.parse(settings);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return settings && typeof settings === "object" ? settings : {};
+}
+
+function menuWithAcceptingOrders(menu, acceptingOrders) {
+  const baseSettings = coerceMenuSettings(menu?.settings);
+  return {
+    ...menu,
+    settings: normalizeMenuSettings({
+      ...baseSettings,
+      accepting_orders: acceptingOrders,
+    }),
+  };
+}
+
 export default function RestaurantOpenToggle({ t, className, compact = false }) {
   const pushToast = useToastStore((s) => s.push);
   const activeMenu = useMenuContext((s) => s.activeMenu);
   const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
   const refreshActiveMenu = useMenuContext((s) => s.refreshActiveMenu);
   const [busy, setBusy] = useState(false);
+  const [pendingOpen, setPendingOpen] = useState(null);
+  const busyRef = useRef(false);
+
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
 
   useEffect(() => {
     if (!activeMenu?.id) return;
 
     void refreshActiveMenu();
 
-    const sync = () => void refreshActiveMenu();
+    const sync = () => {
+      if (busyRef.current) return;
+      void refreshActiveMenu();
+    };
     const onVisible = () => {
       if (document.visibilityState === "visible") sync();
     };
@@ -37,29 +69,41 @@ export default function RestaurantOpenToggle({ t, className, compact = false }) 
     };
   }, [activeMenu?.id, refreshActiveMenu]);
 
-  const acceptingOrders = useMemo(() => manualAcceptingOrders(activeMenu), [activeMenu]);
-  const isOpen = acceptingOrders;
+  const storeOpen = useMemo(() => manualAcceptingOrders(activeMenu), [activeMenu]);
+  const isOpen = pendingOpen ?? storeOpen;
 
   async function toggleAcceptingOrders(next) {
     if (!activeMenu?.id || busy) return;
+
+    const previousMenu = activeMenu;
+    const optimisticMenu = menuWithAcceptingOrders(activeMenu, next);
+
+    setPendingOpen(next);
+    setActiveMenu(optimisticMenu);
     setBusy(true);
+
     try {
-      const mergedSettings = normalizeMenuSettings({
-        ...(activeMenu.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {}),
-        accepting_orders: next,
-      });
-      const json = await menuApi.updateMenu(activeMenu.id, { settings: mergedSettings });
+      const json = await menuApi.updateMenu(activeMenu.id, { settings: optimisticMenu.settings });
       const updated = json?.data;
       if (updated) {
-        setActiveMenu(updated);
-        pushToast({
-          title: next ? t("restaurant.open.enabledTitle") : t("restaurant.open.disabledTitle"),
-          message: next ? t("restaurant.open.enabledMsg") : t("restaurant.open.disabledMsg"),
-          variant: "success",
-          timeoutMs: 2200,
+        const mergedSettings = normalizeMenuSettings({
+          ...optimisticMenu.settings,
+          ...coerceMenuSettings(updated.settings),
+        });
+        setActiveMenu({
+          ...optimisticMenu,
+          ...updated,
+          settings: mergedSettings,
         });
       }
+      pushToast({
+        title: next ? t("restaurant.open.enabledTitle") : t("restaurant.open.disabledTitle"),
+        message: next ? t("restaurant.open.enabledMsg") : t("restaurant.open.disabledMsg"),
+        variant: "success",
+        timeoutMs: 2200,
+      });
     } catch (err) {
+      setActiveMenu(previousMenu);
       pushToast({
         title: t("restaurant.open.toggleFailTitle"),
         message: err?.message || t("dash.home.tryAgain"),
@@ -67,6 +111,7 @@ export default function RestaurantOpenToggle({ t, className, compact = false }) 
       });
     } finally {
       setBusy(false);
+      setPendingOpen(null);
     }
   }
 
@@ -96,7 +141,7 @@ export default function RestaurantOpenToggle({ t, className, compact = false }) 
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-xl border px-3 py-2",
+        "flex items-center gap-3 rounded-xl border px-3 py-2 transition-colors duration-200",
         isOpen ? "border-emerald-200 bg-emerald-50/80" : "border-amber-200 bg-amber-50/80",
         className,
       )}
