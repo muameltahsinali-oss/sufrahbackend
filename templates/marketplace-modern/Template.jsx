@@ -5,6 +5,7 @@ import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import MenuItemImage from "../../components/menu/MenuItemImage";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
+import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderNotifications";
 import { menuApi } from "../../features/menu/menu.api";
 import SmartBanner from "../_shared/parts/SmartBanner";
 
@@ -457,16 +458,22 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const { favorites, toggleFav } = useFavorites(menu?.id, !!builder);
   const { show: showOnboarding, dismiss: dismissOnboarding } = useOnboarding(menu?.id, !!builder);
 
-  // Live order status tracking in background
   const tracker = useOrderTracker({
     menuId: menu?.id,
     orderId: runtime?.lastOrderId,
     initialStatus: runtime?.lastOrderStatus,
     setOrderStatus: runtime?.setLastOrderStatus,
-    sheetOpen: true, // Always poll in background if order is active
+    sheetOpen: true,
   });
 
-  const [unreadNotifications, setUnreadNotifications] = useState(false);
+  const { dynamicNotifications, unreadNotifications, markNotificationsRead } = useGuestOrderNotifications({
+    menuId: menu?.id,
+    tracker,
+    lastOrderId: runtime?.lastOrderId,
+    lastOrderPlacedAt: runtime?.lastOrderPlacedAt,
+    isBuilder: !!builder,
+    includeBgClass: true,
+  });
 
   // Rated order state
   const [showRatingPopup, setShowRatingPopup] = useState(false);
@@ -485,77 +492,6 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const [popupComment, setPopupComment] = useState("");
   const [popupSubmitting, setPopupSubmitting] = useState(false);
   const [popupError, setPopupError] = useState("");
-
-  // Compile dynamic notifications list based on tracker.status history
-  const dynamicNotifications = useMemo(() => {
-    if (builder || !runtime?.lastOrderId || !tracker.status) return [];
-
-    let activeStatuses = [];
-    if (tracker.status === "cancelled") {
-      activeStatuses = ["cancelled", "sent"];
-    } else {
-      const allOrdered = ["sent", "accepted", "preparing", "ready", "done"];
-      const currentIndex = allOrdered.indexOf(tracker.status);
-      if (currentIndex !== -1) {
-        activeStatuses = allOrdered.slice(0, currentIndex + 1).reverse();
-      } else {
-        activeStatuses = [tracker.status];
-      }
-    }
-
-    const messages = {
-      sent: { title: "تم إرسال الطلب", message: "تم إرسال طلبك بنجاح وجاري مراجعته من قبل المطعم.", emoji: "📝", bgClass: "bg-blue-400/10 text-blue-500" },
-      accepted: { title: "تم قبول الطلب", message: "تم قبول طلبك من قبل المطعم وهو الآن بانتظار التحضير.", emoji: "👍", bgClass: "bg-indigo-400/10 text-indigo-500" },
-      preparing: { title: "طلبك قيد التحضير", message: "طلبك قيد التحضير في المطبخ الآن.", emoji: "🍳", bgClass: "bg-amber-400/10 text-amber-500" },
-      ready: { title: "طلبك جاهز للتسليم", message: "طلبك جاهز للتسليم الآن! بالهناء والشفاء.", emoji: "🛍️", bgClass: "bg-teal-400/10 text-teal-500" },
-      done: { title: "تم تسليم الطلب", message: "تم تسليم الطلب بنجاح. شكراً لطلبك!", emoji: "🎉", bgClass: "bg-emerald-400/10 text-emerald-500" },
-      cancelled: { title: "تم إلغاء الطلب", message: "للأسف، تم إلغاء طلبك من قبل المطعم.", emoji: "❌", bgClass: "bg-red-400/10 text-red-500" },
-    };
-
-    return activeStatuses.map((status) => {
-      const info = messages[status] || { title: "تحديث حالة الطلب", message: "حالة طلبك الحالية: " + status, emoji: "🔔", bgClass: "bg-yellow-400/10 text-yellow-500" };
-      let timeStr = "";
-      if (runtime?.lastOrderPlacedAt) {
-        const baseDate = new Date(runtime.lastOrderPlacedAt);
-        const minutesOffset = {
-          sent: 0,
-          accepted: 2,
-          preparing: 5,
-          ready: 15,
-          done: 25,
-          cancelled: 1,
-        };
-        const offset = minutesOffset[status] || 0;
-        const statusTime = new Date(baseDate.getTime() + offset * 60 * 1000);
-        const finalTime = statusTime.getTime() > Date.now() ? new Date() : statusTime;
-        timeStr = finalTime.toLocaleTimeString("ar-EG", { hour: '2-digit', minute: '2-digit' });
-      } else {
-        timeStr = "الآن";
-      }
-
-      return {
-        id: status,
-        title: info.title,
-        message: info.message,
-        emoji: info.emoji,
-        bgClass: info.bgClass,
-        time: timeStr,
-      };
-    });
-  }, [tracker.status, runtime?.lastOrderId, runtime?.lastOrderPlacedAt, builder]);
-
-  // Handle unread notification indicator based on tracker.status changes
-  useEffect(() => {
-    if (builder || !tracker.status || !menu?.id) return;
-    try {
-      const lastViewed = window.localStorage.getItem(`safrah:last_viewed_status:${menu.id}`);
-      if (lastViewed !== tracker.status) {
-        setUnreadNotifications(true);
-      } else {
-        setUnreadNotifications(false);
-      }
-    } catch {}
-  }, [tracker.status, menu?.id, builder]);
 
   // Track status transitions to open rating popup
   useEffect(() => {
@@ -799,12 +735,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             className="relative cursor-pointer hover:bg-gray-100 p-2 rounded-full transition-colors" 
             onClick={() => {
               setShowNotifications(true);
-              setUnreadNotifications(false);
-              if (tracker.status && menu?.id) {
-                try {
-                  window.localStorage.setItem(`safrah:last_viewed_status:${menu.id}`, tracker.status);
-                } catch {}
-              }
+              markNotificationsRead();
             }}
           >
             <BellIcon className="w-6 h-6 text-gray-900" />

@@ -5,6 +5,7 @@ import Pusher from "pusher-js";
 import { menuApi } from "../../../../../features/menu/menu.api";
 import QRCode from "qrcode";
 import { resolveAssetUrl } from "../../../../../lib/api/assetUrl";
+import { getMallTrackingProgress } from "../../../../../lib/orders/guestStatus";
 import { Check, ArrowRight, Phone, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -21,14 +22,7 @@ export default function OrderTrackingClient({ trackingId, initialOrder }) {
   const canvasRef = useRef(null);
   const router = useRouter();
 
-  // Status mapping matching the screenshot's flow
-  const statuses = [
-    { id: "submitted", label: "تم استلام الطلب", timestampKey: "created_at" },
-    { id: "preparing", label: "جاري التحضير", timestampKey: "updated_at" },
-    { id: "ready", label: "جاهز للاستلام", timestampKey: "updated_at" },
-    { id: "completed", label: "تم الاستلام", timestampKey: "updated_at" },
-  ];
-
+  // Status steps aligned with cashier workflow
   const fetchOrder = useCallback(async () => {
     try {
       const res = await menuApi.getPublicTrackingOrder(trackingId);
@@ -117,14 +111,9 @@ export default function OrderTrackingClient({ trackingId, initialOrder }) {
     );
   }
 
-  // Find the current status to determine progress
-  let currentStatusIndex = 0;
-  const currentStatus = order.status || "pending";
-  if (currentStatus === "preparing") currentStatusIndex = 1;
-  else if (currentStatus === "done" || currentStatus === "ready") currentStatusIndex = 2;
-  else if (currentStatus === "completed") currentStatusIndex = 3;
-
-  const isCancelled = order.status === "cancelled";
+  const { steps: statuses, activeIndex: currentStatusIndex, isCancelled, isTerminal } =
+    getMallTrackingProgress(order);
+  const progressDenominator = Math.max(1, statuses.length - 1);
 
   return (
     <div className="min-h-screen bg-white font-sans pb-32" dir="rtl">
@@ -156,13 +145,13 @@ export default function OrderTrackingClient({ trackingId, initialOrder }) {
                 {/* Progress bar active green line */}
                 <div 
                   className="absolute right-[2.2rem] top-[42px] h-[3px] bg-[#00A082] transition-all duration-700 ease-in-out -z-0 rounded-full"
-                  style={{ width: `${(currentStatusIndex / (statuses.length - 1)) * 100}%` }}
+                  style={{ width: `${(Math.max(0, currentStatusIndex) / progressDenominator) * 100}%` }}
                 ></div>
                 
                 <div className="flex justify-between relative z-10">
                   {statuses.map((status, index) => {
-                    const isCompleted = index <= currentStatusIndex;
-                    const isActive = index === currentStatusIndex;
+                    const isCompleted = !isCancelled && index <= currentStatusIndex;
+                    const isActive = !isCancelled && index === currentStatusIndex;
                     
                     return (
                       <div key={status.id} className="flex flex-col items-center gap-2">
@@ -183,7 +172,7 @@ export default function OrderTrackingClient({ trackingId, initialOrder }) {
                           {status.label}
                         </span>
                         <span className="text-[9px] font-bold text-slate-400 min-h-[14px]">
-                          {isCompleted ? formatTime(order[status.timestampKey] || order.created_at) : " "}
+                          {isCompleted ? formatTime(order.updated_at || order.created_at) : " "}
                         </span>
                       </div>
                     );

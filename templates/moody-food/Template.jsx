@@ -6,6 +6,7 @@ import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import ItemPriceDisplay from "../_shared/parts/ItemPriceDisplay";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
+import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderNotifications";
 import { menuApi } from "../../features/menu/menu.api";
 import SmartBanner from "../_shared/parts/SmartBanner";
 import { resolveMoodyTheme, useThemePreference } from "./theme.js";
@@ -573,7 +574,6 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
   const [generalSuccess, setGeneralSuccess] = useState(false);
   const [publicReviews, setPublicReviews] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(false);
-  const [unreadNotifications, setUnreadNotifications] = useState(false);
 
   const tracker = useOrderTracker({
     menuId: menu?.id,
@@ -583,51 +583,17 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
     sheetOpen: true,
   });
 
-  const dynamicNotifications = useMemo(() => {
-    if (isBuilder || !runtime?.lastOrderId || !tracker.status) return [];
-    let activeStatuses = [];
-    if (tracker.status === "cancelled") activeStatuses = ["cancelled", "sent"];
-    else {
-      const allOrdered = ["sent", "accepted", "preparing", "ready", "done"];
-      const currentIndex = allOrdered.indexOf(tracker.status);
-      activeStatuses = currentIndex !== -1 ? allOrdered.slice(0, currentIndex + 1).reverse() : [tracker.status];
-    }
-    const messages = {
-      sent: { title: "تم إرسال الطلب", message: "تم إرسال طلبك بنجاح.", emoji: "📝" },
-      accepted: { title: "تم قبول الطلب", message: "تم قبول طلبك من المطعم.", emoji: "👍" },
-      preparing: { title: "قيد التحضير", message: "طلبك قيد التحضير الآن.", emoji: "🍳" },
-      ready: { title: "جاهز للتسليم", message: "طلبك جاهز للتسليم!", emoji: "🛍️" },
-      done: { title: "تم التسليم", message: "شكراً لطلبك!", emoji: "🎉" },
-      cancelled: { title: "تم الإلغاء", message: "تم إلغاء طلبك.", emoji: "❌" },
-    };
-    return activeStatuses.map((status) => {
-      const info = messages[status] || { title: "تحديث", message: status, emoji: "🔔" };
-      let timeStr = "الآن";
-      if (runtime?.lastOrderPlacedAt) {
-        const baseDate = new Date(runtime.lastOrderPlacedAt);
-        const minutesOffset = { sent: 0, accepted: 2, preparing: 5, ready: 15, done: 25, cancelled: 1 };
-        const offset = minutesOffset[status] || 0;
-        const statusTime = new Date(baseDate.getTime() + offset * 60 * 1000);
-        timeStr = (statusTime.getTime() > Date.now() ? new Date() : statusTime).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
-      }
-      return { id: status, ...info, time: timeStr };
-    });
-  }, [tracker.status, runtime?.lastOrderId, runtime?.lastOrderPlacedAt, isBuilder]);
+  const { dynamicNotifications, unreadNotifications, markNotificationsRead } = useGuestOrderNotifications({
+    menuId: menu?.id,
+    tracker,
+    lastOrderId: runtime?.lastOrderId,
+    lastOrderPlacedAt: runtime?.lastOrderPlacedAt,
+    isBuilder,
+  });
 
   useEffect(() => {
-    if (isBuilder || !tracker.status || !menu?.id) return;
-    try {
-      const lastViewed = window.localStorage.getItem(`safrah:last_viewed_status:${menu.id}`);
-      setUnreadNotifications(lastViewed !== tracker.status);
-    } catch { /* ignore */ }
-  }, [tracker.status, menu?.id, isBuilder]);
-
-  useEffect(() => {
-    if (activeTab === "notifications" && !isBuilder && tracker.status && menu?.id) {
-      try { window.localStorage.setItem(`safrah:last_viewed_status:${menu.id}`, tracker.status); } catch { /* ignore */ }
-      setUnreadNotifications(false);
-    }
-  }, [activeTab, tracker.status, menu?.id, isBuilder]);
+    if (activeTab === "notifications") markNotificationsRead();
+  }, [activeTab, markNotificationsRead]);
 
   useEffect(() => {
     if (activeTab === "reviews" && menu?.id) {

@@ -5,19 +5,16 @@ import { Modal } from "../../../components/ui/Modal";
 import { cn } from "../../../components/ui/cn";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useOrderTracker } from "../../../components/menu/useOrderTracker";
+import { guestTimelineIndex, mapBackendToGuestStatus } from "../../../lib/orders/guestStatus";
 
 const STEPS = [
   { key: "sent", icon: "send" },
   { key: "accepted", icon: "check" },
   { key: "preparing", icon: "fire" },
   { key: "ready", icon: "bag" },
+  { key: "delivering", icon: "truck" },
   { key: "done", icon: "smile" },
 ];
-
-function stepIndex(key) {
-  const idx = STEPS.findIndex((s) => s.key === key);
-  return idx === -1 ? 0 : idx;
-}
 
 function StepIcon({ name, className }) {
   const cls = cn("h-5 w-5", className);
@@ -48,6 +45,18 @@ function StepIcon({ name, className }) {
         <path d="M16 10a4 4 0 0 1-8 0" />
       </svg>
     );
+  if (name === "truck")
+    return (
+      <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10 17h4" />
+        <path d="M3 17h2" />
+        <path d="M19 17h2" />
+        <path d="M5 17H3V6h11v11" />
+        <path d="M16 17h3l2-4V9h-5v8" />
+        <circle cx="7.5" cy="17.5" r="1.5" />
+        <circle cx="17.5" cy="17.5" r="1.5" />
+      </svg>
+    );
   return (
     <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="10" />
@@ -59,26 +68,19 @@ function StepIcon({ name, className }) {
 }
 
 /**
- * OrderStatusSheet — shared modal that shows the status of the most
- * recent guest order via {@link useOrderTracker}. Handles three core
- * states: no active order, cancelled, and the normal sent/accepted/
- * preparing/ready/done timeline.
- *
- * Props:
- * - open: boolean
- * - onClose: () => void
- * - menu: TemplateProps.menu
- * - runtime: TemplateProps.runtime
+ * Shared modal for guest order tracking. Pass an existing `tracker` from the
+ * parent shell to avoid duplicate subscriptions.
  */
-export default function OrderStatusSheet({ open, onClose, menu, runtime }) {
+export default function OrderStatusSheet({ open, onClose, menu, runtime, tracker: trackerProp }) {
   const { t } = useI18n();
-  const tracker = useOrderTracker({
+  const internalTracker = useOrderTracker({
     menuId: menu?.id,
     orderId: runtime?.lastOrderId,
     initialStatus: runtime?.lastOrderStatus,
     setOrderStatus: runtime?.setLastOrderStatus,
-    sheetOpen: open,
+    sheetOpen: Boolean(runtime?.lastOrderId),
   });
+  const tracker = trackerProp || internalTracker;
 
   useEffect(() => {
     if (open && tracker?.refresh) tracker.refresh();
@@ -87,9 +89,9 @@ export default function OrderStatusSheet({ open, onClose, menu, runtime }) {
   if (!open) return null;
 
   const orderId = runtime?.lastOrderId || null;
-  const status = tracker?.status || runtime?.lastOrderStatus || null;
-  const isCancelled = status === "cancelled";
-  const activeIdx = isCancelled ? -1 : status ? stepIndex(status) : -1;
+  const guestStatus = mapBackendToGuestStatus(tracker?.status || runtime?.lastOrderStatus, null);
+  const isCancelled = guestStatus === "cancelled";
+  const activeIdx = isCancelled ? -1 : guestStatus ? guestTimelineIndex(guestStatus) : -1;
 
   return (
     <Modal open={open} onClose={onClose} title={t("notifications.title")} description={t("notifications.subtitle")}>
@@ -131,6 +133,7 @@ export default function OrderStatusSheet({ open, onClose, menu, runtime }) {
               {STEPS.map((step, idx) => {
                 const reached = idx <= activeIdx;
                 const isCurrent = idx === activeIdx;
+                const toastKey = step.key === "delivering" ? "out_for_delivery" : step.key;
                 return (
                   <li key={step.key} className="flex items-start gap-3">
                     <div
@@ -154,7 +157,7 @@ export default function OrderStatusSheet({ open, onClose, menu, runtime }) {
                         {t(`order.status.${step.key}`)}
                       </div>
                       {isCurrent ? (
-                        <div className="mt-0.5 text-xs text-zinc-500">{t(`order.toast.${step.key}`)}</div>
+                        <div className="mt-0.5 text-xs text-zinc-500">{t(`order.toast.${toastKey}`)}</div>
                       ) : null}
                     </div>
                   </li>
@@ -171,7 +174,7 @@ export default function OrderStatusSheet({ open, onClose, menu, runtime }) {
             </div>
           ) : null}
 
-          {!isCancelled && status === "done" ? (
+          {!isCancelled && guestStatus === "done" ? (
             <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"

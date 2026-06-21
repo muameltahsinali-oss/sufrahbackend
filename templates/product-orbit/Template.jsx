@@ -6,6 +6,7 @@ import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import ItemPriceDisplay from "../_shared/parts/ItemPriceDisplay";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
+import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderNotifications";
 import { menuApi } from "../../features/menu/menu.api";
 
 // ─────────────────────────────────────────────
@@ -1279,22 +1280,22 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     });
   }, []);
 
-  // Notifications Tracker in Background
   const tracker = useOrderTracker({
     menuId: menu?.id,
     orderId: runtime?.lastOrderId,
     initialStatus: runtime?.lastOrderStatus,
     setOrderStatus: runtime?.setLastOrderStatus,
     sheetOpen: true,
+    showToast: false,
   });
 
-  const [lastViewedStatus, setLastViewedStatus] = useState(() => {
-    if (typeof window === "undefined" || !menu?.id) return null;
-    try {
-      return window.localStorage.getItem(`safrah:orbit:last_viewed_status:${menu.id}`);
-    } catch {
-      return null;
-    }
+  const { dynamicNotifications, unreadNotifications, markNotificationsRead } = useGuestOrderNotifications({
+    menuId: menu?.id,
+    tracker,
+    lastOrderId: runtime?.lastOrderId,
+    lastOrderPlacedAt: runtime?.lastOrderPlacedAt,
+    isBuilder,
+    storageKeyPrefix: "safrah:orbit:last_viewed_status",
   });
 
   const navTab = useCallback((tab) => {
@@ -1302,15 +1303,10 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     setHistory([tab]);
     setSearchQuery("");
     setActiveIndex(0);
-    if (tab === "notifications" && !isBuilder && tracker.status && menu?.id) {
-      try {
-        window.localStorage.setItem(`safrah:orbit:last_viewed_status:${menu.id}`, tracker.status);
-      } catch {}
-      setLastViewedStatus(tracker.status);
-    }
-  }, [isBuilder, tracker.status, menu]);
+    if (tab === "notifications") markNotificationsRead();
+  }, [markNotificationsRead]);
 
-  // Order status toast
+  // Order status toast (custom in-template UI)
   const { toast: statusToast, showToast, dismissToast } = useOrderStatusToast();
   const prevStatusRef = useRef(null);
 
@@ -1318,70 +1314,17 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     if (!tracker.status || isBuilder || tracker.status === prevStatusRef.current) return;
     prevStatusRef.current = tracker.status;
     const messages = {
-      sent:      { title: 'تم إرسال طلبك بنجاح', message: 'جاري مراجعة الطلب من قبل المطبخ.', emoji: '📝' },
-      accepted:  { title: 'تم قبول طلبك', message: 'طلبك بانتظار التحضير الآن.', emoji: '👍' },
-      preparing: { title: 'طلبك قيد التحضير', message: 'طاهينا يحضّر طبقك بكل حب.', emoji: '🍳' },
-      ready:     { title: 'طلبك جاهز!', message: 'تفضّل، طلبك لذيذ وبانتظارك.', emoji: '🛍️' },
-      done:      { title: 'تم تسليم الطلب', message: 'بالهناء والشفاء! نتطلع لخدمتك.', emoji: '🎉' },
-      cancelled: { title: 'تم إلغاء الطلب', message: 'للأسف تم إلغاء طلبك من قبل المطعم.', emoji: '❌' },
+      sent: { title: "تم إرسال طلبك بنجاح", message: "جاري مراجعة الطلب من قبل المطبخ.", emoji: "📝" },
+      accepted: { title: "تم قبول طلبك", message: "طلبك بانتظار التحضير الآن.", emoji: "👍" },
+      preparing: { title: "طلبك قيد التحضير", message: "طاهينا يحضّر طبقك بكل حب.", emoji: "🍳" },
+      ready: { title: "طلبك جاهز!", message: "تفضّل، طلبك لذيذ وبانتظارك.", emoji: "🛍️" },
+      delivering: { title: "طلبك في الطريق", message: "المندوب في طريقه إليك الآن.", emoji: "🚗" },
+      done: { title: "تم تسليم الطلب", message: "بالهناء والشفاء! نتطلع لخدمتك.", emoji: "🎉" },
+      cancelled: { title: "تم إلغاء الطلب", message: "للأسف تم إلغاء طلبك من قبل المطعم.", emoji: "❌" },
     };
     const info = messages[tracker.status];
     if (info) showToast({ id: tracker.status, ...info });
   }, [tracker.status, isBuilder, showToast]);
-
-  const [timelineNow] = useState(() => Date.now());
-
-  const unreadNotifications =
-    !isBuilder && Boolean(tracker.status) && lastViewedStatus !== tracker.status;
-
-  const dynamicNotifications = useMemo(() => {
-    if (isBuilder || !runtime?.lastOrderId || !tracker.status) return [];
-
-    let activeStatuses = [];
-    if (tracker.status === "cancelled") {
-      activeStatuses = ["cancelled", "sent"];
-    } else {
-      const allOrdered = ["sent", "accepted", "preparing", "ready", "done"];
-      const currentIndex = allOrdered.indexOf(tracker.status);
-      if (currentIndex !== -1) {
-        activeStatuses = allOrdered.slice(0, currentIndex + 1).reverse();
-      } else {
-        activeStatuses = [tracker.status];
-      }
-    }
-
-    const messages = {
-      sent: { title: "تم إرسال الطلب", message: "تم إرسال طلبك بنجاح وجاري مراجعته من قبل المطبخ.", emoji: "📝" },
-      accepted: { title: "تم قبول الطلب", message: "تم قبول طلبك وهو الآن بانتظار التحضير.", emoji: "👍" },
-      preparing: { title: "طلبك قيد التحضير", message: "طاهينا يحضّر طبقك بكل حب الآن.", emoji: "🍳" },
-      ready: { title: "طلبك جاهز للتسليم", message: "طلبك جاهز ولذيذ بانتظارك الآن!", emoji: "🛍️" },
-      done: { title: "تم تسليم الطلب", message: "بالهناء والشفاء! نتطلع لخدمتك مجدداً.", emoji: "🎉" },
-      cancelled: { title: "تم إلغاء الطلب", message: "للأسف، تم إلغاء طلبك من قبل المطعم.", emoji: "❌" },
-    };
-
-    return activeStatuses.map((status) => {
-      const info = messages[status] || { title: "تحديث حالة الطلب", message: "حالة طلبك الحالية: " + status, emoji: "🔔" };
-      let timeStr = "";
-      if (runtime?.lastOrderPlacedAt) {
-        const baseDate = new Date(runtime.lastOrderPlacedAt);
-        const minutesOffset = { sent: 0, accepted: 2, preparing: 5, ready: 15, done: 25, cancelled: 1 };
-        const offset = minutesOffset[status] || 0;
-        const statusTime = new Date(baseDate.getTime() + offset * 60 * 1000);
-        const finalTime = statusTime.getTime() > timelineNow ? new Date(timelineNow) : statusTime;
-        timeStr = finalTime.toLocaleTimeString("ar-EG", { hour: '2-digit', minute: '2-digit' });
-      } else {
-        timeStr = "الآن";
-      }
-
-      return {
-        id: status,
-        title: info.title,
-        message: info.message,
-        emoji: info.emoji,
-        time: timeStr,
-      };
-    });
-  }, [tracker.status, runtime, isBuilder, timelineNow]);
 
   // Swipe gesture hooks (simplified custom swipe detection)
   const touchStartY = useRef(0);

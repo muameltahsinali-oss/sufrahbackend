@@ -5,7 +5,10 @@ import Pusher from "pusher-js";
 import { menuApi } from "../../features/menu/menu.api";
 import QRCode from "qrcode";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
-import { Check, ArrowRight, Phone, Clock } from "lucide-react";
+import { getMallTrackingProgress } from "../../lib/orders/guestStatus";
+import { normalizeOrderStatus } from "../../lib/orders/normalizeOrder";
+
+import { Check, ArrowRight, Phone } from "lucide-react";
 
 function formatTime(dateString) {
   if (!dateString) return "--:--";
@@ -21,14 +24,6 @@ export default function TrackingPage({ runtime }) {
 
   const trackingId = runtime.lastOrderId;
 
-  // Status mapping matching the screenshot's flow
-  const statuses = [
-    { id: "submitted", label: "تم استلام الطلب", timestampKey: "created_at" },
-    { id: "preparing", label: "جاري التحضير", timestampKey: "updated_at" },
-    { id: "ready", label: "جاهز للاستلام", timestampKey: "updated_at" },
-    { id: "completed", label: "تم الاستلام", timestampKey: "updated_at" },
-  ];
-
   const fetchOrder = useCallback(async () => {
     if (!trackingId) return;
     try {
@@ -43,9 +38,15 @@ export default function TrackingPage({ runtime }) {
   }, [trackingId]);
 
   useEffect(() => {
+    if (order?.status) {
+      runtime.setLastOrderStatus(normalizeOrderStatus(order.status));
+    }
+  }, [order?.status, runtime]);
+
+  useEffect(() => {
     fetchOrder();
 
-    if (!trackingId) return;
+    if (!trackingId) return undefined;
 
     let pusher = null;
     let channel = null;
@@ -58,7 +59,7 @@ export default function TrackingPage({ runtime }) {
       try {
         pusher = new Pusher(key, { cluster });
         channel = pusher.subscribe(`public-orders.${trackingId}`);
-        
+
         channel.bind("App\\Events\\OrderStatusUpdated", (data) => {
           if (data?.order) {
             setOrder(data.order);
@@ -71,7 +72,6 @@ export default function TrackingPage({ runtime }) {
         pollInterval = setInterval(fetchOrder, 4000);
       }
     } else {
-      // Fallback to polling if Pusher keys are missing
       pollInterval = setInterval(fetchOrder, 4000);
     }
 
@@ -89,14 +89,6 @@ export default function TrackingPage({ runtime }) {
     };
   }, [trackingId, fetchOrder]);
 
-  // Sync order status back to useOrderRuntime and localStorage
-  useEffect(() => {
-    if (order?.status) {
-      runtime.setLastOrderStatus(order.status);
-    }
-  }, [order?.status, runtime]);
-
-  // Generate QR Code
   useEffect(() => {
     if (order?.id && canvasRef.current) {
       const payload = JSON.stringify({
@@ -127,16 +119,8 @@ export default function TrackingPage({ runtime }) {
     );
   }
 
-  // Map backend status to tracking page status steps
-  const currentStatus = order.status || "pending";
-  let activeIndex = 0;
-  if (currentStatus === "preparing") {
-    activeIndex = 1;
-  } else if (currentStatus === "done" || currentStatus === "ready") {
-    activeIndex = 2; // جاهز للاستلام
-  } else if (currentStatus === "completed" || currentStatus === "cancelled") {
-    activeIndex = 3; // تم الاستلام
-  }
+  const { steps: statuses, activeIndex, isCancelled, isTerminal } = getMallTrackingProgress(order);
+  const progressDenominator = Math.max(1, statuses.length - 1);
 
   const orderTime = formatTime(order.created_at);
   const isCounter = order.fulfillment_type === "counter_pickup";
@@ -164,13 +148,13 @@ export default function TrackingPage({ runtime }) {
           {/* Progress bar active green line */}
           <div 
             className="absolute right-[2.2rem] top-[42px] h-[3px] bg-[#00A082] transition-all duration-700 ease-in-out -z-0 rounded-full"
-            style={{ width: `${(activeIndex / (statuses.length - 1)) * 100}%` }}
+            style={{ width: `${(Math.max(0, activeIndex) / progressDenominator) * 100}%` }}
           ></div>
           
           <div className="flex justify-between relative z-10">
             {statuses.map((status, index) => {
-              const isCompleted = index <= activeIndex;
-              const isActive = index === activeIndex;
+              const isCompleted = !isCancelled && index <= activeIndex;
+              const isActive = !isCancelled && index === activeIndex;
               
               return (
                 <div key={status.id} className="flex flex-col items-center gap-2">
@@ -191,7 +175,7 @@ export default function TrackingPage({ runtime }) {
                     {status.label}
                   </span>
                   <span className="text-[9px] font-bold text-slate-400 min-h-[14px]">
-                    {isCompleted ? formatTime(order[status.timestampKey] || order.created_at) : " "}
+                    {isCompleted ? formatTime(order.updated_at || order.created_at) : " "}
                   </span>
                 </div>
               );
@@ -256,7 +240,7 @@ export default function TrackingPage({ runtime }) {
         </div>
 
         {/* Start New Order Button */}
-        {(order.status === "done" || order.status === "cancelled") && (
+        {(isTerminal || isCancelled) && (
             <button
                 onClick={() => {
                     runtime.clearLastOrder();

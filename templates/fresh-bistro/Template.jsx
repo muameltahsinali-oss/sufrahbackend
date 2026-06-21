@@ -5,6 +5,7 @@ import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import ItemPriceDisplay from "../_shared/parts/ItemPriceDisplay";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
+import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderNotifications";
 import { menuApi } from "../../features/menu/menu.api";
 import SmartBanner from "../_shared/parts/SmartBanner";
 
@@ -528,87 +529,25 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   const [publicReviews, setPublicReviews] = useState([]);
   const [loadingReviews, setLoadingReviews] = useState(false);
 
-  // Live order status tracking in background
   const tracker = useOrderTracker({
     menuId: menu?.id,
     orderId: runtime?.lastOrderId,
     initialStatus: runtime?.lastOrderStatus,
     setOrderStatus: runtime?.setLastOrderStatus,
-    sheetOpen: true, // Always poll in background if order is active
+    sheetOpen: true,
   });
 
-  const [unreadNotifications, setUnreadNotifications] = useState(false);
+  const { dynamicNotifications, unreadNotifications, markNotificationsRead } = useGuestOrderNotifications({
+    menuId: menu?.id,
+    tracker,
+    lastOrderId: runtime?.lastOrderId,
+    lastOrderPlacedAt: runtime?.lastOrderPlacedAt,
+    isBuilder,
+  });
 
-  // Compile dynamic notifications list based on tracker.status history
-  const dynamicNotifications = useMemo(() => {
-    if (isBuilder || !runtime?.lastOrderId || !tracker.status) return [];
-
-    let activeStatuses = [];
-    if (tracker.status === "cancelled") {
-      activeStatuses = ["cancelled", "sent"];
-    } else {
-      const allOrdered = ["sent", "accepted", "preparing", "ready", "done"];
-      const currentIndex = allOrdered.indexOf(tracker.status);
-      if (currentIndex !== -1) {
-        activeStatuses = allOrdered.slice(0, currentIndex + 1).reverse();
-      } else {
-        activeStatuses = [tracker.status];
-      }
-    }
-
-    const messages = {
-      sent: { title: "تم إرسال الطلب", message: "تم إرسال طلبك بنجاح وجاري مراجعته من قبل المطعم.", emoji: "📝" },
-      accepted: { title: "تم قبول الطلب", message: "تم قبول طلبك من قبل المطعم وهو الآن بانتظار التحضير.", emoji: "👍" },
-      preparing: { title: "طلبك قيد التحضير", message: "طلبك قيد التحضير في المطبخ الآن.", emoji: "🍳" },
-      ready: { title: "طلبك جاهز للتسليم", message: "طلبك جاهز للتسليم الآن! بالهناء والشفاء.", emoji: "🛍️" },
-      done: { title: "تم تسليم الطلب", message: "تم تسليم الطلب بنجاح. شكراً لطلبك!", emoji: "🎉" },
-      cancelled: { title: "تم إلغاء الطلب", message: "للأسف، تم إلغاء طلبك من قبل المطعم.", emoji: "❌" },
-    };
-
-    return activeStatuses.map((status) => {
-      const info = messages[status] || { title: "تحديث حالة الطلب", message: "حالة طلبك الحالية: " + status, emoji: "🔔" };
-      let timeStr = "";
-      if (runtime?.lastOrderPlacedAt) {
-        const baseDate = new Date(runtime.lastOrderPlacedAt);
-        const minutesOffset = { sent: 0, accepted: 2, preparing: 5, ready: 15, done: 25, cancelled: 1 };
-        const offset = minutesOffset[status] || 0;
-        const statusTime = new Date(baseDate.getTime() + offset * 60 * 1000);
-        const finalTime = statusTime.getTime() > Date.now() ? new Date() : statusTime;
-        timeStr = finalTime.toLocaleTimeString("ar-EG", { hour: '2-digit', minute: '2-digit' });
-      } else {
-        timeStr = "الآن";
-      }
-
-      return {
-        id: status,
-        title: info.title,
-        message: info.message,
-        emoji: info.emoji,
-        time: timeStr,
-      };
-    });
-  }, [tracker.status, runtime?.lastOrderId, runtime?.lastOrderPlacedAt, isBuilder]);
-
-  // Handle unread notification indicator based on tracker.status changes
   useEffect(() => {
-    if (isBuilder || !tracker.status || !menu?.id) return;
-    try {
-      const lastViewed = window.localStorage.getItem(`safrah:last_viewed_status:${menu.id}`);
-      if (lastViewed !== tracker.status) {
-        setUnreadNotifications(true);
-      } else {
-        setUnreadNotifications(false);
-      }
-    } catch {}
-  }, [tracker.status, menu?.id, isBuilder]);
-
-  // Handle unread clearance when opening notifications tab
-  useEffect(() => {
-    if (activeTab === "notifications" && !isBuilder && tracker.status && menu?.id) {
-       try { window.localStorage.setItem(`safrah:last_viewed_status:${menu.id}`, tracker.status); } catch {}
-       setUnreadNotifications(false);
-    }
-  }, [activeTab, tracker.status, menu?.id, isBuilder]);
+    if (activeTab === "notifications") markNotificationsRead();
+  }, [activeTab, markNotificationsRead]);
 
   useEffect(() => {
     if (activeTab === "reviews" && menu?.id) {

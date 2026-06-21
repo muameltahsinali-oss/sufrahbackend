@@ -2,6 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import { cn } from "../../../components/ui/cn";
+import { useOrderTracker } from "../../../components/menu/useOrderTracker";
+import { isTerminalGuestStatus } from "../../../lib/orders/guestStatus";
 import { useFlatItems } from "../hooks/useFlatItems";
 import { useScrollSpy } from "../hooks/useScrollSpy";
 import { useTabsCategories } from "../hooks/useTabsCategories";
@@ -15,6 +17,7 @@ import TemplateBottomNav from "../parts/TemplateBottomNav";
 import AboutRestaurantSheet from "../parts/AboutRestaurantSheet";
 import ReviewsSheet from "../parts/ReviewsSheet";
 import SearchSheet from "../parts/SearchSheet";
+import OrderStatusSheet from "../parts/OrderStatusSheet";
 import { renderUniversalSection } from "../parts/renderUniversalSection";
 
 const DEFAULT_BOTTOM_ITEMS = [
@@ -61,6 +64,7 @@ export default function StandardMenuShell({
   const [aboutOpen, setAboutOpen] = useState(false);
   const [reviewsOpen, setReviewsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [orderSheetOpen, setOrderSheetOpen] = useState(false);
   const homeRef = useRef(null);
   const categoriesRef = useRef(null);
   const footerRef = useRef(null);
@@ -70,6 +74,19 @@ export default function StandardMenuShell({
     if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  const orderTracker = useOrderTracker({
+    menuId: menu?.id,
+    orderId: runtime?.lastOrderId,
+    initialStatus: runtime?.lastOrderStatus,
+    setOrderStatus: runtime?.setLastOrderStatus,
+    sheetOpen: Boolean(runtime?.lastOrderId),
+  });
+
+  const showOrderTrackButton =
+    Boolean(runtime?.lastOrderId) &&
+    orderTracker.status &&
+    !isTerminalGuestStatus(orderTracker.status);
+
   function handleBottomNav({ key, target }) {
     const t = String(target || key || "").toLowerCase();
     if (t === "home" || t === "hero") smoothTo(homeRef);
@@ -77,6 +94,9 @@ export default function StandardMenuShell({
     else if (t === "search") setSearchOpen(true);
     else if (t === "about") setAboutOpen(true);
     else if (t === "reviews") setReviewsOpen(true);
+    else if (t === "notifications" || t === "orders" || t === "tracking" || t === "order") {
+      setOrderSheetOpen(true);
+    }
     else if (t === "cart") {
       if (runtime?.orderingEnabled && runtime?.setCheckoutOpen) runtime.setCheckoutOpen(true);
       else smoothTo(categoriesRef, homeRef);
@@ -258,6 +278,27 @@ export default function StandardMenuShell({
         onSelect={(item) => {
           if (item?.id && runtime?.openItemDetail) runtime.openItemDetail(String(item.id));
         }}
+      />
+
+      {showOrderTrackButton ? (
+        <button
+          type="button"
+          onClick={() => setOrderSheetOpen(true)}
+          className={cn(
+            "fixed bottom-24 left-1/2 z-40 -translate-x-1/2 rounded-full px-4 py-2 text-xs font-bold shadow-lg transition hover:scale-[1.02]",
+            tone === "dark" ? "bg-white text-zinc-950" : "bg-zinc-900 text-white",
+          )}
+        >
+          تتبع الطلب
+        </button>
+      ) : null}
+
+      <OrderStatusSheet
+        open={orderSheetOpen}
+        onClose={() => setOrderSheetOpen(false)}
+        menu={menu}
+        runtime={runtime}
+        tracker={orderTracker}
       />
     </div>
   );

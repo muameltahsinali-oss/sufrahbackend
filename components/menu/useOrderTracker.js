@@ -1,140 +1,115 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Pusher from "pusher-js";
 import { menuApi } from "../../features/menu/menu.api";
 import { useToastStore } from "../ui/toastStore";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { normalizeOrderStatus } from "../../lib/orders/normalizeOrder";
+import {
+  isTerminalGuestStatus,
+  mapBackendToGuestStatus,
+  pickOrderStatus,
+  toastKeyForBackendStatus,
+} from "../../lib/orders/guestStatus";
 
-/**
- * Map backend order statuses to the guest UX timeline
- * (sent → accepted → preparing → ready → done).
- */
-const STATUS_MAP = new Map([
-  ["submitted", "sent"],
-  ["payment_pending", "sent"],
-  ["pending", "sent"],
-  ["sent", "sent"],
-  ["new", "sent"],
-  ["received", "sent"],
-  ["queued", "sent"],
-  ["paid", "accepted"],
-  ["accepted", "accepted"],
-  ["approved", "accepted"],
-  ["confirmed", "accepted"],
-  ["preparing", "preparing"],
-  ["in_progress", "preparing"],
-  ["cooking", "preparing"],
-  ["ready", "ready"],
-  ["awaiting_pickup", "ready"],
-  ["out_for_delivery", "ready"],
-  ["completed", "done"],
-  ["done", "done"],
-  ["delivered", "done"],
-  ["enjoy", "done"],
-  ["closed", "done"],
-  ["cancelled", "cancelled"],
-  ["canceled", "cancelled"],
-  ["rejected", "cancelled"],
-  ["failed", "cancelled"],
-]);
-
-const TOAST_KEY_BY_RAW = {
-  submitted: "sent",
-  payment_pending: "payment_pending",
-  paid: "paid",
-  preparing: "preparing",
-  ready: "ready",
-  out_for_delivery: "out_for_delivery",
-  completed: "done",
-  cancelled: "cancelled",
-};
-
-const TERMINAL_STATUSES = new Set(["done", "cancelled"]);
-
-function normalizeStatus(raw, fallback) {
-  if (!raw) return fallback || "sent";
-  const key = normalizeOrderStatus(raw);
-  if (STATUS_MAP.has(key)) return STATUS_MAP.get(key);
-  return fallback || "sent";
-}
-
-function pickStatus(payload) {
-  if (!payload || typeof payload !== "object") return null;
-  const candidates = [
-    payload.status,
-    payload.data?.status,
-    payload.order?.status,
-    payload.data?.order?.status,
-  ];
-  for (const c of candidates) {
-    if (c) return String(c);
-  }
-  return null;
-}
-
-function toastKeyForRaw(rawStatus) {
-  const key = normalizeOrderStatus(rawStatus);
-  return TOAST_KEY_BY_RAW[key] || normalizeStatus(key, "sent");
-}
+const ORDER_UPDATE_EVENTS = [
+  "App\\Events\\OrderStatusUpdated",
+  "OrderStatusUpdated",
+  "order.status_updated",
+  "order.updated",
+  "OrderUpdated",
+];
 
 const POLL_INTERVAL_MS = 10_000;
 
+async function fetchPublicOrder(orderId, menuId) {
+  try {
+    return await menuApi.getPublicTrackingOrder(orderId);
+  } catch (err) {
+    const status = err?.status;
+    if (status === 404 || status === 405) {
+      return menuApi.getPublicOrder(orderId, menuId);
+    }
+    throw err;
+  }
+}
+
 /**
- * Live tracker for a single guest order. Polls only while `sheetOpen`
- * is true (or once on mount when an order id is available). Pushes a
- * toast on every status transition and persists the latest known
- * status back through the optional `setOrderStatus` setter.
+ * Live tracker for a single guest order. Subscribes to Pusher when available,
+ * polls while the order is active, and keeps cashier statuses in sync with
+ * guest notifications.
  */
-export function useOrderTracker({ menuId, orderId, initialStatus, setOrderStatus, sheetOpen }) {
+export function useOrderTracker({
+  menuId,
+  orderId,
+  initialStatus,
+  setOrderStatus,
+  sheetOpen,
+  showToast = true,
+}) {
   const { t } = useI18n();
   const pushToast = useToastStore((s) => s.push);
-  const [status, setStatus] = useState(() => normalizeStatus(initialStatus, "sent"));
+  const [status, setStatus] = useState(() => mapBackendToGuestStatus(initialStatus, "sent"));
+  const [rawStatus, setRawStatus] = useState(() => normalizeOrderStatus(initialStatus));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [lastCheckedAt, setLastCheckedAt] = useState(0);
-  const lastStatusRef = useRef(status);
-  const lastRawStatusRef = useRef(normalizeOrderStatus(initialStatus));
+  const lastGuestStatusRef = useRef(status);
+  const lastRawStatusRef = useRef(rawStatus);
   const initialFetchedRef = useRef(false);
+  const skipNextToastRef = useRef(true);
 
   useEffect(() => {
-    const next = normalizeStatus(initialStatus, status);
-    if (next !== lastStatusRef.current) {
-      lastStatusRef.current = next;
-      setStatus(next);
-    }
-    lastRawStatusRef.current = normalizeOrderStatus(initialStatus);
-  }, [initialStatus]); // eslint-disable-line react-hooks/exhaustive-deps
+    const nextGuest = mapBackendToGuestStatus(initialStatus, lastGuestStatusRef.current || "sent");
+    const nextRaw = normalizeOrderStatus(initialStatus);
+    lastGuestStatusRef.current = nextGuest;
+    lastRawStatusRef.current = nextRaw;
+    setStatus(nextGuest);
+    setRawStatus(nextRaw);
+  }, [initialStatus]);
 
   useEffect(() => {
     initialFetchedRef.current = false;
+    skipNextToastRef.current = true;
   }, [orderId, menuId]);
+
+  const applyStatusUpdate = useCallback(
+    (raw) => {
+      if (!raw) return;
+      const rawNormalized = normalizeOrderStatus(raw);
+      const mapped = mapBackendToGuestStatus(rawNormalized, lastGuestStatusRef.current || "sent");
+      setLastCheckedAt(Date.now());
+
+      const rawChanged = rawNormalized !== lastRawStatusRef.current;
+      const mappedChanged = mapped !== lastGuestStatusRef.current;
+      if (!rawChanged && !mappedChanged) return;
+
+      lastRawStatusRef.current = rawNormalized;
+      lastGuestStatusRef.current = mapped;
+      setRawStatus(rawNormalized);
+      setStatus(mapped);
+      setOrderStatus?.(rawNormalized);
+
+      if (showToast && !skipNextToastRef.current) {
+        const toastKey = toastKeyForBackendStatus(rawNormalized);
+        pushToast({
+          title: t(`order.toast.${toastKey}`),
+          variant: mapped === "cancelled" ? "danger" : "success",
+        });
+      }
+      skipNextToastRef.current = false;
+    },
+    [pushToast, setOrderStatus, showToast, t],
+  );
 
   const fetchOnce = useCallback(async () => {
     if (!orderId) return;
     setLoading(true);
     setError("");
     try {
-      const res = await menuApi.getPublicOrder(orderId, menuId);
-      const raw = pickStatus(res);
-      const rawNormalized = raw ? normalizeOrderStatus(raw) : lastRawStatusRef.current;
-      const mapped = normalizeStatus(raw, lastStatusRef.current || "sent");
-      setLastCheckedAt(Date.now());
-
-      const rawChanged = rawNormalized !== lastRawStatusRef.current;
-      const mappedChanged = mapped !== lastStatusRef.current;
-
-      if (rawChanged || mappedChanged) {
-        lastRawStatusRef.current = rawNormalized;
-        lastStatusRef.current = mapped;
-        setStatus(mapped);
-        setOrderStatus?.(mapped);
-        const toastKey = toastKeyForRaw(rawNormalized);
-        pushToast({
-          title: t(`order.toast.${toastKey}`),
-          variant: mapped === "cancelled" ? "danger" : "success",
-        });
-      }
+      const res = await fetchPublicOrder(orderId, menuId);
+      applyStatusUpdate(pickStatus(res));
     } catch (err) {
       const raw = String(err?.message || "").trim();
       const looksMissingRoute =
@@ -145,28 +120,74 @@ export function useOrderTracker({ menuId, orderId, initialStatus, setOrderStatus
     } finally {
       setLoading(false);
     }
-  }, [menuId, orderId, pushToast, setOrderStatus, t]);
+  }, [applyStatusUpdate, menuId, orderId, t]);
+
+  const trackingEnabled =
+    Boolean(orderId) &&
+    !isTerminalGuestStatus(lastGuestStatusRef.current) &&
+    sheetOpen !== false;
 
   useEffect(() => {
-    if (!orderId) return undefined;
+    if (!orderId || !trackingEnabled) return undefined;
+
     if (!initialFetchedRef.current) {
       initialFetchedRef.current = true;
       fetchOnce();
     }
-    if (!sheetOpen) return undefined;
-    if (TERMINAL_STATUSES.has(lastStatusRef.current)) return undefined;
-    const id = window.setInterval(() => {
-      if (TERMINAL_STATUSES.has(lastStatusRef.current)) {
-        window.clearInterval(id);
+
+    const pollId = window.setInterval(() => {
+      if (isTerminalGuestStatus(lastGuestStatusRef.current)) {
+        window.clearInterval(pollId);
         return;
       }
       fetchOnce();
     }, POLL_INTERVAL_MS);
-    return () => window.clearInterval(id);
-  }, [orderId, sheetOpen, fetchOnce]);
+
+    return () => window.clearInterval(pollId);
+  }, [orderId, trackingEnabled, fetchOnce]);
+
+  useEffect(() => {
+    if (!orderId || !trackingEnabled) return undefined;
+
+    const key = process.env.NEXT_PUBLIC_PUSHER_KEY;
+    const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
+    if (!key || !cluster) return undefined;
+
+    let pusher = null;
+    let channel = null;
+
+    try {
+      pusher = new Pusher(key, { cluster });
+      channel = pusher.subscribe(`public-orders.${orderId}`);
+
+      const handleEvent = (data) => {
+        const nextRaw = pickOrderStatus(data?.order) || pickOrderStatus(data);
+        if (nextRaw) {
+          applyStatusUpdate(nextRaw);
+          return;
+        }
+        fetchOnce();
+      };
+
+      for (const eventName of ORDER_UPDATE_EVENTS) {
+        channel.bind(eventName, handleEvent);
+      }
+    } catch (err) {
+      console.error("Guest order Pusher connect failed:", err);
+    }
+
+    return () => {
+      if (channel) {
+        channel.unbind_all();
+        pusher?.unsubscribe(`public-orders.${orderId}`);
+      }
+      pusher?.disconnect();
+    };
+  }, [orderId, trackingEnabled, applyStatusUpdate, fetchOnce]);
 
   return {
     status,
+    rawStatus,
     loading,
     error,
     lastCheckedAt,
