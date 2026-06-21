@@ -8,7 +8,7 @@ import OrdersHeader from "./OrdersHeader";
 import OrdersInboxSection from "./OrdersInboxSection";
 import { useOrdersPage } from "./useOrdersPage";
 
-export default function OrdersWorkspace({ settingsHref = "/dashboard/menu/settings" }) {
+export default function OrdersWorkspace() {
   const {
     t,
     locale,
@@ -45,13 +45,7 @@ export default function OrdersWorkspace({ settingsHref = "/dashboard/menu/settin
         unlockAudio();
       }}
     >
-      <OrdersHeader
-        t={t}
-        loading={loading}
-        hasOrders={hasOrders}
-        onRefresh={() => fetchOrders()}
-        settingsHref={settingsHref}
-      />
+      <OrdersHeader t={t} />
 
       <OrdersFilterBar filterId={filterId} onFilterChange={setFilterId} counts={filterCounts} t={t} />
 
