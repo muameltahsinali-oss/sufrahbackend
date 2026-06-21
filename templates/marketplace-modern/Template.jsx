@@ -417,15 +417,17 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 }
 
 
-const MARKETPLACE_DOCK_PAGES = [
-  { id: "home", meta: { type: "home", icon: "home", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.home"), navigationOrder: 1 } },
-  { id: "categories", meta: { type: "categories", icon: "grid", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.categories"), navigationOrder: 2 } },
-  { id: "offers", meta: { type: "offers", icon: "tag", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.reviews"), navigationOrder: 3 } },
-  { id: "favorites", meta: { type: "favorites", icon: "heart", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.favorites"), navigationOrder: 4 } },
-  { id: "cart", meta: { type: "cart", icon: "shopping-bag", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.cart"), navigationOrder: 5 } },
-];
+function marketplaceDockPages(t) {
+  return [
+    { id: "home", meta: { type: "home", icon: "home", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.home"), navigationOrder: 1 } },
+    { id: "categories", meta: { type: "categories", icon: "grid", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.categories"), navigationOrder: 2 } },
+    { id: "offers", meta: { type: "offers", icon: "tag", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.reviews"), navigationOrder: 3 } },
+    { id: "favorites", meta: { type: "favorites", icon: "heart", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.favorites"), navigationOrder: 4 } },
+    { id: "cart", meta: { type: "cart", icon: "shopping-bag", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.cart"), navigationOrder: 5 } },
+  ];
+}
 
-function normalizeDockPage(page) {
+function normalizeDockPage(page, t) {
   if (page.id === "offers") {
     return {
       ...page,
@@ -439,15 +441,15 @@ function normalizeDockPage(page) {
   return page;
 }
 
-function resolveDockPages(settingsPages) {
+function resolveDockPages(settingsPages, t) {
   const rawPages = Array.isArray(settingsPages) ? settingsPages : [];
   const navPages = rawPages.filter((p) => p && p.meta?.navigation !== false);
   const source =
     navPages.length >= 2
       ? navPages
-      : MARKETPLACE_DOCK_PAGES;
+      : marketplaceDockPages(t);
   return source
-    .map(normalizeDockPage)
+    .map((page) => normalizeDockPage(page, t))
     .sort(
       (a, b) =>
         Number(a.meta?.navigationOrder || 0) - Number(b.meta?.navigationOrder || 0),
@@ -458,7 +460,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const { t, dir, locale } = useI18n();
   const primaryColor = settings.primaryColor || "#FF4500";
   const secondaryColor = settings.secondaryColor || "#FF8C00";
-  const pages = useMemo(() => resolveDockPages(settings.pages), [settings.pages]);
+  const pages = useMemo(() => resolveDockPages(settings.pages, t), [settings.pages, t]);
   const logoUrl = menu?.settings?.logo || settings?.logo || menu?.logo;
   
   // App State

@@ -1450,7 +1450,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
         <button
           onClick={() => setShowCategoryPicker(true)}
           className="w-9 h-9 flex items-center justify-center text-gray-500 active:scale-95 transition-transform"
-          aria-label=t("menu.nav.categories")
+          aria-label={t("menu.nav.categories")}
         >
           <MenuIcon className="w-[19px] h-[19px]" />
         </button>
@@ -1465,7 +1465,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
         <button
           onClick={() => navigateTo("cart")}
           className="relative w-9 h-9 flex items-center justify-center text-gray-700 active:scale-95 transition-transform"
-          aria-label=t("menu.nav.cart")
+          aria-label={t("menu.nav.cart")}
         >
           <CartOutlineIcon className="w-[20px] h-[20px]" />
           {cartCount > 0 ? (

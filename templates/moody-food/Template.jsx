@@ -777,7 +777,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
               type="text"
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
-              placeholder=placeholder={t("menu.search.placeholder")}
+              placeholder={t("menu.search.placeholder")}
               className="w-full rounded-full pr-12 pl-4 py-3.5 text-sm font-semibold outline-none shadow-lg"
               style={{ backgroundColor: theme.searchBg, color: theme.searchText, border: `1px solid ${theme.cardBorder}` }}
             />
