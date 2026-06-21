@@ -165,6 +165,35 @@ function createOrderIdempotencyKey(menuId) {
   return `order-${safeMenuId}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function sortPayloadRecursively(value) {
+  if (Array.isArray(value)) {
+    return value.map(sortPayloadRecursively);
+  }
+  if (value && typeof value === "object") {
+    return Object.keys(value)
+      .sort()
+      .reduce((acc, key) => {
+        acc[key] = sortPayloadRecursively(value[key]);
+        return acc;
+      }, {});
+  }
+  return value;
+}
+
+function orderPayloadFingerprint(payload) {
+  return JSON.stringify(sortPayloadRecursively(payload));
+}
+
+function resolveOrderIdempotencyKey(menuId, payload, keyRef, fingerprintRef) {
+  const fingerprint = orderPayloadFingerprint(payload);
+  if (fingerprintRef.current === fingerprint && keyRef.current) {
+    return keyRef.current;
+  }
+  fingerprintRef.current = fingerprint;
+  keyRef.current = createOrderIdempotencyKey(menuId);
+  return keyRef.current;
+}
+
 function buildWhatsAppMessage({
   name,
   phone,
@@ -292,6 +321,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     setWaLink("");
     setError("");
     idempotencyKeyRef.current = "";
+    idempotencyPayloadFingerprintRef.current = "";
   }, []);
 
   const dismissCheckoutSuccess = useCallback(() => {
@@ -316,6 +346,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
   const [submittedAt] = useState(() => Date.now());
   const requestRef = useRef(null);
   const idempotencyKeyRef = useRef("");
+  const idempotencyPayloadFingerprintRef = useRef("");
 
   const [lastOrderId, setLastOrderIdState] = useState("");
   const [lastOrderStatus, setLastOrderStatusState] = useState("");
@@ -784,13 +815,16 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
         submitted_at: submittedAt,
       };
 
-      if (!idempotencyKeyRef.current) {
-        idempotencyKeyRef.current = createOrderIdempotencyKey(menu?.id);
-      }
+      const idempotencyKey = resolveOrderIdempotencyKey(
+        menu?.id,
+        payload,
+        idempotencyKeyRef,
+        idempotencyPayloadFingerprintRef,
+      );
 
       const placedResponse = await menuApi.placePublicOrder(payload, {
         signal: requestRef.current.signal,
-        idempotencyKey: idempotencyKeyRef.current,
+        idempotencyKey,
       });
 
       const newOrderId = extractOrderId(placedResponse);
@@ -847,6 +881,11 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
     } catch (e) {
       if (e?.name !== "AbortError") {
         const code = e?.payload?.code;
+        const message = String(e?.message || "");
+        if (e?.status === 409 && /idempotency-key/i.test(message)) {
+          idempotencyKeyRef.current = "";
+          idempotencyPayloadFingerprintRef.current = "";
+        }
         if (code === "orders_paused") {
           setError(t("checkout.hint.closed"));
         } else if (code === "outside_delivery_zone") {
