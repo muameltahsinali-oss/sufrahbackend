@@ -122,10 +122,9 @@ export function useOrderTracker({
     }
   }, [applyStatusUpdate, menuId, orderId, t]);
 
-  const trackingEnabled =
-    Boolean(orderId) &&
-    !isTerminalGuestStatus(lastGuestStatusRef.current) &&
-    sheetOpen !== false;
+  const trackingEnabled = Boolean(orderId) && sheetOpen !== false;
+  const pollingEnabled =
+    trackingEnabled && !isTerminalGuestStatus(lastGuestStatusRef.current);
 
   useEffect(() => {
     if (!orderId || !trackingEnabled) return undefined;
@@ -134,6 +133,8 @@ export function useOrderTracker({
       initialFetchedRef.current = true;
       fetchOnce();
     }
+
+    if (!pollingEnabled) return undefined;
 
     const pollId = window.setInterval(() => {
       if (isTerminalGuestStatus(lastGuestStatusRef.current)) {
@@ -144,10 +145,10 @@ export function useOrderTracker({
     }, POLL_INTERVAL_MS);
 
     return () => window.clearInterval(pollId);
-  }, [orderId, trackingEnabled, fetchOnce]);
+  }, [orderId, trackingEnabled, pollingEnabled, fetchOnce]);
 
   useEffect(() => {
-    if (!orderId || !trackingEnabled) return undefined;
+    if (!orderId || !pollingEnabled) return undefined;
 
     const key = process.env.NEXT_PUBLIC_PUSHER_KEY;
     const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
@@ -183,7 +184,7 @@ export function useOrderTracker({
       }
       pusher?.disconnect();
     };
-  }, [orderId, trackingEnabled, applyStatusUpdate, fetchOnce]);
+  }, [orderId, pollingEnabled, applyStatusUpdate, fetchOnce]);
 
   return {
     status,

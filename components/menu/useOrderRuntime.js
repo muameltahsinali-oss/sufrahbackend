@@ -47,6 +47,79 @@ function writePersistedLastOrder(menuId, payload) {
   }
 }
 
+function cartStorageKey(menuId) {
+  return `safrah:cart:${String(menuId ?? "unknown")}`;
+}
+
+function readPersistedCart(menuId) {
+  if (typeof window === "undefined" || !menuId) return [];
+  try {
+    const raw = window.localStorage.getItem(cartStorageKey(menuId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePersistedCart(menuId, lines) {
+  if (typeof window === "undefined" || !menuId) return;
+  try {
+    if (!Array.isArray(lines) || lines.length === 0) {
+      window.localStorage.removeItem(cartStorageKey(menuId));
+      return;
+    }
+    window.localStorage.setItem(cartStorageKey(menuId), JSON.stringify(lines));
+  } catch {
+    /* localStorage may be disabled */
+  }
+}
+
+function normalizePersistedCartLine(line) {
+  if (!line || typeof line !== "object") return null;
+  const itemId = String(line.itemId ?? "").trim();
+  const quantity = Number(line.quantity ?? 0);
+  if (!itemId || quantity <= 0) return null;
+  return {
+    id: String(line.id || `${itemId}-${Date.now()}`),
+    key: String(line.key || itemId),
+    itemId,
+    optionIds: Array.isArray(line.optionIds)
+      ? [...new Set(line.optionIds.map((id) => Number(id)).filter(Number.isFinite))]
+      : [],
+    preferences:
+      line.preferences && typeof line.preferences === "object" && !Array.isArray(line.preferences)
+        ? line.preferences
+        : {},
+    quantity: Math.min(99, Math.max(1, Math.floor(quantity))),
+  };
+}
+
+function sanitizeCartForMenu(lines, itemsFlat) {
+  if (!itemsFlat || itemsFlat.size === 0) return [];
+  const out = [];
+  for (const raw of lines || []) {
+    const line = normalizePersistedCartLine(raw);
+    if (!line || !itemsFlat.has(line.itemId)) continue;
+    out.push(line);
+  }
+  return out;
+}
+
+function readInitialLastOrder(menuId) {
+  if (typeof window === "undefined" || !menuId) {
+    return { id: "", status: "", placedAt: 0 };
+  }
+  const persisted = readPersistedLastOrder(menuId);
+  if (!persisted?.id) return { id: "", status: "", placedAt: 0 };
+  return {
+    id: String(persisted.id),
+    status: String(persisted.lastStatus || persisted.status || "submitted").toLowerCase(),
+    placedAt: Number(persisted.placedAt || 0),
+  };
+}
+
 function extractOrderId(response) {
   if (!response || typeof response !== "object") return null;
   const candidates = [
@@ -294,6 +367,8 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
   }, [categories, lightweight]);
 
   const [cartLinesState, setCartLinesState] = useState([]);
+  const cartLoadedForMenuRef = useRef(null);
+  const cartPersistReadyRef = useRef(false);
   const [checkoutOpen, setCheckoutOpenState] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [customizingItemId, setCustomizingItemId] = useState("");
@@ -360,25 +435,43 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
   const [lastOrderPlacedAt, setLastOrderPlacedAt] = useState(0);
 
   useEffect(() => {
-    if (lightweight) return;
-    const persisted = readPersistedLastOrder(menu?.id);
-    if (persisted) {
-      setLastOrderIdState(String(persisted.id));
-      const status = String(persisted.lastStatus || persisted.status || "sent").toLowerCase();
-      setLastOrderStatusState(status);
-      const placedAt = Number(persisted.placedAt || 0);
-      setLastOrderPlacedAt(placedAt);
+    cartLoadedForMenuRef.current = null;
+    cartPersistReadyRef.current = false;
+  }, [menu?.id]);
 
-      // Restore active/recent tracking view on page reload/mount (mall experience only)
-      const isRecent = Date.now() - placedAt < 7200000; // 2 hours
-      if (isMallOrderFlow && status !== "cancelled" && status !== "declined" && isRecent) {
-        setMallView("tracking");
-        setMallActiveTab("cart");
-      }
-    } else {
-      setLastOrderIdState("");
-      setLastOrderStatusState("");
-      setLastOrderPlacedAt(0);
+  useEffect(() => {
+    if (lightweight || !menu?.id || itemsFlat.size === 0) return;
+    const menuKey = String(menu.id);
+    if (cartLoadedForMenuRef.current === menuKey) return;
+    cartLoadedForMenuRef.current = menuKey;
+    cartPersistReadyRef.current = false;
+    const stored = readPersistedCart(menu.id);
+    setCartLinesState(sanitizeCartForMenu(stored, itemsFlat));
+    cartPersistReadyRef.current = true;
+  }, [menu?.id, itemsFlat, lightweight]);
+
+  useEffect(() => {
+    if (lightweight || !menu?.id || !cartPersistReadyRef.current) return;
+    writePersistedCart(menu.id, cartLinesState);
+  }, [cartLinesState, menu?.id, lightweight]);
+
+  useEffect(() => {
+    if (lightweight) return;
+    const next = readInitialLastOrder(menu?.id);
+    setLastOrderIdState(next.id);
+    setLastOrderStatusState(next.status);
+    setLastOrderPlacedAt(next.placedAt);
+
+    const isRecent = Date.now() - next.placedAt < 7200000;
+    if (
+      isMallOrderFlow &&
+      next.id &&
+      next.status !== "cancelled" &&
+      next.status !== "declined" &&
+      isRecent
+    ) {
+      setMallView("tracking");
+      setMallActiveTab("cart");
     }
   }, [menu?.id, lightweight, isMallOrderFlow]);
 
@@ -677,6 +770,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
 
   function clearCart() {
     setCartLinesState([]);
+    if (!lightweight && menu?.id) writePersistedCart(menu.id, null);
   }
 
   const isDineInLegacy = isDineIn;
