@@ -10,6 +10,7 @@ import LeadsKanban from "../../../components/sales/LeadsKanban";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { ConvertLeadModal } from "../../../components/sales/ConvertLeadModal";
 import { LostReasonModal } from "../../../components/sales/LostReasonModal";
+import { SALES_LEAD_STATUSES, canTransitionLeadStatus, formatLeadCrmError } from "../../../lib/crm/leadTransitions";
 
 export default function SalesLeadsPage() {
   const { t } = useI18n();
@@ -45,7 +46,7 @@ export default function SalesLeadsPage() {
   const [losingLead, setLosingLead] = useState(null);
   const [lostSaving, setLostSaving] = useState(false);
 
-  const statuses = ["new", "contacted", "visit_scheduled", "demo_done", "won", "lost"];
+  const statuses = SALES_LEAD_STATUSES;
   const statusOptions = statuses.map((id) => ({ id, label: t(`sales.lead.status.${id}`) }));
   const queryStatus = String(searchParams?.get("status") || "");
   const shouldOpenCreate = searchParams?.get("new") === "1";
@@ -71,7 +72,8 @@ export default function SalesLeadsPage() {
   function buildKanbanParams(extra = {}) {
     const params = {
       per_column: 50,
-      columns: statuses.join(","),
+      columns: filters.status || statuses.join(","),
+      status: filters.status || undefined,
       assigned_rep_id: filters.assigned_rep_id || undefined,
       zone_id: filters.zone_id || undefined,
       lead_type: filters.lead_type || undefined,
@@ -187,6 +189,11 @@ export default function SalesLeadsPage() {
     const lead = leads.find((it) => it.id === leadId);
     if (!lead || lead.status === status) return;
 
+    if (!canTransitionLeadStatus(lead.status, status, { isManager: true })) {
+      pushToast({ variant: "danger", message: t("sales.lead.error.invalidTransition") });
+      return;
+    }
+
     if (status === "lost") {
       setLosingLead(lead);
       setLostModalOpen(true);
@@ -202,9 +209,8 @@ export default function SalesLeadsPage() {
         pushToast({ variant: "success", message: t("sales.leads.toast.statusUpdated") });
         openConvertModal({ ...lead, status });
       } catch (e) {
-        const message = e?.message || t("sales.error.save");
+        const message = formatLeadCrmError(e, t);
         setLeads((prev) => prev.map((item) => (item.id === leadId ? { ...item, status: lead.status } : item)));
-        setError(message);
         pushToast({ variant: "danger", message });
       } finally {
         setMovingLeadId(0);
@@ -213,15 +219,13 @@ export default function SalesLeadsPage() {
     }
 
     setMovingLeadId(leadId);
-    setError("");
     setLeads((prev) => prev.map((item) => (item.id === leadId ? { ...item, status } : item)));
     try {
       await salesApi.updateLead(leadId, { status });
       pushToast({ variant: "success", message: t("sales.leads.toast.statusUpdated") });
     } catch (e) {
-      const message = e?.message || t("sales.error.save");
+      const message = formatLeadCrmError(e, t);
       setLeads((prev) => prev.map((item) => (item.id === leadId ? { ...item, status: lead.status } : item)));
-      setError(message);
       pushToast({ variant: "danger", message });
     } finally {
       setMovingLeadId(0);
@@ -231,7 +235,6 @@ export default function SalesLeadsPage() {
   async function confirmLostLead(payload) {
     if (!losingLead || lostSaving) return;
     setLostSaving(true);
-    setError("");
     setLeads((prev) => prev.map((item) => (item.id === losingLead.id ? { ...item, status: "lost" } : item)));
     try {
       await salesApi.updateLead(losingLead.id, { status: "lost", ...payload });
@@ -240,11 +243,10 @@ export default function SalesLeadsPage() {
       setLosingLead(null);
       await load();
     } catch (e) {
-      const message = e?.message || t("sales.error.save");
+      const message = formatLeadCrmError(e, t);
       setLeads((prev) =>
         prev.map((item) => (item.id === losingLead.id ? { ...item, status: losingLead.status } : item)),
       );
-      setError(message);
       pushToast({ variant: "danger", message });
     } finally {
       setLostSaving(false);
@@ -451,6 +453,10 @@ export default function SalesLeadsPage() {
               viewClientLabel={t("sales.lead.convert.viewClient")}
               convertOpenLabel={t("rep.leads.convert.open")}
               onConvertLead={openConvertModal}
+              isManager
+              onInvalidDrop={() => {
+                pushToast({ variant: "danger", message: t("sales.lead.error.invalidTransition") });
+              }}
             />
           ) : (
             <p className="text-sm text-graphite">{t("sales.leads.empty")}</p>

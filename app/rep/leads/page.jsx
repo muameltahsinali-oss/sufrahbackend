@@ -10,6 +10,8 @@ import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { ConvertLeadModal } from "../../../components/sales/ConvertLeadModal";
 import { LostReasonModal } from "../../../components/sales/LostReasonModal";
+import LeadStatusSelect from "../../../components/sales/LeadStatusSelect";
+import { SALES_LEAD_STATUSES, allowedNextStatuses, canTransitionLeadStatus, formatLeadCrmError } from "../../../lib/crm/leadTransitions";
 
 export default function RepLeadsPage() {
   const { t } = useI18n();
@@ -34,7 +36,7 @@ export default function RepLeadsPage() {
     lead_type: "restaurant",
   });
 
-  const statuses = ["new", "contacted", "visit_scheduled", "demo_done", "won", "lost"];
+  const statuses = SALES_LEAD_STATUSES;
   const statusFilter = String(searchParams?.get("status") || "").trim();
   const shouldOpenCreate = searchParams?.get("new") === "1";
 
@@ -93,6 +95,12 @@ export default function RepLeadsPage() {
   async function updateStatus(lead, next) {
     if (!next || lead.status === next) return;
 
+    if (!canTransitionLeadStatus(lead.status, next, { isManager: false })) {
+      const message = t("sales.lead.error.invalidTransition");
+      pushToast({ variant: "danger", message });
+      return;
+    }
+
     if (next === "lost") {
       setLosingLead(lead);
       setLostModalOpen(true);
@@ -108,8 +116,7 @@ export default function RepLeadsPage() {
         await load();
         openConvertModal({ ...lead, status: next });
       } catch (e) {
-        const message = e?.message || t("rep.error.load");
-        setError(message);
+        const message = formatLeadCrmError(e, t);
         pushToast({ variant: "danger", message });
       } finally {
         setSavingId(0);
@@ -124,9 +131,7 @@ export default function RepLeadsPage() {
       pushToast({ variant: "success", message: t("rep.leads.toast.statusUpdated") });
       await load();
     } catch (e) {
-      const message = e?.message || t("rep.error.load");
-      setError(message);
-      pushToast({ variant: "danger", message });
+      pushToast({ variant: "danger", message: formatLeadCrmError(e, t) });
     } finally {
       setSavingId(0);
     }
@@ -143,9 +148,7 @@ export default function RepLeadsPage() {
       setLosingLead(null);
       await load();
     } catch (e) {
-      const message = e?.message || t("rep.error.load");
-      setError(message);
-      pushToast({ variant: "danger", message });
+      pushToast({ variant: "danger", message: formatLeadCrmError(e, t) });
     } finally {
       setLostSaving(false);
     }
@@ -268,22 +271,14 @@ export default function RepLeadsPage() {
                   ) : null}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-black/10 bg-mist px-2 py-1 text-xs text-ink">
-                    {t(`sales.lead.status.${lead.status}`)}
-                  </span>
-                  <select
+                  <LeadStatusSelect
+                    lead={lead}
                     value={lead.status}
-                    onChange={(e) => updateStatus(lead, e.target.value)}
+                    onChange={(next) => updateStatus(lead, next)}
                     disabled={savingId === lead.id}
-                    className="h-9 rounded-xl border border-black/10 bg-white px-2 text-xs text-ink"
-                  >
-                    {statuses.map((status) => (
-                      <option key={status} value={status}>
-                        {t(`sales.lead.status.${status}`)}
-                      </option>
-                    ))}
-                  </select>
-                  {lead.status !== "lost" ? (
+                    t={t}
+                  />
+                  {allowedNextStatuses(lead.status).includes("lost") ? (
                     <Button type="button" size="sm" variant="danger" loading={savingId === lead.id} onClick={() => updateStatus(lead, "lost")}>
                       {t("rep.leads.lost")}
                     </Button>

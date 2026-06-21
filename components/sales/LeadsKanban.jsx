@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { DndContext, PointerSensor, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import { canTransitionLeadStatus } from "../../lib/crm/leadTransitions";
 import LeadKanbanCard from "./LeadKanbanCard";
 
 function KanbanColumn({
@@ -89,6 +90,8 @@ export default function LeadsKanban({
   viewClientLabel,
   convertOpenLabel,
   onConvertLead,
+  isManager = false,
+  onInvalidDrop,
 }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const grouped = useMemo(() => {
@@ -110,6 +113,10 @@ export default function LeadsKanban({
     const targetStatus = String(event?.over?.id || "");
     if (!activeData || activeData.type !== "lead" || !targetStatus) return;
     if (activeData.status === targetStatus) return;
+    if (!canTransitionLeadStatus(activeData.status, targetStatus, { isManager })) {
+      onInvalidDrop?.({ id: activeData.leadId, status: activeData.status }, targetStatus);
+      return;
+    }
     onDropLead(activeData.leadId, targetStatus);
   }
 
