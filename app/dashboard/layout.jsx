@@ -7,6 +7,7 @@ import { isAuthenticated } from "../../lib/auth";
 import { useMenuContext } from "../../store/menuContext";
 import { useMenuStore } from "../../store/menuStore";
 import DashboardTaskNav, { buildDashboardTaskNavSchema } from "../../components/dashboard/sidebar/DashboardTaskNav";
+import SidebarIcon from "../../components/dashboard/sidebar/SidebarIcons";
 import { resolveNavGroupFromRoute } from "../../components/dashboard/sidebar/navUtils";
 import { Button } from "../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../components/ui/Card";
@@ -890,7 +891,7 @@ function DashboardLayoutInner({ children }) {
             showHint={false}
           />
         </div>
-        <nav className="px-3 pb-4">
+        <nav className="px-2 pb-4">
           {authed ? (
             <div className="space-y-4">
               <DashboardTaskNav
@@ -912,15 +913,17 @@ function DashboardLayoutInner({ children }) {
                 dimOtherGroups={dimOtherGroups}
               />
 
-              <div className="pt-1">
+              <div className="mt-2 border-t border-black/6 pt-3">
                 <button
                   type="button"
                   onClick={() => {
                     router.push("/auth/logout");
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm font-medium text-graphite transition hover:bg-mist"
+                  className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-start text-sm font-medium text-graphite transition hover:bg-black/[0.035] hover:text-ink"
                 >
-                  <Icon name="logout" />
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ash transition group-hover:bg-black/[0.04] group-hover:text-graphite">
+                    <SidebarIcon name="logout" className="h-[17px] w-[17px]" />
+                  </span>
                   {t("dash.logout")}
                 </button>
               </div>
@@ -938,7 +941,7 @@ function DashboardLayoutInner({ children }) {
       <div className={cn(isEditorFullscreen ? "" : "md:flex")}>
         {/* Desktop sidebar */}
         {!isEditorFullscreen ? (
-        <aside className="hidden w-72 shrink-0 border-e border-black/5 bg-white md:block">
+        <aside className="hidden w-[17.5rem] shrink-0 border-e border-black/5 bg-gradient-to-b from-white via-white to-paper/60 md:block">
           <div className="flex h-16 items-center px-6">
             <div className="min-w-0">
               <div className="truncate">
@@ -967,7 +970,7 @@ function DashboardLayoutInner({ children }) {
             />
           </div>
 
-          <nav className="px-4 pb-6">
+          <nav className="px-3 pb-6">
             {authed ? (
               <div className="space-y-4">
                 <DashboardTaskNav
@@ -989,15 +992,17 @@ function DashboardLayoutInner({ children }) {
                   dimOtherGroups={dimOtherGroups}
                 />
 
-                <div className="pt-1">
+                <div className="mt-2 border-t border-black/6 pt-3">
                   <button
                     type="button"
                     onClick={() => {
                       router.push("/auth/logout");
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start text-sm font-medium text-graphite transition hover:bg-mist"
+                    className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-start text-sm font-medium text-graphite transition hover:bg-black/[0.035] hover:text-ink"
                   >
-                    <Icon name="logout" />
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ash transition group-hover:bg-black/[0.04] group-hover:text-graphite">
+                      <SidebarIcon name="logout" className="h-[17px] w-[17px]" />
+                    </span>
                     {t("dash.logout")}
                   </button>
                 </div>

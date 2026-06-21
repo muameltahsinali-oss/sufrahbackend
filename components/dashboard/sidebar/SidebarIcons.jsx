@@ -119,6 +119,24 @@ export default function SidebarIcon({ name, className = "" }) {
         <circle cx="12" cy="17" r="0.8" fill="currentColor" />
       </svg>
     );
+  if (name === "grid")
+    return (
+      <svg {...common}>
+        <rect x="4" y="4" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="14" y="4" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="4" y="14" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="14" y="14" width="6" height="6" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
+      </svg>
+    );
+  if (name === "share")
+    return (
+      <svg {...common}>
+        <circle cx="18" cy="5" r="2.5" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="6" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="18" cy="19" r="2.5" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M8.2 10.8 15.8 6.2M8.2 13.2l7.6 4.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    );
   if (name === "logout")
     return (
       <svg {...common}>

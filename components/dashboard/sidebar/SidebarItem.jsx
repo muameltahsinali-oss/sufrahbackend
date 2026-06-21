@@ -22,37 +22,58 @@ function LockIcon({ className }) {
 
 export default function SidebarItem({ href, icon, label, active, disabled, locked, nested, target, onClick }) {
   const cls = cn(
-    "group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition",
-    nested && "ms-1 border-s-2 border-transparent ps-3",
+    "group relative flex items-center gap-2.5 rounded-xl py-2 text-sm transition duration-150",
+    nested ? "ms-3 min-h-[40px] pe-2 ps-8" : "min-h-[42px] px-2.5",
     disabled
-      ? "cursor-not-allowed opacity-50"
+      ? "cursor-not-allowed opacity-45"
       : active
-        ? nested
-          ? "border-brand/30 bg-mist text-ink shadow-sm"
-          : "bg-mist text-ink shadow-sm"
-        : "text-graphite hover:bg-mist",
-    nested && !disabled && !active && "hover:border-black/10",
+        ? cn(
+            "font-semibold text-ink",
+            "before:absolute before:inset-y-1.5 before:w-[3px] before:rounded-full before:bg-brand",
+            nested ? "before:start-[1.15rem] bg-brand/[0.08]" : "before:start-0 bg-brand/[0.06]",
+          )
+        : "font-medium text-graphite hover:bg-black/[0.035] hover:text-ink",
+  );
+
+  const iconCls = cn(
+    "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition",
+    disabled
+      ? "text-ash"
+      : active
+        ? "bg-brand/12 text-brand"
+        : "text-ash group-hover:bg-black/[0.04] group-hover:text-graphite",
+  );
+
+  const body = (
+    <>
+      <span className={iconCls}>
+        <SidebarIcon name={icon} className="h-[17px] w-[17px]" />
+      </span>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate leading-snug">
+        {label}
+        {locked ? <LockIcon className={active ? "text-ink" : ""} /> : null}
+      </span>
+    </>
   );
 
   if (disabled) {
     return (
       <div className={cls} aria-disabled="true">
-        <SidebarIcon name={icon} className={active ? "text-ink" : ""} />
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
-          {label}
-          {locked ? <LockIcon className={active ? "text-ink" : ""} /> : null}
-        </span>
+        {body}
       </div>
     );
   }
 
   return (
-    <Link href={href} onClick={onClick} className={cls} target={target} rel={target === "_blank" ? "noopener noreferrer" : undefined}>
-      <SidebarIcon name={icon} className={active ? "text-ink" : ""} />
-      <span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
-        {label}
-        {locked ? <LockIcon className={active ? "text-ink" : ""} /> : null}
-      </span>
+    <Link
+      href={href}
+      onClick={onClick}
+      className={cls}
+      target={target}
+      rel={target === "_blank" ? "noopener noreferrer" : undefined}
+      aria-current={active ? "page" : undefined}
+    >
+      {body}
     </Link>
   );
 }

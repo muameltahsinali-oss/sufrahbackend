@@ -12,6 +12,7 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
       {
         id: "myMenu",
         title: t("dash.sidebar.group.myMenu"),
+        icon: "menu",
         items: [
           {
             kind: "link",
@@ -26,6 +27,7 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
       {
         id: "orders",
         title: t("dash.sidebar.group.orders"),
+        icon: "orders",
         items: [
           {
             kind: "link",
@@ -40,6 +42,7 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
       {
         id: "settings",
         title: t("dash.sidebar.group.settings"),
+        icon: "settings",
         items: [
           {
             kind: "link",
@@ -118,7 +121,7 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
     {
       kind: "link",
       href: "/dashboard/templates",
-      icon: "palette",
+      icon: "grid",
       label: t("dash.nav.templates"),
       requiresMenu: true,
       nested: true,
@@ -191,10 +194,10 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
   ];
 
   return [
-    { id: "home", title: t("dash.sidebar.group.home"), items: homeItems },
-    { id: "myMenu", title: t("dash.sidebar.group.myMenu"), items: myMenuItems },
-    { id: "sharing", title: t("dash.sidebar.group.sharing"), items: sharingItems },
-    { id: "settings", title: t("dash.sidebar.group.settings"), items: settingsItems },
+    { id: "home", title: t("dash.sidebar.group.home"), icon: "home", items: homeItems },
+    { id: "myMenu", title: t("dash.sidebar.group.myMenu"), icon: "menu", items: myMenuItems },
+    { id: "sharing", title: t("dash.sidebar.group.sharing"), icon: "share", items: sharingItems },
+    { id: "settings", title: t("dash.sidebar.group.settings"), icon: "settings", items: settingsItems },
   ];
 }
 
@@ -217,21 +220,27 @@ export default function DashboardTaskNav({
   dimOtherGroups,
 }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       {sections.map((section) => {
         const expanded = expandedNavGroupId === section.id;
         const emphasized = emphasizeMyMenu && section.id === "myMenu";
         const dimmed = dimOtherGroups && section.id !== "myMenu";
+        const hasActiveChild = section.items.some((it) => {
+          if (it.kind !== "link" || !it.href) return false;
+          return navItemIsActive(pathname, it.href, searchParams);
+        });
 
         return (
           <SidebarGroup
             key={section.id}
             groupId={section.id}
             title={section.title}
+            icon={section.icon || "menu"}
             expanded={expanded}
             onToggle={toggleNavAccordion}
             emphasized={emphasized}
             dimmed={dimmed}
+            hasActiveChild={hasActiveChild}
           >
             {section.items.map((it, idx) => {
               const key = `${section.id}-${it.kind}-${it.href || idx}`;
