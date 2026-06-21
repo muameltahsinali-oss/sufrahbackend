@@ -15,7 +15,7 @@ import { cn } from "../../../components/ui/cn";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { menuApi } from "../../../features/menu/menu.api";
 import { useUserPlanStore } from "../../../store/userPlanStore";
-import { canAddItem, effectivePlan, PLAN_LIMITS } from "../../../lib/permissions";
+import { canAddItem } from "../../../lib/permissions";
 import UpgradeModal from "../../../components/saas/UpgradeModal";
 import { normalizeMenuSettings } from "../../../lib/menuSettings";
 import { formatMenuCurrency } from "../../../lib/currencyFormat";
@@ -474,7 +474,6 @@ export default function ItemsTab({ embedded = false }) {
     Number.isFinite(Number(price)) &&
     Number(price) >= 0;
 
-  const maxItems = PLAN_LIMITS[effectivePlan(planUser)].maxItems;
   const grouped = useMemo(() => {
     const groups = new Map();
     for (const c of categories) groups.set(c.id, []);
@@ -1104,23 +1103,13 @@ export default function ItemsTab({ embedded = false }) {
         </div>
       ) : null}
       <div id="menu-items-prices-focus" className="scroll-mt-24" />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        {!embedded ? (
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900">{t("dash.nav.categories")} + {t("dash.nav.items")}</h1>
-            <p className="mt-1 text-sm text-zinc-600">
-              {t("items.subtitle")}{" "}
-              <span className="text-zinc-500">
-                {t("items.planLine", { current: items.length, max: maxItems.toLocaleString() })}
-              </span>
-            </p>
-          </div>
-        ) : (
-          <div className="min-w-0 text-xs text-zinc-500 sm:pt-1">
-            {t("items.planLine", { current: items.length, max: maxItems.toLocaleString() })}
-          </div>
-        )}
-      </div>
+      {!embedded ? (
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900">
+            {t("dash.nav.categories")} + {t("dash.nav.items")}
+          </h1>
+        </div>
+      ) : null}
 
       <CatalogToolbar
         t={t}

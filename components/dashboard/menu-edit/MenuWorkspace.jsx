@@ -59,7 +59,6 @@ export default function MenuWorkspace() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-semibold tracking-tight text-zinc-900">{t("workspace.title")}</h1>
-          <p className="mt-1 text-sm text-zinc-600">{t("workspace.subtitleTwoTabs")}</p>
         </div>
       </div>
 
