@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { cn } from "../ui/cn";
+import { isItemAvailable } from "../../lib/menu/itemAvailability";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { Check } from "lucide-react";
@@ -131,6 +132,7 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
     });
   }
 
+  const unavailable = !isItemAvailable(item);
   const selectionValid = useMemo(() => {
     if (!item) return false;
     const optionValid = runtime?.validateOptionSelection?.(item, selectedOptionIds)?.ok ?? true;
@@ -299,10 +301,10 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
           <div className="absolute bottom-0 left-0 right-0 p-4 bg-white border-t border-slate-100 shadow-[0_-8px_20px_rgba(0,0,0,0.03)] z-10 pb-safe">
               <button
                   onClick={submit}
-                  disabled={!selectionValid}
+                  disabled={!selectionValid || unavailable}
                   className="w-full bg-[#00A082] hover:bg-[#008c72] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold py-4 px-6 rounded-2xl flex items-center justify-between transition-colors shadow-sm"
               >
-                  <span>أضف إلى السلة</span>
+                  <span>{unavailable ? t("preview.unavailable") : "أضف إلى السلة"}</span>
                   <span>{runtime?.formatMoney?.(finalPrice)}</span>
               </button>
           </div>

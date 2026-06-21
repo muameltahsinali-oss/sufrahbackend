@@ -8,6 +8,7 @@ import ItemPriceDisplay from "../_shared/parts/ItemPriceDisplay";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
 import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderNotifications";
 import { menuApi } from "../../features/menu/menu.api";
+import { isItemAvailable } from "../../lib/menu/itemAvailability";
 
 // ─────────────────────────────────────────────
 // PREMIUM SVG DECORATIVE ASSETS (Basil Leaves)
@@ -383,7 +384,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   }
 
   async function handleAdd() {
-    if (!item || adding || !selectionValid || !orderingEnabled) return;
+    if (!item || adding || !selectionValid || !orderingEnabled || !isItemAvailable(item)) return;
     setAdding(true);
     for (let i = 0; i < qty; i++) {
       runtime?.addToCart?.(item.id, { optionIds: selectedOptionIds, preferences: preferencesMap });
@@ -641,12 +642,12 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
             </button>
           </div>
           <button
-            disabled={adding || !selectionValid || !orderingEnabled}
+            disabled={adding || !selectionValid || !orderingEnabled || !isItemAvailable(item)}
             onClick={handleAdd}
             className="flex-1 h-14 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-40"
             style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
           >
-            {adding ? "جاري الإضافة..." : orderingEnabled ? `إضافة للسلة • ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
+            {!isItemAvailable(item) ? "غير متوفر" : adding ? "جاري الإضافة..." : orderingEnabled ? `إضافة للسلة • ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
           </button>
         </div>
       </div>
@@ -1614,7 +1615,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                 showBadge={false}
               />
 
-              {orderingEnabled && !isBuilder ? (
+              {orderingEnabled && !isBuilder && isItemAvailable(activeProduct) ? (
                 <motion.button
                   whileTap={{ scale: 0.97 }}
                   onClick={() => {
@@ -1633,6 +1634,10 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                   <PlusIcon className="w-4 h-4" />
                   <span>أضف للسلة</span>
                 </motion.button>
+              ) : !isItemAvailable(activeProduct) ? (
+                <span className="ms-auto rounded-full bg-zinc-200 px-4 py-2 text-xs font-bold text-zinc-600">
+                  غير متوفر
+                </span>
               ) : null}
             </div>
           </motion.div>

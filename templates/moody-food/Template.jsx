@@ -11,6 +11,7 @@ import { menuApi } from "../../features/menu/menu.api";
 import SmartBanner from "../_shared/parts/SmartBanner";
 import { resolveMoodyTheme, useThemePreference } from "./theme.js";
 import { resolveBodyFont, resolveDisplayFontStyle, VALID_DISPLAY_FONTS } from "./typography.js";
+import { isItemAvailable } from "../../lib/menu/itemAvailability";
 
 // ── ICONS ──
 const SearchIcon = (p) => <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>;
@@ -196,9 +197,10 @@ function SectionHeader({ title, theme, accent }) {
 
 function ProductCard({ item, theme, accent, onPress, isFav, onToggleFav, settings, runtime, orderingEnabled }) {
   const hasOptions = (item.optionGroups?.length > 0) || (item.option_groups?.length > 0);
+  const unavailable = !isItemAvailable(item);
   return (
     <div
-      className="relative w-full rounded-2xl overflow-hidden cursor-pointer active:scale-[0.98] transition-transform shadow-lg"
+      className={`relative w-full rounded-2xl overflow-hidden cursor-pointer active:scale-[0.98] transition-transform shadow-lg${unavailable ? " opacity-75" : ""}`}
       style={{ backgroundColor: theme.card, border: `1px solid ${theme.cardBorder}` }}
       onClick={onPress}
     >
@@ -215,7 +217,14 @@ function ProductCard({ item, theme, accent, onPress, isFav, onToggleFav, setting
         >
           {isFav ? <HeartSolidIcon className="w-4 h-4 text-red-500" /> : <HeartOutlineIcon className="w-4 h-4 text-white" />}
         </button>
-        {orderingEnabled ? (
+        {unavailable ? (
+          <span
+            className="absolute top-3 left-3 z-10 rounded-full px-2.5 py-1 text-[10px] font-bold backdrop-blur-sm"
+            style={{ backgroundColor: "rgba(0,0,0,0.55)", color: "#fff" }}
+          >
+            غير متوفر
+          </span>
+        ) : orderingEnabled ? (
           <button
             type="button"
             onClick={(e) => {
@@ -372,7 +381,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
   }
 
   async function handleAdd() {
-    if (!item || adding || !selectionValid || !orderingEnabled) return;
+    if (!item || adding || !selectionValid || !orderingEnabled || !isItemAvailable(item)) return;
     setAdding(true);
     for (let i = 0; i < qty; i++) {
       runtime?.addToCart?.(item.id, { optionIds: selectedOptionIds, preferences: preferencesMap });
@@ -529,12 +538,12 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
           </div>
           <button
             type="button"
-            disabled={adding || !selectionValid || !orderingEnabled}
+            disabled={adding || !selectionValid || !orderingEnabled || !isItemAvailable(item)}
             onClick={handleAdd}
             className="flex-1 h-14 rounded-full font-bold flex justify-center items-center active:scale-95 transition-all disabled:opacity-50"
             style={{ backgroundColor: accent, color: theme.ctaText, boxShadow: `0 10px 20px -10px ${accent}` }}
           >
-            {adding ? "جاري الإضافة..." : orderingEnabled ? `أضف بـ ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
+            {!isItemAvailable(item) ? "غير متوفر" : adding ? "جاري الإضافة..." : orderingEnabled ? `أضف بـ ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
           </button>
         </div>
       </div>

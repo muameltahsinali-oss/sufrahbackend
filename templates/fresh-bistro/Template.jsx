@@ -8,6 +8,7 @@ import { useOrderTracker } from "../../components/menu/useOrderTracker";
 import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderNotifications";
 import { menuApi } from "../../features/menu/menu.api";
 import SmartBanner from "../_shared/parts/SmartBanner";
+import { isItemAvailable } from "../../lib/menu/itemAvailability";
 
 // ─────────────────────────────────────────────
 // ICONS
@@ -209,7 +210,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   }
 
   async function handleAdd() {
-    if (!item || adding || !selectionValid || !orderingEnabled) return;
+    if (!item || adding || !selectionValid || !orderingEnabled || !isItemAvailable(item)) return;
     setAdding(true);
     for (let i = 0; i < qty; i++) {
       runtime?.addToCart?.(item.id, { optionIds: selectedOptionIds, preferences: preferencesMap });
@@ -385,12 +386,12 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
             </button>
           </div>
           <button
-            disabled={adding || !selectionValid || !orderingEnabled}
+            disabled={adding || !selectionValid || !orderingEnabled || !isItemAvailable(item)}
             onClick={handleAdd}
             className="flex-1 h-14 rounded-full font-bold text-white flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-50"
             style={{ backgroundColor: primaryColor, boxShadow: `0 10px 20px -10px ${primaryColor}` }}
           >
-            {adding ? "جاري الإضافة..." : orderingEnabled ? `أضف بـ ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
+            {!isItemAvailable(item) ? "غير متوفر" : adding ? "جاري الإضافة..." : orderingEnabled ? `أضف بـ ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
           </button>
         </div>
       </div>
@@ -404,16 +405,21 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings, runtime, orderingEnabled = true }) {
   const { rating } = getItemMeta(item.id);
   const hasOptions = (item.optionGroups?.length > 0) || (item.option_groups?.length > 0);
+  const unavailable = !isItemAvailable(item);
   
   return (
-    <div className="relative w-full bg-white rounded-3xl p-3 shadow-sm border border-gray-50 flex flex-col items-center cursor-pointer active:scale-95 transition-transform" onClick={onPress}>
+    <div className={`relative w-full bg-white rounded-3xl p-3 shadow-sm border border-gray-50 flex flex-col items-center cursor-pointer active:scale-95 transition-transform${unavailable ? " opacity-75" : ""}`} onClick={onPress}>
       {/* Favorite Button */}
       <button onClick={e => onToggleFav(item.id, e)} className="absolute top-3 right-3 w-7 h-7 bg-white rounded-full flex items-center justify-center shadow-sm z-10 active:scale-90 text-gray-300">
         {isFav ? <HeartSolidIcon className="w-4 h-4 text-red-500" /> : <HeartOutlineIcon className="w-4 h-4" />}
       </button>
 
       {/* Quick Add Button */}
-      {orderingEnabled ? (
+      {unavailable ? (
+        <span className="absolute top-3 left-3 z-10 rounded-full bg-zinc-900/75 px-2.5 py-1 text-[10px] font-bold text-white">
+          غير متوفر
+        </span>
+      ) : orderingEnabled ? (
         <button
           onClick={(e) => {
             e.stopPropagation();

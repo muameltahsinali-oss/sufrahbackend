@@ -12,6 +12,7 @@ import ItemDetailModal from "./ItemDetailModal";
 import TemplateRatingCard from "./TemplateRatingCard";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { resolveMenuItemImage } from "../../lib/ai/placeholderImages.shared";
+import { normalizePublicMenuItem } from "../../lib/menu/itemAvailability";
 import PageLoaderHost from "./PageLoaderHost";
 import ExperienceRenderer from "./ExperienceRenderer";
 import ItemCustomizePage from "./ItemCustomizePage";
@@ -41,13 +42,15 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
     const categories = categoriesRaw.map((category) => ({
       ...category,
       items: Array.isArray(category?.items)
-        ? category.items.map((item) => ({
-            ...item,
-            image: resolveMenuItemImage(
-              { ...item, image: resolveAssetUrl(item?.image) },
-              category?.name,
-            ),
-          }))
+        ? category.items.map((item) =>
+            normalizePublicMenuItem({
+              ...item,
+              image: resolveMenuItemImage(
+                { ...item, image: resolveAssetUrl(item?.image) },
+                category?.name,
+              ),
+            }),
+          )
         : [],
     }));
     return { menu, categories };

@@ -7,6 +7,7 @@ import { formatPrice } from "../utils/formatPrice";
 import ItemPriceDisplay from "./ItemPriceDisplay";
 import { useLocaleStore } from "../../../store/localeStore";
 import { useHydrationSafeLocale } from "../../../lib/hooks/useHydrationSafeLocale";
+import { isItemAvailable } from "../../../lib/menu/itemAvailability";
 
 /**
  * Versatile item card. Variants:
@@ -33,7 +34,7 @@ export default function ItemCard({
   const isDark = tone === "dark" || tone === "neon";
   const customizable = hasItemCustomization(item);
   const orderingEnabled = Boolean(runtime?.orderingEnabled);
-  const unavailable = !item?.available;
+  const unavailable = !isItemAvailable(item);
   const handleOpenDetail = () => runtime?.openItemDetail?.(String(item.id));
 
   const surface = isDark

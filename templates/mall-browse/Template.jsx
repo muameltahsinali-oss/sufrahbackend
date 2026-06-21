@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { menuApi } from "../../features/menu/menu.api";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
+import { isItemAvailable } from "../../lib/menu/itemAvailability";
 import { ArrowRight, Heart, Search, Plus } from "lucide-react";
 
 export default function MallBrowseTemplate({ menu, categories, settings, runtime, builder }) {
@@ -156,11 +157,13 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
           {/* Product List */}
           {filteredItems.length > 0 ? (
             <div className="space-y-4">
-              {filteredItems.map((item) => (
+              {filteredItems.map((item) => {
+                const unavailable = !isItemAvailable(item);
+                return (
                 <div
                   key={item.id}
                   onClick={() => runtime?.openCustomize?.(item.id)}
-                  className="flex gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
+                  className={`flex gap-3 bg-white p-3 rounded-2xl border border-slate-100 shadow-sm cursor-pointer active:scale-[0.98] transition-transform${unavailable ? " opacity-75" : ""}`}
                 >
                   {/* Right Side (Text) */}
                   <div className="flex-1 py-1 flex flex-col justify-between">
@@ -174,6 +177,11 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
                         <span className="text-sm font-extrabold text-slate-900">
                             {formatPrice(item.price, settings, "ar")}
                         </span>
+                        {unavailable ? (
+                          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
+                            غير متوفر
+                          </span>
+                        ) : (
                         <button 
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -183,6 +191,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
                         >
                             <Plus className="w-4 h-4" />
                         </button>
+                        )}
                     </div>
                   </div>
                   
@@ -192,7 +201,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
                         <img
                             src={resolveAssetUrl(item.image)}
                             alt={item.name}
-                            className="w-full h-full object-cover"
+                            className={`w-full h-full object-cover${unavailable ? " grayscale-[35%]" : ""}`}
                             loading="lazy"
                         />
                     ) : (
@@ -200,7 +209,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
                     )}
                   </div>
                 </div>
-              ))}
+              );})}
             </div>
           ) : (
             <div className="text-center py-12">

@@ -15,6 +15,7 @@ import { getGovernorates, getNeighborhoods, resolveNeighborhood, governorateLabe
 import { computeOrderPricing, isPricingPlaceable } from "../../lib/menu/orderPricing";
 import { resolveCheckoutTheme } from "./checkoutTheme";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
+import { isItemAvailable } from "../../lib/menu/itemAvailability";
 
 function lastOrderStorageKey(menuId) {
   const safe = String(menuId ?? "unknown");
@@ -704,6 +705,10 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     setSuccess(false);
     const item = itemsFlat.get(String(itemId));
     if (!item) return false;
+    if (!isItemAvailable(item)) {
+      setError(t("preview.unavailable"));
+      return false;
+    }
 
     const optionIds = Array.isArray(config.optionIds) ? config.optionIds : [];
     const preferences = normalizePreferencesMap(config.preferences ?? {});

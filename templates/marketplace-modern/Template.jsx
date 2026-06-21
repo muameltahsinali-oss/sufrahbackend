@@ -8,6 +8,7 @@ import { useOrderTracker } from "../../components/menu/useOrderTracker";
 import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderNotifications";
 import { menuApi } from "../../features/menu/menu.api";
 import SmartBanner from "../_shared/parts/SmartBanner";
+import { isItemAvailable } from "../../lib/menu/itemAvailability";
 
 // --- Icons ---
 function MapPinIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>; }
@@ -235,7 +236,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   }
 
   async function handleAddToCart() {
-    if (!item || !selectionValid || isAdding) return;
+    if (!item || !selectionValid || isAdding || !isItemAvailable(item)) return;
     setIsAdding(true);
     
     const key = runtime.buildLineKey(item.id, selectedOptionIds, preferencesMap);
@@ -390,12 +391,12 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         </div>
         
         <button 
-          disabled={!selectionValid || isAdding}
+          disabled={!selectionValid || isAdding || !isItemAvailable(item)}
           onClick={handleAddToCart}
           className="flex-1 rounded-full py-4 px-6 font-extrabold text-white flex justify-between items-center shadow-lg active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100"
           style={{ backgroundColor: primaryColor }}
         >
-          <span>{isAdding ? "جاري الإضافة..." : "إضافة إلى السلة"}</span>
+          <span>{!isItemAvailable(item) ? "غير متوفر" : isAdding ? "جاري الإضافة..." : "إضافة إلى السلة"}</span>
           <span>{formatPrice(totalPrice, settings, "en")}</span>
         </button>
       </div>
@@ -611,20 +612,26 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const renderProductCard = (item, i) => {
     const { rating, reviews, time } = getItemMeta(item.id);
     const isFav = favorites.includes(String(item.id));
+    const unavailable = !isItemAvailable(item);
     return (
       <div 
         key={i} 
-        className="w-full sm:w-64 flex-shrink-0 flex flex-col cursor-pointer group active:scale-95 transition-transform"
+        className={`w-full sm:w-64 flex-shrink-0 flex flex-col cursor-pointer group active:scale-95 transition-transform${unavailable ? " opacity-75" : ""}`}
         onClick={() => navigateTo(`product:${item.id}`)}
       >
         <div className="w-full h-44 relative rounded-[24px] overflow-hidden bg-gray-200 mb-3 shadow-sm">
           <MenuItemImage
             item={item}
             categoryName={item.categoryName}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105${unavailable ? " grayscale-[35%]" : ""}`}
             fallbackClassName="px-4"
             fallbackText={item.name}
           />
+          {unavailable ? (
+            <span className="absolute top-3 left-3 z-10 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold text-white">
+              غير متوفر
+            </span>
+          ) : null}
           
           <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md px-2.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
             <ClockIcon className="w-3 h-3 text-gray-900" />
@@ -660,20 +667,26 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const renderCompactCard = (item, i) => {
     const { rating, reviews, time } = getItemMeta(item.id);
     const isFav = favorites.includes(String(item.id));
+    const unavailable = !isItemAvailable(item);
     return (
       <div
         key={i}
-        className="w-36 flex-shrink-0 flex flex-col cursor-pointer group active:scale-95 transition-transform"
+        className={`w-36 flex-shrink-0 flex flex-col cursor-pointer group active:scale-95 transition-transform${unavailable ? " opacity-75" : ""}`}
         onClick={() => navigateTo(`product:${item.id}`)}
       >
         <div className="w-full h-32 relative rounded-[18px] overflow-hidden bg-gray-200 mb-2 shadow-sm">
           <MenuItemImage
             item={item}
             categoryName={item.categoryName}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105${unavailable ? " grayscale-[35%]" : ""}`}
             fallbackClassName="px-2 text-xs"
             fallbackText={item.name}
           />
+          {unavailable ? (
+            <span className="absolute top-2 left-2 z-10 rounded-full bg-black/70 px-2 py-0.5 text-[9px] font-bold text-white">
+              غير متوفر
+            </span>
+          ) : null}
           <button onClick={(e) => toggleFav(item.id, e)} className="absolute top-2 right-2 bg-white/95 backdrop-blur-md p-1.5 rounded-full shadow-sm active:scale-90 transition-transform">
             <HeartIcon className={`w-3 h-3 ${isFav ? 'text-red-500 fill-red-500' : 'text-gray-400'}`} />
           </button>
