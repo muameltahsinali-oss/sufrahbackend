@@ -1,6 +1,23 @@
 import { create } from "zustand";
 import { menuApi } from "../features/menu/menu.api";
 import { readStoredAuthUserId } from "../lib/authUserStorage";
+import { normalizeMenuSettings } from "../lib/menuSettings";
+
+function coerceMenuSettings(settings) {
+  if (typeof settings === "string") {
+    try {
+      const parsed = JSON.parse(settings);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return settings && typeof settings === "object" ? settings : {};
+}
+
+function settingsSnapshot(settings) {
+  return JSON.stringify(normalizeMenuSettings(coerceMenuSettings(settings)));
+}
 
 const ACTIVE_MENU_KEY = "safrah_active_menu_v2";
 const LEGACY_ACTIVE_MENU_KEY = "safrah_active_menu_v1";
@@ -128,11 +145,14 @@ export const useMenuContext = create((set, get) => ({
       const json = await menuApi.getMenu(id);
       const fresh = json?.data;
       if (!fresh?.id) return null;
-      const settingsChanged = JSON.stringify(current.settings) !== JSON.stringify(fresh.settings);
-      if (settingsChanged) {
-        get().setActiveMenu(fresh);
+      const normalizedFresh = {
+        ...fresh,
+        settings: normalizeMenuSettings(coerceMenuSettings(fresh.settings)),
+      };
+      if (settingsSnapshot(current.settings) !== settingsSnapshot(normalizedFresh.settings)) {
+        get().setActiveMenu(normalizedFresh);
       }
-      return fresh;
+      return normalizedFresh;
     } catch {
       get().clearActiveMenu();
     }

@@ -83,19 +83,23 @@ export default function RestaurantOpenToggle({ t, className, compact = false }) 
     setBusy(true);
 
     try {
-      const json = await menuApi.updateMenu(activeMenu.id, { settings: optimisticMenu.settings });
+      const menuRes = await menuApi.getMenu(activeMenu.id);
+      const serverMenu = menuRes?.data ?? menuRes;
+      const mergedSettings = normalizeMenuSettings({
+        ...coerceMenuSettings(serverMenu?.settings ?? activeMenu.settings),
+        accepting_orders: next,
+      });
+      const json = await menuApi.updateMenu(activeMenu.id, { settings: mergedSettings });
       const updated = json?.data;
-      if (updated) {
-        const mergedSettings = normalizeMenuSettings({
-          ...optimisticMenu.settings,
-          ...coerceMenuSettings(updated.settings),
-        });
-        setActiveMenu({
-          ...optimisticMenu,
-          ...updated,
-          settings: mergedSettings,
-        });
-      }
+      setActiveMenu({
+        ...optimisticMenu,
+        ...(serverMenu && typeof serverMenu === "object" ? serverMenu : {}),
+        ...(updated && typeof updated === "object" ? updated : {}),
+        settings: normalizeMenuSettings({
+          ...mergedSettings,
+          ...coerceMenuSettings(updated?.settings),
+        }),
+      });
       pushToast({
         title: next ? t("restaurant.open.enabledTitle") : t("restaurant.open.disabledTitle"),
         message: next ? t("restaurant.open.enabledMsg") : t("restaurant.open.disabledMsg"),

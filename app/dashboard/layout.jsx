@@ -483,7 +483,8 @@ function DashboardLayoutInner({ children }) {
 
   useEffect(() => {
     if (!menusLoaded || !hydrated) return;
-    if (!activeMenu?.id) return;
+    const current = useMenuContext.getState().activeMenu;
+    if (!current?.id) return;
 
     if (!menus.length) {
       clearActiveMenu();
@@ -491,17 +492,26 @@ function DashboardLayoutInner({ children }) {
       return;
     }
 
-    const freshActive = menus.find((m) => String(m.id) === String(activeMenu.id));
+    const freshActive = menus.find((m) => String(m.id) === String(current.id));
     if (!freshActive) {
       clearActiveMenu();
       didAutoSelectRef.current = false;
       return;
     }
 
-    if (JSON.stringify(freshActive) !== JSON.stringify(activeMenu)) {
-      setActiveMenu(freshActive);
+    const stripSettings = (menu) => {
+      if (!menu || typeof menu !== "object") return menu;
+      const { settings: _settings, ...rest } = menu;
+      return rest;
+    };
+
+    if (JSON.stringify(stripSettings(freshActive)) !== JSON.stringify(stripSettings(current))) {
+      setActiveMenu({
+        ...freshActive,
+        settings: current.settings ?? freshActive.settings,
+      });
     }
-  }, [menusLoaded, hydrated, menus, activeMenu, setActiveMenu, clearActiveMenu]);
+  }, [menusLoaded, hydrated, menus, setActiveMenu, clearActiveMenu]);
 
   useEffect(() => {
     // Re-load menus after login / route changes, so the layout stays reactive.
