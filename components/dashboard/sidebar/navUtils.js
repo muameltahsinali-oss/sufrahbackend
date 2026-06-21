@@ -71,7 +71,9 @@ export function resolveNavGroupFromRoute(pathname, searchParams, opts = {}) {
     return "settings";
   }
 
-  if (pathname.startsWith("/dashboard/templates") || pathname.startsWith("/dashboard/create")) return "settings";
+  if (pathname.startsWith("/dashboard/templates")) return "myMenu";
+
+  if (pathname.startsWith("/dashboard/create")) return "settings";
 
   if (pathname.startsWith("/dashboard/menu/qr")) return "sharing";
 

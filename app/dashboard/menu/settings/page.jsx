@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../../../store/menuContext";
 import { useUserPlanStore } from "../../../../store/userPlanStore";
@@ -373,6 +374,13 @@ export default function MenuSettingsPage() {
               </option>
             ))}
           </SelectField>
+          {!activeMenu?.is_mall_restaurant ? (
+            <p className="text-xs text-zinc-600">
+              <Link href="/dashboard/templates" className="font-medium text-zinc-900 underline-offset-2 hover:underline">
+                {t("settings.templateGalleryLink")}
+              </Link>
+            </p>
+          ) : null}
           {activeMenu?.is_mall_restaurant ? (
             <p className="text-xs text-amber-600 font-semibold">
               ⚠️ يتم تحديد القالب وإدارته بواسطة إدارة المول ولا يمكن تغييره.

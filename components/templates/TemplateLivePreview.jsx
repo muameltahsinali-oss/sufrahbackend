@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MenuRenderer from "../menu/MenuRenderer";
 import { cn } from "../ui/cn";
 import {
@@ -98,15 +98,17 @@ function PreviewRenderer({
 
   return (
     <div className={cn(!interactive && "pointer-events-none select-none")}>
-      <MenuRenderer
-        data={previewData}
-        previewTemplate={templateId}
-        previewSettings={previewData.menu.settings}
-        draftSettingsOnly
-        hideChrome
-        previewMode
-        builder={{ preview: true }}
-      />
+      <Suspense fallback={<PreviewPlaceholder className="min-h-[480px]" />}>
+        <MenuRenderer
+          data={previewData}
+          previewTemplate={templateId}
+          previewSettings={previewData.menu.settings}
+          draftSettingsOnly
+          hideChrome
+          previewMode
+          builder={{ enabled: true, preview: true }}
+        />
+      </Suspense>
     </div>
   );
 }

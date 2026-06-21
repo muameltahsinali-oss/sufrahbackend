@@ -2,7 +2,6 @@
 
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
-import TemplateLivePreview from "./TemplateLivePreview";
 import { useI18n } from "../../lib/i18n/useI18n";
 
 function tagI18nKey(tag) {
@@ -28,16 +27,18 @@ function CheckIcon({ className }) {
  * @param {object} props
  * @param {{ id: string; name: string; description: string; tags: string[]; previewSrc: string; previewAlt?: string; recommended?: boolean }} props.template
  * @param {boolean} props.selected
+ * @param {boolean} [props.isCurrent]
  * @param {boolean} [props.lockPro]
  * @param {() => void} props.onSelect
  * @param {() => void} props.onPreview
  */
-export function TemplateCard({ template, selected, lockPro, onSelect, onPreview }) {
+export function TemplateCard({ template, selected, isCurrent, lockPro, onSelect, onPreview }) {
   const { t } = useI18n();
   const name = t(`tmpl.catalog.${template.id}.name`);
   const displayName = name.startsWith("tmpl.catalog.") ? template.name : name;
   const desc = t(`tmpl.catalog.${template.id}.desc`);
   const displayDesc = desc.startsWith("tmpl.catalog.") ? template.description : desc;
+  const previewSrc = String(template.previewSrc || "").trim();
 
   return (
     <article
@@ -60,6 +61,12 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview 
         </div>
       ) : null}
 
+      {isCurrent ? (
+        <div className="pointer-events-none absolute start-3 top-3 z-20 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-sm">
+          {t("tmpl.currentBadge")}
+        </div>
+      ) : null}
+
       {selected ? (
         <div
           className="pointer-events-none absolute end-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-white shadow-md"
@@ -76,13 +83,20 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview 
       ) : null}
 
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100">
-        <TemplateLivePreview
-          templateId={template.id}
-          variant="card"
-          className="h-full w-full transition duration-500 group-hover:scale-105"
-        />
+        {previewSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={previewSrc}
+            alt={template.previewAlt || displayName}
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            loading="lazy"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-zinc-200 via-zinc-100 to-white text-sm text-zinc-500">
+            {displayName}
+          </div>
+        )}
 
-        {/* Desktop: overlay actions */}
         <div
           className={cn(
             "pointer-events-none absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/65 via-black/25 to-transparent p-4",
@@ -144,7 +158,6 @@ export function TemplateCard({ template, selected, lockPro, onSelect, onPreview 
         </div>
       </div>
 
-      {/* Touch: explicit actions */}
       <div
         className="mt-auto flex gap-2 border-t border-zinc-100 p-3 [@media(hover:hover)]:hidden"
         onClick={(e) => e.stopPropagation()}
