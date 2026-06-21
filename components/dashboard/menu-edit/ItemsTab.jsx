@@ -22,6 +22,7 @@ import { formatMenuCurrency } from "../../../lib/currencyFormat";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import CatalogToolbar from "./CatalogToolbar";
+import BulkDiscountPanel from "./BulkDiscountPanel";
 import CatalogImportHeroes from "./CatalogImportHeroes";
 import FloatingBulkBar from "./FloatingBulkBar";
 import ItemCatalogTable from "./ItemCatalogTable";
@@ -194,7 +195,6 @@ export default function ItemsTab({ embedded = false }) {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [deleteAllOpen, setDeleteAllOpen] = useState(false);
   const [deleteSelectedOpen, setDeleteSelectedOpen] = useState(false);
-  const [discountOpen, setDiscountOpen] = useState(false);
   const [discountScope, setDiscountScope] = useState("all");
   const [discountMode, setDiscountMode] = useState("percent");
   const [discountValue, setDiscountValue] = useState("");
@@ -205,6 +205,19 @@ export default function ItemsTab({ embedded = false }) {
   useEffect(() => {
     ensureLoaded();
   }, [ensureLoaded]);
+
+  useEffect(() => {
+    if (!categories.length) return;
+    setDiscountCategoryId((current) => current || categories[0]?.id || "");
+  }, [categories]);
+
+  useEffect(() => {
+    if (selectedItemIds.size > 0) {
+      setDiscountScope("selected");
+      return;
+    }
+    setDiscountScope((current) => (current === "selected" ? "all" : current));
+  }, [selectedItemIds.size]);
 
   const placeholderBackfillRef = useRef("");
   useEffect(() => {
@@ -723,7 +736,6 @@ export default function ItemsTab({ embedded = false }) {
         message: t("items.bulk.discountSuccess", { count: updated }),
         variant: "success",
       });
-      setDiscountOpen(false);
       setDiscountValue("");
     } catch (err) {
       pushToast({
@@ -737,8 +749,11 @@ export default function ItemsTab({ embedded = false }) {
   }
 
   function resolveClearDiscountTargets() {
-    if (selectionMode && selectedItemIds.size) {
-      return items.filter((item) => selectedItemIds.has(String(item.id)));
+    if (discountScope === "selected" && selectedItemIds.size) {
+      return items.filter((item) => selectedItemIds.has(String(item.id)) && hasDiscountState(item));
+    }
+    if (discountScope === "category" && discountCategoryId) {
+      return items.filter((item) => String(item.categoryId) === String(discountCategoryId) && hasDiscountState(item));
     }
     return items.filter((item) => hasDiscountState(item));
   }
@@ -1123,9 +1138,29 @@ export default function ItemsTab({ embedded = false }) {
         onImportCsv={() => setImportOpen(true)}
         onExportCsv={exportCurrentMenuCsv}
         onEnterSelectionMode={enterSelectionMode}
+        onExitSelectionMode={exitSelectionMode}
+        selectionMode={selectionMode}
         onDeleteAll={() => setDeleteAllOpen(true)}
         onBackfillPlaceholders={backfillPlaceholderImages}
         itemsMissingImages={catalogStats.missingImages}
+      />
+
+      <BulkDiscountPanel
+        t={t}
+        disabled={loading || bulkBusy || (hydrated && !activeMenu) || items.length === 0}
+        busy={bulkBusy}
+        categories={categories}
+        discountScope={discountScope}
+        onScopeChange={setDiscountScope}
+        discountMode={discountMode}
+        onModeChange={setDiscountMode}
+        discountValue={discountValue}
+        onValueChange={(value) => setDiscountValue(normalizePriceInput(value))}
+        discountCategoryId={discountCategoryId}
+        onCategoryChange={setDiscountCategoryId}
+        selectedCount={selectedItemIds.size}
+        onApply={applyBulkDiscount}
+        onClear={clearBulkDiscount}
       />
 
       <CatalogImportHeroes
@@ -1313,12 +1348,6 @@ export default function ItemsTab({ embedded = false }) {
         selectedCount={selectedItemIds.size}
         busy={bulkBusy}
         onSelectAll={selectAllItems}
-        onDiscount={() => {
-          setDiscountScope(selectedItemIds.size ? "selected" : "all");
-          setDiscountCategoryId(categories[0]?.id ?? "");
-          setDiscountOpen(true);
-        }}
-        onClearDiscount={clearBulkDiscount}
         onDeleteSelected={() => setDeleteSelectedOpen(true)}
         onExit={exitSelectionMode}
       />
@@ -1762,80 +1791,6 @@ export default function ItemsTab({ embedded = false }) {
               {t("common.delete")}
             </Button>
             <Button variant="ghost" type="button" onClick={() => setDeleteSelectedOpen(false)} disabled={bulkBusy}>
-              {t("common.cancel")}
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal
-        open={discountOpen}
-        title={t("items.bulk.discountTitle")}
-        description={t("items.bulk.discountDesc")}
-        onClose={() => {
-          if (bulkBusy) return;
-          setDiscountOpen(false);
-        }}
-      >
-        <div className="space-y-4">
-          <SelectField
-            label={t("items.bulk.discountScope")}
-            value={discountScope}
-            onChange={(event) => setDiscountScope(event.target.value)}
-            disabled={bulkBusy}
-          >
-            <option value="all">{t("items.bulk.discountScopeAll")}</option>
-            <option value="selected" disabled={!selectedItemIds.size}>
-              {t("items.bulk.discountScopeSelected")} ({selectedItemIds.size})
-            </option>
-            <option value="category">{t("items.bulk.discountScopeCategory")}</option>
-          </SelectField>
-
-          {discountScope === "category" ? (
-            <SelectField
-              label={t("items.label.category")}
-              value={discountCategoryId}
-              onChange={(event) => setDiscountCategoryId(event.target.value)}
-              disabled={bulkBusy || categories.length === 0}
-            >
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </SelectField>
-          ) : null}
-
-          <SelectField
-            label={t("items.bulk.discountMode")}
-            value={discountMode}
-            onChange={(event) => setDiscountMode(event.target.value)}
-            disabled={bulkBusy}
-          >
-            <option value="percent">{t("items.bulk.discountPercent")}</option>
-            <option value="fixed">{t("items.bulk.discountFixed")}</option>
-          </SelectField>
-
-          <FloatingInput
-            id={`${formId}-discount-value`}
-            label={t("items.bulk.discountValue")}
-            value={discountValue}
-            onChange={(event) => setDiscountValue(normalizePriceInput(event.target.value))}
-            inputMode="decimal"
-            placeholder=" "
-            autoComplete="off"
-          />
-
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              onClick={applyBulkDiscount}
-              loading={bulkBusy}
-              disabled={bulkBusy || !discountValue || Number(discountValue) <= 0}
-            >
-              {t("items.bulk.discountSubmit")}
-            </Button>
-            <Button variant="ghost" type="button" onClick={() => setDiscountOpen(false)} disabled={bulkBusy}>
               {t("common.cancel")}
             </Button>
           </div>

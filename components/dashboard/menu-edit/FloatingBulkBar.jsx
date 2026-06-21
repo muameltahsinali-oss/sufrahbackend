@@ -8,8 +8,6 @@ export default function FloatingBulkBar({
   selectedCount,
   busy = false,
   onSelectAll,
-  onDiscount,
-  onClearDiscount,
   onDeleteSelected,
   onExit,
 }) {
@@ -24,12 +22,6 @@ export default function FloatingBulkBar({
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onSelectAll}>
             {t("items.bulk.selectAll")}
-          </Button>
-          <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={onDiscount}>
-            {t("items.bulk.discount")}
-          </Button>
-          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onClearDiscount}>
-            {t("items.bulk.clearDiscount")}
           </Button>
           {selectedCount > 0 ? (
             <Button type="button" variant="danger" size="sm" disabled={busy} onClick={onDeleteSelected}>

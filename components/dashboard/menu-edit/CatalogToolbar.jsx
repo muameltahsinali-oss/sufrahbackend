@@ -34,6 +34,8 @@ export default function CatalogToolbar({
   onImportCsv,
   onExportCsv,
   onEnterSelectionMode,
+  onExitSelectionMode,
+  selectionMode = false,
   onDeleteAll,
   onBackfillPlaceholders,
   itemsMissingImages = 0,
@@ -102,9 +104,18 @@ export default function CatalogToolbar({
             />
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button type="button" onClick={onAddItem} disabled={disabled || !canAddItem} className="min-h-11 flex-1 sm:flex-none">
               {t("items.addBtn")}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className={cn("min-h-11", selectionMode && "border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100")}
+              disabled={disabled || stats.items === 0}
+              onClick={selectionMode ? onExitSelectionMode : onEnterSelectionMode}
+            >
+              {selectionMode ? t("items.bulk.clearSelection") : t("items.bulk.select")}
             </Button>
             <div className="relative" ref={menuRef}>
               <Button
@@ -147,9 +158,6 @@ export default function CatalogToolbar({
                     {t("items.toolbar.moreManage")}
                   </div>
                   <MoreMenuItem onClick={() => run(onAddCategory)}>{t("cat.add")}</MoreMenuItem>
-                  <MoreMenuItem onClick={() => run(onEnterSelectionMode)} disabled={stats.items === 0}>
-                    {t("items.bulk.select")}
-                  </MoreMenuItem>
                   <div className="my-1 border-t border-zinc-100" />
                   <MoreMenuItem danger onClick={() => run(onDeleteAll)} disabled={stats.items === 0 && stats.categories === 0}>
                     {t("items.bulk.deleteAll")}
