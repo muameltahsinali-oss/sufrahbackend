@@ -1137,30 +1137,9 @@ export default function ItemsTab({ embedded = false }) {
         onAddCategory={openCategoryAdd}
         onImportCsv={() => setImportOpen(true)}
         onExportCsv={exportCurrentMenuCsv}
-        onEnterSelectionMode={enterSelectionMode}
-        onExitSelectionMode={exitSelectionMode}
-        selectionMode={selectionMode}
         onDeleteAll={() => setDeleteAllOpen(true)}
         onBackfillPlaceholders={backfillPlaceholderImages}
         itemsMissingImages={catalogStats.missingImages}
-      />
-
-      <BulkDiscountPanel
-        t={t}
-        disabled={loading || bulkBusy || (hydrated && !activeMenu) || items.length === 0}
-        busy={bulkBusy}
-        categories={categories}
-        discountScope={discountScope}
-        onScopeChange={setDiscountScope}
-        discountMode={discountMode}
-        onModeChange={setDiscountMode}
-        discountValue={discountValue}
-        onValueChange={(value) => setDiscountValue(normalizePriceInput(value))}
-        discountCategoryId={discountCategoryId}
-        onCategoryChange={setDiscountCategoryId}
-        selectedCount={selectedItemIds.size}
-        onApply={applyBulkDiscount}
-        onClear={clearBulkDiscount}
       />
 
       <CatalogImportHeroes
@@ -1184,7 +1163,7 @@ export default function ItemsTab({ embedded = false }) {
       ) : null}
 
       <Card>
-        <CardHeader>
+        <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-sm font-semibold text-zinc-900">
               {normalizedSearch ? t("items.toolbar.searchResults", { count: visibleItemCount }) : t("items.allItems")}
@@ -1192,12 +1171,33 @@ export default function ItemsTab({ embedded = false }) {
                 {normalizedSearch ? visibleItemCount : items.length}
               </span>
             </div>
-            {selectionMode ? (
-              <span className="text-xs font-medium text-indigo-700">{t("items.bulk.selectedCount", { count: selectedItemIds.size })}</span>
-            ) : null}
           </div>
         </CardHeader>
-        <CardContent>
+
+        {items.length > 0 ? (
+          <BulkDiscountPanel
+            t={t}
+            disabled={loading || bulkBusy || (hydrated && !activeMenu)}
+            busy={bulkBusy}
+            categories={categories}
+            selectionMode={selectionMode}
+            onEnterSelectionMode={enterSelectionMode}
+            onExitSelectionMode={exitSelectionMode}
+            discountScope={discountScope}
+            onScopeChange={setDiscountScope}
+            discountMode={discountMode}
+            onModeChange={setDiscountMode}
+            discountValue={discountValue}
+            onValueChange={(value) => setDiscountValue(normalizePriceInput(value))}
+            discountCategoryId={discountCategoryId}
+            onCategoryChange={setDiscountCategoryId}
+            selectedCount={selectedItemIds.size}
+            onApply={applyBulkDiscount}
+            onClear={clearBulkDiscount}
+          />
+        ) : null}
+
+        <CardContent className={items.length > 0 ? "pt-4" : undefined}>
           {loading ? (
             <div className="space-y-2">
               <Skeleton className="h-10" />

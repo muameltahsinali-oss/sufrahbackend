@@ -33,9 +33,6 @@ export default function CatalogToolbar({
   onAddCategory,
   onImportCsv,
   onExportCsv,
-  onEnterSelectionMode,
-  onExitSelectionMode,
-  selectionMode = false,
   onDeleteAll,
   onBackfillPlaceholders,
   itemsMissingImages = 0,
@@ -107,15 +104,6 @@ export default function CatalogToolbar({
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <Button type="button" onClick={onAddItem} disabled={disabled || !canAddItem} className="min-h-11 flex-1 sm:flex-none">
               {t("items.addBtn")}
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              className={cn("min-h-11", selectionMode && "border-indigo-200 bg-indigo-50 text-indigo-800 hover:bg-indigo-100")}
-              disabled={disabled || stats.items === 0}
-              onClick={selectionMode ? onExitSelectionMode : onEnterSelectionMode}
-            >
-              {selectionMode ? t("items.bulk.clearSelection") : t("items.bulk.select")}
             </Button>
             <div className="relative" ref={menuRef}>
               <Button
