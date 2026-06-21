@@ -239,11 +239,18 @@ ${lines}
 الإجمالي: ${totalFormatted}`;
 }
 
-export function useOrderRuntime({ menu, categories, lightweight = false }) {
+export function useOrderRuntime({ menu, categories, lightweight = false, mallSlug = "" }) {
   const router = useRouter();
   const pushToast = useToastStore((s) => s.push);
   const { t } = useI18n();
   const uiLocale = useLocaleStore((s) => s.locale);
+
+  const isMallOrderFlow = useMemo(() => {
+    if (String(mallSlug || "").trim()) return true;
+    if (menu?.is_mall_mode) return true;
+    if (String(menu?.template || "").trim() === "mall-browse") return true;
+    return false;
+  }, [mallSlug, menu?.is_mall_mode, menu?.template]);
 
   const orderingEnabled = useMemo(() => isOrderingEnabledForMenu(menu), [menu]);
 
@@ -362,9 +369,9 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
       const placedAt = Number(persisted.placedAt || 0);
       setLastOrderPlacedAt(placedAt);
 
-      // Restore active/recent tracking view on page reload/mount
+      // Restore active/recent tracking view on page reload/mount (mall experience only)
       const isRecent = Date.now() - placedAt < 7200000; // 2 hours
-      if (status !== "cancelled" && status !== "declined" && isRecent) {
+      if (isMallOrderFlow && status !== "cancelled" && status !== "declined" && isRecent) {
         setMallView("tracking");
         setMallActiveTab("cart");
       }
@@ -373,7 +380,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
       setLastOrderStatusState("");
       setLastOrderPlacedAt(0);
     }
-  }, [menu?.id, lightweight]);
+  }, [menu?.id, lightweight, isMallOrderFlow]);
 
   const setLastOrderStatus = useCallback(
     (next) => {
@@ -866,7 +873,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false }) {
       setPlacing(false);
       setSuccess(true);
 
-      if (trackingId) {
+      if (trackingId && isMallOrderFlow) {
         resetCheckoutFields();
         setCheckoutOpen(false);
         router.push(`/mall/order/${trackingId}`);
