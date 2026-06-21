@@ -842,8 +842,14 @@ function DashboardLayoutInner({ children }) {
             aria-hidden={!mobileNavOpen}
           >
         <div className="flex h-14 items-center justify-between px-4">
-          <div className="inline-flex items-center">
+          <div className="min-w-0">
             <BrandLogo isAr={isAr} className="max-h-8" />
+            <div className="mt-0.5 flex flex-wrap items-center gap-2">
+              <span className="truncate text-xs text-ash">{t("dash.dashboard")}</span>
+              <span className="inline-flex shrink-0 items-center rounded-full border border-black/5 bg-mist px-2 py-0.5 text-[10px] font-semibold text-graphite">
+                {roleLabel}
+              </span>
+            </div>
           </div>
           <button
             type="button"
@@ -924,12 +930,15 @@ function DashboardLayoutInner({ children }) {
         {!isEditorFullscreen ? (
         <aside className="hidden w-72 shrink-0 border-e border-black/5 bg-white md:block">
           <div className="flex h-16 items-center px-6">
-            <div className="flex items-center gap-3">
-              <div className="min-w-0">
-                <div className="truncate">
-                  <BrandLogo isAr={isAr} className="max-h-8" />
-                </div>
-                <div className="truncate text-xs text-ash">{t("dash.dashboard")}</div>
+            <div className="min-w-0">
+              <div className="truncate">
+                <BrandLogo isAr={isAr} className="max-h-8" />
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                <span className="truncate text-xs text-ash">{t("dash.dashboard")}</span>
+                <span className="inline-flex shrink-0 items-center rounded-full border border-black/5 bg-mist px-2 py-0.5 text-[10px] font-semibold text-graphite">
+                  {roleLabel}
+                </span>
               </div>
             </div>
           </div>
@@ -1046,8 +1055,7 @@ function DashboardLayoutInner({ children }) {
                           </svg>
                         </summary>
                         <div className="absolute end-0 top-full z-50 mt-2 w-[min(calc(100vw-2rem),18rem)] rounded-2xl border border-black/10 bg-white p-2 shadow-card">
-                          <div className="border-b border-black/5 px-3 py-2 text-xs font-semibold text-graphite">{roleLabel}</div>
-                          <div className="flex flex-col gap-1 pt-2">
+                          <div className="flex flex-col gap-1 pt-1">
                              {isPlatformAdminUser ? (
                                <Link
                                  href="/admin"
@@ -1096,9 +1104,6 @@ function DashboardLayoutInner({ children }) {
                         </div>
                       ) : null}
 
-                      <span className="inline-flex max-w-full items-center truncate rounded-full border border-black/5 px-3 py-1 text-xs font-semibold text-graphite">
-                        {roleLabel}
-                      </span>
                       {isPlatformAdminUser ? (
                         <Link
                           href="/admin"
