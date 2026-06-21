@@ -10,6 +10,7 @@ import { formatMenuCurrency } from "../../../lib/currencyFormat";
 import { normalizeMenuSettings } from "../../../lib/menuSettings";
 import { createOrdersRealtime } from "../../../lib/realtime";
 import { isAuthenticated } from "../../../lib/auth";
+import { orderMatchesSearch } from "../../../lib/orders/formatOrderMeta";
 import { normalizeOrders } from "../../../lib/orders/normalizeOrder";
 import {
   FILTER_TABS,
@@ -81,13 +82,41 @@ export function useOrdersPage() {
   const [busyId, setBusyId] = useState(null);
   const [highlightIds, setHighlightIds] = useState(() => new Set());
   const [filterId, setFilterId] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [confirm, setConfirm] = useState(null);
+  const [showSoundBanner, setShowSoundBanner] = useState(true);
   const audioUnlocked = useRef(false);
+  const busyIdRef = useRef(null);
   const realtimeRef = useRef(null);
+  const ordersRef = useRef([]);
+
+  useEffect(() => {
+    busyIdRef.current = busyId;
+  }, [busyId]);
+
+  useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
 
   const applyOrders = useCallback((next) => {
     setOrders(normalizeOrders(next));
+  }, []);
+
+  const addHighlights = useCallback((ids, timeoutMs = 5000) => {
+    if (!ids?.length) return;
+    setHighlightIds((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) next.add(id);
+      return next;
+    });
+    window.setTimeout(() => {
+      setHighlightIds((prev) => {
+        const next = new Set(prev);
+        for (const id of ids) next.delete(id);
+        return next;
+      });
+    }, timeoutMs);
   }, []);
 
   const fetchOrders = useCallback(async () => {
@@ -121,10 +150,36 @@ export function useOrdersPage() {
     realtimeRef.current?.stop?.();
     realtimeRef.current = createOrdersRealtime({
       menuId: mid,
-      onOrders: (nextOrders) => {
+      onOrders: (nextOrders, meta = {}) => {
+        const previous = ordersRef.current;
         applyOrders(nextOrders);
         setLoading(false);
         setError("");
+
+        const changedIds = Array.isArray(meta.changedIds) ? meta.changedIds : [];
+        const newOrderIds = new Set((meta.newOrders ?? []).map((o) => o.id));
+        const statusChangedIds = changedIds.filter((id) => {
+          if (newOrderIds.has(id)) return false;
+          const prev = previous.find((o) => String(o.id) === String(id));
+          const next = nextOrders.find((o) => String(o.id) === String(id));
+          return prev && next && prev.status !== next.status;
+        });
+
+        if (statusChangedIds.length) {
+          addHighlights(statusChangedIds, 4000);
+          const external = statusChangedIds.filter((id) => String(busyIdRef.current) !== String(id));
+          if (external.length) {
+            const first = nextOrders.find((o) => String(o.id) === String(external[0]));
+            if (first) {
+              pushToast({
+                title: t("orders.statusChangedToast"),
+                message: `#${first.id} · ${t(`order.status.${first.status}`)}`,
+                variant: "success",
+                timeoutMs: 2200,
+              });
+            }
+          }
+        }
       },
       onNewOrders: (newOrders) => {
         if (!newOrders.length) return;
@@ -136,18 +191,7 @@ export function useOrdersPage() {
           variant: "success",
           timeoutMs: 2200,
         });
-        setHighlightIds((prev) => {
-          const next = new Set(prev);
-          for (const order of newOrders) next.add(order.id);
-          return next;
-        });
-        window.setTimeout(() => {
-          setHighlightIds((prev) => {
-            const next = new Set(prev);
-            for (const order of newOrders) next.delete(order.id);
-            return next;
-          });
-        }, 5000);
+        addHighlights(newOrders.map((o) => o.id));
       },
       onError: (e) => {
         setLoading(false);
@@ -159,7 +203,7 @@ export function useOrdersPage() {
       realtimeRef.current?.stop?.();
       realtimeRef.current = null;
     };
-  }, [activeMenu?.id, applyOrders, pushToast, t]);
+  }, [activeMenu?.id, addHighlights, applyOrders, pushToast, t]);
 
   useEffect(() => {
     setSelectedOrder((cur) => {
@@ -169,16 +213,25 @@ export function useOrdersPage() {
     });
   }, [orders]);
 
-  const sortedOrders = useMemo(() => sortOrders(orders, menuSettings), [orders, menuSettings]);
+  const searchedOrders = useMemo(
+    () => orders.filter((o) => orderMatchesSearch(o, searchQuery)),
+    [orders, searchQuery],
+  );
+
+  const sortedOrders = useMemo(
+    () => sortOrders(searchedOrders, menuSettings, filterId),
+    [searchedOrders, menuSettings, filterId],
+  );
 
   const filterCounts = useMemo(() => {
-    const counts = { all: orders.length };
+    const base = searchedOrders;
+    const counts = { all: base.length };
     for (const tab of FILTER_TABS) {
       if (tab.id === "all") continue;
-      counts[tab.id] = orders.filter((o) => orderMatchesFilter(o, tab.id, menuSettings)).length;
+      counts[tab.id] = base.filter((o) => orderMatchesFilter(o, tab.id, menuSettings)).length;
     }
     return counts;
-  }, [orders, menuSettings]);
+  }, [searchedOrders, menuSettings]);
 
   const visibleOrders = useMemo(
     () => sortedOrders.filter((o) => orderMatchesFilter(o, filterId, menuSettings)),
@@ -196,15 +249,27 @@ export function useOrdersPage() {
   const activeOrders = useMemo(
     () =>
       filterId === "all"
-        ? visibleOrders.filter((o) => !isInboxOrder(o, menuSettings) && orderMatchesFilter(o, "done", menuSettings) === false)
+        ? visibleOrders.filter(
+            (o) =>
+              !isInboxOrder(o, menuSettings) &&
+              !orderMatchesFilter(o, "done", menuSettings) &&
+              !orderMatchesFilter(o, "cancelled", menuSettings),
+          )
         : visibleOrders,
     [visibleOrders, filterId, menuSettings],
   );
 
   const hasOrders = orders.length > 0;
+  const hasVisibleOrders = visibleOrders.length > 0;
   const showBlockingError = Boolean(error) && !hasOrders;
   const showInlineError = Boolean(error) && hasOrders;
   const showInitialLoading = loading && !hasOrders && !error;
+
+  const emptyMessageKey = useMemo(() => {
+    if (searchQuery.trim()) return "orders.empty.search";
+    if (filterId === "all" && !hasOrders) return "orders.empty.all";
+    return `orders.empty.${filterId}`;
+  }, [filterId, hasOrders, searchQuery]);
 
   async function setStatus(orderId, nextStatus) {
     setError("");
@@ -239,6 +304,7 @@ export function useOrdersPage() {
 
   function unlockAudio() {
     audioUnlocked.current = true;
+    setShowSoundBanner(false);
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) {
@@ -255,6 +321,7 @@ export function useOrdersPage() {
     t,
     locale,
     menuSettings,
+    activeMenu,
     formatPrice,
     orders,
     loading,
@@ -263,10 +330,14 @@ export function useOrdersPage() {
     highlightIds,
     filterId,
     setFilterId,
+    searchQuery,
+    setSearchQuery,
     filterCounts,
     inboxOrders,
     activeOrders,
     visibleOrders,
+    hasVisibleOrders,
+    emptyMessageKey,
     selectedOrder,
     setSelectedOrder,
     confirm,
@@ -275,6 +346,7 @@ export function useOrdersPage() {
     requestStatusChange,
     setStatus,
     unlockAudio,
+    showSoundBanner,
     hasOrders,
     showBlockingError,
     showInlineError,

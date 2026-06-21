@@ -3,5 +3,10 @@
 import OrdersWorkspace from "../../../components/dashboard/orders/OrdersWorkspace";
 
 export default function TenantOrdersPage() {
-  return <OrdersWorkspace />;
+  return (
+    <OrdersWorkspace
+      settingsHref="/tenant-dashboard/menu/settings"
+      qrHref="/dashboard/menu/qr"
+    />
+  );
 }

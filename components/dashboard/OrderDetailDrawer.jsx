@@ -1,28 +1,36 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
-import { fulfillmentLabel, formatOrderTimestamp } from "../../lib/orders/formatOrderMeta";
+import { buildDeliveryAddress, fulfillmentLabel, formatOrderTimestamp } from "../../lib/orders/formatOrderMeta";
+import { printOrderDocument } from "../../lib/orders/printOrder";
 import {
+  getNextStepHint,
   getPrimaryAction,
   getSecondaryActions,
 } from "../../lib/orders/workflow";
 import OrderPrimaryAction from "./orders/OrderPrimaryAction";
 import OrderStatusStepper from "./orders/OrderStatusStepper";
 
+function normalizeWaNumber(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  return digits || "";
+}
+
 export default function OrderDetailDrawer({
   open,
   order,
   menuSettings,
+  menuPhone,
+  menuWhatsapp,
   currency = "IQD",
   onClose,
   onStatusChange,
   busyId,
 }) {
-  const printRef = useRef(null);
   const { t, locale } = useI18n();
   const priceLocale = locale === "ar" ? "ar" : "en";
 
@@ -45,29 +53,40 @@ export default function OrderDetailDrawer({
   const status = String(order.status || "").toLowerCase();
   const busy = busyId != null && String(busyId) === String(id);
   const primary = getPrimaryAction(order, menuSettings);
+  const nextHint = getNextStepHint(order, menuSettings);
   const secondary = getSecondaryActions(order, menuSettings).filter((a) => a.status !== "cancelled");
   const cancelAction = getSecondaryActions(order, menuSettings).find((a) => a.status === "cancelled");
   const statusLabel = t(`order.status.${status}`) === `order.status.${status}` ? status : t(`order.status.${status}`);
+  const deliveryAddress = buildDeliveryAddress(order) || order.address || "";
+  const customerPhone = String(order.phone || "").trim();
+  const waPhone = normalizeWaNumber(menuWhatsapp || menuPhone);
 
-  function printOrder() {
-    const w = window.open("", "_blank", "width=720,height=900");
-    if (!w) return;
-    const el = printRef.current;
-    if (!el) return;
-    w.document.write(`<!DOCTYPE html><html><head><title>${t("orders.drawer.title", { id })}</title>
-      <style>
-        body{font-family:system-ui,sans-serif;padding:24px;color:#111}
-        h1{font-size:18px;margin:0 0 8px}
-        table{width:100%;border-collapse:collapse;margin-top:16px}
-        th,td{text-align:start;padding:8px;border-bottom:1px solid #eee;font-size:14px}
-        .total{font-size:18px;font-weight:700;margin-top:16px}
-      </style></head><body>`);
-    w.document.write(el.innerHTML);
-    w.document.write("</body></html>");
-    w.document.close();
-    w.focus();
-    w.print();
-    w.close();
+  const timeline = [
+    { key: "created", label: t("orders.timeline.created"), at: order.created_at },
+    { key: "paid", label: t("orders.timeline.paid"), at: order.paid_at },
+    { key: "ready", label: t("orders.timeline.ready"), at: order.ready_at },
+    { key: "completed", label: t("orders.timeline.completed"), at: order.completed_at },
+  ].filter((entry) => entry.at);
+
+  async function copyAddress() {
+    if (!deliveryAddress || typeof navigator === "undefined") return;
+    try {
+      await navigator.clipboard.writeText(deliveryAddress);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handlePrint(mode) {
+    printOrderDocument({
+      order,
+      mode,
+      t,
+      locale,
+      formatPrice,
+      menuPhone,
+      menuWhatsapp,
+    });
   }
 
   return (
@@ -87,10 +106,16 @@ export default function OrderDetailDrawer({
               {t("orders.drawer.title", { id })}
             </h2>
             <p className="text-xs text-zinc-500">{statusLabel}</p>
+            {order.tracking_id ? (
+              <p className="text-[11px] text-zinc-400">{t("orders.trackingId")}: {order.tracking_id}</p>
+            ) : null}
           </div>
           <div className="flex shrink-0 gap-2">
-            <Button type="button" variant="secondary" className="text-xs" onClick={printOrder}>
-              {t("common.print")}
+            <Button type="button" variant="secondary" className="text-xs" onClick={() => handlePrint("kitchen")}>
+              {t("orders.print.kitchen")}
+            </Button>
+            <Button type="button" variant="secondary" className="text-xs" onClick={() => handlePrint("receipt")}>
+              {t("orders.print.receipt")}
             </Button>
             <button
               type="button"
@@ -107,10 +132,52 @@ export default function OrderDetailDrawer({
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <div className="mb-4">
-            <OrderStatusStepper order={order} menuSettings={menuSettings} t={t} />
+            <OrderStatusStepper order={order} menuSettings={menuSettings} t={t} nextHint={nextHint} />
           </div>
 
-          <div ref={printRef} className="space-y-4">
+          {(customerPhone || deliveryAddress || waPhone) && (
+            <div className="mb-4 flex flex-wrap gap-2">
+              {customerPhone ? (
+                <a
+                  href={`tel:${customerPhone}`}
+                  className="inline-flex h-9 items-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
+                >
+                  {t("orders.quick.call")}
+                </a>
+              ) : null}
+              {customerPhone && waPhone ? (
+                <a
+                  href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`${t("orders.drawer.title", { id })} · ${customerPhone}`)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-9 items-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
+                >
+                  {t("orders.quick.whatsapp")}
+                </a>
+              ) : null}
+              {deliveryAddress ? (
+                <Button type="button" variant="secondary" size="sm" onClick={() => void copyAddress()}>
+                  {t("orders.quick.copyAddress")}
+                </Button>
+              ) : null}
+            </div>
+          )}
+
+          {timeline.length ? (
+            <div className="mb-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("orders.timeline.title")}</h3>
+              <ol className="mt-2 space-y-2">
+                {timeline.map((entry) => (
+                  <li key={entry.key} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="text-zinc-700">{entry.label}</span>
+                    <span className="text-xs text-zinc-500">{formatOrderTimestamp(entry.at, locale)}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+
+          <div className="space-y-4">
             <div>
               <h3 className="text-sm font-semibold text-zinc-900">{t("orders.drawer.customer")}</h3>
               <dl className="mt-2 space-y-1 text-sm text-zinc-700">
@@ -126,24 +193,8 @@ export default function OrderDetailDrawer({
                 </div>
                 <div>
                   <dt className="text-xs text-zinc-500">{t("common.address")}</dt>
-                  <dd>{order.address || "—"}</dd>
+                  <dd>{deliveryAddress || "—"}</dd>
                 </div>
-                {order.address_detail ? (
-                  <div>
-                    <dt className="text-xs text-zinc-500">{t("checkout.addressDetail")}</dt>
-                    <dd className="whitespace-pre-wrap">{order.address_detail}</dd>
-                  </div>
-                ) : null}
-                {order.delivery_neighborhood_name || order.delivery_governorate_name ? (
-                  <div>
-                    <dt className="text-xs text-zinc-500">{t("checkout.neighborhood")}</dt>
-                    <dd>
-                      {[order.delivery_neighborhood_name, order.delivery_governorate_name]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </dd>
-                  </div>
-                ) : null}
                 {order.customer_note || order.notes ? (
                   <div>
                     <dt className="text-xs text-zinc-500">{t("common.note")}</dt>
@@ -162,10 +213,6 @@ export default function OrderDetailDrawer({
                     <dd>{order.requested_time}</dd>
                   </div>
                 ) : null}
-                <div>
-                  <dt className="text-xs text-zinc-500">{t("common.created")}</dt>
-                  <dd>{formatOrderTimestamp(order.created_at, locale)}</dd>
-                </div>
               </dl>
             </div>
 
@@ -189,12 +236,23 @@ export default function OrderDetailDrawer({
                       </tr>
                     ) : (
                       (order.items ?? []).map((it) => (
-                        <tr key={it.id ?? `${it.name}-${it.quantity}`} className="border-t border-zinc-100">
+                        <tr key={it.id ?? `${it.name}-${it.quantity}`} className="border-t border-zinc-100 align-top">
                           <td className="px-3 py-2 font-medium text-zinc-900">
                             <div>{it.name}</div>
                             {(it.option_selections ?? []).length ? (
                               <div className="mt-1 text-xs font-normal text-zinc-500">
                                 {(it.option_selections ?? []).map((opt) => `${opt.group_name}: ${opt.name}`).join(" · ")}
+                              </div>
+                            ) : null}
+                            {(it.preference_selections ?? []).length ? (
+                              <div className="mt-1 text-xs font-normal text-zinc-500">
+                                {(it.preference_selections ?? []).map((pref) => {
+                                  if (pref.text) return `${pref.group_name}: ${pref.text}`;
+                                  const values = Array.isArray(pref.values)
+                                    ? pref.values.map((v) => v.name || v.value).filter(Boolean).join(", ")
+                                    : "";
+                                  return values ? `${pref.group_name}: ${values}` : "";
+                                }).filter(Boolean).join(" · ")}
                               </div>
                             ) : null}
                           </td>

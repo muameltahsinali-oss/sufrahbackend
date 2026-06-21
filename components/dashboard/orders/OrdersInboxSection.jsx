@@ -6,6 +6,8 @@ export default function OrdersInboxSection({
   title,
   orders,
   menuSettings,
+  menuPhone,
+  menuWhatsapp,
   t,
   locale,
   formatPrice,
@@ -29,6 +31,8 @@ export default function OrdersInboxSection({
             key={order.id}
             order={order}
             menuSettings={menuSettings}
+            menuPhone={menuPhone}
+            menuWhatsapp={menuWhatsapp}
             t={t}
             locale={locale}
             formatPrice={formatPrice}

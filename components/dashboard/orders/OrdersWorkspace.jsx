@@ -1,18 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "../../ui/Button";
 import { Modal } from "../../ui/Modal";
 import OrderDetailDrawer from "../OrderDetailDrawer";
 import OrdersFilterBar from "./OrdersFilterBar";
 import OrdersHeader from "./OrdersHeader";
 import OrdersInboxSection from "./OrdersInboxSection";
+import OrdersToolbar from "./OrdersToolbar";
 import { useOrdersPage } from "./useOrdersPage";
 
-export default function OrdersWorkspace() {
+export default function OrdersWorkspace({
+  settingsHref = "/dashboard/menu/settings",
+  qrHref = "/dashboard/menu/qr",
+}) {
   const {
     t,
     locale,
     menuSettings,
+    activeMenu,
     formatPrice,
     loading,
     error,
@@ -20,10 +26,14 @@ export default function OrdersWorkspace() {
     highlightIds,
     filterId,
     setFilterId,
+    searchQuery,
+    setSearchQuery,
     filterCounts,
     inboxOrders,
     activeOrders,
     visibleOrders,
+    hasVisibleOrders,
+    emptyMessageKey,
     selectedOrder,
     setSelectedOrder,
     confirm,
@@ -32,11 +42,15 @@ export default function OrdersWorkspace() {
     requestStatusChange,
     setStatus,
     unlockAudio,
+    showSoundBanner,
     hasOrders,
     showBlockingError,
     showInlineError,
     showInitialLoading,
   } = useOrdersPage();
+
+  const menuPhone = activeMenu?.phone ?? "";
+  const menuWhatsapp = activeMenu?.whatsapp ?? "";
 
   return (
     <div
@@ -46,6 +60,24 @@ export default function OrdersWorkspace() {
       }}
     >
       <OrdersHeader t={t} />
+
+      <OrdersToolbar
+        t={t}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        menuSettings={menuSettings}
+        settingsHref={settingsHref}
+      />
+
+      {showSoundBanner ? (
+        <button
+          type="button"
+          onClick={unlockAudio}
+          className="w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-start text-sm text-emerald-900 transition hover:bg-emerald-100"
+        >
+          {t("orders.soundBanner")}
+        </button>
+      ) : null}
 
       <OrdersFilterBar filterId={filterId} onFilterChange={setFilterId} counts={filterCounts} t={t} />
 
@@ -74,9 +106,25 @@ export default function OrdersWorkspace() {
       ) : null}
 
       {!showBlockingError && !showInitialLoading ? (
-        visibleOrders.length === 0 ? (
+        !hasVisibleOrders ? (
           <div className="rounded-xl border border-zinc-200 bg-white p-6 text-sm text-zinc-600">
-            {t("orders.emptyFilter")}
+            <p>{t(emptyMessageKey)}</p>
+            {!hasOrders ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  href={qrHref}
+                  className="inline-flex h-10 items-center rounded-xl border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50"
+                >
+                  {t("orders.empty.ctaQr")}
+                </Link>
+                <Link
+                  href={settingsHref}
+                  className="inline-flex h-10 items-center rounded-xl border border-zinc-200 bg-white px-4 text-sm font-semibold text-zinc-800 transition hover:bg-zinc-50"
+                >
+                  {t("orders.empty.ctaSettings")}
+                </Link>
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="space-y-6">
@@ -85,6 +133,8 @@ export default function OrdersWorkspace() {
                 title={t("orders.section.inbox")}
                 orders={inboxOrders}
                 menuSettings={menuSettings}
+                menuPhone={menuPhone}
+                menuWhatsapp={menuWhatsapp}
                 t={t}
                 locale={locale}
                 formatPrice={formatPrice}
@@ -100,6 +150,8 @@ export default function OrdersWorkspace() {
               title={filterId === "all" ? t("orders.section.active") : t(`orders.filter.${filterId}`)}
               orders={activeOrders}
               menuSettings={menuSettings}
+              menuPhone={menuPhone}
+              menuWhatsapp={menuWhatsapp}
               t={t}
               locale={locale}
               formatPrice={formatPrice}
@@ -116,6 +168,8 @@ export default function OrdersWorkspace() {
         open={selectedOrder != null}
         order={selectedOrder}
         menuSettings={menuSettings}
+        menuPhone={menuPhone}
+        menuWhatsapp={menuWhatsapp}
         currency={menuSettings.currency}
         onClose={() => setSelectedOrder(null)}
         onStatusChange={requestStatusChange}
