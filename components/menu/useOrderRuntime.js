@@ -347,7 +347,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
   }, [deliveryEnabled, deliveryCoverage.governorateIds]);
 
   const formatMoney = useCallback(
-    (value) => formatMenuCurrency(value, currency, uiLocale === "ar" ? "ar" : "en"),
+    (value) => formatMenuCurrency(value, currency, uiLocale === "en" ? "en" : "ar"),
     [currency, uiLocale],
   );
 
@@ -903,6 +903,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
       const time = requestedTime.trim();
       const payload = {
         menu_id: menu.id,
+        guest_locale: uiLocale,
         customer_name: normalizedName,
         phone: normalizedPhone,
         address: normalizedAddress,

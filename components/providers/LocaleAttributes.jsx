@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { useLocaleStore } from "../../store/localeStore";
+import { isRtlLocale, normalizeAppLocale } from "../../lib/i18n/localeUtils";
 
 function subscribeLocaleHydration(onStoreChange) {
   const persistApi = useLocaleStore.persist;
@@ -30,8 +31,9 @@ export function LocaleAttributes() {
   useEffect(() => {
     if (!hydrated) return;
     const root = document.documentElement;
-    root.lang = locale === "ar" ? "ar" : "en";
-    root.dir = locale === "ar" ? "rtl" : "ltr";
+    const loc = normalizeAppLocale(locale);
+    root.lang = loc;
+    root.dir = isRtlLocale(loc) ? "rtl" : "ltr";
   }, [locale, hydrated]);
 
   return null;

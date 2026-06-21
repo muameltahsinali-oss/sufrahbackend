@@ -13,6 +13,7 @@ import TemplateRatingCard from "./TemplateRatingCard";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { resolveMenuItemImage } from "../../lib/ai/placeholderImages.shared";
 import { normalizePublicMenuItem } from "../../lib/menu/itemAvailability";
+import { localizeMenuPayload } from "../../lib/menu/localizeContent";
 import PageLoaderHost from "./PageLoaderHost";
 import ExperienceRenderer from "./ExperienceRenderer";
 import ItemCustomizePage from "./ItemCustomizePage";
@@ -23,6 +24,8 @@ import AboutPage from "./AboutPage";
 import BottomNavigationBar from "../mall/BottomNavigationBar";
 import MallThemeStyles from "../mall/MallThemeStyles";
 import ClosedRestaurantBanner from "./ClosedRestaurantBanner";
+import PublicMenuLanguageToggle from "./PublicMenuLanguageToggle";
+import { useLocaleStore } from "../../store/localeStore";
 
 function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSettings, builder, draftSettingsOnly, hideChrome, previewMode }) {
   const normalizedData = useMemo(() => {
@@ -56,7 +59,13 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
     return { menu, categories };
   }, [data]);
   const menu = normalizedData.menu;
-  const categories = normalizedData.categories;
+  const categoriesRaw = normalizedData.categories;
+  const guestLocale = useLocaleStore((s) => s.locale);
+
+  const { menu: displayMenu, categories } = useMemo(
+    () => localizeMenuPayload({ menu, categories: categoriesRaw }, guestLocale),
+    [menu, categoriesRaw, guestLocale],
+  );
 
   const searchParams = useSearchParams();
   const mallSlug = previewMallSlug || searchParams?.get("mall") || menu?.mall?.slug || "";
@@ -82,7 +91,7 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
   }, [draftSettingsOnly, previewSettings, menu, resolvedId]);
 
   const theme = themeStyleFromSettings(merged);
-  const runtime = useOrderRuntime({ menu, categories, lightweight: Boolean(previewMode), mallSlug });
+  const runtime = useOrderRuntime({ menu: displayMenu, categories, lightweight: Boolean(previewMode), mallSlug });
   
   useAnalyticsTracker(menu?.id, hideChrome, previewMode);
 
@@ -95,12 +104,14 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
 
   if (!menu) return null;
 
+  const menuLanguages = theme.settings?.languages;
+
   const APP_TEMPLATES_WITH_NAV = new Set(["fresh-bistro", "product-orbit", "moody-food"]);
   const tone = entry?.meta?.tone || "light";
   const isAlwaysVisible = resolvedId === "fast-food";
   const hideFloatingCart = APP_TEMPLATES_WITH_NAV.has(resolvedId);
 
-  const templateProps = { menu, categories, settings: theme.settings, runtime, builder };
+  const templateProps = { menu: displayMenu, categories, settings: theme.settings, runtime, builder };
 
   return (
     <div
@@ -113,7 +124,12 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
     >
       {isMallMode && themeColor ? <MallThemeStyles color={themeColor} /> : null}
       {!hideChrome && !previewMode ? (
-        <ClosedRestaurantBanner menu={menu} orderingEnabled={runtime.orderingEnabled} />
+        <ClosedRestaurantBanner menu={displayMenu} orderingEnabled={runtime.orderingEnabled} />
+      ) : null}
+      {!hideChrome && !previewMode ? (
+        <div className="pointer-events-none fixed end-3 top-3 z-[60] sm:end-4 sm:top-4">
+          <PublicMenuLanguageToggle menuId={displayMenu?.id} languages={menuLanguages} className="pointer-events-auto" />
+        </div>
       ) : null}
       <PageLoaderHost
         settings={theme.settings}

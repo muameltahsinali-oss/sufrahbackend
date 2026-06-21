@@ -57,10 +57,18 @@ export default function SearchSheet({ open, onClose, flatItems, settings, runtim
     if (!q) return [];
     const buckets = new Map();
     for (const it of flatItems || []) {
-      const name = String(it?.name || "").toLowerCase();
-      const desc = String(it?.description || "").toLowerCase();
-      const cat = String(it?.categoryName || "").toLowerCase();
-      if (!(name.includes(q) || desc.includes(q) || cat.includes(q))) continue;
+      const parts = [it?.name, it?.description, it?.categoryName];
+      const tr = it?.translations;
+      if (tr && typeof tr === "object") {
+        for (const bucket of Object.values(tr)) {
+          if (bucket?.name) parts.push(bucket.name);
+          if (bucket?.description) parts.push(bucket.description);
+        }
+      }
+      const haystack = parts
+        .map((p) => String(p || "").toLowerCase())
+        .join(" ");
+      if (!haystack.includes(q)) continue;
       const key = String(it?.categoryName || "—");
       if (!buckets.has(key)) buckets.set(key, []);
       buckets.get(key).push(it);

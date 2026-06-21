@@ -27,6 +27,16 @@ import CatalogImportHeroes from "./CatalogImportHeroes";
 import FloatingBulkBar from "./FloatingBulkBar";
 import ItemCatalogTable from "./ItemCatalogTable";
 import OptionGroupsBuilder from "../../../components/dashboard/OptionGroupsBuilder";
+import LocaleContentTabs from "../../../components/dashboard/LocaleContentTabs";
+import { translateMenuContent } from "../../../features/menu/menuTranslate.api";
+import {
+  compactTranslationsForApi,
+  emptyTranslations,
+  normalizeTranslations,
+  patchTranslationLocale,
+  readTranslationFields,
+  syncPrimaryIntoTranslations,
+} from "../../../lib/menu/translationsEditor";
 import VoiceMenuInputPanel from "../../../components/dashboard/VoiceMenuInputPanel";
 import AiCatalogReviewModal from "../../../components/dashboard/AiCatalogReviewModal";
 import {
@@ -112,6 +122,18 @@ export default function ItemsTab({ embedded = false }) {
       ).currency,
     [activeMenu?.settings],
   );
+
+  const menuLanguages = useMemo(
+    () =>
+      normalizeMenuSettings(
+        activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {},
+      ).languages,
+    [activeMenu?.settings],
+  );
+
+  const [contentLocale, setContentLocale] = useState(menuLanguages.primary);
+  const [translations, setTranslations] = useState(() => emptyTranslations());
+  const [translatingItem, setTranslatingItem] = useState(false);
 
   const formatPrice = useCallback(
     (value) => formatMenuCurrency(value, currency, locale === "ar" ? "ar" : "en"),
@@ -270,7 +292,58 @@ export default function ItemsTab({ embedded = false }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams?.get("editItem"), items]);
 
+  function switchContentLocale(nextLocale) {
+    setTranslations((prev) => patchTranslationLocale(prev, contentLocale, { name, description, contents }));
+    const fields = readTranslationFields(translations, nextLocale, { name, description, contents });
+    setContentLocale(nextLocale);
+    setName(fields.name);
+    setDescription(fields.description);
+    setContents(fields.contents);
+  }
+
+  async function translateCurrentItemWithAi() {
+    const primary = menuLanguages.primary;
+    const targets = menuLanguages.enabled.filter((l) => l !== primary);
+    if (!targets.length) return;
+    setTranslatingItem(true);
+    try {
+      const synced = syncPrimaryIntoTranslations(
+        patchTranslationLocale(translations, contentLocale, { name, description, contents }),
+        { name, description, contents },
+        primary,
+      );
+      const source = readTranslationFields(synced, primary, { name, description, contents });
+      const data = await translateMenuContent({
+        scope: "item",
+        source_locale: primary,
+        target_locales: targets,
+        entity: source,
+      });
+      const next = normalizeTranslations(translations);
+      for (const loc of targets) {
+        if (data?.translations?.[loc]) {
+          next[loc] = { ...(next[loc] || {}), ...data.translations[loc] };
+        }
+      }
+      setTranslations(next);
+      if (contentLocale !== primary && data?.translations?.[contentLocale]) {
+        const fields = data.translations[contentLocale];
+        if (fields.name) setName(fields.name);
+        if (fields.description != null) setDescription(fields.description);
+        if (fields.contents != null) setContents(fields.contents);
+      }
+      pushToast({ title: t("menuLanguages.translateDone"), variant: "success" });
+    } catch (err) {
+      pushToast({ title: t("menuLanguages.translating"), message: err?.message, variant: "danger" });
+    } finally {
+      setTranslatingItem(false);
+    }
+  }
+
   function resetForm(next = {}) {
+    const primary = menuLanguages.primary;
+    setContentLocale(primary);
+    setTranslations(normalizeTranslations(next.translations ?? {}));
     setName(next.name ?? "");
     setDescription(next.description ?? "");
     setContents(next.contents ?? "");
@@ -310,6 +383,7 @@ export default function ItemsTab({ embedded = false }) {
       name: item.name,
       description: item.description ?? "",
       contents: item.contents ?? "",
+      translations: item.translations ?? {},
       price: String(item.price),
       compareAtPrice: item.compareAtPrice ?? "",
       categoryId: item.categoryId,
@@ -366,11 +440,20 @@ export default function ItemsTab({ embedded = false }) {
         return;
       }
       setOptionGroupsError("");
+      const primary = menuLanguages.primary;
+      const syncedTranslations = compactTranslationsForApi(
+        syncPrimaryIntoTranslations(
+          patchTranslationLocale(translations, contentLocale, { name: trimmedName, description, contents }),
+          { name: trimmedName, description, contents },
+          primary,
+        ),
+      );
       if (editingId) {
         await editItemInStore(editingId, {
           name: trimmedName,
           description: description.trim(),
           contents: contents.trim(),
+          translations: syncedTranslations,
           price: numericPrice,
           compareAtPrice: numericCompareAt,
           categoryId,
@@ -389,6 +472,7 @@ export default function ItemsTab({ embedded = false }) {
           name: trimmedName,
           description: description.trim(),
           contents: contents.trim(),
+          translations: syncedTranslations,
           price: numericPrice,
           compareAtPrice: numericCompareAt,
           categoryId,
@@ -1437,6 +1521,17 @@ export default function ItemsTab({ embedded = false }) {
         onClose={closeModal}
       >
         <form onSubmit={submitItem} className="space-y-3">
+          <LocaleContentTabs
+            enabledLocales={menuLanguages.enabled}
+            activeLocale={contentLocale}
+            primaryLocale={menuLanguages.primary}
+            onChange={switchContentLocale}
+          />
+          <div className="flex justify-end">
+            <Button type="button" size="sm" variant="secondary" onClick={translateCurrentItemWithAi} loading={translatingItem} disabled={translatingItem || menuLanguages.enabled.length < 2}>
+              {t("menuLanguages.translateItem")}
+            </Button>
+          </div>
           <FloatingInput
             id={`${formId}-name`}
             label={t("common.name")}

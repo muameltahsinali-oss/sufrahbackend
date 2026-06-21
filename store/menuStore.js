@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { menuApi } from "../features/menu/menu.api";
 import { resolveAssetUrl } from "../lib/api/assetUrl";
 import { resolveMenuItemImage } from "../lib/ai/placeholderImages.shared";
-import { normalizeOptionGroupsForApi } from "../lib/menu/optionGroups.js";
+import { compactTranslationsForApi } from "../lib/menu/translationsEditor.js";
 import { useMenuContext } from "./menuContext";
 
 const PUBLISHED_MENU_KEY = "safrah_published_menu_v1";
@@ -32,7 +32,8 @@ function normalizeItemInput(input) {
         : Number(input?.compareAtPrice);
   const compareAtPrice = Number.isFinite(compareAtNum) && compareAtNum > 0 ? compareAtNum : null;
   const optionGroups = normalizeOptionGroupsForApi(input?.optionGroups);
-  return { name, description, contents, price: priceNum, compareAtPrice, categoryId, imageUrl, available, optionGroups };
+  const translations = input?.translations && typeof input.translations === "object" ? input.translations : null;
+  return { name, description, contents, price: priceNum, compareAtPrice, categoryId, imageUrl, available, optionGroups, translations };
 }
 
 export const useMenuStore = create((set, get) => ({
@@ -73,6 +74,7 @@ export const useMenuStore = create((set, get) => ({
       const categories = (catsRes?.data ?? []).map((c) => ({
         id: String(c.id),
         name: String(c.name),
+        translations: c.translations ?? null,
         imageUrl: resolveAssetUrl(c.image),
       }));
       const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
@@ -93,6 +95,7 @@ export const useMenuStore = create((set, get) => ({
           categoryNameById.get(String(it.category_id)) || "",
         ),
         available: Boolean(it.available),
+        translations: it.translations ?? null,
         optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
       }));
 
@@ -170,7 +173,7 @@ export const useMenuStore = create((set, get) => ({
   },
 
   addItem: async (input) => {
-    const { name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups } =
+    const { name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups, translations } =
       normalizeItemInput(input);
     if (!name) return null;
     if (!Number.isFinite(price) || price < 0) return null;
@@ -185,6 +188,7 @@ export const useMenuStore = create((set, get) => ({
         name,
         description: description || null,
         contents: contents || null,
+        translations: compactTranslationsForApi(translations),
         price,
         compare_at_price: compareAtPrice,
         image: imageUrl || null,
@@ -206,6 +210,7 @@ export const useMenuStore = create((set, get) => ({
             : Number(it.compare_at_price),
         imageUrl: resolveAssetUrl(it.image),
         available: Boolean(it.available),
+        translations: it.translations ?? null,
         optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
       };
       set((s) => ({ items: [next, ...s.items] }));
@@ -222,7 +227,7 @@ export const useMenuStore = create((set, get) => ({
     if (!current) throw new Error("Item not found.");
 
     const merged = { ...current, ...patch };
-    const { name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups } =
+    const { name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups, translations } =
       normalizeItemInput(merged);
     if (!name) throw new Error("Item name is required.");
     if (!Number.isFinite(price) || price < 0) throw new Error("Invalid item price.");
@@ -237,6 +242,7 @@ export const useMenuStore = create((set, get) => ({
         name,
         description: description || null,
         contents: contents || null,
+        translations: compactTranslationsForApi(translations),
         price,
         compare_at_price: compareAtPrice,
         image: imageUrl || null,
@@ -247,7 +253,7 @@ export const useMenuStore = create((set, get) => ({
       set((s) => ({
         items: s.items.map((it) =>
           it.id === id
-            ? { ...it, name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups }
+            ? { ...it, name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups, translations }
             : it,
         ),
       }));

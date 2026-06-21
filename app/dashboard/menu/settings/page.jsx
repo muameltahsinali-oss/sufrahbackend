@@ -13,6 +13,7 @@ import MenuRenderer from "../../../../components/menu/MenuRenderer";
 import { isTemplateAllowed } from "../../../../lib/permissions";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
 import { useI18n } from "../../../../lib/i18n/useI18n";
+import MenuLanguagesSetting from "../../../../components/dashboard/MenuLanguagesSetting";
 import DeliveryZonesPanel from "../../../../components/dashboard/DeliveryZonesPanel";
 import OrderPaymentTimingSetting from "../../../../components/dashboard/OrderPaymentTimingSetting";
 import { listTemplateIds } from "../../../../templates/registry";
@@ -33,6 +34,7 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
     grouped.set(id, {
       id: cat.id,
       name: String(cat?.name ?? ""),
+      translations: cat?.translations ?? null,
       items: [],
     });
   }
@@ -49,6 +51,7 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
       image: item?.image ?? null,
       available: Boolean(item?.available),
       option_groups: Array.isArray(item?.option_groups) ? item.option_groups : [],
+      translations: item?.translations ?? null,
     });
   }
 
@@ -198,6 +201,46 @@ export default function MenuSettingsPage() {
     return opts;
   }, [planUser, template]);
   const previewSettings = useMemo(() => normalizeMenuSettings(baseSettings), [baseSettings]);
+
+  const translationCatalog = useMemo(() => {
+    if (!previewData?.categories) return { categories: [], items: [] };
+    const categories = previewData.categories.map((c) => ({ id: c.id, name: c.name, translations: c.translations ?? null }));
+    const items = previewData.categories.flatMap((c) =>
+      (c.items ?? []).map((it) => ({
+        id: it.id,
+        name: it.name,
+        description: it.description ?? "",
+        contents: it.contents ?? "",
+        translations: it.translations ?? null,
+      })),
+    );
+    return { categories, items };
+  }, [previewData]);
+
+  async function applyFullMenuTranslation(data) {
+    const id = activeMenu?.id;
+    if (!id || !data) return;
+    try {
+      for (const cat of data.categories ?? []) {
+        if (!cat?.id || !cat?.translations) continue;
+        await menuApi.updateCategory(id, cat.id, { name: cat.name ?? translationCatalog.categories.find((c) => c.id === cat.id)?.name, translations: cat.translations });
+      }
+      for (const it of data.items ?? []) {
+        if (!it?.id || !it?.translations) continue;
+        const source = translationCatalog.items.find((row) => String(row.id) === String(it.id));
+        await menuApi.updateItem(id, it.id, {
+          name: source?.name ?? it.name,
+          description: source?.description ?? "",
+          contents: source?.contents ?? "",
+          translations: it.translations,
+        });
+      }
+      pushToast({ title: t("menuLanguages.translateDone"), variant: "success" });
+      await loadMenu();
+    } catch (e) {
+      pushToast({ title: t("menuLanguages.translating"), message: e?.message, variant: "danger" });
+    }
+  }
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -368,6 +411,14 @@ export default function MenuSettingsPage() {
             </span>
           </div>
           <p className="text-xs text-zinc-500">{t("settings.currencyHint")}</p>
+
+          <MenuLanguagesSetting
+            value={baseSettings.languages}
+            onChange={(languages) => setBaseSettings(normalizeMenuSettings({ ...baseSettings, languages }))}
+            menuId={activeMenu?.id}
+            catalog={translationCatalog}
+            onFullMenuTranslated={applyFullMenuTranslation}
+          />
 
           <DeliveryZonesPanel
             value={baseSettings.delivery}

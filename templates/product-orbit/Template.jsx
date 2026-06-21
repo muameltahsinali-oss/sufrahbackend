@@ -109,19 +109,19 @@ function getItemMeta(id) {
 
 const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
-function formatOperatingHoursSummary(operatingHours) {
+function formatOperatingHoursSummary(operatingHours, t) {
   if (!Array.isArray(operatingHours) || !operatingHours.length) return "";
   const today = DAY_NAMES[new Date().getDay()];
   const row = operatingHours.find((entry) => String(entry?.day || "").toLowerCase() === today);
   if (!row) return "";
-  if (row.closed) return "مغلق اليوم";
+  if (row.closed) return t("menu.closed.today");
   const open = String(row.open || "").trim();
   const close = String(row.close || "").trim();
   if (!open || !close) return "";
   return `${open} — ${close}`;
 }
 
-function resolveProductOrbitExtras(extras, menu, settings) {
+function resolveProductOrbitExtras(extras, menu, settings, t) {
   const bag = extras && typeof extras === "object" ? extras : {};
   const root = settings && typeof settings === "object" ? settings : {};
   const nested = root.extras && typeof root.extras === "object" ? root.extras : {};
@@ -132,7 +132,7 @@ function resolveProductOrbitExtras(extras, menu, settings) {
     contactPhone: String(bag.contactPhone || menu?.phone || menu?.whatsapp || root.phone || root.whatsapp || "").trim(),
     instagramUrl: String(bag.instagramUrl || root.instagram || "").trim(),
     aboutStory: String(bag.aboutStory || root.description || "").trim(),
-    openingHours: String(bag.openingHours || formatOperatingHoursSummary(root.operating_hours) || "").trim(),
+    openingHours: String(bag.openingHours || formatOperatingHoursSummary(root.operating_hours, t) || "").trim(),
   };
 }
 
@@ -259,7 +259,7 @@ function StatusToast({ toast, dismiss }) {
           exit={{ opacity: 0, y: -56, scale: 0.94 }}
           transition={{ type: 'spring', stiffness: 260, damping: 26 }}
           className="absolute top-4 left-3 right-3 z-[300] mx-auto max-w-sm"
-          dir="rtl"
+          dir={dir}
         >
           <div className="bg-gray-900/96 backdrop-blur-md text-white rounded-[22px] pl-3 pr-4 py-3.5 flex items-center gap-3 shadow-[0_12px_40px_rgba(0,0,0,0.35)]">
             <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 text-lg">
@@ -286,6 +286,7 @@ function StatusToast({ toast, dismiss }) {
 // PRODUCT DETAILS PAGE (Full Screen, Luxury)
 // ─────────────────────────────────────────────
 function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFavorite, toggleFav, settings, allItems, onNavigateToProduct, orderingEnabled = true }) {
+  const { t, dir, locale } = useI18n();
   const optionGroups = Array.isArray(item?.optionGroups) ? item.optionGroups : (Array.isArray(item?.option_groups) ? item.option_groups : []);
   const optionOnlyGroups = optionGroups.filter(g => (g.kind ?? "option") === "option");
   const preferenceGroups = optionGroups.filter(g => (g.kind ?? "option") === "preference");
@@ -400,7 +401,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   }
 
   return (
-    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir={dir} className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       {/* Background Decor */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
       <BasilLeaf className="absolute -top-12 -left-12 w-48 h-48 opacity-10 blur-[1px] pointer-events-none rotate-45" />
@@ -410,7 +411,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         <button onClick={onBack} className="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-md active:scale-95 transition-transform text-gray-900 border border-gray-100">
           <ArrowLeftIcon className="w-5 h-5 rotate-180" />
         </button>
-        <h2 className="text-lg font-black text-gray-900">تفاصيل الطبق</h2>
+        <h2 className="text-lg font-black text-gray-900">{t("menu.item.details")}</h2>
         <button onClick={e => toggleFav(item.id, e)} className="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-md active:scale-95 transition-transform border border-gray-100">
           {isFavorite ? <HeartSolidIcon className="w-5 h-5 text-red-500" /> : <HeartOutlineIcon className="w-5 h-5 text-gray-400" />}
         </button>
@@ -440,14 +441,14 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
           <div className="flex items-center gap-1 text-amber-500 mb-4 bg-white px-3 py-1 rounded-full border border-gray-50 shadow-sm">
             <StarIcon className="w-4 h-4 fill-amber-500 text-amber-500" />
             <span className="text-sm font-bold text-gray-800">{rating}</span>
-            <span className="text-xs text-gray-400">({reviews} تقييم)</span>
+            <span className="text-xs text-gray-400">({t("menu.item.reviewsCount", { n: reviews })})</span>
           </div>
 
           <div className="mb-4 flex justify-center">
             <ItemPriceDisplay
               item={item}
               settings={settings}
-              locale="ar"
+              locale={locale}
               className="justify-center"
               priceClassName="text-lg font-black text-gray-900"
               saleClassName="text-lg font-black"
@@ -458,16 +459,16 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
           {/* Luxury Nutrition/Prep details */}
           <div className="grid grid-cols-3 gap-2 w-full max-w-md bg-white p-4 rounded-3xl border border-gray-100 shadow-sm text-center">
             <div>
-              <p className="text-gray-400 text-[10px] font-bold mb-1">الوزن</p>
-              <p className="text-sm font-black text-gray-800">{weight} جم</p>
+              <p className="text-gray-400 text-[10px] font-bold mb-1">{t("menu.item.weight")}</p>
+              <p className="text-sm font-black text-gray-800">{t("menu.item.grams", { n: weight })}</p>
             </div>
             <div className="border-r border-gray-100">
-              <p className="text-gray-400 text-[10px] font-bold mb-1">السعرات</p>
-              <p className="text-sm font-black text-gray-800">{calories} سعرة</p>
+              <p className="text-gray-400 text-[10px] font-bold mb-1">{t("menu.item.calories")}</p>
+              <p className="text-sm font-black text-gray-800">{t("menu.item.kcal", { n: calories })}</p>
             </div>
             <div className="border-r border-gray-100">
-              <p className="text-gray-400 text-[10px] font-bold mb-1">التحضير</p>
-              <p className="text-sm font-black text-gray-800">{prepTime} دقيقة</p>
+              <p className="text-gray-400 text-[10px] font-bold mb-1">{t("menu.item.prepTime")}</p>
+              <p className="text-sm font-black text-gray-800">{t("menu.item.minutes", { n: prepTime })}</p>
             </div>
           </div>
         </div>
@@ -475,7 +476,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         {/* Short Description */}
         {item.description && (
           <div className="mb-6 bg-white p-5 rounded-3xl border border-gray-50 shadow-sm">
-            <h3 className="text-sm font-black text-gray-900 mb-2">عن الطبق</h3>
+            <h3 className="text-sm font-black text-gray-900 mb-2">{t("menu.item.aboutDish")}</h3>
             <p className="text-xs text-gray-500 leading-relaxed">{item.description}</p>
           </div>
         )}
@@ -483,7 +484,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         {/* Custom ingredients list (rendered premium) */}
         {item.contents && (
           <div className="mb-6 bg-white p-5 rounded-3xl border border-gray-50 shadow-sm">
-            <h3 className="text-sm font-black text-gray-900 mb-3">المكونات</h3>
+            <h3 className="text-sm font-black text-gray-900 mb-3">{t("menu.item.ingredients")}</h3>
             <div className="flex flex-wrap gap-2">
               {String(item.contents).split("\n").map((line, idx) => {
                 const text = line.replace(/^[•\s-*]+/, "").trim();
@@ -509,7 +510,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-sm font-black text-gray-900">{group.name}</h3>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${min > 0 ? "bg-red-50 text-red-600" : "bg-gray-100 text-gray-500"}`}>
-                  {min > 0 ? "مطلوب" : "اختياري"}
+                  {min > 0 ? t("menu.option.required") : t("menu.option.optional")}
                 </span>
               </div>
               <div className="space-y-3">
@@ -529,7 +530,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                           {formatOptionPriceDisplay({
                             option,
                             group,
-                            formatFn: (amount) => formatPrice(amount, settings, "en"),
+                            formatFn: (amount) => formatPrice(amount, settings, locale),
                           })}
                         </span>
                       ) : null}
@@ -552,14 +553,14 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-sm font-black text-gray-900">{group.name}</h3>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${min > 0 ? "bg-red-50 text-red-600" : "bg-gray-100 text-gray-500"}`}>
-                  {min > 0 ? "مطلوب" : "اختياري"}
+                  {min > 0 ? t("menu.option.required") : t("menu.option.optional")}
                 </span>
               </div>
               {inputType === "text" ? (
                 <textarea
                   value={String(preferencesMap[key] ?? "")}
                   onChange={e => setTextPref(group, e.target.value)}
-                  placeholder="ملاحظات خاصة (مثلاً: بدون بصل)..."
+                  placeholder={t("menu.option.notesPlaceholder")}
                   className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-xs outline-none text-right resize-none focus:border-emerald-500 transition-colors"
                   rows={3}
                 />
@@ -587,7 +588,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         {/* Related Products Section */}
         {relatedProducts.length > 0 && (
           <div className="mb-6">
-            <h3 className="text-sm font-black text-gray-900 mb-4 px-1">أطباق قد تعجبك</h3>
+            <h3 className="text-sm font-black text-gray-900 mb-4 px-1">{t("menu.item.youMayLike")}</h3>
             <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
               {relatedProducts.map(rel => {
                 const relMeta = getItemMeta(rel.id);
@@ -608,7 +609,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                     <ItemPriceDisplay
                       item={rel}
                       settings={settings}
-                      locale="ar"
+                      locale={locale}
                       className="justify-center"
                       priceClassName="text-[10px] font-black text-center"
                       saleClassName="text-[10px] font-black text-center"
@@ -627,11 +628,11 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
       <div className="absolute bottom-0 left-0 right-0 bg-white shadow-[0_-12px_30px_rgba(0,0,0,0.06)] rounded-t-[36px] flex flex-col z-20 pb-safe">
         {!orderingEnabled ? (
           <div className="px-6 pt-3.5 text-center text-xs font-black text-amber-700 bg-amber-50/80 py-1">
-            المطعم لا يستقبل طلبات حالياً
+            {t("menu.closed.ordersOff")}
           </div>
         ) : !selectionValid ? (
           <div className="px-6 pt-3.5 text-center text-xs font-black text-red-500 bg-red-50/50 py-1">
-            يرجى تحديد الخيارات المطلوبة لإتمام طلبك.
+            {t("menu.option.selectRequiredOrder")}
           </div>
         ) : null}
         <div className="pt-4 pb-6 px-6 flex items-center gap-4">
@@ -657,7 +658,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
             className="flex-1 h-14 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-40"
             style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
           >
-            {!isItemAvailable(item) ? "غير متوفر" : adding ? "جاري الإضافة..." : orderingEnabled ? `إضافة للسلة • ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
+            {!isItemAvailable(item) ? t("menu.cart.unavailable") : adding ? t("menu.cart.adding") : orderingEnabled ? t("menu.cart.addToCartPrice", { price: formatPrice(totalPrice, settings, locale) }) : t("menu.cart.ordersPaused")}
           </button>
         </div>
       </div>
@@ -680,23 +681,23 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder, ordering
         <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center mb-6 shadow-md border border-gray-50">
           <ShoppingBagOutline className="w-9 h-9 text-gray-300" />
         </div>
-        <h2 className="text-xl font-black text-gray-900 mb-2">سلتك فارغة</h2>
-        <p className="text-xs text-gray-500 mb-8 max-w-[240px] leading-relaxed">اكتشف أطباقنا الفاخرة واملأ سلتك بالنكهات الرائعة.</p>
+        <h2 className="text-xl font-black text-gray-900 mb-2">{t("menu.cart.empty")}</h2>
+        <p className="text-xs text-gray-500 mb-8 max-w-[240px] leading-relaxed">{t("menu.cart.emptyHintOrbit")}</p>
         <button onClick={onBack} className="px-8 py-3.5 rounded-full font-bold text-white text-sm shadow-md active:scale-95" style={{ backgroundColor: primaryColor }}>
-          ابدأ الاستكشاف
+              {t("menu.onboarding.startExplore")}
         </button>
       </div>
     );
   }
 
   return (
-    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir={dir} className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-5 bg-[#F8F8F6] relative z-10 border-b border-gray-100">
         <button onClick={onBack} className="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-md active:scale-95 transition-transform text-gray-900 border border-gray-100">
           <ArrowLeftIcon className="w-5 h-5 rotate-180" />
         </button>
-        <h2 className="text-lg font-black text-gray-900">سلة الطلبات</h2>
+        <h2 className="text-lg font-black text-gray-900">{t("menu.cart.orderCart")}</h2>
         <div className="w-11" />
       </div>
 
@@ -721,7 +722,7 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder, ordering
 
                 <div className="flex-1 min-w-0">
                   <h4 className="font-black text-xs text-gray-900 truncate mb-0.5">{item.name}</h4>
-                  <span className="text-[10px] text-gray-400 font-bold">~{weight} جم</span>
+                  <span className="text-[10px] text-gray-400 font-bold">~{t("menu.item.grams", { n: weight })}</span>
                   
                   {/* Selected Options Summary */}
                   {line.optionIds?.length > 0 && (
@@ -746,7 +747,7 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder, ordering
                         <PlusIcon className="w-3 h-3" />
                       </button>
                     </div>
-                    <span className="font-black text-sm text-gray-900">{formatPrice(lineTotal, settings, "en")}</span>
+                    <span className="font-black text-sm text-gray-900">{formatPrice(lineTotal, settings, locale)}</span>
                   </div>
                 </div>
 
@@ -767,23 +768,23 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder, ordering
       <div className="absolute bottom-0 left-0 right-0 bg-white shadow-[0_-12px_30px_rgba(0,0,0,0.06)] rounded-t-[32px] p-5 z-20">
         <div className="space-y-3.5 mb-6">
           <div className="flex justify-between text-xs font-bold text-gray-400">
-            <span>مجموع الطلبات</span>
-            <span>{formatPrice(subtotal, settings, "en")}</span>
+            <span>{t("menu.cart.ordersSubtotal")}</span>
+            <span>{formatPrice(subtotal, settings, locale)}</span>
           </div>
           <div className="flex justify-between text-xs font-bold text-gray-400">
-            <span>التوصيل</span>
-            <span className="text-emerald-600">مجاني</span>
+            <span>{t("menu.delivery.label")}</span>
+            <span className="text-emerald-600">{t("menu.delivery.free")}</span>
           </div>
           <div className="w-full h-px bg-gray-100" />
           <div className="flex justify-between text-base font-black text-gray-900">
-            <span>المجموع النهائي</span>
-            <span>{formatPrice(total, settings, "en")}</span>
+            <span>{t("menu.cart.finalTotal")}</span>
+            <span>{formatPrice(total, settings, locale)}</span>
           </div>
         </div>
 
         {!orderingEnabled ? (
           <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-xs font-bold text-amber-800">
-            المطعم لا يستقبل طلبات حالياً
+            {t("menu.closed.ordersOff")}
           </div>
         ) : null}
         <button
@@ -794,7 +795,7 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder, ordering
           className="w-full h-14 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-40"
           style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
         >
-          {orderingEnabled ? "تأكيد وإتمام الطلب" : "الطلبات متوقفة"}
+          {orderingEnabled ? t("menu.cart.confirmComplete") : t("menu.cart.ordersPaused")}
         </button>
       </div>
     </div>
@@ -808,7 +809,7 @@ function FavoritesPage({ favorites, allItems, settings, primaryColor, onBack, to
   const favItems = allItems.filter(i => favorites.includes(String(i.id)));
 
   return (
-    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir={dir} className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       <BasilLeaf className="absolute -bottom-12 -right-12 w-48 h-48 opacity-5 blur-[1px] pointer-events-none rotate-90" />
       
       {/* Header */}
@@ -816,7 +817,7 @@ function FavoritesPage({ favorites, allItems, settings, primaryColor, onBack, to
         <button onClick={onBack} className="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-md active:scale-95 transition-transform text-gray-900 border border-gray-100">
           <ArrowLeftIcon className="w-5 h-5 rotate-180" />
         </button>
-        <h2 className="text-lg font-black text-gray-900">المفضلة</h2>
+        <h2 className="text-lg font-black text-gray-900">{t("menu.nav.favorites")}</h2>
         <div className="w-11" />
       </div>
 
@@ -826,10 +827,10 @@ function FavoritesPage({ favorites, allItems, settings, primaryColor, onBack, to
             <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center mb-6 shadow-md border border-gray-50">
               <HeartOutlineIcon className="w-9 h-9 text-gray-300" />
             </div>
-            <h3 className="text-lg font-black text-gray-900 mb-2">لا توجد مفضلات</h3>
-            <p className="text-xs text-gray-500 mb-8 max-w-[240px] leading-relaxed">احفظ أطباقك المفضلة هنا للوصول إليها وطلبها بسرعة فائقة.</p>
+            <h3 className="text-lg font-black text-gray-900 mb-2">{t("menu.favorites.empty")}</h3>
+            <p className="text-xs text-gray-500 mb-8 max-w-[240px] leading-relaxed">{t("menu.favorites.emptyHintOrbit")}</p>
             <button onClick={onBack} className="px-8 py-3.5 rounded-full font-bold text-white text-xs shadow-md active:scale-95" style={{ backgroundColor: primaryColor }}>
-              اكتشف القائمة
+              {t("menu.favorites.discoverMenu")}
             </button>
           </div>
         ) : (
@@ -870,7 +871,7 @@ function FavoritesPage({ favorites, allItems, settings, primaryColor, onBack, to
                   <ItemPriceDisplay
                     item={item}
                     settings={settings}
-                    locale="ar"
+                    locale={locale}
                     className="justify-center"
                     priceClassName="text-xs font-black text-center"
                     saleClassName="text-xs font-black text-center"
@@ -894,7 +895,7 @@ function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, 
   const logoUrl = settings?.logo || menu?.settings?.logo;
 
   return (
-    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir={dir} className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       {/* Cover Image Banner */}
       <div className="relative w-full h-44 bg-gray-900 flex-shrink-0">
         <div
@@ -917,7 +918,7 @@ function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, 
               <span className="text-4xl">🥗</span>
             )}
           </div>
-          <h2 className="text-xl font-black text-gray-900">{menu?.name || "مطعمنا الفاخر"}</h2>
+          <h2 className="text-xl font-black text-gray-900">{menu?.name || t("menu.restaurant.premiumName")}</h2>
           {extras.restaurantLocation && <p className="text-xs text-gray-400 font-bold mt-1">{extras.restaurantLocation}</p>}
         </div>
 
@@ -928,8 +929,8 @@ function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, 
               <ClockIcon className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-[10px] text-gray-400 font-bold">أوقات العمل</p>
-              <p className="text-xs font-black text-gray-800">{extras.openingHours || "09:00 ص — 11:00 م"}</p>
+              <p className="text-[10px] text-gray-400 font-bold">{t("menu.restaurant.hoursLabel")}</p>
+              <p className="text-xs font-black text-gray-800">{extras.openingHours || t("menu.restaurant.hoursUnknown")}</p>
             </div>
           </div>
           
@@ -940,8 +941,8 @@ function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, 
               <PhoneIcon className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-[10px] text-gray-400 font-bold">رقم التواصل</p>
-              <p className="text-xs font-black text-gray-800">{extras.contactPhone || "غير متوفر"}</p>
+              <p className="text-[10px] text-gray-400 font-bold">{t("menu.restaurant.phoneLabel")}</p>
+              <p className="text-xs font-black text-gray-800">{extras.contactPhone || t("menu.cart.unavailable")}</p>
             </div>
           </div>
 
@@ -953,8 +954,8 @@ function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, 
                   <InstagramIcon className="w-4 h-4" />
                 </div>
                 <div>
-                  <p className="text-[10px] text-gray-400 font-bold">انستغرام</p>
-                  <p className="text-xs font-black text-gray-800 group-hover:text-emerald-600 transition-colors">تابعنا للحصول على العروض اليومية</p>
+                  <p className="text-[10px] text-gray-400 font-bold">{t("menu.restaurant.instagramLabel")}</p>
+                  <p className="text-xs font-black text-gray-800 group-hover:text-emerald-600 transition-colors">{t("menu.restaurant.followOffers")}</p>
                 </div>
               </a>
             </>
@@ -973,8 +974,8 @@ function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, 
                 <MapPinIcon className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-gray-400">الموقع</p>
-                <p className="text-xs font-black text-gray-800">{extras.restaurantLocation || "عرض على الخريطة"}</p>
+                <p className="text-[10px] font-bold text-gray-400">{t("menu.restaurant.locationLabel")}</p>
+                <p className="text-xs font-black text-gray-800">{extras.restaurantLocation || t("menu.restaurant.viewOnMap")}</p>
               </div>
             </div>
           </a>
@@ -983,7 +984,7 @@ function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, 
         {/* Story */}
         {extras.aboutStory && (
           <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-50 mb-6">
-            <h3 className="font-black text-sm text-gray-900 mb-3">قصتنا</h3>
+            <h3 className="font-black text-sm text-gray-900 mb-3">{t("menu.restaurant.ourStory")}</h3>
             <p className="text-xs text-gray-500 leading-relaxed text-justify">{extras.aboutStory}</p>
           </div>
         )}
@@ -997,13 +998,13 @@ function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, 
 // ─────────────────────────────────────────────
 function NotificationsPage({ dynamicNotifications, unreadNotifications, onBack, primaryColor }) {
   return (
-    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir={dir} className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       {/* Header */}
       <div className="flex items-center justify-between px-6 py-5 bg-[#F8F8F6] relative z-10 border-b border-gray-100">
         <button onClick={onBack} className="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-md active:scale-95 transition-transform text-gray-900 border border-gray-100">
           <ArrowLeftIcon className="w-5 h-5 rotate-180" />
         </button>
-        <h2 className="text-lg font-black text-gray-900">الإشعارات</h2>
+        <h2 className="text-lg font-black text-gray-900">{t("menu.nav.notifications")}</h2>
         <div className="w-11" />
       </div>
 
@@ -1013,8 +1014,8 @@ function NotificationsPage({ dynamicNotifications, unreadNotifications, onBack, 
             <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center mb-6 shadow-md border border-gray-50">
               <BellOutlineIcon className="w-9 h-9 text-gray-300" />
             </div>
-            <h3 className="text-lg font-black text-gray-900 mb-2">لا توجد إشعارات</h3>
-            <p className="text-xs text-gray-500 max-w-[240px] leading-relaxed">ستصلك هنا تحديثات فورية حول حالة طلبك بمجرد اعتماده.</p>
+            <h3 className="text-lg font-black text-gray-900 mb-2">{t("menu.notifications.empty")}</h3>
+            <p className="text-xs text-gray-500 max-w-[240px] leading-relaxed">{t("menu.notifications.emptyHintOrbit")}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -1053,7 +1054,7 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
   const handleSubmit = async () => {
     setError("");
     if (restaurantRating < 1 || serviceRating < 1) {
-      setError("يرجى تحديد تقييم الطعام والخدمة بالنجوم");
+      setError(t("menu.reviews.selectFoodService"));
       return;
     }
     setSubmitting(true);
@@ -1067,7 +1068,7 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
       });
       setSuccess(true);
     } catch (err) {
-      setError(err?.message || "حدث خطأ أثناء إرسال تقييمك");
+      setError(err?.message || t("menu.reviews.submitErrorAlt"));
     } finally {
       setSubmitting(false);
     }
@@ -1084,9 +1085,9 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
         <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center mb-6 shadow-md border border-emerald-100 text-4xl relative z-10 animate-bounce">
           🎉
         </div>
-        <h2 className="text-xl font-black text-gray-900 mb-2 relative z-10">شكراً لتقييمك!</h2>
+        <h2 className="text-xl font-black text-gray-900 mb-2 relative z-10">{t("menu.reviews.thanks")}</h2>
         <p className="text-xs text-gray-500 mb-8 max-w-[260px] leading-relaxed relative z-10">
-          يسعدنا تلقي ملاحظاتك القيمة دائماً لتحسين جودة خدمتنا.
+          {t("menu.reviews.thanksFeedback")}
         </p>
         <button
           onClick={() => {
@@ -1098,14 +1099,14 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
           className="px-8 py-3.5 rounded-full font-black text-white text-xs shadow-lg active:scale-95 transition-all relative z-10"
           style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
         >
-          تقديم تقييم آخر
+              {t("menu.reviews.another")}
         </button>
       </div>
     );
   }
 
   return (
-    <div dir="rtl" className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
+    <div dir={dir} className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       {/* Background Decor */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
       <BasilLeaf className="absolute -top-12 -left-12 w-48 h-48 opacity-10 blur-[1px] pointer-events-none rotate-45" />
@@ -1116,7 +1117,7 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
         <button onClick={onBack} className="w-11 h-11 bg-white rounded-full flex items-center justify-center shadow-md active:scale-95 transition-transform text-gray-900 border border-gray-100">
           <ArrowLeftIcon className="w-5 h-5 rotate-180" />
         </button>
-        <h2 className="text-lg font-black text-gray-900">تقييم التجربة</h2>
+        <h2 className="text-lg font-black text-gray-900">{t("menu.reviews.experienceTitle")}</h2>
         <div className="w-11" />
       </div>
 
@@ -1125,13 +1126,13 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
           <div className="w-14 h-14 bg-amber-50 rounded-2xl flex items-center justify-center text-2xl mb-3 shadow-inner">
             ⭐
           </div>
-          <h3 className="font-black text-sm text-gray-900 mb-1">ساعدنا في تحسين جودة الطعام والخدمة</h3>
-          <p className="text-[10px] text-gray-400">رأيك يهمنا لبناء تجربة طعام استثنائية</p>
+          <h3 className="font-black text-sm text-gray-900 mb-1">{t("menu.reviews.helpImprove")}</h3>
+          <p className="text-[10px] text-gray-400">{t("menu.reviews.opinionMatters")}</p>
         </div>
 
         {/* Restaurant Rating */}
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 mb-4">
-          <h4 className="font-black text-xs text-gray-800 mb-3">تقييم المطعم والطعام</h4>
+          <h4 className="font-black text-xs text-gray-800 mb-3">{t("menu.reviews.foodRating")}</h4>
           <div className="flex gap-3.5 justify-center" dir="ltr">
             {[1, 2, 3, 4, 5].map(star => {
               const active = restaurantRating >= star;
@@ -1150,7 +1151,7 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
 
         {/* Service Rating */}
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 mb-4">
-          <h4 className="font-black text-xs text-gray-800 mb-3">تقييم الخدمة والتوصيل</h4>
+          <h4 className="font-black text-xs text-gray-800 mb-3">{t("menu.reviews.serviceRating")}</h4>
           <div className="flex gap-3.5 justify-center" dir="ltr">
             {[1, 2, 3, 4, 5].map(star => {
               const active = serviceRating >= star;
@@ -1169,11 +1170,11 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
 
         {/* Comment field */}
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 mb-6">
-          <h4 className="font-black text-xs text-gray-800 mb-3">ملاحظات إضافية</h4>
+          <h4 className="font-black text-xs text-gray-800 mb-3">{t("menu.reviews.extraNotes")}</h4>
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="اكتب ملاحظة سريعة حول تجربتك (اختياري)..."
+            placeholder={t("menu.reviews.quickNotePlaceholder")}
             className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-xs outline-none resize-none transition-all text-right focus:bg-white focus:border-gray-300"
             rows={3}
           />
@@ -1187,7 +1188,7 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
           className="w-full h-14 rounded-full font-black text-white text-sm flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-40"
           style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
         >
-          {submitting ? "جاري الإرسال..." : "إرسال التقييم"}
+          {submitting ? t("menu.reviews.submitting") : t("menu.reviews.submit")}
         </button>
       </div>
     </div>
@@ -1198,8 +1199,9 @@ function RatingPage({ menu, settings, primaryColor, onBack }) {
 // MAIN PREMIUM TEMPLATE COMPONENT
 // ─────────────────────────────────────────────
 export default function ProductOrbitTemplate({ menu, categories, settings, runtime, builder }) {
+  const { t, dir, locale } = useI18n();
   const primaryColor = settings?.primaryColor || "#10B981";
-  const extras = useMemo(() => resolveProductOrbitExtras(settings?.extras ?? {}, menu, settings), [settings, menu]);
+  const extras = useMemo(() => resolveProductOrbitExtras(settings?.extras ?? {}, menu, settings, t), [settings, menu, t]);
   const logoUrl = settings?.logo || menu?.settings?.logo;
   const isBuilder = !!builder?.enabled;
   const orderingEnabled = isBuilder || Boolean(runtime?.orderingEnabled);
@@ -1244,9 +1246,9 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
 
   // Current category name
   const currentCategoryName = useMemo(() => {
-    if (resolvedCategoryId === "all") return "كل الأطباق";
+    if (resolvedCategoryId === "all") return t("menu.search.allDishes");
     const found = activeCategories.find(c => String(c.id) === resolvedCategoryId);
-    return found ? found.name : "القائمة";
+    return found ? found.name : t("menu.nav.menu");
   }, [resolvedCategoryId, activeCategories]);
 
   // Filter items in the current active category
@@ -1321,21 +1323,22 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
   const { toast: statusToast, showToast, dismissToast } = useOrderStatusToast();
   const prevStatusRef = useRef(null);
 
+  const statusMessages = useMemo(() => ({
+    sent: { title: t("order.status.sent"), message: t("order.toast.sent"), emoji: "📝" },
+    accepted: { title: t("order.status.accepted"), message: t("order.toast.accepted"), emoji: "👍" },
+    preparing: { title: t("order.status.preparing"), message: t("order.toast.preparing"), emoji: "🍳" },
+    ready: { title: t("order.status.ready"), message: t("order.toast.ready"), emoji: "🛍️" },
+    delivering: { title: t("order.status.delivering"), message: t("order.toast.out_for_delivery"), emoji: "🚗" },
+    done: { title: t("order.status.done"), message: t("order.toast.done"), emoji: "🎉" },
+    cancelled: { title: t("order.status.cancelled"), message: t("order.toast.cancelled"), emoji: "❌" },
+  }), [t]);
+
   useEffect(() => {
     if (!tracker.status || isBuilder || tracker.status === prevStatusRef.current) return;
     prevStatusRef.current = tracker.status;
-    const messages = {
-      sent: { title: "تم إرسال طلبك بنجاح", message: "جاري مراجعة الطلب من قبل المطبخ.", emoji: "📝" },
-      accepted: { title: "تم قبول طلبك", message: "طلبك بانتظار التحضير الآن.", emoji: "👍" },
-      preparing: { title: "طلبك قيد التحضير", message: "طاهينا يحضّر طبقك بكل حب.", emoji: "🍳" },
-      ready: { title: "طلبك جاهز!", message: "تفضّل، طلبك لذيذ وبانتظارك.", emoji: "🛍️" },
-      delivering: { title: "طلبك في الطريق", message: "المندوب في طريقه إليك الآن.", emoji: "🚗" },
-      done: { title: "تم تسليم الطلب", message: "بالهناء والشفاء! نتطلع لخدمتك.", emoji: "🎉" },
-      cancelled: { title: "تم إلغاء الطلب", message: "للأسف تم إلغاء طلبك من قبل المطعم.", emoji: "❌" },
-    };
-    const info = messages[tracker.status];
+    const info = statusMessages[tracker.status];
     if (info) showToast({ id: tracker.status, ...info });
-  }, [tracker.status, isBuilder, showToast]);
+  }, [tracker.status, isBuilder, showToast, statusMessages]);
 
   // Swipe gesture hooks (simplified custom swipe detection)
   const touchStartY = useRef(0);
@@ -1374,11 +1377,11 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
 
   const currentTab = activePage.startsWith("product:") ? "explore" : activePage;
   const onboardingHeroImage = extras.onboardingHeroImage || allItems.find((i) => i.image)?.image || "";
-  const onboardingTitle = extras.onboardingTitle || menu?.name || "باستا برو";
-  const onboardingTagline = extras.onboardingTagline || "صحة ولذة في كل وجبة، اطلب أطباقك المفضلة بنقرة واحدة.";
+  const onboardingTitle = extras.onboardingTitle || menu?.name || t("menu.onboarding.titleFallback");
+  const onboardingTagline = extras.onboardingTagline || t("menu.onboarding.taglineOrbit");
 
   return (
-    <div dir="rtl" className={`relative min-h-[100dvh] h-[100dvh] w-full max-w-md mx-auto border-x border-gray-200/10 shadow-[0_0_50px_rgba(0,0,0,0.15)] ${bgClass} font-sans overflow-hidden flex flex-col select-none touch-none`}>
+    <div dir={dir} className={`relative min-h-[100dvh] h-[100dvh] w-full max-w-md mx-auto border-x border-gray-200/10 shadow-[0_0_50px_rgba(0,0,0,0.15)] ${bgClass} font-sans overflow-hidden flex flex-col select-none touch-none`}>
       {showOnboarding ? (
         <div className="absolute inset-0 z-[200] flex min-h-0 flex-col bg-[#F5F5F3] overflow-y-auto text-center select-none px-6 py-8 sm:py-12">
           <div className="relative flex min-h-[38dvh] flex-shrink-0 items-center justify-center">
@@ -1410,7 +1413,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
               className="flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-full text-sm font-black text-white shadow-lg transition-transform active:scale-95"
               style={{ backgroundColor: primaryColor, boxShadow: `0 8px 24px -6px ${primaryColor}aa` }}
             >
-              <span>ابدأ الاستكشاف</span>
+              <span>{t("menu.onboarding.startExplore")}</span>
               <ChevronRightIcon className="h-4 w-4 rotate-180" strokeWidth={3} />
             </button>
             <div className="mt-8 flex items-end justify-between px-4 opacity-90">
@@ -1447,7 +1450,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
         <button
           onClick={() => setShowCategoryPicker(true)}
           className="w-9 h-9 flex items-center justify-center text-gray-500 active:scale-95 transition-transform"
-          aria-label="التصنيفات"
+          aria-label=t("menu.nav.categories")
         >
           <MenuIcon className="w-[19px] h-[19px]" />
         </button>
@@ -1462,7 +1465,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
         <button
           onClick={() => navigateTo("cart")}
           className="relative w-9 h-9 flex items-center justify-center text-gray-700 active:scale-95 transition-transform"
-          aria-label="السلة"
+          aria-label=t("menu.nav.cart")
         >
           <CartOutlineIcon className="w-[20px] h-[20px]" />
           {cartCount > 0 ? (
@@ -1478,7 +1481,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
 
       {!orderingEnabled ? (
         <div className="relative z-10 mx-5 mb-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs font-bold text-amber-800">
-          المطعم مغلق حالياً — لا يمكن تقديم طلبات جديدة
+          {t("menu.closed.banner")}
         </div>
       ) : null}
 
@@ -1503,10 +1506,10 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
 
         {orbitItems.length === 0 ? (
           <div className="text-center z-10 p-6 bg-white/80 backdrop-blur-md rounded-3xl border border-gray-100 max-w-xs mx-4">
-            <p className="text-xs text-gray-500 font-bold mb-2">لا توجد أطباق متاحة حالياً</p>
+            <p className="text-xs text-gray-500 font-bold mb-2">{t("menu.search.noDishes")}</p>
             {searchQuery && (
               <button onClick={() => setSearchQuery("")} className="text-xs font-bold text-emerald-600 underline mt-1">
-                إلغاء البحث
+                {t("menu.search.cancelSearch")}
               </button>
             )}
           </div>
@@ -1611,14 +1614,14 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
             </h2>
 
             <p className="text-[12px] text-gray-500 leading-relaxed mb-4 line-clamp-2">
-              {activeProduct.description || "طبق مميز من مطبخنا، محضّر بعناية."}
+              {activeProduct.description || t("menu.item.defaultDescription")}
             </p>
 
             <div className="flex items-center gap-3">
               <ItemPriceDisplay
                 item={activeProduct}
                 settings={settings}
-                locale="ar"
+                locale={locale}
                 priceClassName="text-[22px] font-bold text-gray-900"
                 saleClassName="text-[22px] font-bold text-gray-900"
                 compareClassName="text-sm text-gray-400 line-through"
@@ -1642,11 +1645,11 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                   style={{ backgroundColor: primaryColor }}
                 >
                   <PlusIcon className="w-4 h-4" />
-                  <span>أضف للسلة</span>
+                  <span>{t("menu.cart.addToCart")}</span>
                 </motion.button>
               ) : !isItemAvailable(activeProduct) ? (
                 <span className="ms-auto rounded-full bg-zinc-200 px-4 py-2 text-xs font-bold text-zinc-600">
-                  غير متوفر
+            {t("menu.cart.unavailable")}
                 </span>
               ) : null}
             </div>
@@ -1915,12 +1918,12 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
               <div className="w-12 h-1 bg-gray-200 rounded-full mx-auto mb-6" />
               
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-base font-black text-gray-900">تصفح القائمة</h3>
+                <h3 className="text-base font-black text-gray-900">{t("menu.cart.browseMenu")}</h3>
                 <button
                   onClick={() => setShowCategoryPicker(false)}
                   className="text-xs font-bold text-gray-400 hover:text-gray-900 bg-gray-50 px-3 py-1.5 rounded-full"
                 >
-                  إغلاق
+                  {t("menu.nav.close")}
                 </button>
               </div>
 
@@ -1934,7 +1937,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
                     setSearchQuery(e.target.value);
                     setActiveIndex(0);
                   }}
-                  placeholder="ابحث عن طبق محدد..."
+                  placeholder={t("menu.search.searchDish")}
                   className="w-full bg-gray-50 border border-gray-100 rounded-full pr-11 pl-4 py-3 text-xs outline-none focus:border-emerald-500 transition-colors"
                 />
               </div>

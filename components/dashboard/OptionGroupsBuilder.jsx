@@ -327,31 +327,40 @@ export default function OptionGroupsBuilder({ value, onChange, basePrice = 0 }) 
             </button>
 
             {showAdvanced ? (
-              <div className="grid gap-2 rounded-lg border border-zinc-200/70 bg-white p-3 sm:grid-cols-3">
-                <label className="flex items-center gap-2 text-xs text-zinc-600">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(group.required)}
-                    onChange={(e) => patchGroup(groupIndex, { required: e.target.checked })}
-                  />
-                  {t("optionBuilder.required")}
+              <div className="grid gap-3 rounded-lg border border-zinc-200/70 bg-white p-3 sm:grid-cols-3">
+                <label className="space-y-1.5">
+                  <span className="block text-xs font-medium text-zinc-700">{t("optionBuilder.requiredLabel")}</span>
+                  <span className="flex items-center gap-2 text-xs text-zinc-600">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(group.required)}
+                      onChange={(e) => patchGroup(groupIndex, { required: e.target.checked })}
+                    />
+                    {t("optionBuilder.requiredHint")}
+                  </span>
                 </label>
-                <Input
-                  type="number"
-                  min={0}
-                  max={20}
-                  value={Number(group.min_select ?? 0)}
-                  onChange={(e) => patchGroup(groupIndex, { min_select: Number(e.target.value || 0) })}
-                  placeholder={t("optionBuilder.minSelectPlaceholder")}
-                />
-                <Input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={Number(group.max_select ?? 1)}
-                  onChange={(e) => patchGroup(groupIndex, { max_select: Number(e.target.value || 1) })}
-                  placeholder={t("optionBuilder.maxSelectPlaceholder")}
-                />
+                <label className="space-y-1.5">
+                  <span className="block text-xs font-medium text-zinc-700">{t("optionBuilder.minSelectLabel")}</span>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={20}
+                    value={Number(group.min_select ?? 0)}
+                    onChange={(e) => patchGroup(groupIndex, { min_select: Number(e.target.value || 0) })}
+                  />
+                  <span className="block text-[11px] leading-relaxed text-zinc-500">{t("optionBuilder.minSelectHint")}</span>
+                </label>
+                <label className="space-y-1.5">
+                  <span className="block text-xs font-medium text-zinc-700">{t("optionBuilder.maxSelectLabel")}</span>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={Number(group.max_select ?? 1)}
+                    onChange={(e) => patchGroup(groupIndex, { max_select: Number(e.target.value || 1) })}
+                  />
+                  <span className="block text-[11px] leading-relaxed text-zinc-500">{t("optionBuilder.maxSelectHint")}</span>
+                </label>
               </div>
             ) : null}
           </div>

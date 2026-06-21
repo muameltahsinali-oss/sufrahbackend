@@ -6,9 +6,11 @@ import { menuApi } from "../../features/menu/menu.api";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import { isItemAvailable } from "../../lib/menu/itemAvailability";
+import { useI18n } from "../../lib/i18n/useI18n";
 import { ArrowRight, Heart, Search, Plus } from "lucide-react";
 
 export default function MallBrowseTemplate({ menu, categories, settings, runtime, builder }) {
+  const { t, dir, locale } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const mallSlug = searchParams?.get("mall") || menu?.mall?.slug || "";
@@ -55,11 +57,14 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
     return items;
   }, [allItems, searchQuery, selectedCategoryId]);
 
-  const getInitials = (str) => str ? str.substring(0, 2).toUpperCase() : "M";
+  const sectionTitle =
+    selectedCategoryId === "all"
+      ? t("menu.nav.menu")
+      : (categories.find((c) => String(c.id) === selectedCategoryId)?.name || t("menu.search.resultsTitle"));
 
   return (
     <div
-      dir="rtl"
+      dir={dir}
       className="min-h-screen bg-white text-slate-900 pb-32 font-sans"
     >
       {/* Header */}
@@ -94,7 +99,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
                 : "border-transparent text-slate-500 hover:text-slate-700"
             }`}
           >
-            الكل
+            {t("menu.search.all")}
           </button>
           {(categories || []).map((cat) => (
             <button
@@ -116,9 +121,9 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
           {selectedCategoryId === "all" && !searchQuery && (
             <div className="relative rounded-2xl bg-[#2A2522] text-white p-5 flex items-center justify-between overflow-hidden shadow-sm">
                 <div className="z-10 w-2/3">
-                    <h2 className="text-base font-extrabold mb-1">البيتزا المفضلة<br/>بمذاق لا يقاوم</h2>
+                    <h2 className="text-base font-extrabold mb-1" dangerouslySetInnerHTML={{ __html: t("menu.mall.promoTitle") }} />
                     <button className="mt-3 bg-[#00A082] hover:bg-[#008c72] text-white text-xs font-bold px-5 py-2 rounded-lg transition-colors">
-                        اطلب الان
+                        {t("menu.nav.orderNow")}
                     </button>
                 </div>
                 <div className="absolute left-0 top-0 bottom-0 w-1/2">
@@ -135,7 +140,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
           {/* Section Title */}
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-extrabold text-slate-900">
-                {selectedCategoryId === "all" ? "القائمة" : (categories.find(c => String(c.id) === selectedCategoryId)?.name || "النتائج")}
+                {sectionTitle}
             </h2>
             <button onClick={() => setSearchQuery(searchQuery ? "" : " ")} className="text-slate-400 p-1">
                 <Search className="w-4 h-4" />
@@ -146,7 +151,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
              <div className="mb-4">
                  <input
                     type="text"
-                    placeholder="ابحث عن وجبة..."
+                    placeholder={t("menu.search.searchMeal")}
                     value={searchQuery.trim()}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm outline-none focus:border-[#00A082] transition-colors"
@@ -170,16 +175,16 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
                     <div>
                         <h3 className="font-extrabold text-sm text-slate-900 line-clamp-1">{item.name}</h3>
                         <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
-                            {item.description || "وجبة شهية ومميزة من مطعمنا"}
+                            {item.description || t("menu.item.defaultDescriptionMeal")}
                         </p>
                     </div>
                     <div className="flex items-center justify-between mt-3">
                         <span className="text-sm font-extrabold text-slate-900">
-                            {formatPrice(item.price, settings, "ar")}
+                            {formatPrice(item.price, settings, locale)}
                         </span>
                         {unavailable ? (
                           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">
-                            غير متوفر
+                            {t("menu.cart.unavailable")}
                           </span>
                         ) : (
                         <button 
@@ -214,7 +219,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
           ) : (
             <div className="text-center py-12">
               <span className="text-4xl block mb-3">🍽️</span>
-              <p className="text-slate-500 font-semibold text-sm">لا توجد وجبات تطابق بحثك</p>
+              <p className="text-slate-500 font-semibold text-sm">{t("menu.mall.noMealsMatch")}</p>
             </div>
           )}
         </div>

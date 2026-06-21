@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { useI18n } from "../../lib/i18n/useI18n";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import ItemPriceDisplay from "../_shared/parts/ItemPriceDisplay";
@@ -50,19 +51,19 @@ function normalizeOptionId(v) { const n = Number(v); return Number.isFinite(n) ?
 
 const DAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
-function formatOperatingHoursSummary(operatingHours) {
+function formatOperatingHoursSummary(operatingHours, t) {
   if (!Array.isArray(operatingHours) || !operatingHours.length) return "";
   const today = DAY_NAMES[new Date().getDay()];
   const row = operatingHours.find((entry) => String(entry?.day || "").toLowerCase() === today);
   if (!row) return "";
-  if (row.closed) return "مغلق اليوم";
+  if (row.closed) return t("menu.closed.today");
   const open = String(row.open || "").trim();
   const close = String(row.close || "").trim();
   if (!open || !close) return "";
   return `${open} — ${close}`;
 }
 
-function resolveFreshBistroExtras(extras, menu, settings) {
+function resolveFreshBistroExtras(extras, menu, settings, t) {
   const bag = extras && typeof extras === "object" ? extras : {};
   const root = settings && typeof settings === "object" ? settings : {};
   const nested = root.extras && typeof root.extras === "object" ? root.extras : {};
@@ -73,7 +74,7 @@ function resolveFreshBistroExtras(extras, menu, settings) {
     contactPhone: String(bag.contactPhone || menu?.phone || menu?.whatsapp || root.phone || root.whatsapp || "").trim(),
     instagramUrl: String(bag.instagramUrl || root.instagram || "").trim(),
     aboutStory: String(bag.aboutStory || root.description || "").trim(),
-    openingHours: String(bag.openingHours || formatOperatingHoursSummary(root.operating_hours) || "").trim(),
+    openingHours: String(bag.openingHours || formatOperatingHoursSummary(root.operating_hours, t) || "").trim(),
   };
 }
 
@@ -139,6 +140,7 @@ function useOnboarding(menuId, isBuilder) {
 // PRODUCT DETAILS PAGE
 // ─────────────────────────────────────────────
 function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFavorite, toggleFav, settings, orderingEnabled = true }) {
+  const { t, dir, locale } = useI18n();
   const optionGroups = Array.isArray(item?.optionGroups) ? item.optionGroups : (Array.isArray(item?.option_groups) ? item.option_groups : []);
   const optionOnlyGroups = optionGroups.filter(g => (g.kind ?? "option") === "option");
   const preferenceGroups = optionGroups.filter(g => (g.kind ?? "option") === "preference");
@@ -225,7 +227,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   if (!item) return null;
 
   return (
-    <div dir="rtl" className="fixed inset-0 z-[100] bg-[#FDFDFD] flex flex-col overflow-hidden text-right animate-in slide-in-from-bottom duration-300">
+    <div dir={dir} className="fixed inset-0 z-[100] bg-[#FDFDFD] flex flex-col overflow-hidden text-right animate-in slide-in-from-bottom duration-300">
       {/* Product Image header with curved bottom */}
       <div className="relative w-full h-[40%] flex-shrink-0" style={{ background: primaryColor, borderBottomLeftRadius: '50px', borderBottomRightRadius: '50px' }}>
         <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: "url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22><circle cx=%2250%22 cy=%2250%22 r=%2240%22 fill=%22none%22 stroke=%22white%22 stroke-width=%221%22 stroke-dasharray=%224 4%22/></svg>')", backgroundSize: '150px' }} />
@@ -253,13 +255,13 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
           <div className="flex items-center gap-1.5 text-yellow-400 mb-3">
             <StarIcon className="w-4 h-4" />
             <span className="text-sm font-bold text-gray-800">{rating}</span>
-            <span className="text-sm text-gray-400">({reviews} تقييم)</span>
+            <span className="text-sm text-gray-400">({t("menu.item.reviewsCount", { n: reviews })})</span>
           </div>
           <div className="mb-4 flex justify-center">
             <ItemPriceDisplay
               item={item}
               settings={settings}
-              locale="ar"
+              locale={locale}
               className="justify-center"
               priceClassName="text-lg font-black text-gray-900"
               saleClassName="text-lg font-black"
@@ -268,18 +270,18 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
           </div>
           <div className="flex justify-center gap-6 w-full">
             <div className="flex flex-col items-center">
-              <span className="text-gray-400 text-xs mb-1">الوزن</span>
+              <span className="text-gray-400 text-xs mb-1">{t("menu.item.weight")}</span>
               <span className="text-sm font-bold text-gray-800">{weight}g</span>
             </div>
             <div className="w-px h-8 bg-gray-200" />
             <div className="flex flex-col items-center">
-              <span className="text-gray-400 text-xs mb-1">السعرات</span>
+              <span className="text-gray-400 text-xs mb-1">{t("menu.item.calories")}</span>
               <span className="text-sm font-bold text-gray-800">{calories} kcal</span>
             </div>
             <div className="w-px h-8 bg-gray-200" />
             <div className="flex flex-col items-center">
-              <span className="text-gray-400 text-xs mb-1">الوقت</span>
-              <span className="text-sm font-bold text-gray-800">{prepTime} دقيقة</span>
+              <span className="text-gray-400 text-xs mb-1">{t("menu.item.time")}</span>
+              <span className="text-sm font-bold text-gray-800">{t("menu.item.minutes", { n: prepTime })}</span>
             </div>
           </div>
         </div>
@@ -297,7 +299,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-base font-black text-gray-900">{group.name}</h3>
                 <span className={`text-xs font-bold px-3 py-1 rounded-full ${min > 0 ? "bg-red-50 text-red-600" : "bg-gray-100 text-gray-500"}`}>
-                  {min > 0 ? "مطلوب" : "اختياري"}
+                  {min > 0 ? t("menu.option.required") : t("menu.option.optional")}
                 </span>
               </div>
               <div className="space-y-3">
@@ -317,7 +319,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                           {formatOptionPriceDisplay({
                             option,
                             group,
-                            formatFn: (amount) => formatPrice(amount, settings, "en"),
+                            formatFn: (amount) => formatPrice(amount, settings, locale),
                           })}
                         </span>
                       ) : null}
@@ -340,14 +342,14 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-base font-black text-gray-900">{group.name}</h3>
                 <span className={`text-xs font-bold px-3 py-1 rounded-full ${min > 0 ? "bg-red-50 text-red-600" : "bg-gray-100 text-gray-500"}`}>
-                  {min > 0 ? "مطلوب" : "اختياري"}
+                  {min > 0 ? t("menu.option.required") : t("menu.option.optional")}
                 </span>
               </div>
               {inputType === "text" ? (
                 <textarea
                   value={String(preferencesMap[key] ?? "")}
                   onChange={e => setTextPref(group, e.target.value)}
-                  placeholder="ملاحظات خاصة..."
+                  placeholder={t("menu.option.notesPlaceholder")}
                   className="w-full bg-[#F9F9F9] border border-transparent rounded-2xl p-4 text-sm outline-none transition-colors text-right resize-none"
                   style={{ ':focus': { borderColor: primaryColor } }}
                   rows={3}
@@ -378,11 +380,11 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
       <div className="absolute bottom-0 left-0 right-0 bg-white shadow-[0_-10px_20px_rgba(0,0,0,0.05)] rounded-t-[30px] flex flex-col">
         {!orderingEnabled ? (
           <div className="px-6 pt-3 text-center text-sm font-bold text-amber-700">
-            المطعم لا يستقبل طلبات حالياً
+            {t("menu.closed.ordersOff")}
           </div>
         ) : !selectionValid ? (
           <div className="px-6 pt-3 text-center text-sm font-bold text-red-500">
-            الرجاء إختيار الخيارات المطلوبة للإضافة للسلة
+            {t("menu.option.selectRequiredCart")}
           </div>
         ) : null}
         <div className="pt-3 pb-6 px-6 flex items-center gap-4">
@@ -401,7 +403,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
             className="flex-1 h-14 rounded-full font-bold text-white flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-50"
             style={{ backgroundColor: primaryColor, boxShadow: `0 10px 20px -10px ${primaryColor}` }}
           >
-            {!isItemAvailable(item) ? "غير متوفر" : adding ? "جاري الإضافة..." : orderingEnabled ? `أضف بـ ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
+            {!isItemAvailable(item) ? t("menu.cart.unavailable") : adding ? t("menu.cart.adding") : orderingEnabled ? t("menu.cart.addFor", { price: formatPrice(totalPrice, settings, locale) }) : t("menu.cart.ordersPaused")}
           </button>
         </div>
       </div>
@@ -413,6 +415,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 // PRODUCT CARD (Circular image "SnapEats" style)
 // ─────────────────────────────────────────────
 function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings, runtime, orderingEnabled = true }) {
+  const { t, dir, locale } = useI18n();
   const { rating } = getItemMeta(item.id);
   const hasOptions = (item.optionGroups?.length > 0) || (item.option_groups?.length > 0);
   const unavailable = !isItemAvailable(item);
@@ -427,7 +430,7 @@ function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings
       {/* Quick Add Button */}
       {unavailable ? (
         <span className="absolute top-3 left-3 z-10 rounded-full bg-zinc-900/75 px-2.5 py-1 text-[10px] font-bold text-white">
-          غير متوفر
+            {t("menu.cart.unavailable")}
         </span>
       ) : orderingEnabled ? (
         <button
@@ -460,7 +463,7 @@ function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings
       <ItemPriceDisplay
         item={item}
         settings={settings}
-        locale="ar"
+        locale={locale}
         className="w-full justify-center"
         priceClassName="text-sm font-black text-center"
         saleClassName="text-sm font-black text-center"
@@ -475,6 +478,7 @@ function ProductCard({ item, primaryColor, onPress, isFav, onToggleFav, settings
 // CART ITEM CARD (SnapEats style)
 // ─────────────────────────────────────────────
 function CartItemCard({ line, updateQty, remove, primaryColor, settings }) {
+  const { t, dir, locale } = useI18n();
   const item = line.item;
   if (!item) return null;
   const { weight } = getItemMeta(item.id);
@@ -504,7 +508,7 @@ function CartItemCard({ line, updateQty, remove, primaryColor, settings }) {
               <PlusIcon className="w-3 h-3" />
             </button>
           </div>
-          <span className="font-black text-sm text-gray-900">{formatPrice(total, settings, "en")}</span>
+          <span className="font-black text-sm text-gray-900">{formatPrice(total, settings, locale)}</span>
         </div>
       </div>
 
@@ -519,8 +523,9 @@ function CartItemCard({ line, updateQty, remove, primaryColor, settings }) {
 // MAIN TEMPLATE
 // ─────────────────────────────────────────────
 export default function FreshBistroTemplate({ menu, categories, settings, runtime, builder }) {
+  const { t, dir, locale } = useI18n();
   const primaryColor = settings?.primaryColor || "#10B981";
-  const extras = useMemo(() => resolveFreshBistroExtras(settings?.extras ?? {}, menu, settings), [settings, menu]);
+  const extras = useMemo(() => resolveFreshBistroExtras(settings?.extras ?? {}, menu, settings, t), [settings, menu, t]);
   const logoUrl = settings?.logo || menu?.settings?.logo;
   const isBuilder = !!builder?.enabled;
   const orderingEnabled = isBuilder || Boolean(runtime?.orderingEnabled);
@@ -582,7 +587,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   const handleSubmitGeneralRating = async () => {
     setGeneralError("");
     if (generalRestaurantRating < 1) {
-      setGeneralError("يرجى اختيار التقييم بالنجوم");
+      setGeneralError(t("menu.reviews.selectStars"));
       return;
     }
     setSubmittingGeneral(true);
@@ -598,7 +603,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
       setGeneralRestaurantRating(0);
       setGeneralComment("");
     } catch (err) {
-      setGeneralError(err?.message || "حدث خطأ أثناء إرسال التقييم");
+      setGeneralError(err?.message || t("menu.reviews.submitErrorAlt"));
     } finally {
       setSubmittingGeneral(false);
     }
@@ -645,7 +650,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   if (showOnboarding) {
     const featuredItem = allItems.find(i => i.image) || allItems[0];
     return (
-      <div dir="rtl" className="fixed inset-0 z-[200] flex flex-col bg-white overflow-y-auto md:overflow-hidden text-center select-none">
+      <div dir={dir} className="fixed inset-0 z-[200] flex flex-col bg-white overflow-y-auto md:overflow-hidden text-center select-none">
         {/* Top curved banner with brand color */}
         <div 
           className="relative w-full h-[45%] flex-shrink-0 flex items-center justify-center overflow-hidden shadow-md" 
@@ -684,11 +689,11 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black text-gray-900 leading-snug mb-2 text-center">
-              تصفح قائمتنا بكل سهولة!
+              {t("menu.onboarding.browseEasily")}
             </h1>
             
             <p className="text-gray-500 text-xs sm:text-sm leading-relaxed text-center max-w-[280px]">
-              {extras.heroTagline || "اطلب وجباتك المفضلة من سلطات وعصائر وأطباق صحية بنقرة واحدة."}
+              {extras.heroTagline || t("menu.onboarding.taglineBistro")}
             </p>
           </div>
 
@@ -699,7 +704,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
               className="w-full h-12 sm:h-14 rounded-full font-bold text-sm sm:text-base text-white shadow-lg active:scale-95 hover:brightness-105 transition-all duration-200 flex items-center justify-center gap-2"
               style={{ backgroundColor: primaryColor, boxShadow: `0 8px 20px -8px ${primaryColor}` }}
             >
-              <span>ابدأ الطلب</span>
+              <span>{t("menu.onboarding.startOrder")}</span>
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4 transform rotate-180">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
               </svg>
@@ -751,7 +756,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
                <div className="flex items-center gap-1 bg-[#F9F9F9] rounded-full p-1 border border-gray-100 shadow-sm">
                  <div className="flex items-center gap-1 bg-white px-3 py-1.5 rounded-full shadow-sm text-xs font-bold text-gray-900">
                    <BikeIcon className="w-4 h-4" style={{ color: primaryColor }} />
-                   توصيل
+                   {t("menu.delivery.label")}
                  </div>
                </div>
              )}
@@ -760,7 +765,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
 
         {!orderingEnabled ? (
           <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-800">
-            المطعم مغلق حالياً — لا يمكن تقديم طلبات جديدة
+            {t("menu.closed.banner")}
           </div>
         ) : null}
 
@@ -769,7 +774,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           variant="bistro"
           settings={settings}
           flatItems={allItems}
-          locale="ar"
+          locale={locale}
           primaryColor={primaryColor}
           onNavigate={navigateTo}
         />
@@ -779,7 +784,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           <SearchIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text" value={searchQ} onChange={e => setSearchQ(e.target.value)}
-            placeholder="عن ماذا تبحث اليوم؟"
+            placeholder={t("menu.search.whatToday")}
             className="w-full bg-white rounded-full pr-12 pl-4 py-4 text-xs font-semibold outline-none shadow-sm border border-gray-50 focus:ring-2 transition-all"
             style={{ "--tw-ring-color": `${primaryColor}40` }}
           />
@@ -792,7 +797,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
               <div className={`w-14 h-14 rounded-full flex items-center justify-center transition-all border shadow-sm group-active:scale-95 ${selectedCategoryId === 'all' ? 'border-transparent text-white' : 'bg-white border-gray-50'}`} style={selectedCategoryId === 'all' ? { backgroundColor: primaryColor } : {}}>
                 <GridIcon className={`w-6 h-6 ${selectedCategoryId === 'all' ? 'text-white' : 'text-gray-500'}`} />
               </div>
-              <span className={`text-[11px] font-bold ${selectedCategoryId === 'all' ? 'text-gray-900' : 'text-gray-500'}`}>الكل</span>
+              <span className={`text-[11px] font-bold ${selectedCategoryId === 'all' ? 'text-gray-900' : 'text-gray-500'}`}>{t("menu.search.all")}</span>
             </div>
             {categories.map(c => {
               const active = selectedCategoryId === String(c.id);
@@ -815,7 +820,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
         <div className="flex flex-col gap-8 pb-8 mt-4">
           {searchQ ? (
             <div>
-              <h2 className="text-lg font-black text-gray-900 mb-4 px-1">نتائج البحث ({filteredItems.length})</h2>
+              <h2 className="text-lg font-black text-gray-900 mb-4 px-1">{t("menu.search.resultsCount", { count: filteredItems.length })}</h2>
               <div className="grid grid-cols-2 gap-4 pb-8">
                 {filteredItems.map(item => (
                   <ProductCard
@@ -877,7 +882,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
            <button onClick={() => navTab("explore")} className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-50 text-gray-900 active:scale-90 transition-transform">
              <ArrowLeftIcon className="w-5 h-5 rotate-180" />
            </button>
-           <h2 className="text-xl font-black text-gray-900">الإشعارات</h2>
+           <h2 className="text-xl font-black text-gray-900">{t("menu.nav.notifications")}</h2>
         </div>
         
         {dynamicNotifications.length === 0 ? (
@@ -885,8 +890,8 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
             <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
               <BellOutlineIcon className="w-10 h-10 text-gray-300" />
             </div>
-            <h3 className="text-lg font-black text-gray-900 mb-2">لا توجد إشعارات</h3>
-            <p className="text-sm text-gray-500 mb-8 max-w-[240px]">ستظهر إشعارات تحديث حالة طلبك هنا بمجرد إتمام الطلب.</p>
+            <h3 className="text-lg font-black text-gray-900 mb-2">{t("menu.notifications.empty")}</h3>
+            <p className="text-sm text-gray-500 mb-8 max-w-[240px]">{t("menu.notifications.emptyHintAlt")}</p>
           </div>
         ) : (
           <div className="flex flex-col gap-4">
@@ -917,17 +922,17 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
     const favItems = allItems.filter(i => favorites.includes(String(i.id)));
     return (
       <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-6 pb-28 px-6">
-        <h2 className="text-xl font-black text-gray-900 mb-6">مفضلاتك</h2>
+        <h2 className="text-xl font-black text-gray-900 mb-6">{t("menu.favorites.title")}</h2>
         
         {favItems.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center mt-20">
             <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
               <HeartOutlineIcon className="w-10 h-10 text-gray-300" />
             </div>
-            <h3 className="text-lg font-black text-gray-900 mb-2">لا يوجد مفضلات</h3>
-            <p className="text-sm text-gray-500 mb-8 max-w-[240px]">قم بإضافة بعض الوجبات للمفضلة للوصول إليها بسرعة لاحقاً.</p>
+            <h3 className="text-lg font-black text-gray-900 mb-2">{t("menu.favorites.empty")}</h3>
+            <p className="text-sm text-gray-500 mb-8 max-w-[240px]">{t("menu.favorites.emptyHintBistro")}</p>
             <button onClick={() => navTab("explore")} className="px-8 py-3.5 rounded-full font-bold text-white shadow-lg active:scale-95" style={{ backgroundColor: primaryColor }}>
-              اكتشف القائمة
+              {t("menu.favorites.discoverMenu")}
             </button>
           </div>
         ) : (
@@ -952,23 +957,23 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   function renderReviewsPage() {
     return (
       <div className="flex flex-col bg-[#FCFCFC] min-h-screen pt-6 pb-28 px-6">
-        <h2 className="text-xl font-black text-gray-900 mb-6">تقييم المطعم</h2>
+        <h2 className="text-xl font-black text-gray-900 mb-6">{t("menu.reviews.title")}</h2>
         
         {generalSuccess ? (
           <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 flex flex-col items-center text-center mb-6 animate-in fade-in">
              <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center text-3xl mb-4">
                ❤️
              </div>
-             <h3 className="text-lg font-black text-gray-900 mb-2">شكراً جزيلاً لتقييمك!</h3>
-             <p className="text-sm text-gray-500 mb-6">تم استلام تقييمك بنجاح. نحن نقدر وقتك وملاحظاتك القيمة.</p>
+             <h3 className="text-lg font-black text-gray-900 mb-2">{t("menu.reviews.thanksFull")}</h3>
+             <p className="text-sm text-gray-500 mb-6">{t("menu.reviews.thanksReceived")}</p>
              <button onClick={() => setGeneralSuccess(false)} className="px-6 py-2.5 rounded-full font-bold text-white text-xs shadow-md active:scale-95 transition-transform" style={{ backgroundColor: primaryColor }}>
-               تقديم تقييم آخر
+              {t("menu.reviews.another")}
              </button>
           </div>
         ) : (
           <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-50 flex flex-col items-center text-center mb-6">
-             <h3 className="text-lg font-bold text-gray-900 mb-2">ما رأيك في تجربتك؟</h3>
-             <p className="text-sm text-gray-500 mb-6">شاركنا رأيك لنتمكن من تحسين خدماتنا</p>
+             <h3 className="text-lg font-bold text-gray-900 mb-2">{t("menu.reviews.experienceQuestion")}</h3>
+             <p className="text-sm text-gray-500 mb-6">{t("menu.reviews.experienceHint")}</p>
              <div className="flex items-center gap-3 mb-6" dir="ltr">
                {[1,2,3,4,5].map(star => (
                   <button key={star} onClick={() => setGeneralRestaurantRating(star)} className="active:scale-90 transition-transform">
@@ -978,7 +983,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
              </div>
              <textarea 
                value={generalComment} onChange={(e) => setGeneralComment(e.target.value)}
-               placeholder="اكتب تعليقك هنا..." 
+               placeholder={t("menu.reviews.commentPlaceholder")} 
                className="w-full bg-[#F9F9F9] rounded-2xl p-4 text-sm outline-none resize-none mb-4 focus:ring-2 transition-all" 
                style={{ "--tw-ring-color": `${primaryColor}40` }} 
                rows={4} 
@@ -990,29 +995,29 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
                className="w-full h-12 rounded-full font-bold text-white shadow-lg active:scale-95 transition-all disabled:opacity-50" 
                style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}
              >
-               {submittingGeneral ? "جاري الإرسال..." : "إرسال التقييم"}
+               {submittingGeneral ? t("menu.reviews.submitting") : t("menu.reviews.submit")}
              </button>
           </div>
         )}
         
-        <h3 className="text-base font-black text-gray-900 mb-4">آراء العملاء</h3>
+        <h3 className="text-base font-black text-gray-900 mb-4">{t("menu.reviews.customers")}</h3>
         {loadingReviews ? (
-          <div className="text-center text-gray-400 text-sm py-4">جاري تحميل الآراء...</div>
+          <div className="text-center text-gray-400 text-sm py-4">{t("menu.reviews.loadingAlt")}</div>
         ) : publicReviews.length === 0 ? (
-          <div className="bg-[#F9F9F9] p-6 rounded-[20px] text-center border border-gray-50 text-gray-400 text-sm font-semibold">لا توجد تقييمات حتى الآن. كن أول من يقيّم تجربته!</div>
+          <div className="bg-[#F9F9F9] p-6 rounded-[20px] text-center border border-gray-50 text-gray-400 text-sm font-semibold">{t("menu.reviews.noneAlt")}</div>
         ) : (
           <div className="flex flex-col gap-4">
              {publicReviews.map((rev) => (
                <div key={rev.id} className="bg-white p-4 rounded-[20px] shadow-sm border border-gray-50">
                   <div className="flex items-center justify-between mb-2">
-                     <h4 className="font-bold text-sm text-gray-900">{rev.guest_name || "عميل مطعم سفرة"}</h4>
+                     <h4 className="font-bold text-sm text-gray-900">{rev.guest_name || t("menu.reviews.guestSafrah")}</h4>
                      <div className="flex items-center gap-1" dir="ltr">
                         {[...Array(5)].map((_, idx) => (
                            <StarIcon key={idx} className={`w-3 h-3 ${idx < (rev.restaurant_rating || 0) ? "text-yellow-400" : "text-gray-200"}`} />
                         ))}
                      </div>
                   </div>
-                  <p className="text-xs text-gray-500 leading-relaxed">{rev.comment || "تقييم ممتاز بدون تعليق."}</p>
+                  <p className="text-xs text-gray-500 leading-relaxed">{rev.comment || t("menu.reviews.excellentNoComment")}</p>
                   <div className="text-[10px] text-gray-300 mt-2 font-medium">{new Date(rev.created_at).toLocaleDateString("ar-EG")}</div>
                </div>
              ))}
@@ -1039,7 +1044,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
             <div className="w-28 h-28 rounded-[30px] overflow-hidden bg-white shadow-xl border-4 border-white flex justify-center items-center mb-4">
               {logoUrl ? <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" /> : <span className="text-5xl">🥗</span>}
             </div>
-            <h2 className="text-2xl font-black text-gray-900">{menu?.name || "مطعمنا"}</h2>
+            <h2 className="text-2xl font-black text-gray-900">{menu?.name || t("menu.restaurant.defaultName")}</h2>
             {extras.restaurantLocation && <p className="text-gray-500 text-sm mt-1">{extras.restaurantLocation}</p>}
           </div>
 
@@ -1049,8 +1054,8 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
                 <ClockIcon className="w-5 h-5 text-gray-500" />
               </div>
               <div>
-                <p className="text-xs text-gray-400 font-bold mb-0.5">أوقات العمل</p>
-                <p className="text-sm font-semibold text-gray-900">{extras.openingHours || "مفتوح على مدار الساعة"}</p>
+                <p className="text-xs text-gray-400 font-bold mb-0.5">{t("menu.restaurant.hoursLabel")}</p>
+                <p className="text-sm font-semibold text-gray-900">{extras.openingHours || t("menu.restaurant.openAlways")}</p>
               </div>
             </div>
             <div className="w-full h-px bg-gray-50" />
@@ -1059,8 +1064,8 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
                 <PhoneIcon className="w-5 h-5 text-gray-500" />
               </div>
               <div>
-                <p className="text-xs text-gray-400 font-bold mb-0.5">رقم التواصل</p>
-                <p className="text-sm font-semibold text-gray-900">{extras.contactPhone || "غير متوفر"}</p>
+                <p className="text-xs text-gray-400 font-bold mb-0.5">{t("menu.restaurant.phoneLabel")}</p>
+                <p className="text-sm font-semibold text-gray-900">{extras.contactPhone || t("menu.cart.unavailable")}</p>
               </div>
             </div>
             {extras.instagramUrl && (
@@ -1071,8 +1076,8 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
                     <InstagramIcon className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <p className="text-xs text-gray-400 font-bold mb-0.5">انستغرام</p>
-                    <p className="text-sm font-semibold text-gray-900">تابعنا على انستغرام</p>
+                    <p className="text-xs text-gray-400 font-bold mb-0.5">{t("menu.restaurant.instagramLabel")}</p>
+                    <p className="text-sm font-semibold text-gray-900">{t("menu.restaurant.followInstagram")}</p>
                   </div>
                 </a>
               </>
@@ -1095,13 +1100,13 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
                    </div>
                  </div>
                </div>
-               <p className="text-center font-bold text-sm text-gray-700 mt-4 line-clamp-1">{extras.restaurantLocation || "موقع المطعم"}</p>
+               <p className="text-center font-bold text-sm text-gray-700 mt-4 line-clamp-1">{extras.restaurantLocation || t("menu.restaurant.location")}</p>
             </a>
           )}
 
           {extras.aboutStory && (
             <div className="bg-white rounded-[24px] p-6 shadow-[0_5px_20px_rgba(0,0,0,0.03)] border border-gray-50">
-              <h3 className="font-black text-gray-900 mb-3">قصتنا</h3>
+              <h3 className="font-black text-gray-900 mb-3">{t("menu.restaurant.ourStory")}</h3>
               <p className="text-sm text-gray-500 leading-relaxed text-justify">{extras.aboutStory}</p>
             </div>
           )}
@@ -1124,10 +1129,10 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
             <ShoppingBagOutline className="w-10 h-10 text-gray-300" />
           </div>
-          <h2 className="text-xl font-black text-gray-900 mb-2">سلتك فارغة</h2>
-          <p className="text-sm text-gray-500 mb-8 max-w-[240px]">لم تقم بإضافة أي وجبات إلى سلتك حتى الآن.</p>
+          <h2 className="text-xl font-black text-gray-900 mb-2">{t("menu.cart.empty")}</h2>
+          <p className="text-sm text-gray-500 mb-8 max-w-[240px]">{t("menu.cart.emptyHintBistro")}</p>
           <button onClick={() => navTab("explore")} className="px-8 py-3.5 rounded-full font-bold text-white shadow-lg active:scale-95" style={{ backgroundColor: primaryColor }}>
-            تصفح القائمة
+            {t("menu.cart.browseMenu")}
           </button>
         </div>
       );
@@ -1139,7 +1144,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           <button onClick={() => navTab("explore")} className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-50 text-gray-900 active:scale-90 transition-transform">
             <ArrowLeftIcon className="w-5 h-5 rotate-180" />
           </button>
-          <h2 className="text-lg font-black text-gray-900">الطلب</h2>
+          <h2 className="text-lg font-black text-gray-900">{t("menu.cart.orderTitle")}</h2>
           <div className="w-10 h-10" />
         </div>
 
@@ -1159,18 +1164,18 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
         {/* Summary */}
         <div className="space-y-3 mb-8">
           <div className="flex justify-between text-sm font-semibold text-gray-500">
-            <span>المجموع</span>
-            <span>{formatPrice(subtotal, settings, "en")}</span>
+            <span>{t("menu.cart.subtotal")}</span>
+            <span>{formatPrice(subtotal, settings, locale)}</span>
           </div>
           <div className="flex justify-between text-base font-black text-gray-900 pt-3 border-t border-gray-100">
-            <span>الإجمالي</span>
-            <span>{formatPrice(total, settings, "en")}</span>
+            <span>{t("menu.cart.grandTotal")}</span>
+            <span>{formatPrice(total, settings, locale)}</span>
           </div>
         </div>
 
         {!orderingEnabled ? (
           <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-800">
-            المطعم لا يستقبل طلبات حالياً
+            {t("menu.closed.ordersOff")}
           </div>
         ) : null}
         <button
@@ -1179,7 +1184,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           className="w-full h-14 rounded-full font-bold text-white text-base flex justify-center items-center shadow-lg active:scale-95 transition-all disabled:opacity-50"
           style={{ backgroundColor: primaryColor, boxShadow: `0 10px 25px -10px ${primaryColor}` }}
         >
-          {orderingEnabled ? "تأكيد الطلب" : "الطلبات متوقفة"}
+          {orderingEnabled ? t("menu.cart.confirmOrder") : t("menu.cart.ordersPaused")}
         </button>
       </div>
     );
@@ -1204,7 +1209,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#FCFCFC] text-right font-sans">
+    <div dir={dir} className="min-h-screen bg-[#FCFCFC] text-right font-sans">
       {activeTab === "explore" && renderExplorePage()}
       {activeTab === "cart" && renderCartPage()}
       {activeTab === "favorites" && renderFavoritesPage()}

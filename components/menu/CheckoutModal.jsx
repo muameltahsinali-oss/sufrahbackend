@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../ui/cn";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { governorateLabel, neighborhoodLabel } from "../../lib/geo/iraqLocations";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { ArrowRight, Check, MessageCircle, ShoppingBag, Trash2 } from "lucide-react";
 
@@ -77,7 +78,7 @@ function CheckoutSuccessView({ runtime, theme, t, onDone }) {
 }
 
 export default function CheckoutModal({ runtime }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [mounted, setMounted] = useState(false);
   const theme = runtime.checkoutTheme;
 
@@ -289,7 +290,7 @@ export default function CheckoutModal({ runtime }) {
                         <option value="">{t("checkout.selectGovernorate")}</option>
                         {runtime.customerGovernorateOptions.map((g) => (
                           <option key={g.id} value={g.id}>
-                            {g.nameAr}
+                            {governorateLabel(g, locale)}
                           </option>
                         ))}
                       </select>
@@ -313,7 +314,7 @@ export default function CheckoutModal({ runtime }) {
                       <option value="">{t("checkout.selectNeighborhood")}</option>
                       {runtime.deliveryNeighborhoodOptions.map((n) => (
                         <option key={n.id} value={n.id}>
-                          {n.nameAr}
+                          {neighborhoodLabel(n, locale)}
                         </option>
                       ))}
                     </select>

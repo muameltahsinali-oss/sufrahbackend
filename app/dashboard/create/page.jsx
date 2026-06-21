@@ -301,6 +301,12 @@ export default function CreateMenuWizardPage() {
         mode: draft.mode,
         settings: {
           primaryColor: draft.primaryColor,
+          languages: {
+            enabled: ["ar", "en", "ku"],
+            default: "ar",
+            primary: "ar",
+            showSwitcher: true,
+          },
         },
       };
 

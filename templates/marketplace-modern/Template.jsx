@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { useI18n } from "../../lib/i18n/useI18n";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import MenuItemImage from "../../components/menu/MenuItemImage";
 import { formatPrice } from "../_shared/utils/formatPrice";
@@ -117,6 +118,7 @@ function useOnboarding(menuId, isBuilder) {
 // PRODUCT DETAILS PAGE
 // ==============================================================
 function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFavorite, toggleFav, settings }) {
+  const { t, dir, locale } = useI18n();
   const optionGroups = Array.isArray(item?.optionGroups) ? item.optionGroups : [];
   const optionOnlyGroups = optionGroups.filter((group) => (group.kind ?? "option") === "option");
   const preferenceGroups = optionGroups.filter((group) => (group.kind ?? "option") === "preference");
@@ -259,7 +261,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
   if (!item) return null;
 
   return (
-    <div dir="rtl" className="fixed inset-0 bg-white z-[100] flex flex-col overflow-hidden animate-in slide-in-from-right duration-300 text-right">
+    <div dir={dir} className="fixed inset-0 bg-white z-[100] flex flex-col overflow-hidden animate-in slide-in-from-right duration-300 text-right">
       <div className="relative w-full h-72 bg-gray-100 flex-shrink-0">
         <MenuItemImage
           item={item}
@@ -284,7 +286,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         <div className="p-5">
           <h1 className="text-3xl font-extrabold text-gray-900 leading-tight mb-2">{item.name}</h1>
           <div className="text-xl font-bold mb-4" style={{ color: primaryColor }}>
-            {formatPrice(itemPrice, settings, "en")}
+            {formatPrice(itemPrice, settings, locale)}
           </div>
           
           {item.description && (
@@ -293,7 +295,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 
           {contentsLines.length > 0 && (
             <div className="mb-6 bg-gray-50 p-4 rounded-2xl border border-gray-100">
-              <h3 className="text-sm font-bold text-gray-900 mb-2">المكونات / المحتويات</h3>
+              <h3 className="text-sm font-bold text-gray-900 mb-2">{t("menu.item.ingredientsContents")}</h3>
               <ul className="text-sm text-gray-600 space-y-1 list-disc list-inside">
                 {contentsLines.map((line, i) => <li key={i}>{line}</li>)}
               </ul>
@@ -313,7 +315,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                   <div className="flex justify-between items-baseline">
                     <h3 className="text-lg font-bold text-gray-900">{group.name}</h3>
                     <span className="text-xs font-bold text-gray-400 bg-gray-100 px-2 py-1 rounded-md">
-                      {required ? `مطلوب • اختر ${max}` : `اختياري • حد أقصى ${max}`}
+                      {required ? t("menu.option.requiredPick", { max }) : t("menu.option.optionalMax", { max })}
                     </span>
                   </div>
                   <div className="space-y-2">
@@ -331,7 +333,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                               {formatOptionPriceDisplay({
                                 option,
                                 group,
-                                formatFn: (amount) => formatPrice(amount, settings, "en"),
+                                formatFn: (amount) => formatPrice(amount, settings, locale),
                               })}
                             </span>
                           ) : null}
@@ -352,7 +354,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                   <div className="flex justify-between items-baseline">
                     <h3 className="text-lg font-bold text-gray-900">{group.name}</h3>
                     <span className="text-xs font-bold text-gray-400 bg-gray-100 px-2 py-1 rounded-md">
-                      {required ? "مطلوب" : "اختياري"}
+                      {required ? t("menu.option.required") : t("menu.option.optional")}
                     </span>
                   </div>
                   {inputType === "text" ? (
@@ -360,7 +362,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                       value={String(preferencesMap[key] ?? "")}
                       onChange={(e) => setTextPreference(group, e.target.value)}
                       maxLength={Math.max(1, Number(group.preference_max_length ?? 250))}
-                      placeholder="ملاحظات خاصة..."
+                      placeholder={t("menu.option.notesPlaceholder")}
                       className="w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm outline-none focus:border-black transition-colors text-right"
                       rows={3}
                     />
@@ -406,8 +408,8 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
           className="flex-1 rounded-full py-4 px-6 font-extrabold text-white flex justify-between items-center shadow-lg active:scale-95 transition-all disabled:opacity-50 disabled:active:scale-100"
           style={{ backgroundColor: primaryColor }}
         >
-          <span>{!isItemAvailable(item) ? "غير متوفر" : isAdding ? "جاري الإضافة..." : "إضافة إلى السلة"}</span>
-          <span>{formatPrice(totalPrice, settings, "en")}</span>
+          <span>{!isItemAvailable(item) ? t("menu.cart.unavailable") : isAdding ? t("menu.cart.adding") : t("menu.cart.addToCart")}</span>
+          <span>{formatPrice(totalPrice, settings, locale)}</span>
         </button>
       </div>
     </div>
@@ -416,11 +418,11 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 
 
 const MARKETPLACE_DOCK_PAGES = [
-  { id: "home", meta: { type: "home", icon: "home", visibility: "visible", navigation: true, navigationLabel: "الرئيسية", navigationOrder: 1 } },
-  { id: "categories", meta: { type: "categories", icon: "grid", visibility: "visible", navigation: true, navigationLabel: "التصنيفات", navigationOrder: 2 } },
-  { id: "offers", meta: { type: "offers", icon: "tag", visibility: "visible", navigation: true, navigationLabel: "التقييمات", navigationOrder: 3 } },
-  { id: "favorites", meta: { type: "favorites", icon: "heart", visibility: "visible", navigation: true, navigationLabel: "المفضلة", navigationOrder: 4 } },
-  { id: "cart", meta: { type: "cart", icon: "shopping-bag", visibility: "visible", navigation: true, navigationLabel: "السلة", navigationOrder: 5 } },
+  { id: "home", meta: { type: "home", icon: "home", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.home"), navigationOrder: 1 } },
+  { id: "categories", meta: { type: "categories", icon: "grid", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.categories"), navigationOrder: 2 } },
+  { id: "offers", meta: { type: "offers", icon: "tag", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.reviews"), navigationOrder: 3 } },
+  { id: "favorites", meta: { type: "favorites", icon: "heart", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.favorites"), navigationOrder: 4 } },
+  { id: "cart", meta: { type: "cart", icon: "shopping-bag", visibility: "visible", navigation: true, navigationLabel: t("menu.nav.cart"), navigationOrder: 5 } },
 ];
 
 function normalizeDockPage(page) {
@@ -430,7 +432,7 @@ function normalizeDockPage(page) {
       id: "reviews",
       meta: {
         ...page.meta,
-        navigationLabel: page.meta?.navigationLabel || "التقييمات",
+        navigationLabel: page.meta?.navigationLabel || t("menu.nav.reviews"),
       },
     };
   }
@@ -453,6 +455,7 @@ function resolveDockPages(settingsPages) {
 }
 
 export default function MarketplaceModernTemplate({ menu, categories, settings, runtime, builder }) {
+  const { t, dir, locale } = useI18n();
   const primaryColor = settings.primaryColor || "#FF4500";
   const secondaryColor = settings.secondaryColor || "#FF8C00";
   const pages = useMemo(() => resolveDockPages(settings.pages), [settings.pages]);
@@ -522,7 +525,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const handleSubmitOrderRating = async () => {
     setPopupError("");
     if (popupRestaurantRating < 1 || popupServiceRating < 1) {
-      setPopupError("يرجى اختيار عدد النجوم للتقييم");
+      setPopupError(t("menu.reviews.selectStarsCount"));
       return;
     }
     setPopupSubmitting(true);
@@ -545,7 +548,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
       setPopupServiceRating(0);
       setPopupComment("");
     } catch (err) {
-      setPopupError(err?.message || "حدث خطأ أثناء إرسال التقييم");
+      setPopupError(err?.message || t("menu.reviews.submitErrorAlt"));
     } finally {
       setPopupSubmitting(false);
     }
@@ -561,7 +564,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const handleSubmitGeneralRating = async () => {
     setGeneralError("");
     if (generalRestaurantRating < 1 || generalServiceRating < 1) {
-      setGeneralError("يرجى اختيار التقييم بالنجوم");
+      setGeneralError(t("menu.reviews.selectStars"));
       return;
     }
     setSubmittingGeneral(true);
@@ -578,7 +581,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
       setGeneralServiceRating(0);
       setGeneralComment("");
     } catch (err) {
-      setGeneralError(err?.message || "حدث خطأ أثناء إرسال التقييم");
+      setGeneralError(err?.message || t("menu.reviews.submitErrorAlt"));
     } finally {
       setSubmittingGeneral(false);
     }
@@ -639,13 +642,13 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           />
           {unavailable ? (
             <span className="absolute top-3 left-3 z-10 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold text-white">
-              غير متوفر
+            {t("menu.cart.unavailable")}
             </span>
           ) : null}
           
           <div className="absolute bottom-3 left-3 bg-white/95 backdrop-blur-md px-2.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
             <ClockIcon className="w-3 h-3 text-gray-900" />
-            <span className="text-[11px] font-bold text-gray-900">{time} دقيقة</span>
+            <span className="text-[11px] font-bold text-gray-900">{t("menu.item.minutes", { n: time })}</span>
           </div>
 
           <button onClick={(e) => toggleFav(item.id, e)} className="absolute top-3 right-3 bg-white/95 backdrop-blur-md p-2 rounded-full shadow-sm active:scale-90 transition-transform">
@@ -664,9 +667,9 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           </div>
           <p className="text-xs font-semibold text-gray-500 truncate mb-2">{item.description || item.categoryName}</p>
           <div className="flex items-center justify-between mt-auto">
-            <span className="text-[11px] font-bold text-gray-400">توصيل مجاني</span>
+            <span className="text-[11px] font-bold text-gray-400">{t("menu.delivery.freeDelivery")}</span>
             <div className="bg-black text-white px-3 py-1.5 rounded-full text-sm font-extrabold shadow-md">
-              {formatPrice(item.price, settings, "en")}
+              {formatPrice(item.price, settings, locale)}
             </div>
           </div>
         </div>
@@ -694,7 +697,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           />
           {unavailable ? (
             <span className="absolute top-2 left-2 z-10 rounded-full bg-black/70 px-2 py-0.5 text-[9px] font-bold text-white">
-              غير متوفر
+            {t("menu.cart.unavailable")}
             </span>
           ) : null}
           <button onClick={(e) => toggleFav(item.id, e)} className="absolute top-2 right-2 bg-white/95 backdrop-blur-md p-1.5 rounded-full shadow-sm active:scale-90 transition-transform">
@@ -708,7 +711,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             <span className="text-[11px] font-bold text-gray-700">{rating}</span>
           </div>
           <div className="bg-black text-white px-2.5 py-1 rounded-full text-xs font-extrabold shadow-md self-start">
-            {formatPrice(item.price, settings, "en")}
+            {formatPrice(item.price, settings, locale)}
           </div>
         </div>
       </div>
@@ -729,7 +732,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             >
               <MapPinIcon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
               <span className="font-bold text-sm tracking-tight truncate">
-                {settings?.extras?.restaurantLocation || menu?.settings?.location || menu?.settings?.address || "موقع المطعم"}
+                {settings?.extras?.restaurantLocation || menu?.settings?.location || menu?.settings?.address || t("menu.restaurant.location")}
               </span>
               <ChevronDownIcon className="w-4 h-4 text-gray-400 flex-shrink-0" />
             </a>
@@ -737,7 +740,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             <div className="flex items-center gap-1 cursor-pointer max-w-[40%]">
               <MapPinIcon className="w-5 h-5 flex-shrink-0" style={{ color: primaryColor }} />
               <span className="font-bold text-sm tracking-tight truncate">
-                {settings?.extras?.restaurantLocation || menu?.settings?.location || menu?.settings?.address || "موقع المطعم"}
+                {settings?.extras?.restaurantLocation || menu?.settings?.location || menu?.settings?.address || t("menu.restaurant.location")}
               </span>
               <ChevronDownIcon className="w-4 h-4 text-gray-400 flex-shrink-0" />
             </div>
@@ -777,7 +780,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             type="text" 
             value={globalSearch}
             onChange={(e) => setGlobalSearch(e.target.value)}
-            placeholder={`بحث في ${menu?.name || "القائمة"}...`}
+            placeholder={t("menu.search.searchInMenu", { name: menu?.name || t("menu.nav.menu") })}
             className="w-full bg-white rounded-full pr-12 pl-12 py-3.5 text-sm font-semibold shadow-sm border border-gray-100 focus:outline-none focus:ring-2 focus:border-transparent transition-all text-right"
             style={{ '--tw-ring-color': primaryColor }}
           />
@@ -794,13 +797,13 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         
         {globalSearch ? (
           <div className="pb-6">
-            <h3 className="text-xl font-extrabold text-gray-900 mb-4">نتائج البحث</h3>
+            <h3 className="text-xl font-extrabold text-gray-900 mb-4">{t("menu.search.results")}</h3>
             {filteredHomeItems.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {filteredHomeItems.map((item, i) => renderProductCard(item, i))}
               </div>
             ) : (
-              <div className="text-center py-10 text-gray-400 font-semibold text-sm">{`لا توجد نتائج لـ "${globalSearch}".`}</div>
+              <div className="text-center py-10 text-gray-400 font-semibold text-sm">{t("menu.search.noResultsFor", { query: globalSearch })}</div>
             )}
           </div>
         ) : (
@@ -810,7 +813,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               variant="marketplace"
               settings={settings}
               flatItems={allItems}
-              locale="ar"
+              locale={locale}
               primaryColor={primaryColor}
               secondaryColor={secondaryColor}
               onNavigate={navigateTo}
@@ -841,8 +844,8 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             {/* Top Picks Section */}
             <div className="pb-2">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">اخترنا لك</h3>
-                <span onClick={() => handleDockNav("categories")} className="text-xs font-extrabold px-3 py-1 bg-gray-100 text-gray-600 rounded-full cursor-pointer hover:bg-gray-200 transition-colors">عرض الكل</span>
+                <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">{t("menu.nav.pickedForYou")}</h3>
+                <span onClick={() => handleDockNav("categories")} className="text-xs font-extrabold px-3 py-1 bg-gray-100 text-gray-600 rounded-full cursor-pointer hover:bg-gray-200 transition-colors">{t("menu.nav.viewAll")}</span>
               </div>
               
               <div className="flex overflow-x-auto gap-4 pb-4 -mx-4 px-4 scrollbar-hide">
@@ -867,7 +870,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                     className="text-xs font-extrabold px-3 py-1 rounded-full cursor-pointer hover:opacity-80 transition-colors text-white"
                     style={{ backgroundColor: primaryColor }}
                   >
-                    عرض الكل
+                    {t("menu.nav.viewAll")}
                   </span>
                 </div>
                 <div className="flex overflow-x-auto gap-3 pb-4 -mx-4 px-4 scrollbar-hide">
@@ -891,7 +894,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
       : items;
 
     return (
-      <div dir="rtl" className="fixed inset-0 bg-white z-[60] flex flex-col animate-in slide-in-from-bottom duration-300 overflow-hidden text-right">
+      <div dir={dir} className="fixed inset-0 bg-white z-[60] flex flex-col animate-in slide-in-from-bottom duration-300 overflow-hidden text-right">
         {/* Category Header */}
         <div className="relative h-48 bg-gray-900 flex-shrink-0">
            {category.image ? (
@@ -909,7 +912,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
            
            <div className="absolute bottom-4 left-4 right-4 text-white text-right">
              <h1 className="text-3xl font-black mb-1 tracking-tight">{category.name}</h1>
-             <p className="text-sm font-medium text-gray-300">{items.length} وجبة متوفرة</p>
+             <p className="text-sm font-medium text-gray-300">{t("menu.marketplace.mealsAvailable", { count: items.length })}</p>
            </div>
         </div>
 
@@ -932,7 +935,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
              <SearchIcon className="w-5 h-5 absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" />
              <input 
                type="text" 
-               placeholder={`البحث في ${category.name}...`}
+               placeholder={t("menu.search.searchInCategory", { category: category.name })}
                value={categorySearch}
                onChange={(e) => setCategorySearch(e.target.value)}
                className="w-full bg-gray-50 border border-gray-100 rounded-2xl pr-12 pl-4 py-3.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gray-200 transition-shadow text-right"
@@ -945,7 +948,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
            
            {filteredItems.length === 0 && (
               <div className="text-center py-12 text-gray-400 font-semibold text-sm">
-                لم يتم العثور على وجبات في هذا القسم.
+                {t("menu.marketplace.noCategoryItems")}
               </div>
             )}
         </div>
@@ -956,7 +959,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const renderCategoriesList = () => {
     return (
       <div className="p-4 pb-20">
-        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">استكشف القائمة</h2>
+        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">{t("menu.nav.exploreMenu")}</h2>
         <div className="grid grid-cols-2 gap-4">
           {categories?.map((cat, i) => (
             <div key={i} className="bg-white rounded-[24px] shadow-sm border border-gray-100 overflow-hidden flex flex-col cursor-pointer active:scale-[0.98] transition-transform group" onClick={() => navigateTo(`category:${cat.id}`)}>
@@ -969,7 +972,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               </div>
               <div className="p-4 text-center border-t border-gray-50">
                 <span className="font-extrabold text-sm text-gray-800 tracking-wide truncate block">{cat.name}</span>
-                <span className="text-[11px] font-bold text-gray-400 block mt-0.5">{cat.items?.length || 0} وجبة</span>
+                <span className="text-[11px] font-bold text-gray-400 block mt-0.5">{t("menu.marketplace.mealsCount", { count: cat.items?.length || 0 })}</span>
               </div>
             </div>
           ))}
@@ -982,7 +985,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
     const favItems = allItems.filter(i => favorites.includes(String(i.id)));
     return (
       <div className="p-4 pb-20">
-        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">المفضلة</h2>
+        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">{t("menu.nav.favorites")}</h2>
         {favItems.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
              {favItems.map((item, i) => renderProductCard(item, i))}
@@ -990,9 +993,9 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-400 gap-4 px-6 pt-20">
              <HeartIcon className="w-16 h-16 text-gray-200" />
-             <p className="text-sm font-semibold text-gray-500 leading-relaxed">لم تقم بإضافة أي وجبة إلى المفضلة بعد.<br/>احفظ وجباتك المفضلة هنا!</p>
+             <p className="text-sm font-semibold text-gray-500 leading-relaxed">{t("menu.favorites.emptyHintMarket")}</p>
              <button onClick={() => handleDockNav("home")} className="mt-4 px-6 py-3 rounded-full font-bold text-white shadow-lg active:scale-95 transition-transform" style={{ backgroundColor: primaryColor }}>
-               ابدأ الاستكشاف
+              {t("menu.onboarding.startExplore")}
              </button>
           </div>
         )}
@@ -1006,7 +1009,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
     
     return (
       <div className="p-4 pb-32 h-full flex flex-col bg-gray-50">
-        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">طلبك</h2>
+        <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">{t("menu.cart.yourOrder")}</h2>
         {lines.length > 0 ? (
           <div className="space-y-4">
              {lines.map((line) => (
@@ -1028,7 +1031,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                       )}
                     </div>
                     <div className="flex items-center justify-between mt-2">
-                       <span className="font-extrabold text-sm" style={{ color: primaryColor }}>{formatPrice(line.unitPrice, settings, "en")}</span>
+                       <span className="font-extrabold text-sm" style={{ color: primaryColor }}>{formatPrice(line.unitPrice, settings, locale)}</span>
                        <div className="flex items-center bg-gray-100 rounded-full px-2 py-1 gap-3">
                          <button onClick={() => runtime?.setQty?.(line.id, line.quantity - 1)} className="text-gray-600 p-1 active:scale-90"><MinusIcon className="w-3 h-3"/></button>
                          <span className="text-xs font-bold">{line.quantity}</span>
@@ -1041,12 +1044,12 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
              
              <div className="mt-6 bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
                <div className="flex justify-between items-center mb-3 text-sm font-bold text-gray-500">
-                 <span>المجموع الفرعي</span>
-                 <span>{formatPrice(total, settings, "en")}</span>
+                 <span>{t("menu.marketplace.subtotal")}</span>
+                 <span>{formatPrice(total, settings, locale)}</span>
                </div>
                <div className="flex justify-between items-center text-lg font-black text-gray-900">
-                 <span>المجموع الكلي</span>
-                 <span style={{ color: primaryColor }}>{formatPrice(total, settings, "en")}</span>
+                 <span>{t("menu.marketplace.grandTotal")}</span>
+                 <span style={{ color: primaryColor }}>{formatPrice(total, settings, locale)}</span>
                </div>
              </div>
 
@@ -1055,15 +1058,15 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                className="w-full py-4 rounded-full font-black text-white shadow-lg active:scale-95 transition-transform mt-4 text-center"
                style={{ backgroundColor: primaryColor }}
              >
-               إتمام الطلب
+               {t("menu.cart.checkout")}
              </button>
           </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-center text-gray-400 gap-4 px-6 pt-20">
              <ShoppingBagIcon className="w-16 h-16 text-gray-200" />
-             <p className="text-sm font-semibold text-gray-500">سلة المشتريات فارغة حالياً.</p>
+             <p className="text-sm font-semibold text-gray-500">{t("menu.cart.emptyHintMarket")}</p>
              <button onClick={() => handleDockNav("home")} className="mt-4 px-8 py-3.5 rounded-full font-bold text-white shadow-lg active:scale-95 transition-transform" style={{ backgroundColor: primaryColor }}>
-               ابدأ الطلب
+              {t("menu.onboarding.startOrder")}
              </button>
           </div>
         )}
@@ -1074,43 +1077,43 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const renderReviewsPage = () => {
     return (
       <div className="p-5 pb-24 min-h-full flex flex-col bg-gray-50/50">
-        <h2 className="text-2xl font-black mb-2 tracking-tight text-gray-900">تقييم المطعم</h2>
-        <p className="text-xs font-semibold text-gray-400 mb-6 text-right">رأيك يساعدنا على تحسين وتطوير خدماتنا ومأكولاتنا بشكل مستمر</p>
+        <h2 className="text-2xl font-black mb-2 tracking-tight text-gray-900">{t("menu.reviews.title")}</h2>
+        <p className="text-xs font-semibold text-gray-400 mb-6 text-right">{t("menu.reviews.subtitleMarket")}</p>
         
         {generalSuccess ? (
           <div className="flex-1 bg-white border border-gray-100 rounded-[28px] p-6 shadow-sm flex flex-col items-center justify-center text-center animate-in fade-in duration-300">
             <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-3xl mb-4">
               ❤️
             </div>
-            <h3 className="text-lg font-black text-gray-900 mb-1">شكراً جزيلاً لتقييمك!</h3>
-            <p className="text-sm text-gray-500 mb-6 leading-relaxed">تم استلام تقييمك بنجاح. نحن نقدر وقتك وملاحظاتك القيمة وسنعمل بها دائماً.</p>
+            <h3 className="text-lg font-black text-gray-900 mb-1">{t("menu.reviews.thanksFull")}</h3>
+            <p className="text-sm text-gray-500 mb-6 leading-relaxed">{t("menu.reviews.thanksReceived")}</p>
             <button 
               onClick={() => setGeneralSuccess(false)}
               className="px-6 py-2.5 rounded-full font-bold text-white text-xs shadow-md active:scale-95 transition-transform"
               style={{ backgroundColor: primaryColor }}
             >
-              تقديم تقييم آخر
+              {t("menu.reviews.another")}
             </button>
           </div>
         ) : (
           <div className="bg-white border border-gray-100 rounded-[28px] p-5 shadow-sm space-y-6">
             <div className="space-y-4">
               <div className="bg-gray-50/60 rounded-2xl p-4 border border-gray-100/50">
-                <div className="text-xs font-black text-gray-400 mb-3 text-center uppercase tracking-wider">ما هو تقييمك للمطعم والوجبات؟</div>
+                <div className="text-xs font-black text-gray-400 mb-3 text-center uppercase tracking-wider">{t("menu.reviews.rateFoodQuestion")}</div>
                 <StarRow value={generalRestaurantRating} onPick={setGeneralRestaurantRating} />
               </div>
               <div className="bg-gray-50/60 rounded-2xl p-4 border border-gray-100/50">
-                <div className="text-xs font-black text-gray-400 mb-3 text-center uppercase tracking-wider">ما هو تقييمك لسرعة وجودة الخدمة؟</div>
+                <div className="text-xs font-black text-gray-400 mb-3 text-center uppercase tracking-wider">{t("menu.reviews.rateServiceQuestion")}</div>
                 <StarRow value={generalServiceRating} onPick={setGeneralServiceRating} />
               </div>
             </div>
 
             <div>
-              <div className="text-xs font-black text-gray-400 mb-2 mr-1">اكتب تعليقك أو ملاحظاتك هنا:</div>
+              <div className="text-xs font-black text-gray-400 mb-2 mr-1">{t("menu.reviews.writeComment")}</div>
               <textarea
                 value={generalComment}
                 onChange={(e) => setGeneralComment(e.target.value)}
-                placeholder="اكتب ملاحظاتك لمساعدتنا في التطوير..."
+                placeholder={t("menu.reviews.notesPlaceholder")}
                 maxLength={1000}
                 className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-4 text-sm outline-none focus:border-black focus:bg-white transition-all text-right resize-none min-h-[120px]"
                 rows={4}
@@ -1127,7 +1130,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               className="w-full py-4 rounded-full font-black text-white shadow-lg active:scale-95 transition-transform text-center flex items-center justify-center gap-2"
               style={{ backgroundColor: primaryColor }}
             >
-              {submittingGeneral ? "جاري الإرسال..." : "إرسال التقييم"}
+              {submittingGeneral ? t("menu.reviews.submitting") : t("menu.reviews.submit")}
             </button>
           </div>
         )}
@@ -1167,7 +1170,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   // Onboarding Screen
   if (showOnboarding) {
     return (
-      <div dir="rtl" className="absolute inset-0 bg-white z-[100] flex flex-col animate-in fade-in duration-500 text-right">
+      <div dir={dir} className="absolute inset-0 bg-white z-[100] flex flex-col animate-in fade-in duration-500 text-right">
          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-6">
             <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden shadow-inner border border-gray-200 p-2">
               {menu?.settings?.logo ? (
@@ -1177,8 +1180,8 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               )}
             </div>
             <div>
-              <h1 className="text-3xl font-black text-gray-900 mb-2 leading-tight">مرحباً بك في<br/><span style={{ color: primaryColor }}>{menu?.name || "مطعمنا"}</span></h1>
-              <p className="text-gray-500 font-medium">اكتشف ألذ وجباتنا واحصل عليها بأسرع وقت.</p>
+              <h1 className="text-3xl font-black text-gray-900 mb-2 leading-tight">{t("menu.onboarding.welcome")}<br/><span style={{ color: primaryColor }}>{menu?.name || t("menu.restaurant.defaultName")}</span></h1>
+              <p className="text-gray-500 font-medium">{t("menu.onboarding.welcomeSubtitle")}</p>
             </div>
          </div>
          <div className="p-8 pb-12">
@@ -1187,7 +1190,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               className="w-full py-4 rounded-full font-black text-white shadow-xl active:scale-95 transition-all"
               style={{ backgroundColor: primaryColor }}
             >
-              ابدأ الاستكشاف
+              {t("menu.onboarding.startExplore")}
             </button>
          </div>
       </div>
@@ -1198,7 +1201,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const cartItemCount = runtime?.cartCount || 0;
 
   return (
-    <div dir="rtl" className="relative w-full h-full flex flex-col font-sans select-none bg-white text-gray-900 overflow-hidden text-right">
+    <div dir={dir} className="relative w-full h-full flex flex-col font-sans select-none bg-white text-gray-900 overflow-hidden text-right">
       
       {/* Scrollable Main Content Area */}
       <div className="flex-1 overflow-y-auto scrollbar-hide pb-24">
@@ -1207,12 +1210,12 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
 
       {/* Notifications Overlay */}
       {showNotifications && (
-        <div dir="rtl" className="fixed inset-0 z-[110] flex flex-col justify-end bg-black/40 backdrop-blur-sm animate-in fade-in duration-300 text-right">
+        <div dir={dir} className="fixed inset-0 z-[110] flex flex-col justify-end bg-black/40 backdrop-blur-sm animate-in fade-in duration-300 text-right">
           <div className="absolute inset-0" onClick={() => setShowNotifications(false)}></div>
           <div className="relative bg-white rounded-t-[32px] p-6 flex flex-col h-2/3 animate-in slide-in-from-bottom duration-300 shadow-2xl">
             <div className="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-6"></div>
             <div className="flex justify-between items-center mb-6 flex-shrink-0">
-              <h2 className="text-2xl font-black tracking-tight text-gray-900">الإشعارات</h2>
+              <h2 className="text-2xl font-black tracking-tight text-gray-900">{t("menu.nav.notifications")}</h2>
               <button onClick={() => setShowNotifications(false)} className="p-2 bg-gray-100 rounded-full active:scale-90 transition-transform">
                 <XIcon className="w-5 h-5" />
               </button>
@@ -1236,7 +1239,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-center text-gray-400 gap-4">
                   <BellIcon className="w-16 h-16 text-gray-200" />
-                  <p className="text-sm font-semibold text-gray-500">لا توجد إشعارات جديدة حالياً.</p>
+                  <p className="text-sm font-semibold text-gray-500">{t("menu.notifications.noNew")}</p>
                 </div>
               )}
             </div>
@@ -1272,7 +1275,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                   >
                     <ActualIcon className="w-5 h-5 text-white" />
                     <span className="text-sm font-bold tracking-wide text-white">
-                      {p.id === "home" ? "الرئيسية" : p.id === "categories" ? "التصنيفات" : p.id === "reviews" ? "التقييمات" : p.id === "favorites" ? "المفضلة" : p.id === "cart" ? "السلة" : p.meta?.navigationLabel}
+                      {p.id === "home" ? t("menu.nav.home") : p.id === "categories" ? t("menu.nav.categories") : p.id === "reviews" ? t("menu.nav.reviews") : p.id === "favorites" ? t("menu.nav.favorites") : p.id === "cart" ? t("menu.nav.cart") : p.meta?.navigationLabel}
                     </span>
                   </button>
                 );
@@ -1298,18 +1301,18 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
       {/* Rating Popup Modal */}
       {showRatingPopup && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-300">
-          <div dir="rtl" className="bg-white rounded-[32px] p-6 max-w-sm w-full shadow-2xl flex flex-col items-center text-center animate-in scale-in duration-300">
+          <div dir={dir} className="bg-white rounded-[32px] p-6 max-w-sm w-full shadow-2xl flex flex-col items-center text-center animate-in scale-in duration-300">
             <span className="text-5xl mb-4">🎉</span>
-            <h3 className="text-xl font-black text-gray-900 mb-2">طلبك جاهز وتم تسليمه!</h3>
-            <p className="text-sm text-gray-500 mb-6">يسعدنا جداً معرفة رأيك في الوجبات وجودة الخدمة</p>
+            <h3 className="text-xl font-black text-gray-900 mb-2">{t("menu.reviews.orderReadyTitle")}</h3>
+            <p className="text-sm text-gray-500 mb-6">{t("menu.reviews.orderReadyHint")}</p>
             
             <div className="w-full space-y-4 mb-6">
               <div>
-                <div className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wide">تقييم المطعم</div>
+                <div className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wide">{t("menu.reviews.title")}</div>
                 <StarRow value={popupRestaurantRating} onPick={setPopupRestaurantRating} />
               </div>
               <div>
-                <div className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wide">تقييم الخدمة</div>
+                <div className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wide">{t("menu.reviews.serviceRatingLabel")}</div>
                 <StarRow value={popupServiceRating} onPick={setPopupServiceRating} />
               </div>
             </div>
@@ -1317,7 +1320,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             <textarea
               value={popupComment}
               onChange={(e) => setPopupComment(e.target.value)}
-              placeholder="اكتب تعليقك هنا (اختياري)..."
+              placeholder={t("menu.reviews.commentOptional")}
               maxLength={500}
               className="w-full bg-gray-50 border border-gray-100 rounded-2xl p-3 text-sm mb-6 outline-none focus:border-black focus:bg-white transition-colors resize-none text-right min-h-[80px]"
               rows={3}
@@ -1332,14 +1335,14 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                 className="flex-1 py-3.5 rounded-full font-bold text-white text-sm shadow-md active:scale-95 transition-transform disabled:opacity-40"
                 style={{ backgroundColor: primaryColor }}
               >
-                {popupSubmitting ? "جاري الإرسال..." : "إرسال التقييم"}
+                {popupSubmitting ? t("menu.reviews.submitting") : t("menu.reviews.submit")}
               </button>
               <button
                 disabled={popupSubmitting}
                 onClick={handleSkipOrderRating}
                 className="px-6 py-3.5 rounded-full font-bold bg-gray-100 text-gray-600 text-sm hover:bg-gray-200 active:scale-95 transition-transform"
               >
-                تخطي
+                {t("menu.reviews.skip")}
               </button>
             </div>
           </div>

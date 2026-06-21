@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { useI18n } from "../../lib/i18n/useI18n";
 import { createPortal } from "react-dom";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
@@ -48,19 +49,19 @@ function normalizeOptionId(v) {
   return Number.isFinite(n) ? n : 0;
 }
 
-function formatOperatingHoursSummary(operatingHours) {
+function formatOperatingHoursSummary(operatingHours, t) {
   if (!Array.isArray(operatingHours) || !operatingHours.length) return "";
   const today = DAY_NAMES[new Date().getDay()];
   const row = operatingHours.find((entry) => String(entry?.day || "").toLowerCase() === today);
   if (!row) return "";
-  if (row.closed) return "مغلق اليوم";
+  if (row.closed) return t("menu.closed.today");
   const open = String(row.open || "").trim();
   const close = String(row.close || "").trim();
   if (!open || !close) return "";
   return `${open} — ${close}`;
 }
 
-function resolveMoodyExtras(extras, menu, settings) {
+function resolveMoodyExtras(extras, menu, settings, t) {
   const bag = extras && typeof extras === "object" ? extras : {};
   const root = settings && typeof settings === "object" ? settings : {};
   const nested = root.extras && typeof root.extras === "object" ? root.extras : {};
@@ -68,15 +69,15 @@ function resolveMoodyExtras(extras, menu, settings) {
     ...bag,
     appearanceMode: bag.appearanceMode === "light" ? "light" : "dark",
     displayFont: VALID_DISPLAY_FONTS.includes(bag.displayFont) ? bag.displayFont : "script",
-    onboardingTitle: String(bag.onboardingTitle || menu?.name || "أشهى الأطباق").trim(),
-    onboardingTagline: String(bag.onboardingTagline || bag.heroTagline || "اطلب مما تحب بكل سهولة.").trim(),
+    onboardingTitle: String(bag.onboardingTitle || menu?.name || "").trim(),
+    onboardingTagline: String(bag.onboardingTagline || bag.heroTagline || "").trim(),
     onboardingHeroImage: String(bag.onboardingHeroImage || "").trim(),
     restaurantLocation: String(bag.restaurantLocation || bag.heroLocation || nested.heroLocation || "").trim(),
     locationUrl: String(bag.locationUrl || root.googleMapLink || "").trim(),
     contactPhone: String(bag.contactPhone || menu?.phone || menu?.whatsapp || root.phone || root.whatsapp || "").trim(),
     instagramUrl: String(bag.instagramUrl || root.instagram || "").trim(),
     aboutStory: String(bag.aboutStory || root.description || "").trim(),
-    openingHours: String(bag.openingHours || formatOperatingHoursSummary(root.operating_hours) || "").trim(),
+    openingHours: String(bag.openingHours || formatOperatingHoursSummary(root.operating_hours, t) || "").trim(),
   };
 }
 
@@ -157,13 +158,14 @@ function BottomNavShell({ isBuilder, children }) {
 }
 
 function ThemeToggleButton({ theme, onToggle }) {
+  const { t, dir, locale } = useI18n();
   return (
     <button
       type="button"
       onClick={onToggle}
       className="w-10 h-10 rounded-full flex items-center justify-center active:scale-90 transition-transform"
       style={{ backgroundColor: theme.surface, border: `1px solid ${theme.cardBorder}`, color: theme.text }}
-      aria-label={theme.mode === "dark" ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الداكن"}
+      aria-label={theme.mode === "dark" ? t("menu.theme.light") : t("menu.theme.dark")}
     >
       {theme.mode === "dark" ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
     </button>
@@ -197,6 +199,7 @@ function SectionHeader({ title, theme, accent }) {
 }
 
 function ProductCard({ item, theme, accent, onPress, isFav, onToggleFav, settings, runtime, orderingEnabled }) {
+  const { t, dir, locale } = useI18n();
   const hasOptions = (item.optionGroups?.length > 0) || (item.option_groups?.length > 0);
   const unavailable = !isItemAvailable(item);
   return (
@@ -223,7 +226,7 @@ function ProductCard({ item, theme, accent, onPress, isFav, onToggleFav, setting
             className="absolute top-3 left-3 z-10 rounded-full px-2.5 py-1 text-[10px] font-bold backdrop-blur-sm"
             style={{ backgroundColor: "rgba(0,0,0,0.55)", color: "#fff" }}
           >
-            غير متوفر
+            {t("menu.cart.unavailable")}
           </span>
         ) : orderingEnabled ? (
           <button
@@ -252,7 +255,7 @@ function ProductCard({ item, theme, accent, onPress, isFav, onToggleFav, setting
           <ItemPriceDisplay
             item={item}
             settings={settings}
-            locale="ar"
+            locale={locale}
             className="w-full"
             priceClassName="text-sm font-black text-white"
             saleClassName="text-sm font-black text-white"
@@ -266,6 +269,7 @@ function ProductCard({ item, theme, accent, onPress, isFav, onToggleFav, setting
 }
 
 function CartItemCard({ line, updateQty, remove, theme, accent, settings }) {
+  const { t, dir, locale } = useI18n();
   const item = line.item;
   if (!item) return null;
   const unitPrice = Number(line.unitPrice || 0);
@@ -289,7 +293,7 @@ function CartItemCard({ line, updateQty, remove, theme, accent, settings }) {
               <PlusIcon className="w-3 h-3" />
             </button>
           </div>
-          <span className="font-black text-sm" style={{ color: accent }}>{formatPrice(total, settings, "en")}</span>
+          <span className="font-black text-sm" style={{ color: accent }}>{formatPrice(total, settings, locale)}</span>
         </div>
       </div>
       <button type="button" onClick={() => remove(line.id)} className="absolute -left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-white shadow-lg active:scale-90" style={{ backgroundColor: theme.mode === "dark" ? "#444" : "#1A1A1A" }}>
@@ -300,6 +304,7 @@ function CartItemCard({ line, updateQty, remove, theme, accent, settings }) {
 }
 
 function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isFavorite, toggleFav, settings, orderingEnabled }) {
+  const { t, dir, locale } = useI18n();
   const optionGroups = Array.isArray(item?.optionGroups) ? item.optionGroups : (Array.isArray(item?.option_groups) ? item.option_groups : []);
   const optionOnlyGroups = optionGroups.filter((g) => (g.kind ?? "option") === "option");
   const preferenceGroups = optionGroups.filter((g) => (g.kind ?? "option") === "preference");
@@ -401,7 +406,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
   });
 
   return (
-    <div dir="rtl" className="absolute inset-0 z-[100] flex flex-col overflow-hidden text-right" style={{ backgroundColor: theme.bg, color: theme.text }}>
+    <div dir={dir} className="absolute inset-0 z-[100] flex flex-col overflow-hidden text-right" style={{ backgroundColor: theme.bg, color: theme.text }}>
       <div className="relative flex-shrink-0 pt-6 pb-20 px-4" style={{ backgroundColor: theme.surface }}>
         <div className="absolute top-6 left-4 right-4 flex justify-between items-center z-10">
           <button type="button" onClick={onBack} className="w-10 h-10 rounded-full flex items-center justify-center active:scale-90 shadow-md" style={{ backgroundColor: theme.card, color: theme.text }}>
@@ -436,7 +441,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
           <ItemPriceDisplay
             item={item}
             settings={settings}
-            locale="ar"
+            locale={locale}
             className="justify-center mb-4"
             priceClassName="text-lg font-black"
             saleClassName="text-lg font-black"
@@ -456,7 +461,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
               <div className="flex justify-between items-center mb-3">
                 <h3 className="text-base font-black" style={{ color: theme.text }}>{group.name}</h3>
                 <span className="text-xs font-bold px-3 py-1 rounded-full" style={{ backgroundColor: min > 0 ? "rgba(239,68,68,0.15)" : theme.badgeBg, color: min > 0 ? theme.errorText : theme.textMuted }}>
-                  {min > 0 ? "مطلوب" : "اختياري"}
+                  {min > 0 ? t("menu.option.required") : t("menu.option.optional")}
                 </span>
               </div>
               <div className="space-y-2">
@@ -476,7 +481,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
                           {formatOptionPriceDisplay({
                             option,
                             group,
-                            formatFn: (amount) => formatPrice(amount, settings, "en"),
+                            formatFn: (amount) => formatPrice(amount, settings, locale),
                           })}
                         </span>
                       ) : null}
@@ -498,14 +503,14 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
               <div className="flex justify-between items-center mb-3">
                 <h3 className="text-base font-black" style={{ color: theme.text }}>{group.name}</h3>
                 <span className="text-xs font-bold px-3 py-1 rounded-full" style={{ backgroundColor: min > 0 ? "rgba(239,68,68,0.15)" : theme.badgeBg, color: min > 0 ? theme.errorText : theme.textMuted }}>
-                  {min > 0 ? "مطلوب" : "اختياري"}
+                  {min > 0 ? t("menu.option.required") : t("menu.option.optional")}
                 </span>
               </div>
               {inputType === "text" ? (
                 <textarea
                   value={String(preferencesMap[key] ?? "")}
                   onChange={(e) => setTextPref(group, e.target.value)}
-                  placeholder="ملاحظات خاصة..."
+                  placeholder={t("menu.option.notesPlaceholder")}
                   className="w-full rounded-2xl p-4 text-sm outline-none resize-none text-right"
                   style={{ backgroundColor: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.text }}
                   rows={3}
@@ -534,9 +539,9 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
 
       <div className="absolute bottom-0 left-0 right-0 rounded-t-3xl px-6 pt-4 pb-6" style={{ backgroundColor: theme.surface, boxShadow: "0 -8px 30px rgba(0,0,0,0.15)" }}>
         {!orderingEnabled ? (
-          <div className="mb-3 text-center text-sm font-bold" style={{ color: theme.closedBannerText }}>المطعم لا يستقبل طلبات حالياً</div>
+          <div className="mb-3 text-center text-sm font-bold" style={{ color: theme.closedBannerText }}>{t("menu.closed.ordersOff")}</div>
         ) : !selectionValid ? (
-          <div className="mb-3 text-center text-sm font-bold" style={{ color: theme.errorText }}>الرجاء اختيار الخيارات المطلوبة</div>
+          <div className="mb-3 text-center text-sm font-bold" style={{ color: theme.errorText }}>{t("menu.option.selectRequired")}</div>
         ) : null}
         <div className="flex items-center gap-4">
           <div className="flex items-center justify-between rounded-full px-2 py-2 w-32" style={{ backgroundColor: theme.inputBg, border: `1px solid ${theme.inputBorder}` }}>
@@ -555,7 +560,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
             className="flex-1 h-14 rounded-full font-bold flex justify-center items-center active:scale-95 transition-all disabled:opacity-50"
             style={{ backgroundColor: accent, color: theme.ctaText, boxShadow: `0 10px 20px -10px ${accent}` }}
           >
-            {!isItemAvailable(item) ? "غير متوفر" : adding ? "جاري الإضافة..." : orderingEnabled ? `أضف بـ ${formatPrice(totalPrice, settings, "en")}` : "الطلبات متوقفة"}
+            {!isItemAvailable(item) ? t("menu.cart.unavailable") : adding ? t("menu.cart.adding") : orderingEnabled ? t("menu.cart.addFor", { price: formatPrice(totalPrice, settings, locale) }) : t("menu.cart.ordersPaused")}
           </button>
         </div>
       </div>
@@ -564,8 +569,9 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
 }
 
 export default function MoodyFoodTemplate({ menu, categories, settings, runtime, builder }) {
+  const { t, dir, locale } = useI18n();
   const primaryColor = settings?.primaryColor || "#FFB38E";
-  const extras = useMemo(() => resolveMoodyExtras(settings?.extras ?? {}, menu, settings), [settings, menu]);
+  const extras = useMemo(() => resolveMoodyExtras(settings?.extras ?? {}, menu, settings, t), [settings, menu, t]);
   const logoUrl = settings?.logo || menu?.settings?.logo;
   const coverUrl = settings?.cover || menu?.settings?.cover;
   const isBuilder = !!builder?.enabled;
@@ -628,7 +634,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
 
   const handleSubmitGeneralRating = async () => {
     setGeneralError("");
-    if (generalRestaurantRating < 1) { setGeneralError("يرجى اختيار التقييم"); return; }
+    if (generalRestaurantRating < 1) { setGeneralError(t("menu.reviews.selectRating")); return; }
     setSubmittingGeneral(true);
     try {
       await menuApi.submitPublicRating({
@@ -642,7 +648,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
       setGeneralRestaurantRating(0);
       setGeneralComment("");
     } catch (err) {
-      setGeneralError(err?.message || "حدث خطأ أثناء الإرسال");
+      setGeneralError(err?.message || t("menu.reviews.submitError"));
     } finally {
       setSubmittingGeneral(false);
     }
@@ -697,7 +703,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
   if (showOnboarding) {
     const heroImage = extras.onboardingHeroImage || coverUrl;
     return (
-      <div dir="rtl" className="fixed inset-0 z-[200] flex flex-col overflow-hidden select-none" style={{ backgroundColor: theme.bg, color: theme.text }}>
+      <div dir={dir} className="fixed inset-0 z-[200] flex flex-col overflow-hidden select-none" style={{ backgroundColor: theme.bg, color: theme.text }}>
         <div className="relative flex-1 min-h-0">
           {heroImage ? (
             <>
@@ -712,12 +718,12 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
               {logoUrl ? (
                 <img src={resolveAssetUrl(logoUrl)} alt="" className="h-12 mx-auto object-contain mb-2" />
               ) : (
-                <p className="text-3xl text-white" style={displayFontStyle}>{menu?.name || "مطعمنا"}</p>
+                <p className="text-3xl text-white" style={displayFontStyle}>{menu?.name || t("menu.restaurant.defaultName")}</p>
               )}
             </div>
             <div className="text-center max-w-sm mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-black text-white leading-snug mb-3">{extras.onboardingTitle}</h1>
-              <p className="text-sm text-white/75 leading-relaxed">{extras.onboardingTagline}</p>
+              <h1 className="text-2xl sm:text-3xl font-black text-white leading-snug mb-3">{extras.onboardingTitle || menu?.name || t("menu.onboarding.titleFallback")}</h1>
+              <p className="text-sm text-white/75 leading-relaxed">{extras.onboardingTagline || t("menu.onboarding.tagline")}</p>
             </div>
             <button
               type="button"
@@ -725,7 +731,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
               className="w-full max-w-xs mx-auto h-14 rounded-full font-bold text-base active:scale-95 transition-all"
               style={{ backgroundColor: primaryColor, color: theme.ctaText, boxShadow: `0 8px 24px -6px ${primaryColor}` }}
             >
-              ابدأ الطلب
+              {t("menu.onboarding.startOrder")}
             </button>
           </div>
         </div>
@@ -752,7 +758,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
               {logoUrl ? (
                 <img src={resolveAssetUrl(logoUrl)} alt="" className="w-10 h-10 rounded-full object-contain flex-shrink-0 ring-2 ring-white/20" />
               ) : null}
-              <span className="text-xl truncate text-white" style={displayFontStyle}>{menu?.name || "مطعمنا"}</span>
+              <span className="text-xl truncate text-white" style={displayFontStyle}>{menu?.name || t("menu.restaurant.defaultName")}</span>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               {!isBuilder ? <ThemeToggleButton theme={theme} onToggle={toggleTheme} /> : null}
@@ -771,7 +777,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
               type="text"
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
-              placeholder="ابحث في القائمة..."
+              placeholder=placeholder={t("menu.search.placeholder")}
               className="w-full rounded-full pr-12 pl-4 py-3.5 text-sm font-semibold outline-none shadow-lg"
               style={{ backgroundColor: theme.searchBg, color: theme.searchText, border: `1px solid ${theme.cardBorder}` }}
             />
@@ -779,12 +785,12 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
 
           {!orderingEnabled ? (
             <div className="mb-4 rounded-2xl px-4 py-3 text-center text-sm font-bold" style={{ backgroundColor: theme.closedBannerBg, color: theme.closedBannerText, border: `1px solid ${theme.closedBannerBorder}` }}>
-              المطعم مغلق حالياً — لا يمكن تقديم طلبات جديدة
+              {t("menu.closed.banner")}
             </div>
           ) : null}
 
           <div className="rounded-2xl overflow-hidden mb-4" style={{ border: `1px solid ${theme.cardBorder}` }}>
-            <SmartBanner variant="bistro" settings={settings} flatItems={allItems} locale="ar" primaryColor={primaryColor} onNavigate={navigateTo} />
+            <SmartBanner variant="bistro" settings={settings} flatItems={allItems} locale={locale} primaryColor={primaryColor} onNavigate={navigateTo} />
           </div>
 
           {!searchQ && categories?.length > 0 ? (
@@ -800,7 +806,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
                 >
                   <GridIcon className="w-7 h-7" style={{ color: selectedCategoryId === "all" ? primaryColor : theme.textMuted }} />
                 </div>
-                <span className="text-[11px] font-bold" style={{ color: selectedCategoryId === "all" ? primaryColor : theme.textMuted }}>الكل</span>
+                <span className="text-[11px] font-bold" style={{ color: selectedCategoryId === "all" ? primaryColor : theme.textMuted }}>{t("menu.search.all")}</span>
               </button>
               {categories.map((c) => {
                 const active = selectedCategoryId === String(c.id);
@@ -829,7 +835,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
         <div className="flex flex-col gap-8 pb-8 px-5 mt-2">
           {searchQ ? (
             <div>
-              <SectionHeader title={`نتائج البحث (${filteredItems.length})`} theme={theme} accent={primaryColor} />
+              <SectionHeader title={t("menu.search.resultsCount", { count: filteredItems.length })} theme={theme} accent={primaryColor} />
               {renderProductGrid(filteredItems)}
             </div>
           ) : selectedCategoryId !== "all" ? (
@@ -861,15 +867,15 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
           <button type="button" onClick={() => navTab("explore")} className="w-10 h-10 rounded-full flex items-center justify-center active:scale-90" style={{ backgroundColor: theme.surface, border: `1px solid ${theme.cardBorder}`, color: theme.text }}>
             <ArrowLeftIcon className="w-5 h-5 rotate-180" />
           </button>
-          <h2 className="text-xl font-black" style={{ color: theme.text }}>الإشعارات</h2>
+          <h2 className="text-xl font-black" style={{ color: theme.text }}>{t("menu.nav.notifications")}</h2>
         </div>
         {dynamicNotifications.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center mt-20">
             <div className="w-24 h-24 rounded-full flex items-center justify-center mb-6" style={{ backgroundColor: theme.emptyBg }}>
               <BellOutlineIcon className="w-10 h-10" style={{ color: theme.inactiveIcon }} />
             </div>
-            <h3 className="text-lg font-black mb-2" style={{ color: theme.text }}>لا توجد إشعارات</h3>
-            <p className="text-sm max-w-[240px]" style={{ color: theme.textMuted }}>ستظهر تحديثات طلبك هنا بعد إتمام الطلب.</p>
+            <h3 className="text-lg font-black mb-2" style={{ color: theme.text }}>{t("menu.notifications.empty")}</h3>
+            <p className="text-sm max-w-[240px]" style={{ color: theme.textMuted }}>{t("menu.notifications.emptyHint")}</p>
           </div>
         ) : (
           <div className="flex flex-col gap-3">
@@ -895,16 +901,16 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
     const favItems = allItems.filter((i) => favorites.includes(String(i.id)));
     return (
       <div className={`flex flex-col pt-6 ${scrollPadClass} px-5`} style={{ backgroundColor: theme.bg }}>
-        <h2 className="text-xl font-black mb-6" style={{ color: theme.text }}>مفضلاتك</h2>
+        <h2 className="text-xl font-black mb-6" style={{ color: theme.text }}>{t("menu.favorites.title")}</h2>
         {favItems.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center mt-20">
             <div className="w-24 h-24 rounded-full flex items-center justify-center mb-6" style={{ backgroundColor: theme.emptyBg }}>
               <HeartOutlineIcon className="w-10 h-10" style={{ color: theme.inactiveIcon }} />
             </div>
-            <h3 className="text-lg font-black mb-2" style={{ color: theme.text }}>لا يوجد مفضلات</h3>
-            <p className="text-sm mb-8 max-w-[240px]" style={{ color: theme.textMuted }}>أضف أطباقك المفضلة للوصول إليها بسرعة.</p>
+            <h3 className="text-lg font-black mb-2" style={{ color: theme.text }}>{t("menu.favorites.empty")}</h3>
+            <p className="text-sm mb-8 max-w-[240px]" style={{ color: theme.textMuted }}>{t("menu.favorites.emptyHint")}</p>
             <button type="button" onClick={() => navTab("explore")} className="px-8 py-3.5 rounded-full font-bold active:scale-95" style={{ backgroundColor: primaryColor, color: theme.ctaText }}>
-              اكتشف القائمة
+              {t("menu.favorites.discoverMenu")}
             </button>
           </div>
         ) : renderProductGrid(favItems)}
@@ -915,18 +921,18 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
   function renderReviewsPage() {
     return (
       <div className={`flex flex-col pt-6 ${scrollPadClass} px-5`} style={{ backgroundColor: theme.bg }}>
-        <h2 className="text-xl font-black mb-6" style={{ color: theme.text }}>تقييم المطعم</h2>
+        <h2 className="text-xl font-black mb-6" style={{ color: theme.text }}>{t("menu.reviews.title")}</h2>
         {generalSuccess ? (
           <div className="rounded-2xl p-6 flex flex-col items-center text-center mb-6" style={{ backgroundColor: theme.card, border: `1px solid ${theme.cardBorder}` }}>
             <div className="text-4xl mb-4">❤️</div>
-            <h3 className="text-lg font-black mb-2" style={{ color: theme.text }}>شكراً لتقييمك!</h3>
+            <h3 className="text-lg font-black mb-2" style={{ color: theme.text }}>{t("menu.reviews.thanks")}</h3>
             <button type="button" onClick={() => setGeneralSuccess(false)} className="mt-4 px-6 py-2.5 rounded-full font-bold text-xs" style={{ backgroundColor: primaryColor, color: theme.ctaText }}>
-              تقييم آخر
+              {t("menu.reviews.anotherShort")}
             </button>
           </div>
         ) : (
           <div className="rounded-2xl p-6 flex flex-col items-center text-center mb-6" style={{ backgroundColor: theme.card, border: `1px solid ${theme.cardBorder}` }}>
-            <h3 className="text-lg font-bold mb-2" style={{ color: theme.text }}>ما رأيك في تجربتك؟</h3>
+            <h3 className="text-lg font-bold mb-2" style={{ color: theme.text }}>{t("menu.reviews.experienceQuestion")}</h3>
             <div className="flex items-center gap-3 mb-6" dir="ltr">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button key={star} type="button" onClick={() => setGeneralRestaurantRating(star)} className="active:scale-90 transition-transform">
@@ -937,7 +943,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
             <textarea
               value={generalComment}
               onChange={(e) => setGeneralComment(e.target.value)}
-              placeholder="اكتب تعليقك..."
+              placeholder={t("menu.reviews.commentPlaceholder")}
               className="w-full rounded-2xl p-4 text-sm outline-none resize-none mb-4 text-right"
               style={{ backgroundColor: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.text }}
               rows={4}
@@ -950,30 +956,30 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
               className="w-full h-12 rounded-full font-bold active:scale-95 disabled:opacity-50"
               style={{ backgroundColor: primaryColor, color: theme.ctaText }}
             >
-              {submittingGeneral ? "جاري الإرسال..." : "إرسال التقييم"}
+              {submittingGeneral ? t("menu.reviews.submitting") : t("menu.reviews.submit")}
             </button>
           </div>
         )}
-        <h3 className="text-base font-black mb-4" style={{ color: theme.text }}>آراء العملاء</h3>
+        <h3 className="text-base font-black mb-4" style={{ color: theme.text }}>{t("menu.reviews.customers")}</h3>
         {loadingReviews ? (
-          <div className="text-center text-sm py-4" style={{ color: theme.textMuted }}>جاري التحميل...</div>
+          <div className="text-center text-sm py-4" style={{ color: theme.textMuted }}>{t("menu.reviews.loading")}</div>
         ) : publicReviews.length === 0 ? (
           <div className="p-6 rounded-2xl text-center text-sm font-semibold" style={{ backgroundColor: theme.surface, color: theme.textMuted, border: `1px solid ${theme.cardBorder}` }}>
-            لا توجد تقييمات بعد. كن أول من يقيّم!
+            {t("menu.reviews.none")}
           </div>
         ) : (
           <div className="flex flex-col gap-3">
             {publicReviews.map((rev) => (
               <div key={rev.id} className="p-4 rounded-2xl" style={{ backgroundColor: theme.card, border: `1px solid ${theme.cardBorder}` }}>
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-bold text-sm" style={{ color: theme.text }}>{rev.guest_name || "عميل"}</h4>
+                  <h4 className="font-bold text-sm" style={{ color: theme.text }}>{rev.guest_name || t("menu.reviews.guest")}</h4>
                   <div className="flex items-center gap-0.5" dir="ltr">
                     {[...Array(5)].map((_, idx) => (
                       <StarIcon key={idx} className="w-3 h-3" style={{ color: idx < (rev.restaurant_rating || 0) ? "#FBBF24" : theme.starInactive }} />
                     ))}
                   </div>
                 </div>
-                <p className="text-xs leading-relaxed" style={{ color: theme.textMuted }}>{rev.comment || "تقييم بدون تعليق."}</p>
+                <p className="text-xs leading-relaxed" style={{ color: theme.textMuted }}>{rev.comment || t("menu.reviews.noComment")}</p>
               </div>
             ))}
           </div>
@@ -998,7 +1004,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
             <div className="w-24 h-24 rounded-2xl overflow-hidden shadow-xl border-4 flex justify-center items-center mb-4" style={{ borderColor: theme.bg, backgroundColor: theme.card }}>
               {logoUrl ? <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-contain" /> : <span className="text-4xl">🍽️</span>}
             </div>
-            <h2 className="text-2xl font-black" style={{ color: theme.text, ...displayFontStyle }}>{menu?.name || "مطعمنا"}</h2>
+            <h2 className="text-2xl font-black" style={{ color: theme.text, ...displayFontStyle }}>{menu?.name || t("menu.restaurant.defaultName")}</h2>
             {extras.restaurantLocation ? <p className="text-sm mt-1" style={{ color: theme.textMuted }}>{extras.restaurantLocation}</p> : null}
           </div>
           <div className="rounded-2xl p-5 mb-6 space-y-5" style={{ backgroundColor: theme.card, border: `1px solid ${theme.cardBorder}` }}>
@@ -1007,8 +1013,8 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
                 <ClockIcon className="w-5 h-5" style={{ color: theme.textMuted }} />
               </div>
               <div>
-                <p className="text-xs font-bold mb-0.5" style={{ color: theme.textSubtle }}>أوقات العمل</p>
-                <p className="text-sm font-semibold" style={{ color: theme.text }}>{extras.openingHours || "غير محدد"}</p>
+                <p className="text-xs font-bold mb-0.5" style={{ color: theme.textSubtle }}>{t("menu.restaurant.hoursLabel")}</p>
+                <p className="text-sm font-semibold" style={{ color: theme.text }}>{extras.openingHours || t("menu.restaurant.hoursUnknown")}</p>
               </div>
             </div>
             <div className="w-full h-px" style={{ backgroundColor: theme.divider }} />
@@ -1017,8 +1023,8 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
                 <PhoneIcon className="w-5 h-5" style={{ color: theme.textMuted }} />
               </div>
               <div>
-                <p className="text-xs font-bold mb-0.5" style={{ color: theme.textSubtle }}>رقم التواصل</p>
-                <p className="text-sm font-semibold" style={{ color: theme.text }}>{extras.contactPhone || "غير متوفر"}</p>
+                <p className="text-xs font-bold mb-0.5" style={{ color: theme.textSubtle }}>{t("menu.restaurant.phoneLabel")}</p>
+                <p className="text-sm font-semibold" style={{ color: theme.text }}>{extras.contactPhone || t("menu.cart.unavailable")}</p>
               </div>
             </div>
             {extras.instagramUrl ? (
@@ -1029,8 +1035,8 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
                     <InstagramIcon className="w-5 h-5 text-white" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold mb-0.5" style={{ color: theme.textSubtle }}>انستغرام</p>
-                    <p className="text-sm font-semibold" style={{ color: theme.text }}>تابعنا</p>
+                    <p className="text-xs font-bold mb-0.5" style={{ color: theme.textSubtle }}>{t("menu.restaurant.instagramLabel")}</p>
+                    <p className="text-sm font-semibold" style={{ color: theme.text }}>{t("menu.restaurant.followUs")}</p>
                   </div>
                 </a>
               </>
@@ -1047,12 +1053,12 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
               <div className="w-full h-28 rounded-xl flex items-center justify-center" style={{ backgroundColor: theme.emptyBg }}>
                 <MapPinIcon className="w-8 h-8" style={{ color: primaryColor }} />
               </div>
-              <p className="text-center font-bold text-sm mt-3 line-clamp-1" style={{ color: theme.text }}>{extras.restaurantLocation || "موقع المطعم"}</p>
+              <p className="text-center font-bold text-sm mt-3 line-clamp-1" style={{ color: theme.text }}>{extras.restaurantLocation || t("menu.restaurant.location")}</p>
             </a>
           ) : null}
           {extras.aboutStory ? (
             <div className="rounded-2xl p-5" style={{ backgroundColor: theme.card, border: `1px solid ${theme.cardBorder}` }}>
-              <h3 className="font-black mb-3" style={{ color: theme.text }}>قصتنا</h3>
+              <h3 className="font-black mb-3" style={{ color: theme.text }}>{t("menu.restaurant.ourStory")}</h3>
               <p className="text-sm leading-relaxed text-justify" style={{ color: theme.textMuted }}>{extras.aboutStory}</p>
             </div>
           ) : null}
@@ -1070,17 +1076,17 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
           <div className="w-24 h-24 rounded-full flex items-center justify-center mb-6" style={{ backgroundColor: theme.emptyBg }}>
             <ShoppingBagOutline className="w-10 h-10" style={{ color: theme.inactiveIcon }} />
           </div>
-          <h2 className="text-xl font-black mb-2" style={{ color: theme.text }}>سلتك فارغة</h2>
-          <p className="text-sm mb-8 max-w-[240px]" style={{ color: theme.textMuted }}>لم تضف أي أطباق بعد.</p>
+          <h2 className="text-xl font-black mb-2" style={{ color: theme.text }}>{t("menu.cart.empty")}</h2>
+          <p className="text-sm mb-8 max-w-[240px]" style={{ color: theme.textMuted }}>{t("menu.cart.emptyHint")}</p>
           <button type="button" onClick={() => navTab("explore")} className="px-8 py-3.5 rounded-full font-bold active:scale-95" style={{ backgroundColor: primaryColor, color: theme.ctaText }}>
-            تصفح القائمة
+            {t("menu.cart.browseMenu")}
           </button>
         </div>
       );
     }
     return (
       <div className={`flex flex-col pt-6 ${scrollPadClass} px-5`} style={{ backgroundColor: theme.bg }}>
-        <h2 className="text-lg font-black mb-6 text-center" style={{ color: theme.text }}>السلة</h2>
+        <h2 className="text-lg font-black mb-6 text-center" style={{ color: theme.text }}>{t("menu.nav.cart")}</h2>
         <div className="flex-1 overflow-y-auto mb-6">
           {lines.map((line) => (
             <CartItemCard
@@ -1096,17 +1102,17 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
         </div>
         <div className="space-y-3 mb-6">
           <div className="flex justify-between text-sm font-semibold" style={{ color: theme.textMuted }}>
-            <span>المجموع</span>
-            <span>{formatPrice(subtotal, settings, "en")}</span>
+            <span>{t("menu.cart.subtotal")}</span>
+            <span>{formatPrice(subtotal, settings, locale)}</span>
           </div>
           <div className="flex justify-between text-base font-black pt-3 border-t" style={{ color: theme.text, borderColor: theme.divider }}>
-            <span>الإجمالي</span>
-            <span>{formatPrice(subtotal, settings, "en")}</span>
+            <span>{t("menu.cart.grandTotal")}</span>
+            <span>{formatPrice(subtotal, settings, locale)}</span>
           </div>
         </div>
         {!orderingEnabled ? (
           <div className="mb-4 rounded-2xl px-4 py-3 text-center text-sm font-bold" style={{ backgroundColor: theme.closedBannerBg, color: theme.closedBannerText }}>
-            المطعم لا يستقبل طلبات حالياً
+            {t("menu.closed.ordersOff")}
           </div>
         ) : null}
         <button
@@ -1116,7 +1122,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
           className="w-full h-14 rounded-full font-bold flex justify-center items-center active:scale-95 disabled:opacity-50"
           style={{ backgroundColor: primaryColor, color: theme.ctaText }}
         >
-          {orderingEnabled ? "إتمام الطلب" : "الطلبات متوقفة"}
+          {orderingEnabled ? t("menu.cart.checkout") : t("menu.cart.ordersPaused")}
         </button>
       </div>
     );
@@ -1127,7 +1133,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
     const item = allItems.find((i) => String(i.id) === id);
     if (item) {
       return (
-        <div dir="rtl" className={`relative ${isBuilder ? "min-h-full" : "min-h-screen"} text-right`} style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily }}>
+        <div dir={dir} className={`relative ${isBuilder ? "min-h-full" : "min-h-screen"} text-right`} style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily }}>
           <ProductDetailsPage
             item={item}
             runtime={runtime}
@@ -1182,7 +1188,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
   );
 
   return (
-    <div dir="rtl" className={shellClass} style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily }}>
+    <div dir={dir} className={shellClass} style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily }}>
       <div className={`min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y ${scrollPadClass}`}>
         {activeTab === "explore" && renderExplorePage()}
         {activeTab === "cart" && renderCartPage()}
