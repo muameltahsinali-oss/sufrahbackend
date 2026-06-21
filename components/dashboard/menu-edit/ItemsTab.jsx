@@ -1520,14 +1520,6 @@ export default function ItemsTab({ embedded = false }) {
             </SelectField>
           </div>
 
-          <FloatingInput
-            id={`${formId}-image`}
-            label={t("items.label.imageUrl")}
-            value={imageUrl}
-            onChange={(e) => setImageUrl(e.target.value)}
-            placeholder=" "
-            autoComplete="off"
-          />
           <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700 shadow-soft">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
