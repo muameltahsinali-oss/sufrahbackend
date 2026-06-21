@@ -9,6 +9,7 @@ import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderN
 import { menuApi } from "../../features/menu/menu.api";
 import SmartBanner from "../_shared/parts/SmartBanner";
 import { isItemAvailable } from "../../lib/menu/itemAvailability";
+import { computeUnitPrice, formatOptionPriceDisplay, shouldShowOptionPrice } from "../../lib/menu/optionPricing.js";
 
 // ─────────────────────────────────────────────
 // ICONS
@@ -173,9 +174,12 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 
   const selectedOptionIds = useMemo(() => { const ids = []; for (const a of selectedMap.values()) ids.push(...a); return [...new Set(ids)]; }, [selectedMap]);
   const selectedOptions = useMemo(() => runtime?.resolveSelectedOptions?.(item, selectedOptionIds) ?? [], [item, runtime, selectedOptionIds]);
-  const optionsPrice = selectedOptions.reduce((s, o) => s + Number(o.price_delta || 0), 0);
   const itemPrice = Number(item?.price || 0);
-  const totalPrice = (itemPrice + optionsPrice) * qty;
+  const totalPrice = computeUnitPrice({
+    basePrice: itemPrice,
+    optionGroups: item?.optionGroups,
+    selectedOptions,
+  }) * qty;
 
   const selectionValid = useMemo(() => {
     if (!item) return false;
@@ -308,9 +312,15 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                         </div>
                         <span className="font-semibold text-sm text-gray-800">{option.name}</span>
                       </div>
-                      {Number(option.price_delta) > 0 && (
-                        <span className="text-sm font-bold text-gray-500">+{formatPrice(option.price_delta, settings, "en")}</span>
-                      )}
+                      {shouldShowOptionPrice({ option, group }) ? (
+                        <span className="text-sm font-bold text-gray-500">
+                          {formatOptionPriceDisplay({
+                            option,
+                            group,
+                            formatFn: (amount) => formatPrice(amount, settings, "en"),
+                          })}
+                        </span>
+                      ) : null}
                       <input type={multi ? "checkbox" : "radio"} checked={checked} onChange={e => pick(group, id, e.target.checked)} className="sr-only" />
                     </label>
                   );

@@ -15,6 +15,7 @@ import { getGovernorates, getNeighborhoods, resolveNeighborhood, governorateLabe
 import { computeOrderPricing, isPricingPlaceable } from "../../lib/menu/orderPricing";
 import { resolveCheckoutTheme } from "./checkoutTheme";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
+import { computeUnitPrice } from "../../lib/menu/optionPricing.js";
 import { isItemAvailable } from "../../lib/menu/itemAvailability";
 
 function lastOrderStorageKey(menuId) {
@@ -509,9 +510,13 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
         if (!item) return null;
         const selected = resolveSelectedOptions(item, line.optionIds ?? []);
         const preferenceSelections = resolvePreferenceSelections(item, line.preferences ?? {});
-        const optionsPrice = selected.reduce((sum, opt) => sum + Number(opt.price_delta || 0), 0);
         const basePrice = Number(item.price);
-        const unitPrice = basePrice + optionsPrice;
+        const unitPrice = computeUnitPrice({
+          basePrice,
+          optionGroups: item.optionGroups,
+          selectedOptions: selected,
+        });
+        const optionsPrice = unitPrice - basePrice;
         return {
           id: line.id,
           key: line.key,

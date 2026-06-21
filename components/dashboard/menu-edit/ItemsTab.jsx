@@ -1538,7 +1538,7 @@ export default function ItemsTab({ embedded = false }) {
           </div>
 
           <div className="space-y-1.5">
-            <OptionGroupsBuilder value={optionGroups} onChange={setOptionGroups} />
+            <OptionGroupsBuilder value={optionGroups} onChange={setOptionGroups} basePrice={Number(price) || 0} />
             {optionGroupsError ? <div className="text-xs text-red-600">{optionGroupsError}</div> : null}
           </div>
 

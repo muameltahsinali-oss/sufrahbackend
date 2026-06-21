@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { cn } from "../ui/cn";
 import { isItemAvailable } from "../../lib/menu/itemAvailability";
+import { computeUnitPrice, formatOptionPriceDisplay, shouldShowOptionPrice } from "../../lib/menu/optionPricing.js";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { Check } from "lucide-react";
@@ -65,9 +66,12 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
     return runtime?.resolveSelectedOptions?.(item, selectedOptionIds) ?? [];
   }, [item, runtime, selectedOptionIds]);
 
-  const optionsPrice = selectedOptions.reduce((sum, opt) => sum + Number(opt.price_delta || 0), 0);
   const itemPrice = Number(item?.price || 0);
-  const finalPrice = itemPrice + optionsPrice;
+  const finalPrice = computeUnitPrice({
+    basePrice: itemPrice,
+    optionGroups: item?.optionGroups,
+    selectedOptions,
+  });
 
   function pick(group, optionId, checked) {
     const gid = String(group.id);
@@ -199,9 +203,15 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
                                               )}>
                                                   <input type="radio" className="hidden" checked={checked} onChange={(e) => pick(group, id, e.target.checked)} />
                                                   <span className={cn("text-sm font-bold", checked ? "text-[#00A082]" : "text-slate-700")}>{option.name}</span>
-                                                  {Number(option.price_delta) > 0 && (
-                                                      <span className="text-[10px] font-semibold text-slate-500 mt-1">+{runtime?.formatMoney?.(option.price_delta)}</span>
-                                                  )}
+                                                  {shouldShowOptionPrice({ option, group }) ? (
+                                                      <span className="text-[10px] font-semibold text-slate-500 mt-1">
+                                                        {formatOptionPriceDisplay({
+                                                          option,
+                                                          group,
+                                                          formatFn: runtime?.formatMoney,
+                                                        })}
+                                                      </span>
+                                                  ) : null}
                                               </label>
                                           );
                                       })}
@@ -223,11 +233,15 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
                                                       </div>
                                                       <span className="text-sm font-semibold text-slate-800">{option.name}</span>
                                                   </div>
-                                                  {Number(option.price_delta) > 0 && (
+                                                  {shouldShowOptionPrice({ option, group }) ? (
                                                       <span className="text-xs font-semibold text-slate-500">
-                                                          +{runtime?.formatMoney?.(option.price_delta)}
+                                                        {formatOptionPriceDisplay({
+                                                          option,
+                                                          group,
+                                                          formatFn: runtime?.formatMoney,
+                                                        })}
                                                       </span>
-                                                  )}
+                                                  ) : null}
                                                   <input
                                                       type={multi ? "checkbox" : "radio"}
                                                       className="hidden"

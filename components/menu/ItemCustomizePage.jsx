@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "../ui/cn";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
+import { computeUnitPrice, formatOptionPriceDisplay, shouldShowOptionPrice } from "../../lib/menu/optionPricing.js";
 import { Check, ArrowRight } from "lucide-react";
 
 function normalizeOptionId(value) {
@@ -61,9 +62,12 @@ export default function ItemCustomizePage({ item, runtime }) {
     return runtime?.resolveSelectedOptions?.(item, selectedOptionIds) ?? [];
   }, [item, runtime, selectedOptionIds]);
 
-  const optionsPrice = selectedOptions.reduce((sum, opt) => sum + Number(opt.price_delta || 0), 0);
   const itemPrice = Number(item?.price || 0);
-  const finalPrice = itemPrice + optionsPrice;
+  const finalPrice = computeUnitPrice({
+    basePrice: itemPrice,
+    optionGroups: item?.optionGroups,
+    selectedOptions,
+  });
 
   function pick(group, optionId, checked) {
     const gid = String(group.id);
@@ -202,9 +206,15 @@ export default function ItemCustomizePage({ item, runtime }) {
                                             )}>
                                                 <input type="radio" className="hidden" checked={checked} onChange={(e) => pick(group, id, e.target.checked)} />
                                                 <span className={cn("text-sm font-bold", checked ? "text-[#00A082]" : "text-slate-700")}>{option.name}</span>
-                                                {Number(option.price_delta) > 0 && (
-                                                    <span className="text-[10px] font-semibold text-slate-500 mt-1">+{runtime?.formatMoney?.(option.price_delta)}</span>
-                                                )}
+                                                {shouldShowOptionPrice({ option, group }) ? (
+                                                    <span className="text-[10px] font-semibold text-slate-500 mt-1">
+                                                      {formatOptionPriceDisplay({
+                                                        option,
+                                                        group,
+                                                        formatFn: runtime?.formatMoney,
+                                                      })}
+                                                    </span>
+                                                ) : null}
                                             </label>
                                         );
                                     })}
@@ -226,11 +236,15 @@ export default function ItemCustomizePage({ item, runtime }) {
                                                     </div>
                                                     <span className="text-sm font-semibold text-slate-800">{option.name}</span>
                                                 </div>
-                                                {Number(option.price_delta) > 0 && (
+                                                {shouldShowOptionPrice({ option, group }) ? (
                                                     <span className="text-xs font-semibold text-slate-500">
-                                                        +{runtime?.formatMoney?.(option.price_delta)}
+                                                      {formatOptionPriceDisplay({
+                                                        option,
+                                                        group,
+                                                        formatFn: runtime?.formatMoney,
+                                                      })}
                                                     </span>
-                                                )}
+                                                ) : null}
                                                 <input
                                                     type={multi ? "checkbox" : "radio"}
                                                       className="hidden"

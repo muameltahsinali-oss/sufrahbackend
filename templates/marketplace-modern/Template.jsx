@@ -9,6 +9,7 @@ import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderN
 import { menuApi } from "../../features/menu/menu.api";
 import SmartBanner from "../_shared/parts/SmartBanner";
 import { isItemAvailable } from "../../lib/menu/itemAvailability";
+import { computeUnitPrice, formatOptionPriceDisplay, shouldShowOptionPrice } from "../../lib/menu/optionPricing.js";
 
 // --- Icons ---
 function MapPinIcon(props) { return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>; }
@@ -164,9 +165,12 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
     return runtime?.resolveSelectedOptions?.(item, selectedOptionIds) ?? [];
   }, [item, runtime, selectedOptionIds]);
 
-  const optionsPrice = selectedOptions.reduce((sum, opt) => sum + Number(opt.price_delta || 0), 0);
   const itemPrice = Number(item?.price || 0);
-  const finalPrice = itemPrice + optionsPrice;
+  const finalPrice = computeUnitPrice({
+    basePrice: itemPrice,
+    optionGroups: item?.optionGroups,
+    selectedOptions,
+  });
   const totalPrice = finalPrice * quantity;
   
   const contentsLines = useMemo(
@@ -322,9 +326,15 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
                              <input type={multi ? "checkbox" : "radio"} checked={checked} onChange={(e) => pick(group, id, e.target.checked)} className="w-5 h-5 accent-black" />
                              <span className="font-semibold text-sm text-gray-900">{option.name}</span>
                           </div>
-                          {Number(option.price_delta) > 0 && (
-                            <span className="text-sm font-bold text-gray-500">+{formatPrice(option.price_delta, settings, "en")}</span>
-                          )}
+                          {shouldShowOptionPrice({ option, group }) ? (
+                            <span className="text-sm font-bold text-gray-500">
+                              {formatOptionPriceDisplay({
+                                option,
+                                group,
+                                formatFn: (amount) => formatPrice(amount, settings, "en"),
+                              })}
+                            </span>
+                          ) : null}
                         </label>
                       );
                     })}
