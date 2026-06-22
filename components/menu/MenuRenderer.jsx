@@ -117,7 +117,7 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
     menuLanguages.showSwitcher !== false &&
     menuLanguages.enabled.length > 1;
 
-  const APP_TEMPLATES_WITH_NAV = new Set(["fresh-bistro", "product-orbit", "moody-food"]);
+  const APP_TEMPLATES_WITH_NAV = new Set(["fresh-bistro", "product-orbit", "moody-food", "cozy-coffee"]);
   const tone = entry?.meta?.tone || "light";
   const isAlwaysVisible = resolvedId === "fast-food";
   const hideFloatingCart = APP_TEMPLATES_WITH_NAV.has(resolvedId);
@@ -201,7 +201,7 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
       )}
 
       {!hideChrome ? <CheckoutModal runtime={runtime} /> : null}
-      {!hideChrome && resolvedId !== "marketplace-modern" && resolvedId !== "fresh-bistro" && resolvedId !== "product-orbit" && resolvedId !== "moody-food" && resolvedId !== "mall-browse" ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
+      {!hideChrome && resolvedId !== "marketplace-modern" && resolvedId !== "fresh-bistro" && resolvedId !== "product-orbit" && resolvedId !== "moody-food" && resolvedId !== "cozy-coffee" && resolvedId !== "mall-browse" ? <TemplateRatingCard menuId={menu?.id} variant={resolvedId} /> : null}
       {!hideChrome && resolvedId !== "mall-browse" ? (
         <ItemDetailModal
           open={runtime.customizeOpen}

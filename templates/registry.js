@@ -10,6 +10,7 @@ import FastFoodModernTemplate from "./fast-food-modern/TemplateMain";
 import FreshBistroTemplate from "./fresh-bistro/Template";
 import ProductOrbitTemplate from "./product-orbit/Template";
 import MoodyFoodTemplate from "./moody-food/Template";
+import CozyCoffeeTemplate from "./cozy-coffee/Template";
 import MallBrowseTemplate from "./mall-browse/Template";
 import {
   DEFAULT_TEMPLATE_ID,
@@ -36,6 +37,7 @@ const TEMPLATE_COMPONENTS = {
   "fresh-bistro": FreshBistroTemplate,
   "product-orbit": ProductOrbitTemplate,
   "moody-food": MoodyFoodTemplate,
+  "cozy-coffee": CozyCoffeeTemplate,
   "mall-browse": MallBrowseTemplate,
 };
 
