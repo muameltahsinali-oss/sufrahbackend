@@ -97,6 +97,12 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
   
   useAnalyticsTracker(menu?.id, hideChrome, previewMode);
 
+  const menuLanguages = useMemo(
+    () => normalizeMenuLanguages(theme.settings?.languages),
+    [theme.settings?.languages],
+  );
+  useGuestMenuLocale(displayMenu?.id ?? menu?.id, menuLanguages);
+
   const motionOff = theme?.settings?.motion === "off";
   const tplTransition = String(theme?.settings?.templateTransition || "fade").toLowerCase();
   const speed = String(theme?.settings?.animationSpeed || "normal").toLowerCase();
@@ -104,10 +110,7 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
   const colorScheme = String(theme?.settings?.colorScheme || "");
   const transitionKey = `${resolvedId}:${colorScheme}`;
 
-  if (!menu) return null;
-
-  const menuLanguages = useMemo(() => normalizeMenuLanguages(theme.settings?.languages), [theme.settings?.languages]);
-  useGuestMenuLocale(displayMenu?.id, menuLanguages);
+  if (!menu || !TemplateComponent) return null;
 
   const showLanguageToggle =
     !hideChrome &&

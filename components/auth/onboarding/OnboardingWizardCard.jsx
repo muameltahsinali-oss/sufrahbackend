@@ -7,6 +7,7 @@ import { FloatingInput } from "../../ui/FloatingInput";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { TEMPLATE_REGISTRY } from "../../../templates/registry";
 import TemplateLivePreview from "../../templates/TemplateLivePreview";
+import TemplatePreviewErrorBoundary from "./TemplatePreviewErrorBoundary";
 
 function StepPill({ done, active, index, label }) {
   return (
@@ -179,14 +180,19 @@ export default function OnboardingWizardCard({
                       </div>
                     )}
                     <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50">
-                      <TemplateLivePreview
-                        templateId={tmpl.id}
-                        variant="card"
-                        menuName={menuName || undefined}
-                        primaryColor={primaryColor}
-                        logo={logoPreviewUrl || undefined}
-                        className="rounded-xl"
-                      />
+                      <TemplatePreviewErrorBoundary
+                        resetKey={`${tmpl.id}:${menuName}:${primaryColor}:${logoPreviewUrl}`}
+                        fallbackLabel={t("auth.onboarding.previewUnavailable")}
+                      >
+                        <TemplateLivePreview
+                          templateId={tmpl.id}
+                          variant="card"
+                          menuName={menuName || undefined}
+                          primaryColor={primaryColor}
+                          logo={logoPreviewUrl || undefined}
+                          className="rounded-xl"
+                        />
+                      </TemplatePreviewErrorBoundary>
                     </div>
                     <div className="mt-3">
                       <h3 className="text-sm font-bold text-zinc-900 group-hover:text-brand transition-colors">
