@@ -271,7 +271,7 @@ export default function MallRestaurantsPage() {
                             {new Date(item.pivot.subscription_ends_at).toLocaleDateString()}
                           </span>
                         ) : (
-                          <span className="text-gray-400">Not set</span>
+                          <span className="text-gray-500">{t("mallDash.restaurants.noExpiry")}</span>
                         )}
                       </td>
                       <td className="p-4 text-right space-x-2">
