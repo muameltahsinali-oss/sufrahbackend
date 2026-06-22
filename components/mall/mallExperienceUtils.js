@@ -35,17 +35,9 @@ export function operatingStatusLabel(menu) {
   return null;
 }
 
+import { readMallLastOrderPointer } from "../../lib/mall/mallLastOrder";
+
 export function getLastMallOrderTracking() {
-  if (typeof window === "undefined") return null;
-  try {
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const key = window.localStorage.key(i);
-      if (!key?.startsWith("safrah_last_order_")) continue;
-      const parsed = JSON.parse(window.localStorage.getItem(key) || "null");
-      if (parsed?.tracking_id) return String(parsed.tracking_id);
-    }
-  } catch {
-    return null;
-  }
-  return null;
+  const pointer = readMallLastOrderPointer();
+  return pointer?.trackingId || null;
 }

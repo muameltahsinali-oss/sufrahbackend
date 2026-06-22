@@ -6,7 +6,9 @@ import { X } from "lucide-react";
 import { menuApi } from "../../features/menu/menu.api";
 import { useI18n } from "../../lib/i18n/useI18n";
 
-export default function MallGuestOrdersSheet({ mallSlug, open, onClose }) {
+import { buildMallOrderTrackingHref } from "../../lib/mall/mallLastOrder";
+
+export default function MallGuestOrdersSheet({ mallSlug, menus = [], open, onClose }) {
   const { t, dir } = useI18n();
   const [phone, setPhone] = useState("+964");
   const [loading, setLoading] = useState(false);
@@ -83,10 +85,25 @@ export default function MallGuestOrdersSheet({ mallSlug, open, onClose }) {
 
         {orders.length > 0 ? (
           <div className="mt-4 max-h-[40vh] space-y-2 overflow-y-auto">
-            {orders.map((order) => (
+            {orders.map((order) => {
+              const menuSlug = menus.find((m) => String(m.id) === String(order.menu_id))?.slug;
+              const href =
+                menuSlug && order.tracking_id
+                  ? buildMallOrderTrackingHref({
+                      trackingId: order.tracking_id,
+                      menuSlug,
+                      mallSlug,
+                    })
+                  : order.tracking_id
+                    ? `/mall/order/${encodeURIComponent(order.tracking_id)}`
+                    : null;
+
+              if (!href) return null;
+
+              return (
               <Link
                 key={order.id || order.tracking_id}
-                href={`/mall/order/${encodeURIComponent(order.tracking_id)}`}
+                href={href}
                 onClick={onClose}
                 className="block rounded-xl border border-slate-100 bg-slate-50 p-3 transition-colors hover:bg-slate-100"
               >
@@ -100,7 +117,8 @@ export default function MallGuestOrdersSheet({ mallSlug, open, onClose }) {
                   {order.tracking_id}
                 </p>
               </Link>
-            ))}
+              );
+            })}
           </div>
         ) : null}
       </div>

@@ -205,7 +205,7 @@ export default function MallListExperience({ mall }) {
         ) : null}
       </main>
 
-      <MallGuestOrdersSheet mallSlug={slug} open={guestOrdersOpen} onClose={() => setGuestOrdersOpen(false)} />
+      <MallGuestOrdersSheet mallSlug={slug} menus={mall?.menus || []} open={guestOrdersOpen} onClose={() => setGuestOrdersOpen(false)} />
       <MallAnnouncementsPanel open={announcementsOpen} onClose={() => setAnnouncementsOpen(false)} announcements={announcements} />
 
       {!overlayOpen ? (

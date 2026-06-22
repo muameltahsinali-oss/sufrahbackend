@@ -380,6 +380,7 @@ export default function MallExperience({ mall }) {
 
             <MallGuestOrdersSheet
                 mallSlug={mall?.slug}
+                menus={menus}
                 open={guestOrdersOpen}
                 onClose={() => setGuestOrdersOpen(false)}
             />

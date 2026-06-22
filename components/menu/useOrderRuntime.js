@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { menuApi } from "../../features/menu/menu.api";
 import { useToastStore } from "../ui/toastStore";
 import { normalizeMenuSettings } from "../../lib/menuSettings";
@@ -17,6 +17,7 @@ import { resolveCheckoutTheme } from "./checkoutTheme";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { computeUnitPrice } from "../../lib/menu/optionPricing.js";
 import { isItemAvailable } from "../../lib/menu/itemAvailability";
+import { writeMallLastOrderPointer } from "../../lib/mall/mallLastOrder";
 
 function lastOrderStorageKey(menuId) {
   const safe = String(menuId ?? "unknown");
@@ -316,6 +317,8 @@ ${lines}
 
 export function useOrderRuntime({ menu, categories, lightweight = false, mallSlug = "" }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const trackFromUrl = String(searchParams?.get("track") || "").trim();
   const pushToast = useToastStore((s) => s.push);
   const { t } = useI18n();
   const uiLocale = useLocaleStore((s) => s.locale);
@@ -476,6 +479,33 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
       setMallActiveTab("cart");
     }
   }, [menu?.id, lightweight, isMallOrderFlow]);
+
+  useEffect(() => {
+    if (lightweight || !trackFromUrl || !menu?.id) return;
+
+    const placedAt = Date.now();
+    setLastOrderIdState(trackFromUrl);
+    setLastOrderStatusState("submitted");
+    setLastOrderPlacedAt(placedAt);
+    writePersistedLastOrder(menu.id, {
+      id: trackFromUrl,
+      lastStatus: "submitted",
+      placedAt,
+    });
+
+    if (isMallOrderFlow) {
+      setMallView("tracking");
+      setMallActiveTab("cart");
+      if (menu?.slug) {
+        writeMallLastOrderPointer({
+          trackingId: trackFromUrl,
+          menuSlug: menu.slug,
+          mallSlug,
+          menuId: menu.id,
+        });
+      }
+    }
+  }, [trackFromUrl, menu?.id, menu?.slug, lightweight, isMallOrderFlow, mallSlug]);
 
   useEffect(() => {
     setCustomizeOpen(false);
@@ -987,7 +1017,16 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
       if (trackingId && isMallOrderFlow) {
         resetCheckoutFields();
         setCheckoutOpen(false);
-        router.push(`/mall/order/${trackingId}`);
+        setMallView("tracking");
+        setMallActiveTab("cart");
+        if (menu?.slug) {
+          writeMallLastOrderPointer({
+            trackingId,
+            menuSlug: menu.slug,
+            mallSlug,
+            menuId: menu.id,
+          });
+        }
         return;
       }
 
