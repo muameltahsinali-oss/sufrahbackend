@@ -109,7 +109,7 @@ export const useMenuStore = create((set, get) => ({
     }
   },
 
-  addCategory: async (name, imageUrl = null) => {
+  addCategory: async (name, imageUrl = null, translations = null) => {
     const trimmed = normalizeCategoryName(name);
     if (!trimmed) return null;
     set({ error: "" });
@@ -119,12 +119,14 @@ export const useMenuStore = create((set, get) => ({
       const res = await menuApi.createCategory(menuId, {
         name: trimmed,
         image: imageUrl || null,
+        translations: compactTranslationsForApi(translations),
       });
       const c = res?.data;
       if (!c) return null;
       const next = {
         id: String(c.id),
         name: String(c.name),
+        translations: c.translations ?? null,
         imageUrl: resolveAssetUrl(c.image),
       };
       set((s) => ({ categories: [next, ...s.categories] }));
@@ -135,20 +137,31 @@ export const useMenuStore = create((set, get) => ({
     }
   },
 
-  editCategory: async (id, name, imageUrl = null) => {
+  editCategory: async (id, name, imageUrl = null, translations = null) => {
     const trimmed = normalizeCategoryName(name);
     if (!id || !trimmed) return;
     set({ error: "" });
     try {
       const menuId = getActiveMenuId();
       if (!menuId) throw new Error("Select an active menu first.");
-      await menuApi.updateCategory(menuId, id, {
+      const payload = {
         name: trimmed,
         image: imageUrl || null,
-      });
+      };
+      if (translations !== undefined && translations !== null) {
+        payload.translations = compactTranslationsForApi(translations);
+      }
+      await menuApi.updateCategory(menuId, id, payload);
       set((s) => ({
         categories: s.categories.map((c) =>
-          c.id === id ? { ...c, name: trimmed, imageUrl: resolveAssetUrl(imageUrl) } : c
+          c.id === id
+            ? {
+                ...c,
+                name: trimmed,
+                imageUrl: resolveAssetUrl(imageUrl),
+                ...(translations !== undefined && translations !== null ? { translations } : {}),
+              }
+            : c,
         ),
       }));
     } catch (e) {

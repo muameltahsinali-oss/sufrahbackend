@@ -27,6 +27,7 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
     grouped.set(id, {
       id: cat.id,
       name: String(cat?.name ?? ""),
+      translations: cat?.translations ?? null,
       items: [],
     });
   }
@@ -39,6 +40,7 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
       name: String(item?.name ?? ""),
       description: String(item?.description ?? ""),
       contents: String(item?.contents ?? ""),
+      translations: item?.translations ?? null,
       price: item?.price,
       image: item?.image ?? null,
       available: Boolean(item?.available),

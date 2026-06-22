@@ -3,7 +3,9 @@ import { verifyBearerFromRequest } from "../../../../lib/api/serverAuth";
 import { callGeminiWithResilience } from "../../../../lib/ai/geminiClient";
 import {
   buildEntityTranslatePrompt,
+  buildCategoryTranslatePrompt,
   buildMenuTranslatePrompt,
+  buildOptionGroupsTranslatePrompt,
   parseTranslateJson,
 } from "../../../../lib/ai/menuTranslateUtils";
 import { normalizeAppLocale } from "../../../../lib/i18n/localeUtils";
@@ -53,7 +55,19 @@ export async function POST(request) {
           categories: body?.categories ?? [],
           items: body?.items ?? [],
         })
-      : buildEntityTranslatePrompt({
+      : scope === "category"
+        ? buildCategoryTranslatePrompt({
+            sourceLocale,
+            targetLocales,
+            name: String(body?.entity?.name ?? body?.name ?? ""),
+          })
+        : scope === "option_groups"
+          ? buildOptionGroupsTranslatePrompt({
+              sourceLocale,
+              targetLocales,
+              option_groups: body?.option_groups ?? [],
+            })
+          : buildEntityTranslatePrompt({
           sourceLocale,
           targetLocales,
           entity: {

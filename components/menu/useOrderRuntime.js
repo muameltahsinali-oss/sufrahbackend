@@ -918,6 +918,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
           item_id: Number(l.item.id),
           quantity: l.quantity,
           option_ids: l.optionIds ?? [],
+          item_display_name: String(l.item?.name ?? "").trim() || undefined,
           ...(l.preferences && Object.keys(l.preferences).length > 0 ? { preferences: l.preferences } : {}),
         })),
         ...(note ? { customer_note: note } : {}),

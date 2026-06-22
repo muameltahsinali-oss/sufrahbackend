@@ -32,10 +32,16 @@ import { translateMenuContent } from "../../../features/menu/menuTranslate.api";
 import {
   compactTranslationsForApi,
   emptyTranslations,
+  emptyNameTranslations,
   normalizeTranslations,
+  normalizeNameTranslations,
   patchTranslationLocale,
+  patchNameTranslation,
   readTranslationFields,
+  readNameTranslation,
   syncPrimaryIntoTranslations,
+  syncPrimaryNameIntoTranslations,
+  translationCoverage,
 } from "../../../lib/menu/translationsEditor";
 import VoiceMenuInputPanel from "../../../components/dashboard/VoiceMenuInputPanel";
 import AiCatalogReviewModal from "../../../components/dashboard/AiCatalogReviewModal";
@@ -65,6 +71,47 @@ function normalizePriceInput(value) {
 }
 
 const normalizeOptionGroupsInput = normalizeOptionGroupsForApi;
+
+function syncOptionGroupsPrimaryLocale(groups, primaryLocale) {
+  const primary = String(primaryLocale || "ar");
+  return (Array.isArray(groups) ? groups : []).map((group) => {
+    const gTranslations = syncPrimaryNameIntoTranslations(group?.translations, group?.name ?? "", primary);
+    const options = Array.isArray(group?.options)
+      ? group.options.map((opt) => ({
+          ...opt,
+          translations: syncPrimaryNameIntoTranslations(opt?.translations, opt?.name ?? "", primary),
+        }))
+      : [];
+    return { ...group, translations: gTranslations, options };
+  });
+}
+
+function applyOptionGroupTranslations(groups, aiGroups) {
+  if (!Array.isArray(aiGroups) || !aiGroups.length) return groups;
+  return (Array.isArray(groups) ? groups : []).map((group, gi) => {
+    const row = aiGroups.find((r) => Number(r.index) === gi) ?? aiGroups[gi];
+    if (!row) return group;
+    let next = { ...group };
+    if (row.translations && typeof row.translations === "object") {
+      next.translations = { ...(group.translations || {}) };
+      for (const [loc, bucket] of Object.entries(row.translations)) {
+        if (bucket?.name) next.translations[loc] = { ...(next.translations[loc] || {}), name: bucket.name };
+      }
+    }
+    const opts = Array.isArray(group.options) ? group.options : [];
+    const aiOpts = Array.isArray(row.options) ? row.options : [];
+    next.options = opts.map((opt, oi) => {
+      const oRow = aiOpts.find((r) => Number(r.index) === oi) ?? aiOpts[oi];
+      if (!oRow?.translations) return opt;
+      const ot = { ...(opt.translations || {}) };
+      for (const [loc, bucket] of Object.entries(oRow.translations)) {
+        if (bucket?.name) ot[loc] = { ...(ot[loc] || {}), name: bucket.name };
+      }
+      return { ...opt, translations: ot };
+    });
+    return next;
+  });
+}
 
 async function uploadItemImage({ menuId, file }) {
   const form = new FormData();
@@ -130,6 +177,11 @@ export default function ItemsTab({ embedded = false }) {
       ).languages,
     [activeMenu?.settings],
   );
+
+  const contentParseLocale = useMemo(() => {
+    const p = menuLanguages.primary;
+    return p === "en" || p === "ku" ? p : "ar";
+  }, [menuLanguages.primary]);
 
   const [contentLocale, setContentLocale] = useState(menuLanguages.primary);
   const [translations, setTranslations] = useState(() => emptyTranslations());
@@ -200,6 +252,9 @@ export default function ItemsTab({ embedded = false }) {
   const [csvFile, setCsvFile] = useState(null);
   const [categoryAddOpen, setCategoryAddOpen] = useState(false);
   const [categoryName, setCategoryName] = useState("");
+  const [categoryTranslations, setCategoryTranslations] = useState(() => emptyNameTranslations());
+  const [categoryContentLocale, setCategoryContentLocale] = useState(menuLanguages.primary);
+  const [translatingCategory, setTranslatingCategory] = useState(false);
   const [categoryImageUrl, setCategoryImageUrl] = useState("");
   const [uploadingCategoryImage, setUploadingCategoryImage] = useState(false);
   const [categoryEditingId, setCategoryEditingId] = useState(null);
@@ -258,6 +313,20 @@ export default function ItemsTab({ embedded = false }) {
     hydratePlan();
   }, [hydratePlan]);
 
+  useEffect(() => {
+    setContentLocale((cur) => (menuLanguages.enabled.includes(cur) ? cur : menuLanguages.primary));
+    setCategoryContentLocale((cur) => (menuLanguages.enabled.includes(cur) ? cur : menuLanguages.primary));
+  }, [menuLanguages.primary, menuLanguages.enabled]);
+
+  const formatCoverageBadge = useCallback(
+    (entity) => {
+      const { missing } = translationCoverage(entity, menuLanguages.enabled, menuLanguages.primary);
+      if (!missing.length) return null;
+      return missing.map((loc) => loc.toUpperCase()).join(" · ");
+    },
+    [menuLanguages.enabled, menuLanguages.primary],
+  );
+
   const categoryById = useMemo(() => {
     const map = new Map();
     for (const c of categories) map.set(c.id, c);
@@ -293,12 +362,21 @@ export default function ItemsTab({ embedded = false }) {
   }, [searchParams?.get("editItem"), items]);
 
   function switchContentLocale(nextLocale) {
-    setTranslations((prev) => patchTranslationLocale(prev, contentLocale, { name, description, contents }));
-    const fields = readTranslationFields(translations, nextLocale, { name, description, contents });
+    const patched = patchTranslationLocale(translations, contentLocale, { name, description, contents });
+    const fields = readTranslationFields(patched, nextLocale, { name, description, contents });
+    setTranslations(patched);
     setContentLocale(nextLocale);
     setName(fields.name);
     setDescription(fields.description);
     setContents(fields.contents);
+  }
+
+  function switchCategoryContentLocale(nextLocale) {
+    const patched = patchNameTranslation(categoryTranslations, categoryContentLocale, categoryName);
+    const nextName = readNameTranslation(patched, nextLocale, categoryName);
+    setCategoryTranslations(patched);
+    setCategoryContentLocale(nextLocale);
+    setCategoryName(nextName);
   }
 
   async function translateCurrentItemWithAi() {
@@ -307,8 +385,9 @@ export default function ItemsTab({ embedded = false }) {
     if (!targets.length) return;
     setTranslatingItem(true);
     try {
+      const patched = patchTranslationLocale(translations, contentLocale, { name, description, contents });
       const synced = syncPrimaryIntoTranslations(
-        patchTranslationLocale(translations, contentLocale, { name, description, contents }),
+        patched,
         { name, description, contents },
         primary,
       );
@@ -319,7 +398,7 @@ export default function ItemsTab({ embedded = false }) {
         target_locales: targets,
         entity: source,
       });
-      const next = normalizeTranslations(translations);
+      const next = normalizeTranslations(synced);
       for (const loc of targets) {
         if (data?.translations?.[loc]) {
           next[loc] = { ...(next[loc] || {}), ...data.translations[loc] };
@@ -332,6 +411,15 @@ export default function ItemsTab({ embedded = false }) {
         if (fields.description != null) setDescription(fields.description);
         if (fields.contents != null) setContents(fields.contents);
       }
+      if (optionGroups.length) {
+        const ogData = await translateMenuContent({
+          scope: "option_groups",
+          source_locale: primary,
+          target_locales: targets,
+          option_groups: syncOptionGroupsPrimaryLocale(optionGroups, primary),
+        });
+        setOptionGroups((prev) => applyOptionGroupTranslations(prev, ogData?.option_groups));
+      }
       pushToast({ title: t("menuLanguages.translateDone"), variant: "success" });
     } catch (err) {
       pushToast({ title: t("menuLanguages.translating"), message: err?.message, variant: "danger" });
@@ -342,11 +430,17 @@ export default function ItemsTab({ embedded = false }) {
 
   function resetForm(next = {}) {
     const primary = menuLanguages.primary;
+    const normalized = normalizeTranslations(next.translations ?? {});
+    const fields = readTranslationFields(normalized, primary, {
+      name: next.name ?? "",
+      description: next.description ?? "",
+      contents: next.contents ?? "",
+    });
     setContentLocale(primary);
-    setTranslations(normalizeTranslations(next.translations ?? {}));
-    setName(next.name ?? "");
-    setDescription(next.description ?? "");
-    setContents(next.contents ?? "");
+    setTranslations(normalized);
+    setName(fields.name);
+    setDescription(fields.description);
+    setContents(fields.contents);
     setPrice(next.price ?? "");
     setCompareAtPrice(
       next.compareAtPrice === null || next.compareAtPrice === undefined || next.compareAtPrice === ""
@@ -362,6 +456,8 @@ export default function ItemsTab({ embedded = false }) {
 
   function openCategoryAdd() {
     setCategoryName("");
+    setCategoryTranslations(emptyNameTranslations());
+    setCategoryContentLocale(menuLanguages.primary);
     setCategoryImageUrl("");
     setCategoryAddOpen(true);
   }
@@ -433,7 +529,9 @@ export default function ItemsTab({ embedded = false }) {
 
     setSubmittingItem(true);
     try {
-      const normalizedOptionGroups = normalizeOptionGroupsInput(optionGroups);
+      const normalizedOptionGroups = normalizeOptionGroupsInput(
+        syncOptionGroupsPrimaryLocale(optionGroups, menuLanguages.primary),
+      );
       const optionErr = validateOptionGroupsInput(normalizedOptionGroups);
       if (optionErr) {
         setOptionGroupsError(optionErr);
@@ -655,28 +753,75 @@ export default function ItemsTab({ embedded = false }) {
 
   async function createCategory(e) {
     e.preventDefault();
-    const trimmed = categoryName.trim();
+    const primary = menuLanguages.primary;
+    const patched = patchNameTranslation(categoryTranslations, categoryContentLocale, categoryName);
+    const synced = syncPrimaryNameIntoTranslations(patched, categoryName.trim(), primary);
+    const trimmed = readNameTranslation(synced, primary, categoryName).trim();
     if (!trimmed) return;
-    await addCategoryToStore(trimmed, categoryImageUrl.trim() || null);
+    await addCategoryToStore(trimmed, categoryImageUrl.trim() || null, compactTranslationsForApi(synced));
     pushToast({ title: t("dash.home.saved"), message: t("cat.toast.added"), variant: "success" });
     setCategoryName("");
+    setCategoryTranslations(emptyNameTranslations());
     setCategoryImageUrl("");
     setCategoryAddOpen(false);
   }
 
   function startCategoryEdit(category) {
+    const primary = menuLanguages.primary;
+    const normalized = normalizeNameTranslations(category?.translations ?? {});
+    const name = readNameTranslation(normalized, primary, category?.name || "");
     setCategoryEditingId(category.id);
-    setCategoryEditingName(category.name || "");
+    setCategoryEditingName(name);
+    setCategoryTranslations(normalized);
+    setCategoryContentLocale(primary);
     setCategoryImageUrl(category.imageUrl || "");
   }
 
+  async function translateCategoryWithAi() {
+    const primary = menuLanguages.primary;
+    const targets = menuLanguages.enabled.filter((l) => l !== primary);
+    if (!targets.length) return;
+    setTranslatingCategory(true);
+    try {
+      const patched = patchNameTranslation(categoryTranslations, categoryContentLocale, categoryEditingName || categoryName);
+      const synced = syncPrimaryNameIntoTranslations(patched, (categoryEditingName || categoryName).trim(), primary);
+      const sourceName = readNameTranslation(synced, primary, categoryEditingName || categoryName).trim();
+      const data = await translateMenuContent({
+        scope: "category",
+        source_locale: primary,
+        target_locales: targets,
+        entity: { name: sourceName },
+      });
+      const next = normalizeNameTranslations(synced);
+      for (const loc of targets) {
+        if (data?.translations?.[loc]?.name) {
+          next[loc] = { name: data.translations[loc].name };
+        }
+      }
+      setCategoryTranslations(next);
+      if (categoryContentLocale !== primary && data?.translations?.[categoryContentLocale]?.name) {
+        setCategoryEditingName(data.translations[categoryContentLocale].name);
+        setCategoryName(data.translations[categoryContentLocale].name);
+      }
+      pushToast({ title: t("menuLanguages.translateDone"), variant: "success" });
+    } catch (err) {
+      pushToast({ title: t("menuLanguages.translating"), message: err?.message, variant: "danger" });
+    } finally {
+      setTranslatingCategory(false);
+    }
+  }
+
   async function saveCategoryEdit() {
-    const trimmed = categoryEditingName.trim();
+    const primary = menuLanguages.primary;
+    const patched = patchNameTranslation(categoryTranslations, categoryContentLocale, categoryEditingName);
+    const synced = syncPrimaryNameIntoTranslations(patched, categoryEditingName.trim(), primary);
+    const trimmed = readNameTranslation(synced, primary, categoryEditingName).trim();
     if (!categoryEditingId || !trimmed) return;
-    await editCategoryInStore(categoryEditingId, trimmed, categoryImageUrl.trim() || null);
+    await editCategoryInStore(categoryEditingId, trimmed, categoryImageUrl.trim() || null, synced);
     pushToast({ title: t("dash.home.saved"), message: t("cat.toast.saved"), variant: "success" });
     setCategoryEditingId(null);
     setCategoryEditingName("");
+    setCategoryTranslations(emptyNameTranslations());
     setCategoryImageUrl("");
   }
 
@@ -948,6 +1093,53 @@ export default function ItemsTab({ embedded = false }) {
     }
   }
 
+  async function maybeTranslateAfterImport(createdCategories, createdItems) {
+    const primary = menuLanguages.primary;
+    const targets = menuLanguages.enabled.filter((l) => l !== primary);
+    const created = Number(createdCategories || 0) + Number(createdItems || 0);
+    if (!activeMenu?.id || targets.length < 1 || created < 1) return;
+    try {
+      const freshCats = useMenuStore.getState().categories;
+      const freshItems = useMenuStore.getState().items;
+      const data = await translateMenuContent({
+        scope: "full_menu",
+        source_locale: primary,
+        target_locales: targets,
+        categories: freshCats.map((c) => ({ id: c.id, name: c.name, translations: c.translations })),
+        items: freshItems.map((it) => ({
+          id: it.id,
+          name: it.name,
+          description: it.description,
+          contents: it.contents,
+          translations: it.translations,
+        })),
+      });
+      for (const cat of data?.categories ?? []) {
+        if (!cat?.id || !cat?.translations) continue;
+        const source = freshCats.find((c) => String(c.id) === String(cat.id));
+        await menuApi.updateCategory(activeMenu.id, cat.id, {
+          name: source?.name ?? cat.name,
+          translations: cat.translations,
+        });
+      }
+      for (const it of data?.items ?? []) {
+        if (!it?.id || !it?.translations) continue;
+        const source = freshItems.find((row) => String(row.id) === String(it.id));
+        if (!source) continue;
+        await menuApi.updateItem(activeMenu.id, it.id, {
+          name: source.name,
+          description: source.description ?? "",
+          contents: source.contents ?? "",
+          translations: it.translations,
+        });
+      }
+      await fetchMenu();
+      pushToast({ title: t("menuLanguages.translateDone"), message: t("items.import.translateDone"), variant: "success" });
+    } catch (err) {
+      pushToast({ title: t("menuLanguages.translating"), message: err?.message, variant: "danger" });
+    }
+  }
+
   async function uploadCategoryImageInline(category, file) {
     if (!file || !activeMenu?.id) return;
     try {
@@ -1056,6 +1248,7 @@ export default function ItemsTab({ embedded = false }) {
         });
       }
       await fetchMenu();
+      await maybeTranslateAfterImport(result?.createdCategories, result?.createdItems);
 
       return { enrichedCatalog, createdCategories, createdItems, skippedItems };
     };
@@ -1107,11 +1300,11 @@ export default function ItemsTab({ embedded = false }) {
         (nextTranscript) =>
           menuApi.parseMenuWithAi({
             transcript: nextTranscript,
-            locale: locale === "ar" ? "ar" : "en",
+            locale: contentParseLocale,
           }),
-        { transcript, locale: locale === "ar" ? "ar" : "en" },
+        { transcript, locale: contentParseLocale },
       );
-      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript, locale });
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript, locale: contentParseLocale });
       await applyAiCatalogToCurrentMenu(normalized, { applyIdentity: false });
     } catch (err) {
       pushToast({
@@ -1131,9 +1324,9 @@ export default function ItemsTab({ embedded = false }) {
       const form = new FormData();
       for (const file of files.slice(0, 6)) form.append("images", file);
       if (hint) form.set("hint", hint);
-      form.set("locale", locale === "ar" ? "ar" : "en");
+      form.set("locale", contentParseLocale);
       const parsedJson = await menuApi.parseMenuPhotoWithAi(form);
-      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint, locale });
+      const normalized = normalizeAiCatalog(parsedJson?.data, { transcript: hint, locale: contentParseLocale });
       if (!normalized.categories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
       setAiReviewDraft(normalized);
       setAiReviewOpen(true);
@@ -1396,6 +1589,7 @@ export default function ItemsTab({ embedded = false }) {
                         selectionMode={selectionMode}
                         selectedItemIds={selectedItemIds}
                         onToggleSelect={toggleItemSelection}
+                        formatCoverageBadge={menuLanguages.enabled.length > 1 ? formatCoverageBadge : undefined}
                       />
                     ) : null}
                   </div>
@@ -1418,6 +1612,7 @@ export default function ItemsTab({ embedded = false }) {
                     selectionMode={selectionMode}
                     selectedItemIds={selectedItemIds}
                     onToggleSelect={toggleItemSelection}
+                    formatCoverageBadge={menuLanguages.enabled.length > 1 ? formatCoverageBadge : undefined}
                   />
                 </div>
               ) : null}
@@ -1491,7 +1686,7 @@ export default function ItemsTab({ embedded = false }) {
           busy={aiReviewBusy}
           catalog={aiReviewDraft}
           title={t("ai.review.title")}
-          description={t("ai.review.desc")}
+          description={t("ai.review.sdesc")}
           copy={{
             menuName: t("ai.review.menuName"),
             applyIdentity: t("ai.review.applyIdentity"),
@@ -1633,7 +1828,14 @@ export default function ItemsTab({ embedded = false }) {
           </div>
 
           <div className="space-y-1.5">
-            <OptionGroupsBuilder value={optionGroups} onChange={setOptionGroups} basePrice={Number(price) || 0} />
+            <OptionGroupsBuilder
+              value={optionGroups}
+              onChange={setOptionGroups}
+              basePrice={Number(price) || 0}
+              contentLocale={contentLocale}
+              primaryLocale={menuLanguages.primary}
+              enabledLocales={menuLanguages.enabled}
+            />
             {optionGroupsError ? <div className="text-xs text-red-600">{optionGroupsError}</div> : null}
           </div>
 
@@ -1739,6 +1941,14 @@ export default function ItemsTab({ embedded = false }) {
         onClose={() => setCategoryAddOpen(false)}
       >
         <form onSubmit={createCategory} className="space-y-3">
+          {menuLanguages.enabled.length > 1 ? (
+            <LocaleContentTabs
+              enabledLocales={menuLanguages.enabled}
+              activeLocale={categoryContentLocale}
+              primaryLocale={menuLanguages.primary}
+              onChange={switchCategoryContentLocale}
+            />
+          ) : null}
           <FloatingInput
             id={`${formId}-new-category`}
             label={t("cat.name")}
@@ -1791,6 +2001,26 @@ export default function ItemsTab({ embedded = false }) {
         }}
       >
         <div className="space-y-3">
+          {menuLanguages.enabled.length > 1 ? (
+            <>
+              <LocaleContentTabs
+                enabledLocales={menuLanguages.enabled}
+                activeLocale={categoryContentLocale}
+                primaryLocale={menuLanguages.primary}
+                onChange={switchCategoryContentLocale}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                loading={translatingCategory}
+                disabled={translatingCategory || !categoryEditingName.trim()}
+                onClick={translateCategoryWithAi}
+              >
+                {translatingCategory ? t("menuLanguages.translating") : t("menuLanguages.translateItem")}
+              </Button>
+            </>
+          ) : null}
           <FloatingInput
             id={`${formId}-edit-category`}
             label={t("cat.name")}

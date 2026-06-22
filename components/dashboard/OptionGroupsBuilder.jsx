@@ -53,10 +53,53 @@ function groupTypeLabel(group, t) {
   return t("optionBuilder.typeAddon");
 }
 
-export default function OptionGroupsBuilder({ value, onChange, basePrice = 0 }) {
+import {
+  readNameTranslation,
+  patchNameTranslation,
+  syncPrimaryNameIntoTranslations,
+} from "../../lib/menu/translationsEditor";
+
+function patchLocalizedName(entity, locale, primaryLocale, name) {
+  const loc = String(locale || "ar");
+  const primary = String(primaryLocale || "ar");
+  const translations = patchNameTranslation(entity?.translations, loc, name);
+  const next = { ...entity, translations };
+  if (loc === primary) next.name = String(name ?? "").trim();
+  return next;
+}
+
+function readLocalizedName(entity, locale, primaryLocale) {
+  const loc = String(locale || "ar");
+  const primary = String(primaryLocale || "ar");
+  const fallback = loc === primary ? String(entity?.name ?? "") : "";
+  return readNameTranslation(entity?.translations, loc, fallback);
+}
+
+export default function OptionGroupsBuilder({
+  value,
+  onChange,
+  basePrice = 0,
+  contentLocale,
+  primaryLocale = "ar",
+  enabledLocales,
+}) {
   const { t } = useI18n();
   const groups = Array.isArray(value) ? value : [];
   const [advancedOpen, setAdvancedOpen] = useState(() => new Set());
+  const multiLocale = Array.isArray(enabledLocales) && enabledLocales.length > 1;
+  const activeLocale = contentLocale || primaryLocale;
+
+  function patchGroupLocalized(groupIndex, name) {
+    const group = groups[groupIndex];
+    if (!group) return;
+    patchGroup(groupIndex, patchLocalizedName(group, activeLocale, primaryLocale, name));
+  }
+
+  function patchOptionLocalized(groupIndex, optionIndex, name) {
+    const option = groups[groupIndex]?.options?.[optionIndex];
+    if (!option) return;
+    patchOption(groupIndex, optionIndex, patchLocalizedName(option, activeLocale, primaryLocale, name));
+  }
 
   function patchGroup(groupIndex, patch) {
     onChange(groups.map((group, idx) => (idx === groupIndex ? { ...group, ...patch } : group)));
@@ -215,8 +258,12 @@ export default function OptionGroupsBuilder({ value, onChange, basePrice = 0 }) 
                   {groupTypeLabel(group, t)}
                 </span>
                 <Input
-                  value={group.name ?? ""}
-                  onChange={(e) => patchGroup(groupIndex, { name: e.target.value })}
+                  value={readLocalizedName(group, activeLocale, primaryLocale)}
+                  onChange={(e) =>
+                    multiLocale
+                      ? patchGroupLocalized(groupIndex, e.target.value)
+                      : patchGroup(groupIndex, { name: e.target.value })
+                  }
                   placeholder={t("optionBuilder.groupNamePlaceholder")}
                 />
               </div>
@@ -273,8 +320,12 @@ export default function OptionGroupsBuilder({ value, onChange, basePrice = 0 }) 
                     className="grid gap-2 rounded-lg border border-zinc-200/70 bg-white p-2 sm:grid-cols-[1fr_140px_auto]"
                   >
                     <Input
-                      value={option.name ?? ""}
-                      onChange={(e) => patchOption(groupIndex, optionIndex, { name: e.target.value })}
+                      value={readLocalizedName(option, activeLocale, primaryLocale)}
+                      onChange={(e) =>
+                        multiLocale
+                          ? patchOptionLocalized(groupIndex, optionIndex, e.target.value)
+                          : patchOption(groupIndex, optionIndex, { name: e.target.value })
+                      }
                       placeholder={
                         isPreference
                           ? t("optionBuilder.choiceNamePlaceholder")

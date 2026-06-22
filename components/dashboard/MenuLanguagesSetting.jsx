@@ -6,7 +6,9 @@ import { Button } from "../ui/Button";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { APP_LOCALES, normalizeAppLocale } from "../../lib/i18n/localeUtils";
 import { normalizeMenuLanguages } from "../../lib/menu/languages";
+import { translationCoverage } from "../../lib/menu/translationsEditor";
 import { translateMenuContent } from "../../features/menu/menuTranslate.api";
+import { menuApi } from "../../features/menu/menu.api";
 
 const LOCALE_LABEL_KEYS = { en: "lang.en", ar: "lang.ar", ku: "lang.ku" };
 
@@ -18,6 +20,27 @@ export default function MenuLanguagesSetting({ value, onChange, className, onFul
   const { t } = useI18n();
   const languages = useMemo(() => normalizeMenuLanguages(value), [value]);
   const [translating, setTranslating] = useState(false);
+  const [progress, setProgress] = useState(null);
+  const [partialErrors, setPartialErrors] = useState([]);
+
+  const coverageSummary = useMemo(() => {
+    const primary = languages.primary;
+    const enabled = languages.enabled;
+    if (enabled.length < 2) return null;
+    const cats = catalog?.categories ?? [];
+    const items = catalog?.items ?? [];
+    let missingCats = 0;
+    let missingItems = 0;
+    for (const cat of cats) {
+      const { missing } = translationCoverage(cat, enabled, primary, ["name"]);
+      if (missing.length) missingCats++;
+    }
+    for (const item of items) {
+      const { missing } = translationCoverage(item, enabled, primary);
+      if (missing.length) missingItems++;
+    }
+    return { missingCats, missingItems, totalCats: cats.length, totalItems: items.length };
+  }, [catalog, languages.enabled, languages.primary]);
 
   function patch(patch) {
     onChange(normalizeMenuLanguages({ ...languages, ...patch }));
@@ -40,11 +63,42 @@ export default function MenuLanguagesSetting({ value, onChange, className, onFul
     patch({ enabled, primary, default: defaultLocale });
   }
 
+  async function saveTranslatedChunk(type, rows, errors) {
+    if (!menuId || !rows.length) return;
+    for (const row of rows) {
+      try {
+        if (type === "category") {
+          if (!row?.id || !row?.translations) continue;
+          const source = (catalog?.categories ?? []).find((c) => String(c.id) === String(row.id));
+          await menuApi.updateCategory(menuId, row.id, {
+            name: source?.name ?? row.name,
+            translations: row.translations,
+          });
+        } else {
+          if (!row?.id || !row?.translations) continue;
+          const source = (catalog?.items ?? []).find((it) => String(it.id) === String(row.id));
+          if (!source) continue;
+          await menuApi.updateItem(menuId, row.id, {
+            name: source.name,
+            description: source.description ?? "",
+            contents: source.contents ?? "",
+            translations: row.translations,
+          });
+        }
+      } catch (err) {
+        errors.push({ type, id: row.id, message: err?.message || "Failed" });
+      }
+    }
+  }
+
   async function translateFullMenu() {
     const primary = languages.primary;
     const targets = languages.enabled.filter((l) => l !== primary);
     if (!targets.length || !menuId) return;
     setTranslating(true);
+    setPartialErrors([]);
+    setProgress({ phase: "ai", current: 0, total: 1 });
+    const errors = [];
     try {
       const data = await translateMenuContent({
         scope: "full_menu",
@@ -53,10 +107,59 @@ export default function MenuLanguagesSetting({ value, onChange, className, onFul
         categories: catalog?.categories ?? [],
         items: catalog?.items ?? [],
       });
-      await onFullMenuTranslated?.(data);
+      const catRows = data?.categories ?? [];
+      const itemRows = data?.items ?? [];
+      const total = catRows.length + itemRows.length;
+      setProgress({ phase: "save", current: 0, total: Math.max(total, 1) });
+
+      let done = 0;
+      for (const cat of catRows) {
+        await saveTranslatedChunk("category", [cat], errors);
+        done++;
+        setProgress({ phase: "save", current: done, total: Math.max(total, 1) });
+      }
+      for (const it of itemRows) {
+        await saveTranslatedChunk("item", [it], errors);
+        done++;
+        setProgress({ phase: "save", current: done, total: Math.max(total, 1) });
+      }
+
+      if (onFullMenuTranslated) {
+        await onFullMenuTranslated(data);
+      }
+
+      if (errors.length) {
+        setPartialErrors(errors);
+      } else {
+        setPartialErrors([]);
+      }
+    } catch (error) {
+      setPartialErrors([{ type: "ai", message: error?.message || "Translation failed" }]);
     } finally {
       setTranslating(false);
+      setProgress(null);
     }
+  }
+
+  async function retryPartial() {
+    if (!partialErrors.length || !menuId) return;
+    setTranslating(true);
+    const remaining = [];
+    for (const err of partialErrors) {
+      if (err.type === "ai") continue;
+      const row =
+        err.type === "category"
+          ? (catalog?.categories ?? []).find((c) => String(c.id) === String(err.id))
+          : (catalog?.items ?? []).find((it) => String(it.id) === String(err.id));
+      if (!row) continue;
+      try {
+        await saveTranslatedChunk(err.type, [row], remaining);
+      } catch {
+        remaining.push(err);
+      }
+    }
+    setPartialErrors(remaining);
+    setTranslating(false);
   }
 
   return (
@@ -128,10 +231,49 @@ export default function MenuLanguagesSetting({ value, onChange, className, onFul
         {t("menuLanguages.showSwitcher")}
       </label>
 
+      {coverageSummary && languages.enabled.length > 1 ? (
+        <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 px-3 py-2 text-xs text-amber-900">
+          {coverageSummary.missingCats > 0 || coverageSummary.missingItems > 0
+            ? t("menuLanguages.coverageMissing", {
+                cats: coverageSummary.missingCats,
+                items: coverageSummary.missingItems,
+              })
+            : t("menuLanguages.coverageComplete")}
+        </div>
+      ) : null}
+
       {onFullMenuTranslated && menuId ? (
-        <Button type="button" size="sm" variant="secondary" loading={translating} disabled={translating || languages.enabled.length < 2} onClick={translateFullMenu}>
-          {translating ? t("menuLanguages.translating") : t("menuLanguages.translateAi")}
-        </Button>
+        <div className="space-y-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            loading={translating}
+            disabled={translating || languages.enabled.length < 2}
+            onClick={translateFullMenu}
+          >
+            {translating ? t("menuLanguages.translating") : t("menuLanguages.translateAi")}
+          </Button>
+          {progress ? (
+            <div className="text-xs text-zinc-600">
+              {progress.phase === "ai"
+                ? t("menuLanguages.progressAi")
+                : t("menuLanguages.progressSave", {
+                    current: progress.current,
+                    total: progress.total,
+                  })}
+            </div>
+          ) : null}
+          {partialErrors.length ? (
+            <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+              <div>{t("menuLanguages.partialFail", { count: partialErrors.length })}</div>
+              <Button type="button" size="sm" variant="secondary" disabled={translating} onClick={retryPartial}>
+                {t("menuLanguages.retryFailed")}
+              </Button>
+            </div>
+          ) : null}
+          <p className="text-[11px] text-zinc-500">{t("menuLanguages.saveReminder")}</p>
+        </div>
       ) : null}
     </div>
   );

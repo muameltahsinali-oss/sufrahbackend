@@ -218,29 +218,11 @@ export default function MenuSettingsPage() {
     return { categories, items };
   }, [previewData]);
 
-  async function applyFullMenuTranslation(data) {
+  async function applyFullMenuTranslation(_data) {
     const id = activeMenu?.id;
-    if (!id || !data) return;
-    try {
-      for (const cat of data.categories ?? []) {
-        if (!cat?.id || !cat?.translations) continue;
-        await menuApi.updateCategory(id, cat.id, { name: cat.name ?? translationCatalog.categories.find((c) => c.id === cat.id)?.name, translations: cat.translations });
-      }
-      for (const it of data.items ?? []) {
-        if (!it?.id || !it?.translations) continue;
-        const source = translationCatalog.items.find((row) => String(row.id) === String(it.id));
-        await menuApi.updateItem(id, it.id, {
-          name: source?.name ?? it.name,
-          description: source?.description ?? "",
-          contents: source?.contents ?? "",
-          translations: it.translations,
-        });
-      }
-      pushToast({ title: t("menuLanguages.translateDone"), variant: "success" });
-      await loadMenu();
-    } catch (e) {
-      pushToast({ title: t("menuLanguages.translating"), message: e?.message, variant: "danger" });
-    }
+    if (!id) return;
+    pushToast({ title: t("menuLanguages.translateDone"), variant: "success" });
+    await loadMenu();
   }
 
   async function onSubmit(e) {

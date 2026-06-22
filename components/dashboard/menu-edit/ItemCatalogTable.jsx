@@ -16,6 +16,7 @@ function ItemTableRow({
   selectionMode = false,
   selected = false,
   onToggleSelect,
+  coverageLabel = "",
 }) {
   return (
     <tr className="border-b border-zinc-100 last:border-b-0 transition hover:bg-zinc-50/80">
@@ -44,6 +45,9 @@ function ItemTableRow({
       </td>
       <td className="min-w-[10rem] px-2 py-2 align-middle">
         <div className="truncate text-sm font-semibold text-zinc-900">{item.name}</div>
+        {coverageLabel ? (
+          <div className="mt-0.5 text-[10px] font-medium text-amber-700">{coverageLabel}</div>
+        ) : null}
         <div className="mt-0.5 font-mono text-[11px] text-zinc-400 tabular-nums sm:hidden">#{item.id}</div>
       </td>
       <td className="hidden w-16 px-2 py-2 align-middle sm:table-cell">
@@ -90,6 +94,7 @@ export default function ItemCatalogTable({
   selectionMode = false,
   selectedItemIds,
   onToggleSelect,
+  formatCoverageBadge,
   className,
 }) {
   if (!items.length) return null;
@@ -124,6 +129,13 @@ export default function ItemCatalogTable({
                 selectionMode={selectionMode}
                 selected={selectedItemIds?.has(item.id)}
                 onToggleSelect={onToggleSelect}
+                coverageLabel={
+                  formatCoverageBadge
+                    ? formatCoverageBadge(item)
+                      ? t("items.translation.missing", { locales: formatCoverageBadge(item) })
+                      : ""
+                    : ""
+                }
               />
             );
           })}
