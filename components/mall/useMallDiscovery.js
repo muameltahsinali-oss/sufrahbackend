@@ -18,6 +18,7 @@ export function useMallDiscovery(mall) {
   const trendingProducts = useMemo(() => mall?.trending_products || [], [mall?.trending_products]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [openNowOnly, setOpenNowOnly] = useState(false);
   const [userCoords, setUserCoords] = useState(null);
   const searchLogRef = useRef(null);
 
@@ -61,6 +62,13 @@ export function useMallDiscovery(mall) {
         return nameMatch || dishMatch;
       });
     }
+    if (openNowOnly) {
+      result = result.filter((menu) => {
+        if (menu?.is_currently_open) return true;
+        const status = menu?.operating_status?.status || menu?.operating_status;
+        return status === "open_now";
+      });
+    }
     if (selectedCategory !== "all") {
       result = result.filter((menu) => {
         const menuCats = menu.categories || [];
@@ -86,7 +94,7 @@ export function useMallDiscovery(mall) {
       });
     }
     return result;
-  }, [menus, searchQuery, selectedCategory, matchingMenuIdsFromDishes, userCoords, mallCenter]);
+  }, [menus, searchQuery, selectedCategory, openNowOnly, matchingMenuIdsFromDishes, userCoords, mallCenter]);
 
   useEffect(() => {
     if (!mall?.slug || !searchQuery.trim()) return;
@@ -107,6 +115,8 @@ export function useMallDiscovery(mall) {
     setSearchQuery,
     selectedCategory,
     setSelectedCategory,
+    openNowOnly,
+    setOpenNowOnly,
     filteredMenus,
     geoSortActive: Boolean(userCoords && mallCenter),
   };
