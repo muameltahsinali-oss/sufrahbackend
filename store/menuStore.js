@@ -3,6 +3,7 @@ import { menuApi } from "../features/menu/menu.api";
 import { resolveAssetUrl } from "../lib/api/assetUrl";
 import { resolveMenuItemImage } from "../lib/ai/placeholderImages.shared";
 import { compactTranslationsForApi } from "../lib/menu/translationsEditor.js";
+import { normalizeOptionGroupsForApi } from "../lib/menu/optionGroups.js";
 import { useMenuContext } from "./menuContext";
 
 const PUBLISHED_MENU_KEY = "safrah_published_menu_v1";
