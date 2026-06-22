@@ -236,7 +236,8 @@ export const useMenuStore = create((set, get) => ({
 
   editItem: async (id, patch) => {
     if (!id) throw new Error("Item id is required.");
-    const current = get().items.find((it) => it.id === id);
+    const itemId = String(id);
+    const current = get().items.find((it) => String(it.id) === itemId);
     if (!current) throw new Error("Item not found.");
 
     const merged = { ...current, ...patch };
@@ -250,7 +251,7 @@ export const useMenuStore = create((set, get) => ({
     try {
       const menuId = getActiveMenuId();
       if (!menuId) throw new Error("Select an active menu first.");
-      await menuApi.updateItem(menuId, id, {
+      await menuApi.updateItem(menuId, itemId, {
         category_id: Number(categoryId),
         name,
         description: description || null,
@@ -265,7 +266,7 @@ export const useMenuStore = create((set, get) => ({
 
       set((s) => ({
         items: s.items.map((it) =>
-          it.id === id
+          String(it.id) === itemId
             ? { ...it, name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups, translations }
             : it,
         ),

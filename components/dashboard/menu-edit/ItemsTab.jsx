@@ -363,10 +363,26 @@ export default function ItemsTab({ embedded = false }) {
     return statuses;
   }, [translations, contentLocale, name, description, contents, menuLanguages.enabled, menuLanguages.primary]);
 
+  const editingItem = useMemo(() => {
+    if (!editingId) return null;
+    return items.find((i) => String(i.id) === String(editingId)) ?? null;
+  }, [items, editingId]);
+
   const primaryReferenceFields = useMemo(() => {
     const merged = patchTranslationLocale(translations, contentLocale, { name, description, contents });
-    return readTranslationFields(merged, menuLanguages.primary, { name, description, contents });
-  }, [translations, contentLocale, name, description, contents, menuLanguages.primary]);
+    const columnFallback = editingItem
+      ? {
+          name: editingItem.name ?? "",
+          description: editingItem.description ?? "",
+          contents: editingItem.contents ?? "",
+        }
+      : contentLocale === menuLanguages.primary
+        ? { name, description, contents }
+        : { name: "", description: "", contents: "" };
+    return readTranslationFields(merged, menuLanguages.primary, columnFallback);
+  }, [translations, contentLocale, name, description, contents, menuLanguages.primary, editingItem]);
+
+  const itemFormId = `${formId}-item-form`;
 
   const categoryLocaleStatuses = useMemo(() => {
     const merged = patchNameTranslation(categoryTranslations, categoryContentLocale, categoryEditingName || categoryName);
@@ -387,11 +403,6 @@ export default function ItemsTab({ embedded = false }) {
     for (const c of categories) map.set(c.id, c);
     return map;
   }, [categories]);
-
-  const editingItem = useMemo(() => {
-    if (!editingId) return null;
-    return items.find((i) => i.id === editingId) ?? null;
-  }, [items, editingId]);
 
   const lastOpenedEditItemRef = useRef(null);
 
@@ -581,8 +592,9 @@ export default function ItemsTab({ embedded = false }) {
       description: next.description ?? "",
       contents: next.contents ?? "",
     });
+    const seeded = syncPrimaryIntoTranslations(normalized, fields, primary);
     setContentLocale(primary);
-    setTranslations(normalized);
+    setTranslations(seeded);
     setName(fields.name);
     setDescription(fields.description);
     setContents(fields.contents);
@@ -663,18 +675,23 @@ export default function ItemsTab({ embedded = false }) {
   }
 
   async function submitItem(e) {
-    e.preventDefault();
+    e?.preventDefault?.();
     const primary = menuLanguages.primary;
     const mergedTranslations = patchTranslationLocale(translations, contentLocale, {
       name: name.trim(),
       description,
       contents,
     });
-    const primaryFields = readTranslationFields(mergedTranslations, primary, {
-      name,
-      description,
-      contents,
-    });
+    const columnFallback = editingItem
+      ? {
+          name: editingItem.name ?? "",
+          description: editingItem.description ?? "",
+          contents: editingItem.contents ?? "",
+        }
+      : contentLocale === primary
+        ? { name: name.trim(), description, contents }
+        : { name: "", description: "", contents: "" };
+    const primaryFields = readTranslationFields(mergedTranslations, primary, columnFallback);
     const trimmedPrimaryName = primaryFields.name.trim();
     const numericPrice = Number(price);
     const numericCompareAt = compareAtPrice.trim() === "" ? null : Number(compareAtPrice);
@@ -691,7 +708,10 @@ export default function ItemsTab({ embedded = false }) {
       pushToast({ title: t("common.save"), message: t("items.save.invalidCompareAt"), variant: "danger" });
       return;
     }
-    if (!categoryId) return;
+    if (!categoryId) {
+      pushToast({ title: t("common.save"), message: t("items.label.category"), variant: "danger" });
+      return;
+    }
 
     setSubmittingItem(true);
     try {
@@ -709,7 +729,7 @@ export default function ItemsTab({ embedded = false }) {
         syncPrimaryIntoTranslations(mergedTranslations, primaryFields, primary),
       );
       if (editingId) {
-        await editItemInStore(editingId, {
+        await editItemInStore(String(editingId), {
           name: trimmedPrimaryName,
           description: String(primaryFields.description ?? "").trim(),
           contents: String(primaryFields.contents ?? "").trim(),
@@ -745,6 +765,12 @@ export default function ItemsTab({ embedded = false }) {
       }
 
       closeModal();
+    } catch (err) {
+      pushToast({
+        title: t("common.save"),
+        message: err?.message || t("dash.home.tryAgain"),
+        variant: "danger",
+      });
     } finally {
       setSubmittingItem(false);
     }
@@ -1910,7 +1936,7 @@ export default function ItemsTab({ embedded = false }) {
         description={t("items.modal.desc")}
         onClose={closeModal}
       >
-        <form onSubmit={submitItem} className="space-y-3">
+        <form id={itemFormId} onSubmit={submitItem} className="space-y-3">
           <LocaleContentTabs
             enabledLocales={menuLanguages.enabled}
             activeLocale={contentLocale}
@@ -2083,8 +2109,18 @@ export default function ItemsTab({ embedded = false }) {
             {optionGroupsError ? <div className="text-xs text-red-600">{optionGroupsError}</div> : null}
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Button type="submit" disabled={!canSubmit || uploadingImage || submittingItem} loading={submittingItem}>
+          <div className="sticky bottom-0 -mx-5 mt-2 flex flex-wrap gap-2 border-t border-zinc-200/70 bg-white px-5 py-3">
+            <Button
+              type="submit"
+              form={itemFormId}
+              disabled={!canSubmit || uploadingImage || submittingItem}
+              loading={submittingItem}
+              onClick={() => {
+                if (!canSubmit && !submittingItem && !uploadingImage) {
+                  pushToast({ title: t("common.save"), message: t("items.save.missingPrimaryName"), variant: "danger" });
+                }
+              }}
+            >
               {editingId ? t("common.save") : t("items.addBtn")}
             </Button>
             <Button type="button" variant="ghost" onClick={closeModal}>
@@ -2316,7 +2352,7 @@ export default function ItemsTab({ embedded = false }) {
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2 pt-2">
-            <Button type="button" onClick={saveCategoryEdit} disabled={!categoryEditingName.trim() || uploadingCategoryImage || loading}>
+            <Button type="button" onClick={saveCategoryEdit} disabled={!categoryPrimaryName.trim() || uploadingCategoryImage || loading}>
               {t("common.save")}
             </Button>
             <Button type="button" variant="ghost" onClick={() => {
