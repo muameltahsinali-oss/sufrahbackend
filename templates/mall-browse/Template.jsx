@@ -45,7 +45,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
         onSearchClick={() => setSearchOpen(true)}
       />
 
-      <div className="mx-auto max-w-lg px-4">
+      <div className="mx-auto max-w-lg px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
         <div className="mt-4">
           <SmartBanner
             variant="bistro"

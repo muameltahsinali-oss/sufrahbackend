@@ -16,7 +16,7 @@ export default function MallBottomNav({
   const { t } = useI18n();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-slate-200/80 bg-white/95 px-6 py-2 pb-safe backdrop-blur-lg" dir="rtl">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200/80 bg-white/95 px-6 py-2 pb-safe backdrop-blur-lg" dir="rtl">
       <div className="mx-auto flex max-w-lg items-center justify-around">
         <Link
           href={`/mall/${mallSlug}`}

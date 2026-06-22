@@ -35,6 +35,7 @@ export default function MallListExperience({ mall }) {
 
   const [announcementsOpen, setAnnouncementsOpen] = useState(false);
   const [guestOrdersOpen, setGuestOrdersOpen] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
   const [lastOrderTracking] = useState(() =>
     typeof window !== "undefined" ? getLastMallOrderTracking() : null,
   );
@@ -59,17 +60,27 @@ export default function MallListExperience({ mall }) {
 
   const mallLogo = resolveMallAsset(logo);
   const mallCover = resolveMallAsset(cover_image);
+  const overlayOpen = guestOrdersOpen || announcementsOpen;
 
   return (
-    <div className="min-h-screen bg-zinc-50 pb-28 font-sans text-slate-900 mall-theme" dir="rtl">
+    <div className="min-h-screen bg-zinc-50 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] font-sans text-slate-900 mall-theme" dir="rtl">
       <MallThemeStyles color={themeColor} />
 
       <header className="sticky top-0 z-40 border-b border-slate-100 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            {mallLogo ? (
-              <img src={mallLogo} alt={name} className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-slate-100" />
-            ) : null}
+            {mallLogo && !logoFailed ? (
+              <img
+                src={mallLogo}
+                alt={name}
+                className="h-9 w-9 shrink-0 rounded-xl object-contain p-0.5 ring-1 ring-slate-100"
+                onError={() => setLogoFailed(true)}
+              />
+            ) : (
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-[10px] font-bold text-brand ring-1 ring-slate-100">
+                {name.substring(0, 2)}
+              </div>
+            )}
             <h1 className="truncate text-sm font-extrabold text-slate-900">{name}</h1>
           </div>
           <button
@@ -197,14 +208,16 @@ export default function MallListExperience({ mall }) {
       <MallGuestOrdersSheet mallSlug={slug} open={guestOrdersOpen} onClose={() => setGuestOrdersOpen(false)} />
       <MallAnnouncementsPanel open={announcementsOpen} onClose={() => setAnnouncementsOpen(false)} announcements={announcements} />
 
-      <MallBottomNav
-        mallSlug={slug}
-        lastOrderTracking={lastOrderTracking}
-        onOrdersClick={() => setGuestOrdersOpen(true)}
-        onAnnouncementsClick={openAnnouncements}
-        announcementsCount={announcements.length}
-        activeTab="home"
-      />
+      {!overlayOpen ? (
+        <MallBottomNav
+          mallSlug={slug}
+          lastOrderTracking={lastOrderTracking}
+          onOrdersClick={() => setGuestOrdersOpen(true)}
+          onAnnouncementsClick={openAnnouncements}
+          announcementsCount={announcements.length}
+          activeTab="home"
+        />
+      ) : null}
 
       <style jsx global>{`
         .hide-scrollbar::-webkit-scrollbar { display: none; }

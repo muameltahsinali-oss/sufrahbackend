@@ -8,8 +8,12 @@ export default function MallAnnouncementsPanel({ open, onClose, announcements = 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 backdrop-blur-sm sm:items-center">
-      <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl" dir="rtl">
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-4 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" onClick={onClose}>
+      <div
+        className="mb-safe-overlay w-full max-w-md max-h-[min(88vh,640px)] overflow-y-auto rounded-t-3xl rounded-b-2xl bg-white p-5 shadow-2xl sm:rounded-2xl sm:mb-0"
+        dir="rtl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-extrabold text-slate-900">{t("mall.public.announcementsTitle")}</h3>
           <button
@@ -36,6 +40,14 @@ export default function MallAnnouncementsPanel({ open, onClose, announcements = 
           </div>
         )}
       </div>
+      <style jsx global>{`
+        .mb-safe-overlay {
+          margin-bottom: max(1rem, env(safe-area-inset-bottom, 1rem));
+        }
+        @media (min-width: 640px) {
+          .mb-safe-overlay { margin-bottom: 0; }
+        }
+      `}</style>
     </div>
   );
 }

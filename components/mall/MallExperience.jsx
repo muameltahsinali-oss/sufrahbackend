@@ -49,6 +49,7 @@ export default function MallExperience({ mall }) {
     const isMounted = useClientMounted();
     const [announcementsOpen, setAnnouncementsOpen] = useState(false);
     const [guestOrdersOpen, setGuestOrdersOpen] = useState(false);
+    const [logoFailed, setLogoFailed] = useState(false);
     const [lastOrderTracking] = useState(() =>
         typeof window !== "undefined" ? getLastMallOrderTracking() : null,
     );
@@ -106,6 +107,7 @@ export default function MallExperience({ mall }) {
     const featuredBrand = featuredMenu ? getMenuBrandAssets(featuredMenu) : null;
     const showFeatured = Boolean(featuredMenu && featuredPromotion);
     const showTrending = !searchQuery && trendingProducts.length > 0;
+    const overlayOpen = guestOrdersOpen || announcementsOpen;
 
     if (!isMounted) {
         return (
@@ -125,46 +127,23 @@ export default function MallExperience({ mall }) {
     }
 
     return (
-        <div className="min-h-screen bg-slate-50 pb-28 font-sans text-slate-900 mall-theme" dir="rtl">
+        <div className="min-h-screen bg-slate-50 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] font-sans text-slate-900 mall-theme" dir="rtl">
             <MallThemeStyles color={themeColor} />
 
             <div className="relative">
-                <div className="relative h-44 overflow-hidden bg-slate-900 sm:h-52">
+                <div className="relative h-48 overflow-hidden bg-slate-900 sm:h-52">
                     {mallCover ? (
-                        <img src={mallCover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />
+                        <img src={mallCover} alt="" className="absolute inset-0 h-full w-full object-cover" />
                     ) : (
                         <div className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-900 to-black" />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/40 to-transparent" />
-                </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/55 to-slate-900/25" />
 
-                <div className="mx-auto max-w-lg px-4">
-                    <div className="-mt-10 relative flex items-end justify-between gap-3">
-                        <div className="flex items-end gap-3 min-w-0">
-                            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-lg">
-                                {mallLogo ? (
-                                    <img src={mallLogo} alt={name} className="h-full w-full object-cover" />
-                                ) : (
-                                    <div className="flex h-full w-full items-center justify-center bg-brand/10 text-sm font-bold text-brand">
-                                        {name.substring(0, 2)}
-                                    </div>
-                                )}
-                            </div>
-                            <div className="min-w-0 pb-1">
-                                <h1 className="truncate text-lg font-extrabold text-white drop-shadow-sm">{name}</h1>
-                                {mall?.description ? (
-                                    <p className="mt-0.5 line-clamp-1 text-xs text-white/80">{mall.description}</p>
-                                ) : (
-                                    <p className="mt-0.5 text-xs text-white/70">
-                                        {t("mall.public.restaurantCount", { count: menus.length })} · {t("mall.public.orderFromPhone")}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
+                    <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-end px-4 pt-3">
                         <button
                             type="button"
                             onClick={openAnnouncements}
-                            className="relative mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25"
+                            className="relative flex h-10 w-10 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-md transition hover:bg-black/45"
                             aria-label={t("mall.public.announcements")}
                         >
                             <Bell className="h-5 w-5" />
@@ -172,6 +151,35 @@ export default function MallExperience({ mall }) {
                                 <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-slate-900/30" />
                             ) : null}
                         </button>
+                    </div>
+
+                    <div className="absolute inset-x-0 bottom-0 z-10 px-4 pb-4">
+                        <div className="mx-auto flex max-w-lg items-end gap-3">
+                            <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-4 border-white/90 bg-white shadow-lg">
+                                {mallLogo && !logoFailed ? (
+                                    <img
+                                        src={mallLogo}
+                                        alt={name}
+                                        className="h-full w-full object-contain p-1"
+                                        onError={() => setLogoFailed(true)}
+                                    />
+                                ) : (
+                                    <div className="flex h-full w-full items-center justify-center bg-brand/10 text-sm font-bold text-brand">
+                                        {name.substring(0, 2)}
+                                    </div>
+                                )}
+                            </div>
+                            <div className="min-w-0 flex-1 pb-0.5 text-start">
+                                <h1 className="truncate text-lg font-extrabold text-white drop-shadow-md">{name}</h1>
+                                {mall?.description ? (
+                                    <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-white/85">{mall.description}</p>
+                                ) : (
+                                    <p className="mt-0.5 text-xs text-white/80">
+                                        {t("mall.public.restaurantCount", { count: menus.length })} · {t("mall.public.orderFromPhone")}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -192,8 +200,8 @@ export default function MallExperience({ mall }) {
                                         className="absolute inset-0 h-full w-full object-cover opacity-55 transition group-hover:scale-105"
                                     />
                                 ) : null}
-                                <div className="absolute inset-0 bg-gradient-to-l from-black/85 via-black/50 to-black/20" />
-                                <div className="absolute inset-0 flex flex-col justify-center p-5 text-white">
+                                <div className="absolute inset-0 bg-gradient-to-l from-black/90 via-black/55 to-black/15" />
+                                <div className="absolute inset-0 flex flex-col items-start justify-center p-5 text-start text-white">
                                     <span className="mb-2 inline-flex w-fit items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold backdrop-blur-sm">
                                         <Flame className="h-3 w-3 text-amber-300" />
                                         {featuredPromotion?.type === "week"
@@ -294,12 +302,12 @@ export default function MallExperience({ mall }) {
                             <TrendingUp className="h-4 w-4 text-brand" />
                             <h2 className="text-base font-extrabold text-slate-900">{t("mall.public.trendingDishes")}</h2>
                         </div>
-                        <div className="flex gap-3 overflow-x-auto pb-1 hide-scrollbar -mx-4 px-4">
+                        <div className="flex gap-3 overflow-x-auto pb-2 hide-scrollbar -mx-4 px-4 snap-x snap-mandatory">
                             {trendingProducts.slice(0, 10).map((item) => {
                                 const menuSlug = item?.category?.menu?.slug;
                                 const href = menuSlug ? `/${menuSlug}?mall=${mall.slug}` : null;
                                 const content = (
-                                    <div className="w-36 shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+                                    <div className="w-36 shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
                                         <div className="aspect-square bg-slate-100">
                                             {item.image ? (
                                                 <img src={resolveMallAsset(item.image)} alt="" className="h-full w-full object-cover" />
@@ -382,14 +390,16 @@ export default function MallExperience({ mall }) {
                 announcements={announcements}
             />
 
-            <MallBottomNav
-                mallSlug={mall.slug}
-                lastOrderTracking={lastOrderTracking}
-                onOrdersClick={() => setGuestOrdersOpen(true)}
-                onAnnouncementsClick={openAnnouncements}
-                announcementsCount={announcements.length}
-                activeTab="home"
-            />
+            {!overlayOpen ? (
+                <MallBottomNav
+                    mallSlug={mall.slug}
+                    lastOrderTracking={lastOrderTracking}
+                    onOrdersClick={() => setGuestOrdersOpen(true)}
+                    onAnnouncementsClick={openAnnouncements}
+                    announcementsCount={announcements.length}
+                    activeTab="home"
+                />
+            ) : null}
 
             <style jsx global>{`
                 .hide-scrollbar::-webkit-scrollbar { display: none; }
