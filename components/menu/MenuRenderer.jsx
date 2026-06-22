@@ -14,6 +14,8 @@ import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { resolveMenuItemImage } from "../../lib/ai/placeholderImages.shared";
 import { normalizePublicMenuItem } from "../../lib/menu/itemAvailability";
 import { localizeMenuPayload } from "../../lib/menu/localizeContent";
+import { normalizeMenuLanguages } from "../../lib/menu/languages";
+import { useGuestMenuLocale } from "../../lib/menu/useGuestMenuLocale";
 import PageLoaderHost from "./PageLoaderHost";
 import ExperienceRenderer from "./ExperienceRenderer";
 import ItemCustomizePage from "./ItemCustomizePage";
@@ -104,7 +106,16 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
 
   if (!menu) return null;
 
-  const menuLanguages = theme.settings?.languages;
+  const menuLanguages = useMemo(() => normalizeMenuLanguages(theme.settings?.languages), [theme.settings?.languages]);
+  useGuestMenuLocale(displayMenu?.id, menuLanguages);
+
+  const showLanguageToggle =
+    !hideChrome &&
+    !previewMode &&
+    !runtime.checkoutOpen &&
+    !runtime.customizeOpen &&
+    menuLanguages.showSwitcher !== false &&
+    menuLanguages.enabled.length > 1;
 
   const APP_TEMPLATES_WITH_NAV = new Set(["fresh-bistro", "product-orbit", "moody-food"]);
   const tone = entry?.meta?.tone || "light";
@@ -126,8 +137,8 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
       {!hideChrome && !previewMode ? (
         <ClosedRestaurantBanner menu={displayMenu} orderingEnabled={runtime.orderingEnabled} />
       ) : null}
-      {!hideChrome && !previewMode ? (
-        <div className="pointer-events-none fixed end-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[60] sm:end-4">
+      {!showLanguageToggle ? null : (
+        <div className="pointer-events-none fixed end-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[205] sm:end-4">
           <PublicMenuLanguageToggle
             menuId={displayMenu?.id}
             languages={menuLanguages}
@@ -135,7 +146,7 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
             className="pointer-events-auto"
           />
         </div>
-      ) : null}
+      )}
       <PageLoaderHost
         settings={theme.settings}
         templateId={resolvedId}

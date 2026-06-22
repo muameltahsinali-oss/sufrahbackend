@@ -5,8 +5,6 @@ import { cn } from "../ui/cn";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useLocaleStore } from "../../store/localeStore";
 import { normalizeAppLocale } from "../../lib/i18n/localeUtils";
-import { readMenuLocale, writeMenuLocale } from "../../lib/menu/menuLocaleStorage";
-import { isLocaleEnabled } from "../../lib/menu/languages";
 
 const LOCALE_META = {
   ar: { native: "العربية", short: "AR" },
@@ -43,7 +41,6 @@ export default function PublicMenuLanguageToggle({ menuId, languages, className,
     () => (Array.isArray(languages?.enabled) ? languages.enabled.map(normalizeAppLocale) : ["ar", "en", "ku"]),
     [languages?.enabled],
   );
-  const enabledKey = useMemo(() => enabled.join(","), [enabled]);
   const showSwitcher = languages?.showSwitcher !== false;
 
   const [open, setOpen] = useState(false);
@@ -54,21 +51,6 @@ export default function PublicMenuLanguageToggle({ menuId, languages, className,
   const isDark = tone === "dark" || tone === "neon";
   const current = normalizeAppLocale(locale);
   const currentMeta = LOCALE_META[current] ?? LOCALE_META.ar;
-
-  useEffect(() => {
-    if (!menuId) return;
-    const active = normalizeAppLocale(locale);
-    if (isLocaleEnabled(languages, active)) return;
-    const stored = readMenuLocale(menuId);
-    const defaultLocale = normalizeAppLocale(languages?.default ?? "ar");
-    const next = stored && isLocaleEnabled(languages, stored) ? stored : defaultLocale;
-    if (isLocaleEnabled(languages, next)) setLocale(next);
-  }, [menuId, languages, languages?.default, enabledKey, locale, setLocale]);
-
-  useEffect(() => {
-    if (!menuId || !isLocaleEnabled(languages, locale)) return;
-    writeMenuLocale(menuId, locale);
-  }, [menuId, locale, languages]);
 
   useEffect(() => {
     if (!open) return;
@@ -203,7 +185,7 @@ export default function PublicMenuLanguageToggle({ menuId, languages, className,
           role="listbox"
           aria-label={t("menu.lang.toggle")}
           className={cn(
-            "absolute end-0 top-[calc(100%+0.5rem)] z-50 min-w-[11rem] overflow-hidden rounded-2xl border p-1.5 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200",
+            "absolute end-0 top-[calc(100%+0.5rem)] z-[220] min-w-[11rem] overflow-hidden rounded-2xl border p-1.5 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200",
             isDark ? "border-white/10 bg-zinc-900/95 text-white" : "border-black/5 bg-white/95 text-zinc-900",
           )}
         >
