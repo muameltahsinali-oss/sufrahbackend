@@ -1,4 +1,19 @@
 import { menuApi } from "../../features/menu/menu.api";
+import { resolveAssetUrl } from "../../lib/api/assetUrl";
+
+export function resolveMallAsset(input) {
+  return resolveAssetUrl(input);
+}
+
+export function getMenuBrandAssets(menu) {
+  const settings = menu?.settings && typeof menu.settings === "object" ? menu.settings : {};
+  const logo = menu?.logo || settings.logo || settings.logo_url || null;
+  const cover = menu?.cover_image || menu?.cover || settings.cover || settings.cover_image || null;
+  return {
+    logo: logo ? resolveAssetUrl(logo) : "",
+    cover: cover ? resolveAssetUrl(cover) : "",
+  };
+}
 
 export function logMallEvent(mallSlug, eventType, payload = {}) {
   if (!mallSlug || !eventType) return;
