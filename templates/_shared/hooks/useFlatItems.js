@@ -5,7 +5,12 @@ export function useFlatItems(categories) {
     const out = [];
     for (const c of categories ?? []) {
       for (const it of c.items ?? []) {
-        out.push({ ...it, id: String(it.id), categoryName: c.name });
+        out.push({
+          ...it,
+          id: String(it.id),
+          name: String(it?.name ?? ""),
+          categoryName: String(c?.name ?? ""),
+        });
       }
     }
     return out;

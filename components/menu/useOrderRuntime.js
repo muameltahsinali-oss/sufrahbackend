@@ -477,6 +477,11 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     }
   }, [menu?.id, lightweight, isMallOrderFlow]);
 
+  useEffect(() => {
+    setCustomizeOpen(false);
+    setCustomizingItemId("");
+  }, [uiLocale]);
+
   const setLastOrderStatus = useCallback(
     (next) => {
       const value = next ? String(next).toLowerCase() : "";
@@ -534,7 +539,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
       })
       .filter(Boolean);
 
-    lines.sort((a, b) => a.item.name.localeCompare(b.item.name));
+    lines.sort((a, b) => String(a.item?.name ?? "").localeCompare(String(b.item?.name ?? "")));
     return lines;
   }, [cartLinesState, itemsFlat, lightweight]);
 

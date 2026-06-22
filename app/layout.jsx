@@ -8,7 +8,7 @@ import AppErrorBoundary from "../components/observability/AppErrorBoundary";
 import WebVitalsReporter from "../components/observability/WebVitalsReporter";
 
 /** Sync with store key in store/localeStore.js (zustand persist). */
-const LOCALE_STORAGE_BOOT = `(function(){try{var r=localStorage.getItem("safrah_locale_v1");if(!r)return;var p=JSON.parse(r);var l=(p&&p.state&&p.state.locale)||"en";var a=l==="ar";var h=document.documentElement;h.lang=a?"ar":"en";h.dir=a?"rtl":"ltr";}catch(e){}})();`;
+const LOCALE_STORAGE_BOOT = `(function(){try{var r=localStorage.getItem("safrah_locale_v1");if(!r)return;var p=JSON.parse(r);var l=(p&&p.state&&p.state.locale)||"en";var rtl=l==="ar"||l==="ku";var h=document.documentElement;h.lang=l;h.dir=rtl?"rtl":"ltr";}catch(e){}})();`;
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
