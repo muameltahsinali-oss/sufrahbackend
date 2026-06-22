@@ -10,6 +10,7 @@ import { Button } from "../../../components/ui/Button";
 import { cn } from "../../../components/ui/cn";
 import MallRenderer from "../../../components/mall/MallRenderer";
 import { resolveAssetUrl, toStoredAssetRef } from "../../../lib/api/assetUrl";
+import { withMallOnboardingFlags } from "../../../lib/mall/mallOnboarding";
 
 function SelectField({ value, onChange, label, disabled, children, dir }) {
   return (
@@ -82,6 +83,7 @@ export default function MallSettingsPage() {
             logo: toStoredAssetRef(res.mall.logo || ""),
             cover_image: toStoredAssetRef(res.mall.cover_image || ""),
             settings: {
+              ...(res.mall.settings || {}),
               template: res.mall.settings?.template || "mall-browse",
               theme_color: res.mall.settings?.theme_color || "#00A082",
               geo_lat: res.mall.settings?.geo_lat ?? "",
@@ -194,7 +196,10 @@ export default function MallSettingsPage() {
     setSaving(true);
     setErrorMsg("");
 
-    menuApi.updateMallSettings(mall)
+    menuApi.updateMallSettings({
+      ...mall,
+      settings: withMallOnboardingFlags(mall),
+    })
       .then(() => {
         pushToast({ title: t("mallSettings.toast.saved"), variant: "success" });
         setSaving(false);

@@ -8,6 +8,7 @@ import { useToastStore } from "../../../components/ui/toastStore";
 import { Button } from "../../../components/ui/Button";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { resolveAssetUrl, toStoredAssetRef } from "../../../lib/api/assetUrl";
+import { mallNeedsOnboarding, withMallOnboardingFlags } from "../../../lib/mall/mallOnboarding";
 
 const STEPS = ["brand", "profile", "restaurant"];
 
@@ -38,7 +39,7 @@ export default function MallOnboardingPage() {
       .then((res) => {
         if (res?.mall) {
           const m = res.mall;
-          if (m.settings?.onboarding_completed) {
+          if (m.settings?.onboarding_completed || !mallNeedsOnboarding(m)) {
             router.replace("/mall-dashboard");
             return;
           }
@@ -68,14 +69,16 @@ export default function MallOnboardingPage() {
   }
 
   async function saveSettings(extra = {}) {
-    await menuApi.updateMallSettings({
+    const nextSettings = { ...mall.settings, ...extra };
+    const payload = {
       name: mall.name,
       slug: mall.slug,
       description: mall.description,
       logo: mall.logo,
       cover_image: mall.cover_image,
-      settings: { ...mall.settings, ...extra },
-    });
+      settings: withMallOnboardingFlags({ ...mall, settings: nextSettings }),
+    };
+    await menuApi.updateMallSettings(payload);
   }
 
   async function finishOnboarding(skippedRestaurant = true) {

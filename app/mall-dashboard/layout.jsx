@@ -17,6 +17,7 @@ import MallCompactUsage from "../../components/mall-dashboard/MallCompactUsage";
 import { normalizeMallUsage } from "../../lib/mall/mallUsage";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { cn } from "../../components/ui/cn";
+import { mallNeedsOnboarding } from "../../lib/mall/mallOnboarding";
 
 function NavIcon({ name }) {
   if (name === "overview")
@@ -182,8 +183,7 @@ export default function MallDashboardLayout({ children }) {
             if (mall) setMallProfile(mall);
             if (usageRes?.data) setUsage(normalizeMallUsage(usageRes.data));
 
-            const needsOnboarding =
-              mall && (!mall.settings?.onboarding_completed || !mall.description || !mall.logo);
+            const needsOnboarding = mallNeedsOnboarding(mall);
             const onOnboarding = pathname.startsWith("/mall-dashboard/onboarding");
             if (needsOnboarding && !onOnboarding && !isBillingRoute) {
               router.replace("/mall-dashboard/onboarding");
