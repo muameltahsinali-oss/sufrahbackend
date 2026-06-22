@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { gsap, registerLandingGsap } from "../../lib/landing/gsapClient";
 import { BeforeAfterSection } from "./BeforeAfterSection";
+import { FoodCourtSection } from "./FoodCourtSection";
 import { LandingFooter } from "./LandingFooter";
 import { LandingNav } from "./LandingNav";
 import { LandingProductDemo } from "./LandingProductDemo";
@@ -913,6 +914,8 @@ export function LandingPage() {
         <ShowcaseMenusSection partners={partners} loading={partnersLoading} />
 
         <RestaurantsSection partners={partners} loading={partnersLoading} />
+
+        <FoodCourtSection />
 
         <section id="how-it-works" className="border-t border-black/5 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:translate-y-1">

@@ -53,7 +53,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "npm run test:e2e",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:staging": "playwright test --config=playwright.staging.config.js"
   },
   "keywords": [],
   "author": "",

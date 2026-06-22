@@ -5,9 +5,12 @@ import { menuApi } from "../../../features/menu/menu.api";
 import { Modal } from "../../../components/ui/Modal";
 import { Button } from "../../../components/ui/Button";
 import { useI18n } from "../../../lib/i18n/useI18n";
+import MallPlanUsageBanner from "../../../components/mall-dashboard/MallPlanUsageBanner";
+import { normalizeMallUsage } from "../../../lib/mall/mallUsage";
 
 export default function MallRestaurantsPage() {
   const { t } = useI18n();
+  const [usage, setUsage] = useState(null);
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -29,9 +32,10 @@ export default function MallRestaurantsPage() {
 
   const loadRestaurants = () => {
     setLoading(true);
-    menuApi.getMallRestaurants()
-      .then(res => {
+    Promise.all([menuApi.getMallRestaurants(), menuApi.getMallUsage().catch(() => null)])
+      .then(([res, usageRes]) => {
         setRestaurants(res?.data || []);
+        if (usageRes?.data) setUsage(normalizeMallUsage(usageRes.data));
         setLoading(false);
       })
       .catch(err => {
@@ -191,6 +195,16 @@ export default function MallRestaurantsPage() {
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
         </div>
+      ) : null}
+
+      {usage ? (
+        <MallPlanUsageBanner
+          metric="restaurants"
+          used={usage.usage.restaurants}
+          max={usage.limits.maxRestaurants}
+          atLimit={usage.restaurantsAtLimit}
+          nearLimit={usage.restaurantsNearLimit && !usage.restaurantsAtLimit}
+        />
       ) : null}
 
       <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">

@@ -4,9 +4,12 @@ import { useEffect, useState } from "react";
 import { menuApi } from "../../../features/menu/menu.api";
 import { Modal } from "../../../components/ui/Modal";
 import { Button } from "../../../components/ui/Button";
+import MallPlanUsageBanner from "../../../components/mall-dashboard/MallPlanUsageBanner";
+import { normalizeMallUsage } from "../../../lib/mall/mallUsage";
 
 export default function MallPromotionsPage() {
   const [promotions, setPromotions] = useState([]);
+  const [usage, setUsage] = useState(null);
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -29,11 +32,13 @@ export default function MallPromotionsPage() {
     setLoading(true);
     setError("");
     try {
-      const [promoRes, restRes] = await Promise.all([
+      const [promoRes, restRes, usageRes] = await Promise.all([
         menuApi.getMallPromotions(),
         menuApi.getMallRestaurants(),
+        menuApi.getMallUsage().catch(() => null),
       ]);
       setPromotions(promoRes?.data || []);
+      if (usageRes?.data) setUsage(normalizeMallUsage(usageRes.data));
       // Filter only active menus inside the mall
       const activeRests = (restRes?.data || []).filter(r => r.pivot?.status === "active");
       setRestaurants(activeRests);
@@ -147,6 +152,16 @@ export default function MallPromotionsPage() {
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
         </div>
+      ) : null}
+
+      {usage ? (
+        <MallPlanUsageBanner
+          metric="promotions"
+          used={usage.usage.promotions}
+          max={usage.limits.maxPromotions}
+          atLimit={usage.promotionsAtLimit}
+          nearLimit={usage.promotionsNearLimit && !usage.promotionsAtLimit}
+        />
       ) : null}
 
       {restaurants.length === 0 && !loading ? (

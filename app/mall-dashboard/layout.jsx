@@ -108,6 +108,8 @@ export default function MallDashboardLayout({ children }) {
 
   const isBillingRoute =
     pathname === "/mall-dashboard/billing" || pathname.startsWith("/mall-dashboard/billing/");
+  const isOnboardingRoute =
+    pathname === "/mall-dashboard/onboarding" || pathname.startsWith("/mall-dashboard/onboarding/");
   const subscriptionBlocked =
     authed && planHydrated && planUser && user?.role === "mall_owner" && !isEntitled(planUser);
 
@@ -135,9 +137,12 @@ export default function MallDashboardLayout({ children }) {
           try {
             const settingsRes = await menuApi.getMallSettings();
             const mall = settingsRes?.mall;
-            const needsOnboarding = mall && (!mall.description || !mall.logo);
-            if (needsOnboarding && !pathname.startsWith("/mall-dashboard/settings")) {
-              router.replace("/mall-dashboard/settings?onboarding=1");
+            const needsOnboarding =
+              mall &&
+              (!mall.settings?.onboarding_completed || !mall.description || !mall.logo);
+            const onOnboarding = pathname.startsWith("/mall-dashboard/onboarding");
+            if (needsOnboarding && !onOnboarding && !isBillingRoute) {
+              router.replace("/mall-dashboard/onboarding");
             }
           } catch {
             // ignore onboarding redirect failures
@@ -270,7 +275,7 @@ export default function MallDashboardLayout({ children }) {
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-8">
-          {subscriptionBlocked && !isBillingRoute ? (
+          {subscriptionBlocked && !isBillingRoute && !isOnboardingRoute ? (
             <SubscriptionPaywall
               reason="expired"
               billingHref="/mall-dashboard/billing"
