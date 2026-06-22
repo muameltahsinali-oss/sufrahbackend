@@ -205,13 +205,22 @@ export default function MenuSettingsPage() {
 
   const translationCatalog = useMemo(() => {
     if (!previewData?.categories) return { categories: [], items: [] };
-    const categories = previewData.categories.map((c) => ({ id: c.id, name: c.name, translations: c.translations ?? null }));
+    const categories = previewData.categories.map((c) => ({
+      id: c.id,
+      name: c.name,
+      translations: c.translations ?? null,
+    }));
     const items = previewData.categories.flatMap((c) =>
       (c.items ?? []).map((it) => ({
         id: it.id,
+        category_id: c.id,
         name: it.name,
         description: it.description ?? "",
         contents: it.contents ?? "",
+        price: it.price,
+        compare_at_price: it.compare_at_price ?? null,
+        image: it.image ?? null,
+        available: it.available !== false,
         translations: it.translations ?? null,
       })),
     );

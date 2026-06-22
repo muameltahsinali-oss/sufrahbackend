@@ -1,16 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { APP_LOCALES, normalizeAppLocale } from "../../lib/i18n/localeUtils";
 import { normalizeMenuLanguages } from "../../lib/menu/languages";
-import { translationCoverage } from "../../lib/menu/translationsEditor";
+import {
+  compactTranslationsForApi,
+  mergeIncomingTranslations,
+  translationCoverage,
+} from "../../lib/menu/translationsEditor";
 import { translateMenuContent } from "../../features/menu/menuTranslate.api";
 import { menuApi } from "../../features/menu/menu.api";
 
 const LOCALE_LABEL_KEYS = { en: "lang.en", ar: "lang.ar", ku: "lang.ku" };
+
+function findCatalogRow(list, id) {
+  return (list ?? []).find((row) => String(row?.id) === String(id)) ?? null;
+}
 
 /**
  * Owner settings panel for menu languages.
@@ -22,6 +30,7 @@ export default function MenuLanguagesSetting({ value, onChange, className, onFul
   const [translating, setTranslating] = useState(false);
   const [progress, setProgress] = useState(null);
   const [partialErrors, setPartialErrors] = useState([]);
+  const pendingSaveRef = useRef({ categories: [], items: [] });
 
   const coverageSummary = useMemo(() => {
     const primary = languages.primary;
@@ -63,31 +72,63 @@ export default function MenuLanguagesSetting({ value, onChange, className, onFul
     patch({ enabled, primary, default: defaultLocale });
   }
 
-  async function saveTranslatedChunk(type, rows, errors) {
-    if (!menuId || !rows.length) return;
-    for (const row of rows) {
-      try {
-        if (type === "category") {
-          if (!row?.id || !row?.translations) continue;
-          const source = (catalog?.categories ?? []).find((c) => String(c.id) === String(row.id));
-          await menuApi.updateCategory(menuId, row.id, {
-            name: source?.name ?? row.name,
-            translations: row.translations,
-          });
-        } else {
-          if (!row?.id || !row?.translations) continue;
-          const source = (catalog?.items ?? []).find((it) => String(it.id) === String(row.id));
-          if (!source) continue;
-          await menuApi.updateItem(menuId, row.id, {
-            name: source.name,
-            description: source.description ?? "",
-            contents: source.contents ?? "",
-            translations: row.translations,
-          });
+  function buildCategoryPayload(source, aiRow) {
+    const primary = languages.primary;
+    const merged = mergeIncomingTranslations(source?.translations, aiRow?.translations, primary, ["name"]);
+    return {
+      name: String(source?.name ?? "").trim(),
+      translations: compactTranslationsForApi(merged, ["name"]),
+    };
+  }
+
+  function buildItemPayload(source, aiRow) {
+    const primary = languages.primary;
+    const merged = mergeIncomingTranslations(source?.translations, aiRow?.translations, primary);
+    const categoryId = source?.category_id ?? source?.categoryId;
+    return {
+      ...(categoryId ? { category_id: Number(categoryId) } : {}),
+      name: String(source?.name ?? "").trim(),
+      description: source?.description ? String(source.description) : null,
+      contents: source?.contents ? String(source.contents) : null,
+      translations: compactTranslationsForApi(merged),
+      ...(source?.price != null ? { price: Number(source.price) } : {}),
+      compare_at_price:
+        source?.compare_at_price === null || source?.compare_at_price === undefined || source?.compare_at_price === ""
+          ? source?.compareAtPrice === null || source?.compareAtPrice === undefined || source?.compareAtPrice === ""
+            ? null
+            : Number(source.compareAtPrice)
+          : Number(source.compare_at_price),
+      image: source?.image ?? source?.imageUrl ?? null,
+      available: source?.available !== false,
+    };
+  }
+
+  async function saveTranslatedRow(type, aiRow, errors) {
+    if (!menuId || !aiRow?.id) return false;
+    const id = aiRow.id;
+    try {
+      if (type === "category") {
+        const source = findCatalogRow(catalog?.categories, id);
+        if (!source) {
+          errors.push({ type, id, message: "Category not found in catalog." });
+          return false;
         }
-      } catch (err) {
-        errors.push({ type, id: row.id, message: err?.message || "Failed" });
+        if (!aiRow?.translations) return true;
+        await menuApi.updateCategory(menuId, id, buildCategoryPayload(source, aiRow));
+        return true;
       }
+
+      const source = findCatalogRow(catalog?.items, id);
+      if (!source) {
+        errors.push({ type, id, message: "Item not found in catalog." });
+        return false;
+      }
+      if (!aiRow?.translations) return true;
+      await menuApi.updateItem(menuId, id, buildItemPayload(source, aiRow));
+      return true;
+    } catch (err) {
+      errors.push({ type, id, message: err?.message || "Failed" });
+      return false;
     }
   }
 
@@ -107,32 +148,35 @@ export default function MenuLanguagesSetting({ value, onChange, className, onFul
         categories: catalog?.categories ?? [],
         items: catalog?.items ?? [],
       });
-      const catRows = data?.categories ?? [];
-      const itemRows = data?.items ?? [];
+      const catalogCatIds = new Set((catalog?.categories ?? []).map((c) => String(c.id)));
+      const catalogItemIds = new Set((catalog?.items ?? []).map((it) => String(it.id)));
+      const catRows = (Array.isArray(data?.categories) ? data.categories : []).filter((c) =>
+        catalogCatIds.has(String(c.id)),
+      );
+      const itemRows = (Array.isArray(data?.items) ? data.items : []).filter((it) =>
+        catalogItemIds.has(String(it.id)),
+      );
+      pendingSaveRef.current = { categories: catRows, items: itemRows };
       const total = catRows.length + itemRows.length;
       setProgress({ phase: "save", current: 0, total: Math.max(total, 1) });
 
       let done = 0;
       for (const cat of catRows) {
-        await saveTranslatedChunk("category", [cat], errors);
+        await saveTranslatedRow("category", cat, errors);
         done++;
         setProgress({ phase: "save", current: done, total: Math.max(total, 1) });
       }
       for (const it of itemRows) {
-        await saveTranslatedChunk("item", [it], errors);
+        await saveTranslatedRow("item", it, errors);
         done++;
         setProgress({ phase: "save", current: done, total: Math.max(total, 1) });
       }
 
-      if (onFullMenuTranslated) {
+      if (!errors.length && onFullMenuTranslated) {
         await onFullMenuTranslated(data);
       }
 
-      if (errors.length) {
-        setPartialErrors(errors);
-      } else {
-        setPartialErrors([]);
-      }
+      setPartialErrors(errors);
     } catch (error) {
       setPartialErrors([{ type: "ai", message: error?.message || "Translation failed" }]);
     } finally {
@@ -144,21 +188,24 @@ export default function MenuLanguagesSetting({ value, onChange, className, onFul
   async function retryPartial() {
     if (!partialErrors.length || !menuId) return;
     setTranslating(true);
-    const remaining = [];
-    for (const err of partialErrors) {
-      if (err.type === "ai") continue;
-      const row =
-        err.type === "category"
-          ? (catalog?.categories ?? []).find((c) => String(c.id) === String(err.id))
-          : (catalog?.items ?? []).find((it) => String(it.id) === String(err.id));
-      if (!row) continue;
-      try {
-        await saveTranslatedChunk(err.type, [row], remaining);
-      } catch {
-        remaining.push(err);
-      }
+    const errors = [];
+    const failedIds = new Set(
+      partialErrors.filter((e) => e.type !== "ai").map((e) => `${e.type}:${e.id}`),
+    );
+
+    for (const cat of pendingSaveRef.current.categories) {
+      if (!failedIds.has(`category:${cat.id}`)) continue;
+      await saveTranslatedRow("category", cat, errors);
     }
-    setPartialErrors(remaining);
+    for (const it of pendingSaveRef.current.items) {
+      if (!failedIds.has(`item:${it.id}`)) continue;
+      await saveTranslatedRow("item", it, errors);
+    }
+
+    if (!errors.length && onFullMenuTranslated) {
+      await onFullMenuTranslated(pendingSaveRef.current);
+    }
+    setPartialErrors(errors);
     setTranslating(false);
   }
 
@@ -267,9 +314,23 @@ export default function MenuLanguagesSetting({ value, onChange, className, onFul
           {partialErrors.length ? (
             <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
               <div>{t("menuLanguages.partialFail", { count: partialErrors.length })}</div>
-              <Button type="button" size="sm" variant="secondary" disabled={translating} onClick={retryPartial}>
-                {t("menuLanguages.retryFailed")}
-              </Button>
+              <ul className="list-disc space-y-1 ps-4">
+                {partialErrors.slice(0, 5).map((err) => (
+                  <li key={`${err.type}-${err.id ?? "ai"}`}>
+                    {err.type === "category"
+                      ? `${t("cat.name")} #${err.id}`
+                      : err.type === "item"
+                        ? `${t("common.item")} #${err.id}`
+                        : t("menuLanguages.translating")}
+                    {err.message ? `: ${err.message}` : ""}
+                  </li>
+                ))}
+              </ul>
+              {partialErrors.some((e) => e.type !== "ai") ? (
+                <Button type="button" size="sm" variant="secondary" disabled={translating} onClick={retryPartial}>
+                  {t("menuLanguages.retryFailed")}
+                </Button>
+              ) : null}
             </div>
           ) : null}
           <p className="text-[11px] text-zinc-500">{t("menuLanguages.saveReminder")}</p>
