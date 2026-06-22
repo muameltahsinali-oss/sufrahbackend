@@ -127,8 +127,13 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
         <ClosedRestaurantBanner menu={displayMenu} orderingEnabled={runtime.orderingEnabled} />
       ) : null}
       {!hideChrome && !previewMode ? (
-        <div className="pointer-events-none fixed end-3 top-3 z-[60] sm:end-4 sm:top-4">
-          <PublicMenuLanguageToggle menuId={displayMenu?.id} languages={menuLanguages} className="pointer-events-auto" />
+        <div className="pointer-events-none fixed end-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[60] sm:end-4">
+          <PublicMenuLanguageToggle
+            menuId={displayMenu?.id}
+            languages={menuLanguages}
+            tone={tone}
+            className="pointer-events-auto"
+          />
         </div>
       ) : null}
       <PageLoaderHost

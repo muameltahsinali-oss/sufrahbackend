@@ -5,5 +5,9 @@ import { useLocaleStore } from "../../store/localeStore";
 
 export default function PublicMenuClient({ data }) {
   const locale = useLocaleStore((s) => s.locale);
-  return <MenuRenderer key={locale} data={data} />;
+  return (
+    <div key={locale} className="animate-in fade-in duration-300">
+      <MenuRenderer data={data} />
+    </div>
+  );
 }
