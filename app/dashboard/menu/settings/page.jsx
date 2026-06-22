@@ -418,7 +418,7 @@ export default function MenuSettingsPage() {
 
           <MenuLanguagesSetting
             value={baseSettings.languages}
-            onChange={(languages) => setBaseSettings(normalizeMenuSettings({ ...baseSettings, languages }))}
+            onChange={(languages) => setBaseSettings((prev) => normalizeMenuSettings({ ...prev, languages }))}
             menuId={activeMenu?.id}
             catalog={translationCatalog}
             onFullMenuTranslated={applyFullMenuTranslation}

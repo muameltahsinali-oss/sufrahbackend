@@ -100,7 +100,7 @@ export default function MenuLanguagesSetting({
 
   function toggleEnabled(loc) {
     const normalized = normalizeAppLocale(loc);
-    const set = new Set(languages.enabled);
+    const set = new Set(languages.enabled.map(normalizeAppLocale));
     if (set.has(normalized)) {
       if (set.size <= 1) return;
       set.delete(normalized);
@@ -108,11 +108,22 @@ export default function MenuLanguagesSetting({
       set.add(normalized);
     }
     const enabled = APP_LOCALES.filter((l) => set.has(l));
-    let primary = languages.primary;
-    let defaultLocale = languages.default;
+    let primary = normalizeAppLocale(languages.primary);
+    let defaultLocale = normalizeAppLocale(languages.default);
     if (!enabled.includes(primary)) primary = enabled[0];
     if (!enabled.includes(defaultLocale)) defaultLocale = enabled[0];
-    patch({ enabled, primary, default: defaultLocale });
+    const showSwitcher = enabled.length > 1 ? languages.showSwitcher : false;
+    patch({ enabled, primary, default: defaultLocale, showSwitcher });
+  }
+
+  function keepPrimaryLanguageOnly() {
+    const keep = normalizeAppLocale(languages.primary);
+    patch({
+      enabled: [keep],
+      primary: keep,
+      default: keep,
+      showSwitcher: false,
+    });
   }
 
   function filterForTranslateMode(rows, type) {
@@ -376,24 +387,44 @@ export default function MenuLanguagesSetting({
 
       <div>
         <div className="mb-2 text-xs font-medium text-zinc-700">{t("menuLanguages.enabled")}</div>
+        <p className="mb-2 text-[11px] leading-relaxed text-zinc-500">{t("menuLanguages.toggleHint")}</p>
         <div className="flex flex-wrap gap-2">
           {APP_LOCALES.map((loc) => {
-            const on = languages.enabled.includes(loc);
+            const on = languages.enabled.map(normalizeAppLocale).includes(loc);
+            const isLast = on && languages.enabled.length <= 1;
             return (
               <button
                 key={loc}
                 type="button"
+                aria-pressed={on}
+                disabled={isLast}
+                title={isLast ? t("menuLanguages.toggleHint") : on ? t("menuLanguages.toggleHint") : undefined}
                 onClick={() => toggleEnabled(loc)}
                 className={cn(
-                  "rounded-full px-3 py-1.5 text-xs font-semibold transition",
-                  on ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200",
+                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition",
+                  on
+                    ? "bg-zinc-900 text-white hover:bg-zinc-800"
+                    : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200",
+                  isLast && "cursor-not-allowed opacity-90",
                 )}
               >
+                {on ? (
+                  <span className="text-[10px] opacity-80" aria-hidden="true">
+                    ✓
+                  </span>
+                ) : null}
                 {t(LOCALE_LABEL_KEYS[loc])}
               </button>
             );
           })}
         </div>
+        {languages.enabled.length > 1 ? (
+          <div className="mt-2">
+            <Button type="button" size="sm" variant="ghost" onClick={keepPrimaryLanguageOnly}>
+              {t("menuLanguages.keepPrimaryOnly", { locale: t(LOCALE_LABEL_KEYS[languages.primary]) })}
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
