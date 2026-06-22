@@ -664,12 +664,33 @@ export default function ItemsTab({ embedded = false }) {
 
   async function submitItem(e) {
     e.preventDefault();
-    const trimmedName = name.trim();
+    const primary = menuLanguages.primary;
+    const mergedTranslations = patchTranslationLocale(translations, contentLocale, {
+      name: name.trim(),
+      description,
+      contents,
+    });
+    const primaryFields = readTranslationFields(mergedTranslations, primary, {
+      name,
+      description,
+      contents,
+    });
+    const trimmedPrimaryName = primaryFields.name.trim();
     const numericPrice = Number(price);
     const numericCompareAt = compareAtPrice.trim() === "" ? null : Number(compareAtPrice);
-    if (!trimmedName) return;
-    if (!Number.isFinite(numericPrice) || numericPrice < 0) return;
-    if (numericCompareAt !== null && (!Number.isFinite(numericCompareAt) || numericCompareAt < numericPrice)) return;
+
+    if (!trimmedPrimaryName) {
+      pushToast({ title: t("common.save"), message: t("items.save.missingPrimaryName"), variant: "danger" });
+      return;
+    }
+    if (!Number.isFinite(numericPrice) || numericPrice < 0) {
+      pushToast({ title: t("common.save"), message: t("items.save.invalidPrice"), variant: "danger" });
+      return;
+    }
+    if (numericCompareAt !== null && (!Number.isFinite(numericCompareAt) || numericCompareAt < numericPrice)) {
+      pushToast({ title: t("common.save"), message: t("items.save.invalidCompareAt"), variant: "danger" });
+      return;
+    }
     if (!categoryId) return;
 
     setSubmittingItem(true);
@@ -680,22 +701,18 @@ export default function ItemsTab({ embedded = false }) {
       const optionErr = validateOptionGroupsInput(normalizedOptionGroups);
       if (optionErr) {
         setOptionGroupsError(optionErr);
+        pushToast({ title: t("common.save"), message: optionErr, variant: "danger" });
         return;
       }
       setOptionGroupsError("");
-      const primary = menuLanguages.primary;
       const syncedTranslations = compactTranslationsForApi(
-        syncPrimaryIntoTranslations(
-          patchTranslationLocale(translations, contentLocale, { name: trimmedName, description, contents }),
-          { name: trimmedName, description, contents },
-          primary,
-        ),
+        syncPrimaryIntoTranslations(mergedTranslations, primaryFields, primary),
       );
       if (editingId) {
         await editItemInStore(editingId, {
-          name: trimmedName,
-          description: description.trim(),
-          contents: contents.trim(),
+          name: trimmedPrimaryName,
+          description: String(primaryFields.description ?? "").trim(),
+          contents: String(primaryFields.contents ?? "").trim(),
           translations: syncedTranslations,
           price: numericPrice,
           compareAtPrice: numericCompareAt,
@@ -712,9 +729,9 @@ export default function ItemsTab({ embedded = false }) {
           return;
         }
         await addItemToStore({
-          name: trimmedName,
-          description: description.trim(),
-          contents: contents.trim(),
+          name: trimmedPrimaryName,
+          description: String(primaryFields.description ?? "").trim(),
+          contents: String(primaryFields.contents ?? "").trim(),
           translations: syncedTranslations,
           price: numericPrice,
           compareAtPrice: numericCompareAt,
@@ -808,7 +825,7 @@ export default function ItemsTab({ embedded = false }) {
   }
 
   const canSubmit =
-    Boolean(name.trim()) &&
+    Boolean(primaryReferenceFields.name.trim()) &&
     Boolean(categoryId) &&
     categories.length > 0 &&
     Number.isFinite(Number(price)) &&
@@ -901,9 +918,12 @@ export default function ItemsTab({ embedded = false }) {
     e.preventDefault();
     const primary = menuLanguages.primary;
     const patched = patchNameTranslation(categoryTranslations, categoryContentLocale, categoryName);
-    const synced = syncPrimaryNameIntoTranslations(patched, categoryName.trim(), primary);
-    const trimmed = readNameTranslation(synced, primary, categoryName).trim();
-    if (!trimmed) return;
+    const trimmed = readNameTranslation(patched, primary, categoryName).trim();
+    if (!trimmed) {
+      pushToast({ title: t("common.save"), message: t("items.save.missingPrimaryName"), variant: "danger" });
+      return;
+    }
+    const synced = syncPrimaryNameIntoTranslations(patched, trimmed, primary);
     await addCategoryToStore(trimmed, categoryImageUrl.trim() || null, compactTranslationsForApi(synced));
     pushToast({ title: t("dash.home.saved"), message: t("cat.toast.added"), variant: "success" });
     setCategoryName("");
@@ -960,9 +980,12 @@ export default function ItemsTab({ embedded = false }) {
   async function saveCategoryEdit() {
     const primary = menuLanguages.primary;
     const patched = patchNameTranslation(categoryTranslations, categoryContentLocale, categoryEditingName);
-    const synced = syncPrimaryNameIntoTranslations(patched, categoryEditingName.trim(), primary);
-    const trimmed = readNameTranslation(synced, primary, categoryEditingName).trim();
-    if (!categoryEditingId || !trimmed) return;
+    const trimmed = readNameTranslation(patched, primary, categoryEditingName).trim();
+    if (!categoryEditingId || !trimmed) {
+      pushToast({ title: t("common.save"), message: t("items.save.missingPrimaryName"), variant: "danger" });
+      return;
+    }
+    const synced = syncPrimaryNameIntoTranslations(patched, trimmed, primary);
     await editCategoryInStore(categoryEditingId, trimmed, categoryImageUrl.trim() || null, synced);
     pushToast({ title: t("dash.home.saved"), message: t("cat.toast.saved"), variant: "success" });
     setCategoryEditingId(null);
