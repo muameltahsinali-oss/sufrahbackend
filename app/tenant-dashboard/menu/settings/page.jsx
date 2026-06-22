@@ -16,8 +16,10 @@ import { Switch } from "../../../../components/ui/Switch";
 import { manualAcceptingOrders } from "../../../../lib/menuOperatingStatus";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import MenuLanguagesSetting from "../../../../components/dashboard/MenuLanguagesSetting";
+import LocaleContentTabs from "../../../../components/dashboard/LocaleContentTabs";
 import DeliveryZonesPanel from "../../../../components/dashboard/DeliveryZonesPanel";
 import OrderPaymentTimingSetting from "../../../../components/dashboard/OrderPaymentTimingSetting";
+import { useLocaleStore } from "../../../../store/localeStore";
 import { normalizeDeliverySettings } from "../../../../lib/menu/deliveryZones";
 
 const MODE_IDS = /** @type {const} */ (["online", "internal", "both"]);
@@ -297,6 +299,9 @@ export default function TenantMenuSettingsPage() {
     });
   }, [baseSettings, logo, cover, description, instagram, website, operatingHours, acceptingOrders, deliverySettings]);
 
+  const previewLocale = useLocaleStore((s) => s.locale);
+  const setPreviewLocale = useLocaleStore((s) => s.setLocale);
+
   const translationCatalog = useMemo(() => {
     if (!previewData?.categories) return { categories: [], items: [] };
     const categories = previewData.categories.map((c) => ({
@@ -316,6 +321,7 @@ export default function TenantMenuSettingsPage() {
         image: it.image ?? null,
         available: it.available !== false,
         translations: it.translations ?? null,
+        option_groups: it.option_groups ?? [],
       })),
     );
     return { categories, items };
@@ -616,6 +622,7 @@ export default function TenantMenuSettingsPage() {
             menuId={activeMenu?.id}
             catalog={translationCatalog}
             onFullMenuTranslated={applyFullMenuTranslation}
+            editorBasePath="/tenant-dashboard/menu/editor"
           />
 
           <DeliveryZonesPanel value={deliverySettings} onChange={setDeliverySettings} />
@@ -632,6 +639,17 @@ export default function TenantMenuSettingsPage() {
 
         <div className="rounded-2xl border border-zinc-200/70 bg-white p-3 shadow-soft md:sticky md:top-24 md:self-start">
           <div className="mb-2 text-xs font-semibold text-zinc-500">{t("tenantSettings.livePreview")}</div>
+          {previewSettings.languages?.enabled?.length > 1 ? (
+            <div className="mb-3 space-y-2">
+              <div className="text-[11px] font-medium text-zinc-500">{t("menuLanguages.previewLanguage")}</div>
+              <LocaleContentTabs
+                enabledLocales={previewSettings.languages.enabled}
+                activeLocale={previewLocale}
+                primaryLocale={previewSettings.languages.primary}
+                onChange={setPreviewLocale}
+              />
+            </div>
+          ) : null}
           <div className="mx-auto w-[min(100%,360px)] rounded-[2.7rem] border-[12px] border-zinc-800 bg-zinc-800 p-1.5 shadow-2xl">
             <div className="h-[680px] overflow-y-auto overflow-x-hidden rounded-[1.8rem] bg-white [scrollbar-gutter:stable]">
               {previewData ? (

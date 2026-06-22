@@ -42,6 +42,9 @@ export async function POST(request) {
   const targetLocales = (Array.isArray(body?.target_locales) ? body.target_locales : ["en", "ku"])
     .map(normalizeAppLocale)
     .filter((l) => l !== sourceLocale);
+  const itemFields = Array.isArray(body?.fields)
+    ? body.fields.map((f) => String(f)).filter(Boolean)
+    : null;
 
   if (!targetLocales.length) {
     return jsonError("No target locales.", 422);
@@ -70,15 +73,26 @@ export async function POST(request) {
               targetLocales,
               option_groups: body?.option_groups ?? [],
             })
-          : buildEntityTranslatePrompt({
-          sourceLocale,
-          targetLocales,
-          entity: {
-            name: String(body?.entity?.name ?? ""),
-            description: String(body?.entity?.description ?? ""),
-            contents: String(body?.entity?.contents ?? ""),
-          },
-        });
+          : scope === "item_field" || scope === "item"
+            ? buildEntityTranslatePrompt({
+                sourceLocale,
+                targetLocales,
+                entity: {
+                  name: String(body?.entity?.name ?? ""),
+                  description: String(body?.entity?.description ?? ""),
+                  contents: String(body?.entity?.contents ?? ""),
+                },
+                fields: scope === "item_field" ? itemFields : undefined,
+              })
+            : buildEntityTranslatePrompt({
+                sourceLocale,
+                targetLocales,
+                entity: {
+                  name: String(body?.entity?.name ?? ""),
+                  description: String(body?.entity?.description ?? ""),
+                  contents: String(body?.entity?.contents ?? ""),
+                },
+              });
 
   try {
     const { json } = await callGeminiWithResilience({

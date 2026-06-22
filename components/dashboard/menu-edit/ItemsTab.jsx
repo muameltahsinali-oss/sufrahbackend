@@ -28,9 +28,11 @@ import FloatingBulkBar from "./FloatingBulkBar";
 import ItemCatalogTable from "./ItemCatalogTable";
 import OptionGroupsBuilder from "../../../components/dashboard/OptionGroupsBuilder";
 import LocaleContentTabs from "../../../components/dashboard/LocaleContentTabs";
+import TranslationReferencePanel from "../../../components/dashboard/TranslationReferencePanel";
 import { translateMenuContent } from "../../../features/menu/menuTranslate.api";
 import {
   compactTranslationsForApi,
+  mergeIncomingTranslations,
   emptyTranslations,
   emptyNameTranslations,
   normalizeTranslations,
@@ -42,6 +44,9 @@ import {
   syncPrimaryIntoTranslations,
   syncPrimaryNameIntoTranslations,
   translationCoverage,
+  localeTranslationStatus,
+  localeNameStatus,
+  entityNeedsTranslation,
 } from "../../../lib/menu/translationsEditor";
 import VoiceMenuInputPanel from "../../../components/dashboard/VoiceMenuInputPanel";
 import AiCatalogReviewModal from "../../../components/dashboard/AiCatalogReviewModal";
@@ -277,6 +282,7 @@ export default function ItemsTab({ embedded = false }) {
   const [discountValue, setDiscountValue] = useState("");
   const [discountCategoryId, setDiscountCategoryId] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [translationFilter, setTranslationFilter] = useState("all");
   const [collapsedCategoryIds, setCollapsedCategoryIds] = useState(() => new Set());
 
   useEffect(() => {
@@ -326,6 +332,55 @@ export default function ItemsTab({ embedded = false }) {
     },
     [menuLanguages.enabled, menuLanguages.primary],
   );
+
+  const formatCategoryCoverageBadge = useCallback(
+    (entity) => {
+      const { missing } = translationCoverage(entity, menuLanguages.enabled, menuLanguages.primary, ["name"]);
+      if (!missing.length) return null;
+      return missing.map((loc) => loc.toUpperCase()).join(" · ");
+    },
+    [menuLanguages.enabled, menuLanguages.primary],
+  );
+
+  const itemMatchesTranslationFilter = useCallback(
+    (item) => {
+      if (menuLanguages.enabled.length < 2 || translationFilter === "all") return true;
+      if (translationFilter === "missing") {
+        return entityNeedsTranslation(item, menuLanguages.enabled, menuLanguages.primary);
+      }
+      const { missing } = translationCoverage(item, menuLanguages.enabled, menuLanguages.primary);
+      return missing.includes(translationFilter);
+    },
+    [menuLanguages.enabled, menuLanguages.primary, translationFilter],
+  );
+
+  const itemLocaleStatuses = useMemo(() => {
+    const merged = patchTranslationLocale(translations, contentLocale, { name, description, contents });
+    const statuses = {};
+    for (const loc of menuLanguages.enabled) {
+      statuses[loc] = localeTranslationStatus({ translations: merged }, loc, menuLanguages.primary);
+    }
+    return statuses;
+  }, [translations, contentLocale, name, description, contents, menuLanguages.enabled, menuLanguages.primary]);
+
+  const primaryReferenceFields = useMemo(() => {
+    const merged = patchTranslationLocale(translations, contentLocale, { name, description, contents });
+    return readTranslationFields(merged, menuLanguages.primary, { name, description, contents });
+  }, [translations, contentLocale, name, description, contents, menuLanguages.primary]);
+
+  const categoryLocaleStatuses = useMemo(() => {
+    const merged = patchNameTranslation(categoryTranslations, categoryContentLocale, categoryEditingName || categoryName);
+    const statuses = {};
+    for (const loc of menuLanguages.enabled) {
+      statuses[loc] = localeNameStatus({ translations: merged }, loc, menuLanguages.primary);
+    }
+    return statuses;
+  }, [categoryTranslations, categoryContentLocale, categoryEditingName, categoryName, menuLanguages.enabled, menuLanguages.primary]);
+
+  const categoryPrimaryName = useMemo(() => {
+    const merged = patchNameTranslation(categoryTranslations, categoryContentLocale, categoryEditingName || categoryName);
+    return readNameTranslation(merged, menuLanguages.primary, categoryEditingName || categoryName);
+  }, [categoryTranslations, categoryContentLocale, categoryEditingName, categoryName, menuLanguages.primary]);
 
   const categoryById = useMemo(() => {
     const map = new Map();
@@ -425,6 +480,96 @@ export default function ItemsTab({ embedded = false }) {
       pushToast({ title: t("menuLanguages.translating"), message: err?.message, variant: "danger" });
     } finally {
       setTranslatingItem(false);
+    }
+  }
+
+  async function translateItemField(field) {
+    const primary = menuLanguages.primary;
+    const targets = menuLanguages.enabled.filter((l) => l !== primary);
+    if (!targets.length || !field) return;
+    setTranslatingItem(true);
+    try {
+      const patched = patchTranslationLocale(translations, contentLocale, { name, description, contents });
+      const synced = syncPrimaryIntoTranslations(patched, { name, description, contents }, primary);
+      const source = readTranslationFields(synced, primary, { name, description, contents });
+      const data = await translateMenuContent({
+        scope: "item_field",
+        source_locale: primary,
+        target_locales: targets,
+        fields: [field],
+        entity: source,
+      });
+      const next = normalizeTranslations(synced);
+      for (const loc of targets) {
+        const val = data?.translations?.[loc]?.[field];
+        if (typeof val === "string" && val.trim()) {
+          next[loc] = { ...(next[loc] || {}), [field]: val };
+        }
+      }
+      setTranslations(next);
+      if (contentLocale !== primary) {
+        const fields = readTranslationFields(next, contentLocale, { name, description, contents });
+        if (field === "name" && fields.name) setName(fields.name);
+        if (field === "description" && fields.description != null) setDescription(fields.description);
+        if (field === "contents" && fields.contents != null) setContents(fields.contents);
+      }
+      pushToast({ title: t("menuLanguages.translateDone"), variant: "success" });
+    } catch (err) {
+      pushToast({ title: t("menuLanguages.translating"), message: err?.message, variant: "danger" });
+    } finally {
+      setTranslatingItem(false);
+    }
+  }
+
+  async function translateSelectedItems() {
+    const primary = menuLanguages.primary;
+    const targets = menuLanguages.enabled.filter((l) => l !== primary);
+    if (!targets.length || !selectedItemIds.size || !activeMenu?.id) return;
+    setBulkBusy(true);
+    try {
+      const selected = items.filter((it) => selectedItemIds.has(it.id));
+      for (const item of selected) {
+        const data = await translateMenuContent({
+          scope: "item",
+          source_locale: primary,
+          target_locales: targets,
+          entity: {
+            name: item.name,
+            description: item.description ?? "",
+            contents: item.contents ?? "",
+          },
+        });
+        const merged = mergeIncomingTranslations(item.translations, data?.translations, primary);
+        const payload = {
+          name: item.name,
+          description: item.description ?? "",
+          contents: item.contents ?? "",
+          translations: compactTranslationsForApi(merged),
+        };
+        if (item.optionGroups?.length) {
+          const ogData = await translateMenuContent({
+            scope: "option_groups",
+            source_locale: primary,
+            target_locales: targets,
+            option_groups: syncOptionGroupsPrimaryLocale(item.optionGroups, primary),
+          });
+          payload.option_groups = normalizeOptionGroupsForApi(
+            applyOptionGroupTranslations(item.optionGroups, ogData?.option_groups),
+          );
+        }
+        await menuApi.updateItem(activeMenu.id, item.id, payload);
+      }
+      await fetchMenu();
+      pushToast({
+        title: t("menuLanguages.translateDone"),
+        message: t("items.bulk.translateSelected"),
+        variant: "success",
+      });
+      exitSelectionMode();
+    } catch (err) {
+      pushToast({ title: t("menuLanguages.aiError"), message: err?.message, variant: "danger" });
+    } finally {
+      setBulkBusy(false);
     }
   }
 
@@ -696,14 +841,15 @@ export default function ItemsTab({ embedded = false }) {
   const normalizedSearch = searchQuery.trim().toLowerCase();
 
   const filteredCatalog = useMemo(() => {
-    if (!normalizedSearch) return grouped;
-
     function matchesItem(item) {
-      const haystack = [item.name, item.description, item.contents]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(normalizedSearch);
+      if (normalizedSearch) {
+        const haystack = [item.name, item.description, item.contents]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(normalizedSearch)) return false;
+      }
+      return itemMatchesTranslationFilter(item);
     }
 
     const groups = new Map();
@@ -713,7 +859,7 @@ export default function ItemsTab({ embedded = false }) {
     }
     const uncategorized = grouped.uncategorized.filter(matchesItem);
     return { groups, uncategorized };
-  }, [categories, grouped, normalizedSearch]);
+  }, [categories, grouped, normalizedSearch, itemMatchesTranslationFilter]);
 
   function toggleCategoryCollapsed(categoryId) {
     setCollapsedCategoryIds((prev) => {
@@ -1443,11 +1589,29 @@ export default function ItemsTab({ embedded = false }) {
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-sm font-semibold text-zinc-900">
-              {normalizedSearch ? t("items.toolbar.searchResults", { count: visibleItemCount }) : t("items.allItems")}
+              {normalizedSearch || translationFilter !== "all" ? t("items.toolbar.searchResults", { count: visibleItemCount }) : t("items.allItems")}
               <span className="ms-2 rounded-full border border-zinc-200/70 bg-white px-2 py-0.5 text-xs font-semibold text-zinc-700">
-                {normalizedSearch ? visibleItemCount : items.length}
+                {normalizedSearch || translationFilter !== "all" ? visibleItemCount : items.length}
               </span>
             </div>
+            {menuLanguages.enabled.length > 1 ? (
+              <select
+                value={translationFilter}
+                onChange={(e) => setTranslationFilter(e.target.value)}
+                className="h-9 rounded-lg border border-zinc-200 bg-white px-2 text-xs font-medium text-zinc-700"
+                aria-label={t("items.filter.translation.missing")}
+              >
+                <option value="all">{t("items.filter.translation.all")}</option>
+                <option value="missing">{t("items.filter.translation.missing")}</option>
+                {menuLanguages.enabled
+                  .filter((loc) => loc !== menuLanguages.primary)
+                  .map((loc) => (
+                    <option key={loc} value={loc}>
+                      {t("items.filter.translation.locale", { locale: loc.toUpperCase() })}
+                    </option>
+                  ))}
+              </select>
+            ) : null}
           </div>
         </CardHeader>
 
@@ -1562,7 +1726,14 @@ export default function ItemsTab({ embedded = false }) {
                         </label>
                         <div className="min-w-0">
                           <div className="truncate text-sm font-semibold text-zinc-900">{cat.name}</div>
-                          <div className="text-xs text-zinc-500">{t("preview.itemCount", { n: list.length })}</div>
+                          <div className="text-xs text-zinc-500">
+                            {t("preview.itemCount", { n: list.length })}
+                            {formatCategoryCoverageBadge(cat) ? (
+                              <span className="ms-2 font-medium text-amber-700">
+                                {t("items.translation.missing", { locales: formatCategoryCoverageBadge(cat) })}
+                              </span>
+                            ) : null}
+                          </div>
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
@@ -1628,6 +1799,7 @@ export default function ItemsTab({ embedded = false }) {
         busy={bulkBusy}
         onSelectAll={selectAllItems}
         onDeleteSelected={() => setDeleteSelectedOpen(true)}
+        onTranslateSelected={menuLanguages.enabled.length > 1 ? translateSelectedItems : undefined}
         onExit={exitSelectionMode}
       />
 
@@ -1720,13 +1892,35 @@ export default function ItemsTab({ embedded = false }) {
             enabledLocales={menuLanguages.enabled}
             activeLocale={contentLocale}
             primaryLocale={menuLanguages.primary}
+            localeStatuses={itemLocaleStatuses}
             onChange={switchContentLocale}
           />
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" size="sm" variant="secondary" onClick={translateCurrentItemWithAi} loading={translatingItem} disabled={translatingItem || menuLanguages.enabled.length < 2}>
               {t("menuLanguages.translateItem")}
             </Button>
+            {menuLanguages.enabled.length > 1 ? (
+              <>
+                <Button type="button" size="sm" variant="ghost" onClick={() => translateItemField("name")} disabled={translatingItem}>
+                  {t("translation.field.name")}
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => translateItemField("description")} disabled={translatingItem}>
+                  {t("translation.field.description")}
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => translateItemField("contents")} disabled={translatingItem}>
+                  {t("translation.field.contents")}
+                </Button>
+              </>
+            ) : null}
           </div>
+          {contentLocale !== menuLanguages.primary && menuLanguages.enabled.length > 1 ? (
+            <TranslationReferencePanel
+              primaryLocale={menuLanguages.primary}
+              name={primaryReferenceFields.name}
+              description={primaryReferenceFields.description}
+              contents={primaryReferenceFields.contents}
+            />
+          ) : null}
           <FloatingInput
             id={`${formId}-name`}
             label={t("common.name")}
@@ -1835,6 +2029,33 @@ export default function ItemsTab({ embedded = false }) {
               contentLocale={contentLocale}
               primaryLocale={menuLanguages.primary}
               enabledLocales={menuLanguages.enabled}
+              onTranslateGroup={async (groupIndex) => {
+                const primary = menuLanguages.primary;
+                const targets = menuLanguages.enabled.filter((l) => l !== primary);
+                if (!targets.length) return;
+                const group = optionGroups[groupIndex];
+                if (!group) return;
+                setTranslatingItem(true);
+                try {
+                  const ogData = await translateMenuContent({
+                    scope: "option_groups",
+                    source_locale: primary,
+                    target_locales: targets,
+                    option_groups: syncOptionGroupsPrimaryLocale([group], primary),
+                  });
+                  setOptionGroups((prev) => {
+                    const aiGroups = ogData?.option_groups;
+                    if (!Array.isArray(aiGroups) || !aiGroups.length) return prev;
+                    const patched = applyOptionGroupTranslations([prev[groupIndex]], aiGroups);
+                    return prev.map((g, i) => (i === groupIndex ? patched[0] : g));
+                  });
+                  pushToast({ title: t("menuLanguages.translateDone"), variant: "success" });
+                } catch (err) {
+                  pushToast({ title: t("menuLanguages.aiError"), message: err?.message, variant: "danger" });
+                } finally {
+                  setTranslatingItem(false);
+                }
+              }}
             />
             {optionGroupsError ? <div className="text-xs text-red-600">{optionGroupsError}</div> : null}
           </div>
@@ -1942,12 +2163,23 @@ export default function ItemsTab({ embedded = false }) {
       >
         <form onSubmit={createCategory} className="space-y-3">
           {menuLanguages.enabled.length > 1 ? (
-            <LocaleContentTabs
-              enabledLocales={menuLanguages.enabled}
-              activeLocale={categoryContentLocale}
-              primaryLocale={menuLanguages.primary}
-              onChange={switchCategoryContentLocale}
-            />
+            <>
+              <LocaleContentTabs
+                enabledLocales={menuLanguages.enabled}
+                activeLocale={categoryContentLocale}
+                primaryLocale={menuLanguages.primary}
+                localeStatuses={categoryLocaleStatuses}
+                onChange={switchCategoryContentLocale}
+              />
+              {categoryContentLocale !== menuLanguages.primary ? (
+                <TranslationReferencePanel
+                  primaryLocale={menuLanguages.primary}
+                  name={categoryPrimaryName}
+                  showDescription={false}
+                  showContents={false}
+                />
+              ) : null}
+            </>
           ) : null}
           <FloatingInput
             id={`${formId}-new-category`}
@@ -2007,6 +2239,7 @@ export default function ItemsTab({ embedded = false }) {
                 enabledLocales={menuLanguages.enabled}
                 activeLocale={categoryContentLocale}
                 primaryLocale={menuLanguages.primary}
+                localeStatuses={categoryLocaleStatuses}
                 onChange={switchCategoryContentLocale}
               />
               <Button
@@ -2019,6 +2252,14 @@ export default function ItemsTab({ embedded = false }) {
               >
                 {translatingCategory ? t("menuLanguages.translating") : t("menuLanguages.translateItem")}
               </Button>
+              {categoryContentLocale !== menuLanguages.primary ? (
+                <TranslationReferencePanel
+                  primaryLocale={menuLanguages.primary}
+                  name={categoryPrimaryName}
+                  showDescription={false}
+                  showContents={false}
+                />
+              ) : null}
             </>
           ) : null}
           <FloatingInput

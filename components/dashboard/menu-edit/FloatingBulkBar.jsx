@@ -9,6 +9,7 @@ export default function FloatingBulkBar({
   busy = false,
   onSelectAll,
   onDeleteSelected,
+  onTranslateSelected,
   onExit,
 }) {
   if (!open) return null;
@@ -23,6 +24,11 @@ export default function FloatingBulkBar({
           <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onSelectAll}>
             {t("items.bulk.selectAll")}
           </Button>
+          {selectedCount > 0 && onTranslateSelected ? (
+            <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={onTranslateSelected}>
+              {t("items.bulk.translateSelected")}
+            </Button>
+          ) : null}
           {selectedCount > 0 ? (
             <Button type="button" variant="danger" size="sm" disabled={busy} onClick={onDeleteSelected}>
               {t("items.bulk.deleteSelected")}

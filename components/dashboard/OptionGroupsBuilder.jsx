@@ -82,10 +82,12 @@ export default function OptionGroupsBuilder({
   contentLocale,
   primaryLocale = "ar",
   enabledLocales,
+  onTranslateGroup,
 }) {
   const { t } = useI18n();
   const groups = Array.isArray(value) ? value : [];
   const [advancedOpen, setAdvancedOpen] = useState(() => new Set());
+  const [translatingGroup, setTranslatingGroup] = useState(null);
   const multiLocale = Array.isArray(enabledLocales) && enabledLocales.length > 1;
   const activeLocale = contentLocale || primaryLocale;
 
@@ -267,9 +269,30 @@ export default function OptionGroupsBuilder({
                   placeholder={t("optionBuilder.groupNamePlaceholder")}
                 />
               </div>
-              <Button type="button" size="sm" variant="danger" onClick={() => removeGroup(groupIndex)}>
-                {t("optionBuilder.removeGroup")}
-              </Button>
+              <div className="flex shrink-0 flex-col gap-1">
+                {multiLocale && onTranslateGroup ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    loading={translatingGroup === groupIndex}
+                    disabled={translatingGroup !== null}
+                    onClick={async () => {
+                      setTranslatingGroup(groupIndex);
+                      try {
+                        await onTranslateGroup(groupIndex);
+                      } finally {
+                        setTranslatingGroup(null);
+                      }
+                    }}
+                  >
+                    {t("optionBuilder.translateGroup")}
+                  </Button>
+                ) : null}
+                <Button type="button" size="sm" variant="danger" onClick={() => removeGroup(groupIndex)}>
+                  {t("optionBuilder.removeGroup")}
+                </Button>
+              </div>
             </div>
 
             {isPreference && !isTextPreference ? (
