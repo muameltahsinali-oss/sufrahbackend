@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import QRCode from "qrcode";
 
 import { useMenuStore } from "../../../store/menuStore";
@@ -18,7 +18,9 @@ import ItemRow from "./ItemRow";
 
 export default function ShareTab({ embedded = false }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { t, locale } = useI18n();
+  const basePath = pathname?.startsWith("/tenant-dashboard") ? "/tenant-dashboard" : "/dashboard";
   const hydrated = useMenuContext((s) => s.hydrated);
   const activeMenu = useMenuContext((s) => s.activeMenu);
   const setActiveMenu = useMenuContext((s) => s.setActiveMenu);
@@ -29,8 +31,8 @@ export default function ShareTab({ embedded = false }) {
   }, [hydrate]);
 
   useEffect(() => {
-    if (hydrated && !activeMenu) router.replace("/dashboard");
-  }, [hydrated, activeMenu, router]);
+    if (hydrated && !activeMenu) router.replace(basePath);
+  }, [hydrated, activeMenu, router, basePath]);
 
   const currency = normalizeMenuSettings(
     activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {},
@@ -63,8 +65,15 @@ export default function ShareTab({ embedded = false }) {
   }, [activeMenu?.id]);
   const liveMenuUrl = useMemo(() => {
     if (!activeMenu?.slug || typeof window === "undefined") return "";
-    return `${window.location.origin}/${encodeURIComponent(String(activeMenu.slug))}`;
-  }, [activeMenu?.slug]);
+    const slug = encodeURIComponent(String(activeMenu.slug));
+    const base = `${window.location.origin}/${slug}`;
+    const isMallRest = Boolean(activeMenu?.is_mall_restaurant);
+    const mallSlug = activeMenu?.malls?.[0]?.slug;
+    if (isMallRest && mallSlug) {
+      return `${base}?mall=${encodeURIComponent(String(mallSlug))}&source=qr`;
+    }
+    return base;
+  }, [activeMenu?.slug, activeMenu?.is_mall_restaurant, activeMenu?.malls]);
 
   const { itemsByCategoryId, uncategorized } = useMemo(() => {
     const map = new Map();
@@ -248,7 +257,7 @@ export default function ShareTab({ embedded = false }) {
                 <button type="button" onClick={downloadPublishQr} className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">
                   {t("preview.downloadQr")}
                 </button>
-                <button type="button" onClick={() => router.push("/dashboard/menu/qr")} className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">
+                <button type="button" onClick={() => router.push(`${basePath}/menu/qr`)} className="inline-flex min-h-10 items-center justify-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50">
                   {t("preview.openQrPage")}
                 </button>
               </div>

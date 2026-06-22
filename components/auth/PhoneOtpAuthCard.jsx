@@ -30,6 +30,7 @@ function normalizeNextPath(nextPathRaw) {
   const value = typeof nextPathRaw === "string" ? nextPathRaw : "";
   if (
     value.startsWith("/dashboard") ||
+    value.startsWith("/tenant-dashboard") ||
     value.startsWith("/admin") ||
     value.startsWith("/rep") ||
     value.startsWith("/sales") ||
@@ -56,6 +57,7 @@ function resolvePostLoginPath(userRole, nextPath) {
     if (nextPath.startsWith("/dashboard")) return nextPath;
     return nextPath.startsWith("/rep") ? nextPath : "/rep";
   }
+  if (nextPath.startsWith("/tenant-dashboard")) return nextPath;
   return nextPath.startsWith("/dashboard") ? nextPath : DEFAULT_DASHBOARD_PATH;
 }
 
@@ -235,17 +237,23 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       let targetPath = resolvePostLoginPath(user?.role, nextPath);
 
       if (eligibleForAuthOnboarding && userId) {
-        let hasAnyMenus = false;
+        let menus = [];
         try {
           const menusJson = await api.get("/menus");
-          hasAnyMenus = Array.isArray(menusJson?.data) && menusJson.data.length > 0;
+          menus = Array.isArray(menusJson?.data) ? menusJson.data : [];
         } catch {
           // If menus check fails, keep default dashboard route.
         }
+        const hasAnyMenus = menus.length > 0;
+        const mallMenus = menus.filter((m) => Boolean(m?.is_mall_restaurant));
+        const isMallOnlyOwner = hasAnyMenus && mallMenus.length > 0 && mallMenus.length === menus.length;
+
         const shouldRouteToAuthOnboarding = !hasAnyMenus;
         setAuthOnboardingCompletedFor(userId, !shouldRouteToAuthOnboarding);
         if (shouldRouteToAuthOnboarding) {
           targetPath = "/auth/onboarding";
+        } else if (isMallOnlyOwner) {
+          targetPath = nextPath.startsWith("/tenant-dashboard") ? nextPath : "/tenant-dashboard";
         }
       } else if (userId) {
         // Roles outside owner path bypass onboarding gate.

@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import { menuApi } from "../../../features/menu/menu.api";
 import { Modal } from "../../../components/ui/Modal";
 import { Button } from "../../../components/ui/Button";
+import { useI18n } from "../../../lib/i18n/useI18n";
 
 export default function MallRestaurantsPage() {
+  const { t } = useI18n();
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -34,7 +36,7 @@ export default function MallRestaurantsPage() {
       })
       .catch(err => {
         console.error(err);
-        setError("Failed to load restaurants. Make sure you have an active subscription.");
+        setError(t("mallDash.restaurants.loadError"));
         setLoading(false);
       });
   };
@@ -287,6 +289,13 @@ export default function MallRestaurantsPage() {
                             className="text-xs font-semibold text-green-600 hover:text-green-800 transition"
                           >
                             Reactivate
+                          </button>
+                        ) : status === "pending" ? (
+                          <button
+                            onClick={() => handleStatusChange(item.id, "active")}
+                            className="text-xs font-semibold text-green-600 hover:text-green-800 transition"
+                          >
+                            Activate
                           </button>
                         ) : null}
                         <button

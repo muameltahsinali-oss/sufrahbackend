@@ -6,7 +6,7 @@ export default function TenantOrdersPage() {
   return (
     <OrdersWorkspace
       settingsHref="/tenant-dashboard/menu/settings"
-      qrHref="/dashboard/menu/qr"
+      qrHref="/tenant-dashboard/menu/qr"
     />
   );
 }

@@ -7,10 +7,13 @@ import { Card, CardContent } from "../ui/Card";
 
 /**
  * Full-screen paywall when subscription is expired (post-trial hard block).
+ *
+ * @param {{ reason?: string, billingHref?: string, variant?: 'restaurant'|'mall' }} props
  */
-export default function SubscriptionPaywall({ reason = "expired" }) {
+export default function SubscriptionPaywall({ reason = "expired", billingHref = "/dashboard/billing", variant = "restaurant" }) {
   const { isAr } = useI18n();
   const isExpired = reason === "expired";
+  const isMall = variant === "mall";
 
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-6">
@@ -30,11 +33,15 @@ export default function SubscriptionPaywall({ reason = "expired" }) {
           </h1>
           <p className="text-sm text-zinc-600 leading-relaxed">
             {isAr
-              ? "اشترك في Starter أو Growth لتفعيل لوحة التحكم والقائمة العامة. بدون اشتراك، القائمة غير متاحة للزبائن."
-              : "Subscribe to Starter or Growth to unlock your dashboard and public menu. Without an active plan, your menu is offline for customers."}
+              ? isMall
+                ? "اشترك في خطة المول لتفعيل لوحة التحكم وصفحة المول العامة. بدون اشتراك، المول غير متاح للزوار."
+                : "اشترك في Starter أو Growth لتفعيل لوحة التحكم والقائمة العامة. بدون اشتراك، القائمة غير متاحة للزبائن."
+              : isMall
+                ? "Subscribe to a mall plan to unlock your dashboard and public mall page. Without an active plan, your mall is offline for visitors."
+                : "Subscribe to Starter or Growth to unlock your dashboard and public menu. Without an active plan, your menu is offline for customers."}
           </p>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center pt-2">
-            <Link href="/dashboard/billing">
+            <Link href={billingHref}>
               <Button type="button" className="w-full sm:w-auto">
                 {isAr ? "اختر خطة وادفع" : "Choose a plan"}
               </Button>

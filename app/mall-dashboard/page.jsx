@@ -29,8 +29,8 @@ function KpiCard({ label, value, icon, trend, trendLabel, accent = "brand" }) {
 function MallQrCard({ mallSlug, mallName }) {
   const [qrUrl, setQrUrl] = useState("");
   const publicUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/mall/${mallSlug}`
-    : `/mall/${mallSlug}`;
+    ? `${window.location.origin}/mall/${mallSlug}?source=qr`
+    : `/mall/${mallSlug}?source=qr`;
 
   useEffect(() => {
     if (mallSlug) {

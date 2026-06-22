@@ -17,8 +17,8 @@ import {
   subscriptionPatchFromApiUser,
   trialDaysLeft,
 } from "../../lib/permissions";
-import { filterAssignablePlans } from "../../lib/saas/planTiers";
-import { TRIAL_DAYS } from "../../lib/saas/planContract";
+import { filterAssignablePlans, filterMallPlans, effectiveMallPlanSlug } from "../../lib/saas/planTiers";
+import { TRIAL_DAYS, MALL_PLAN_LIMITS, mallPlanLabel } from "../../lib/saas/planContract";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { formatAdminMinorUnits } from "../../lib/currencyFormat";
 import { setAuthUser } from "../../lib/authSession";
@@ -187,7 +187,9 @@ export default function BillingWorkspace({ audience, returnPath }) {
         const res = await billingApi.listPlans();
         const list = res?.data ?? [];
         const filtered =
-          audience === "owner" ? filterAssignablePlans(Array.isArray(list) ? list : []) : list;
+          audience === "owner"
+            ? filterAssignablePlans(Array.isArray(list) ? list : [])
+            : filterMallPlans(Array.isArray(list) ? list : []);
         if (!cancelled) setPlans(Array.isArray(filtered) ? filtered : []);
       } catch (e) {
         if (!cancelled) {
@@ -242,27 +244,47 @@ export default function BillingWorkspace({ audience, returnPath }) {
     }
   }
 
-  const current = String(user?.plan || "starter").toLowerCase();
+  const isMallAudience = audience === "mall_owner";
+  const current = isMallAudience
+    ? effectiveMallPlanSlug(user)
+    : String(user?.plan || "starter").toLowerCase();
   const eff = effectivePlan(user);
+  const mallLimits = MALL_PLAN_LIMITS[current] || MALL_PLAN_LIMITS.mall_basic;
   const limits = PLAN_LIMITS[eff] || PLAN_LIMITS.starter;
   const loc = locale === "ar" ? "ar" : "en";
   const trialing = isTrialing(user);
   const daysLeft = trialDaysLeft(user);
   const entitled = isEntitled(user);
-  const limitMenus =
-    Number(limits.maxMenus) >= 999
+  const formatLimit = (n) =>
+    Number(n) >= 999 ? (isAr ? "غير محدود" : "Unlimited") : String(n ?? 0);
+  const limitMenus = isMallAudience
+    ? formatLimit(mallLimits.maxRestaurants)
+    : Number(limits.maxMenus) >= 999
       ? isAr
         ? "غير محدود"
         : "Unlimited"
       : String(limits.maxMenus ?? 1);
-  const limitItems = Number(limits.maxItems) || 0;
-  const limitTemplates = Array.isArray(limits.templates)
-    ? String(limits.templates.length)
-    : eff === "growth"
-      ? isAr
-        ? "الكل"
-        : "All"
-      : "—";
+  const limitItems = isMallAudience
+    ? formatLimit(mallLimits.maxPromotions)
+    : Number(limits.maxItems) || 0;
+  const limitTemplates = isMallAudience
+    ? formatLimit(mallLimits.maxCategories)
+    : Array.isArray(limits.templates)
+      ? String(limits.templates.length)
+      : eff === "growth"
+        ? isAr
+          ? "الكل"
+          : "All"
+        : "—";
+  const limitsText = isMallAudience
+    ? isAr
+      ? `الحدود: ${limitMenus} مطعم، ${limitItems} عرض، ${limitTemplates} تصنيف.`
+      : `Limits: ${limitMenus} restaurants, ${limitItems} promotions, ${limitTemplates} categories.`
+    : t("billing.limits", {
+        menus: limitMenus,
+        items: Number(limitItems).toLocaleString(loc === "ar" ? "ar-IQ" : "en-US"),
+        templates: limitTemplates,
+      });
 
   const displayPlans = useMemo(() => {
     return plans.map((plan) => {
@@ -276,11 +298,11 @@ export default function BillingWorkspace({ audience, returnPath }) {
         name: plan.name,
         price: formatAdminMinorUnits(priceMinor, plan.currency || "IQD", loc),
         purchasable: priceMinor > 0,
-        highlight: slug === "growth",
+        highlight: isMallAudience ? slug === "mall_pro" : slug === "growth",
         interval,
       };
     });
-  }, [plans, loc]);
+  }, [plans, loc, isMallAudience]);
 
   const subscriptionStatus = String(user?.subscription_status || "active");
 
@@ -299,16 +321,12 @@ export default function BillingWorkspace({ audience, returnPath }) {
             <div className="border-b border-zinc-100 p-5 sm:p-6 lg:border-b-0 lg:border-e">
               <div className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("billing.current")}</div>
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <span className="text-2xl font-bold text-zinc-900">{hydrated ? planLabel(current) : "—"}</span>
+                <span className="text-2xl font-bold text-zinc-900">
+                  {hydrated ? (isMallAudience ? mallPlanLabel(current, isAr) : planLabel(current)) : "—"}
+                </span>
                 <StatusPill tone={entitled ? "emerald" : trialing ? "sky" : "amber"}>{subscriptionStatus}</StatusPill>
               </div>
-              <p className="mt-3 text-sm text-zinc-600">
-                {t("billing.limits", {
-                  menus: limitMenus,
-                  items: Number(limitItems).toLocaleString(loc === "ar" ? "ar-IQ" : "en-US"),
-                  templates: limitTemplates,
-                })}
-              </p>
+              <p className="mt-3 text-sm text-zinc-600">{limitsText}</p>
             </div>
             <div className="flex flex-col justify-center gap-2 bg-zinc-50/80 p-5 sm:p-6">
               {expiredReason && !entitled ? (
@@ -332,9 +350,13 @@ export default function BillingWorkspace({ audience, returnPath }) {
 
       {expiredReason && !entitled ? (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950">
-          {isAr
-            ? `انتهت تجربة ${TRIAL_DAYS} يوم. اختر Starter أو Growth أدناه لتفعيل لوحة التحكم والقائمة العامة.`
-            : `Your ${TRIAL_DAYS}-day trial has ended. Choose Starter or Growth below to restore your dashboard and public menu.`}
+          {isMallAudience
+            ? isAr
+              ? `انتهت تجربة ${TRIAL_DAYS} يوم. اختر خطة المول (أساسي / احترافي / مؤسسات) أدناه لتفعيل لوحة المول.`
+              : `Your ${TRIAL_DAYS}-day trial has ended. Choose a mall plan (Basic / Pro / Enterprise) below to restore your mall dashboard.`
+            : isAr
+              ? `انتهت تجربة ${TRIAL_DAYS} يوم. اختر Starter أو Growth أدناه لتفعيل لوحة التحكم والقائمة العامة.`
+              : `Your ${TRIAL_DAYS}-day trial has ended. Choose Starter or Growth below to restore your dashboard and public menu.`}
         </div>
       ) : null}
 

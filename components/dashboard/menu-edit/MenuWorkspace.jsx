@@ -24,7 +24,11 @@ export default function MenuWorkspace() {
 
   useEffect(() => {
     if (rawTab === "design") {
-      router.replace(`${basePath}/menu/appearance`, { scroll: false });
+      const isTenant = basePath.startsWith("/tenant-dashboard");
+      router.replace(
+        isTenant ? `${basePath}/menu/settings` : `${basePath}/menu/appearance`,
+        { scroll: false },
+      );
       return;
     }
     if (!TAB_IDS.includes(rawTab)) {

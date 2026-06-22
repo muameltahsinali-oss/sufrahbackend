@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../store/menuContext";
 import { menuApi } from "../../features/menu/menu.api";
@@ -29,6 +29,10 @@ function TenantDashboardLayoutInner({ children }) {
 
   const [menus, setMenus] = useState([]);
   const [menusLoaded, setMenusLoaded] = useState(false);
+  const mallMenus = useMemo(
+    () => menus.filter((m) => Boolean(m.is_mall_restaurant)),
+    [menus],
+  );
 
   useEffect(() => {
     hydrate();
@@ -58,22 +62,23 @@ function TenantDashboardLayoutInner({ children }) {
     if (!menusLoaded) return;
 
     if (activeMenu?.id) {
-      const owned = menus.some((m) => String(m.id) === String(activeMenu.id));
+      const owned = mallMenus.some((m) => String(m.id) === String(activeMenu.id));
       if (!owned) {
-        clearActiveMenu();
+        if (mallMenus.length > 0) {
+          setActiveMenu(mallMenus[0]);
+        } else {
+          clearActiveMenu();
+        }
         return;
       }
     }
 
-    if (menus.length > 0 && !activeMenu?.id) {
-      const mallMenus = menus.filter((m) => Boolean(m.is_mall_restaurant));
-      if (mallMenus.length > 0) {
-        setActiveMenu(mallMenus[0]);
-      } else {
-        router.replace("/dashboard");
-      }
+    if (mallMenus.length > 0 && !activeMenu?.id) {
+      setActiveMenu(mallMenus[0]);
+    } else if (menusLoaded && mallMenus.length === 0) {
+      router.replace("/dashboard");
     }
-  }, [menusLoaded, menus, activeMenu, setActiveMenu, clearActiveMenu, router]);
+  }, [menusLoaded, menus, mallMenus, activeMenu, setActiveMenu, clearActiveMenu, router]);
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -95,7 +100,7 @@ function TenantDashboardLayoutInner({ children }) {
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-4">
           <TenantSidebar
-            menus={menus}
+            menus={mallMenus}
             activeMenu={activeMenu}
             onSwitchMenu={setActiveMenu}
             t={t}
@@ -171,7 +176,7 @@ function TenantDashboardLayoutInner({ children }) {
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-4">
               <TenantSidebar
-                menus={menus}
+                menus={mallMenus}
                 activeMenu={activeMenu}
                 onSwitchMenu={(m) => {
                   setActiveMenu(m);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useMenuContext } from "../../../../store/menuContext";
 import { useUserPlanStore } from "../../../../store/userPlanStore";
 import { menuApi } from "../../../../features/menu/menu.api";
@@ -80,6 +80,7 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes, mall = null
 
 export default function TenantMenuSettingsPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { t } = useI18n();
   const pushToast = useToastStore((s) => s.push);
   const hydrated = useMenuContext((s) => s.hydrated);
@@ -402,6 +403,22 @@ export default function TenantMenuSettingsPage() {
           {error}
         </div>
       ) : null}
+
+      <div className="space-y-3">
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+          <p className="font-semibold text-indigo-950">{t("tenantSettings.mallPolicies")}</p>
+          <p className="mt-1 text-indigo-800">{t("tenantSettings.mallPoliciesBody")}</p>
+        </div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="font-semibold text-amber-950">{t("tenantSettings.templateStyle")}</p>
+          <p className="mt-1 text-amber-800">{t("tenantSettings.templateLocked")}</p>
+        </div>
+        {searchParams.get("templateLocked") === "1" ? (
+          <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+            {t("tenantSettings.appearanceRedirect")}
+          </div>
+        ) : null}
+      </div>
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,_0.9fr)_22rem] xl:grid-cols-[minmax(0,_0.85fr)_24rem]">
         <form onSubmit={onSubmit} className="min-w-0 max-w-xl space-y-6">

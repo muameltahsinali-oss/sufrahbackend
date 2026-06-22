@@ -8,6 +8,10 @@ import { BrandLogo } from "../../components/ui/BrandLogo";
 import { getAuthUser, setAuthUser } from "../../lib/authSession";
 import AyanFloatingButton from "../../components/support/AyanFloatingButton";
 import { useIsAuthenticated } from "../../lib/hooks/useIsAuthenticated";
+import { useUserPlanStore } from "../../store/userPlanStore";
+import { isEntitled, subscriptionPatchFromApiUser } from "../../lib/permissions";
+import SubscriptionPaywall from "../../components/subscription/SubscriptionPaywall";
+import { useI18n } from "../../lib/i18n/useI18n";
 
 function NavIcon({ name }) {
   if (name === "overview")
@@ -93,9 +97,23 @@ function NavIcon({ name }) {
 export default function MallDashboardLayout({ children }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t, isAr } = useI18n();
   const authed = useIsAuthenticated();
   const [user, setUser] = useState(() => (typeof window !== "undefined" ? getAuthUser() : null));
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const planUser = useUserPlanStore((s) => s.user);
+  const hydratePlan = useUserPlanStore((s) => s.hydrate);
+  const setFromApiUser = useUserPlanStore((s) => s.setFromApiUser);
+  const planHydrated = useUserPlanStore((s) => s.hydrated);
+
+  const isBillingRoute =
+    pathname === "/mall-dashboard/billing" || pathname.startsWith("/mall-dashboard/billing/");
+  const subscriptionBlocked =
+    authed && planHydrated && planUser && user?.role === "mall_owner" && !isEntitled(planUser);
+
+  useEffect(() => {
+    hydratePlan();
+  }, [hydratePlan]);
 
   useEffect(() => {
     if (!authed) {
@@ -105,9 +123,12 @@ export default function MallDashboardLayout({ children }) {
 
     menuApi.getMe().then(async (res) => {
         if (res?.data?.user) {
-          setAuthUser(res.data.user);
-          setUser(res.data.user);
-          if (res.data.user.role !== "mall_owner") {
+          const apiUser = res.data.user;
+          const patch = subscriptionPatchFromApiUser(apiUser);
+          setAuthUser({ ...apiUser, ...patch });
+          setFromApiUser(apiUser);
+          setUser(apiUser);
+          if (apiUser.role !== "mall_owner") {
             router.replace("/dashboard");
             return;
           }
@@ -123,21 +144,30 @@ export default function MallDashboardLayout({ children }) {
           }
         }
       }).catch(() => {});
-  }, [authed, router, pathname]);
+  }, [authed, router, pathname, setFromApiUser]);
+
+  useEffect(() => {
+    if (!authed || !planHydrated) return;
+    if (user?.role !== "mall_owner") return;
+    if (isBillingRoute) return;
+    if (!isEntitled(planUser)) {
+      router.replace("/mall-dashboard/billing?reason=expired");
+    }
+  }, [authed, planHydrated, user?.role, isBillingRoute, planUser, router]);
 
   if (!authed) return null;
 
   const links = [
-    { href: "/mall-dashboard", label: "Overview", icon: "overview" },
-    { href: "/mall-dashboard/restaurants", label: "Restaurants", icon: "restaurants" },
-    { href: "/mall-dashboard/categories", label: "Categories", icon: "categories" },
-    { href: "/mall-dashboard/announcements", label: "Announcements", icon: "announcements" },
-    { href: "/mall-dashboard/promotions", label: "Promotions", icon: "promotions" },
-    { href: "/mall-dashboard/analytics", label: "Analytics", icon: "analytics" },
-    { href: "/mall-dashboard/billing", label: "Billing", icon: "card" },
-    { href: "/mall-dashboard/settings", label: "Settings", icon: "settings" },
-    { href: "/mall-dashboard/qr", label: "Mall QR", icon: "qr" },
-    { href: "/mall-dashboard/support", label: "Support", icon: "help" },
+    { href: "/mall-dashboard", labelKey: "mallDash.nav.overview", icon: "overview" },
+    { href: "/mall-dashboard/restaurants", labelKey: "mallDash.nav.restaurants", icon: "restaurants" },
+    { href: "/mall-dashboard/categories", labelKey: "mallDash.nav.categories", icon: "categories" },
+    { href: "/mall-dashboard/announcements", labelKey: "mallDash.nav.announcements", icon: "announcements" },
+    { href: "/mall-dashboard/promotions", labelKey: "mallDash.nav.promotions", icon: "promotions" },
+    { href: "/mall-dashboard/analytics", labelKey: "mallDash.nav.analytics", icon: "analytics" },
+    { href: "/mall-dashboard/billing", labelKey: "mallDash.nav.billing", icon: "card" },
+    { href: "/mall-dashboard/settings", labelKey: "mallDash.nav.settings", icon: "settings" },
+    { href: "/mall-dashboard/qr", labelKey: "mallDash.nav.qr", icon: "qr" },
+    { href: "/mall-dashboard/support", labelKey: "mallDash.nav.support", icon: "help" },
   ];
 
   const isActive = (href) => {
@@ -150,7 +180,7 @@ export default function MallDashboardLayout({ children }) {
     : "M";
 
   return (
-    <div className="flex min-h-screen bg-paper text-ink" dir="ltr">
+    <div className="flex min-h-screen bg-paper text-ink" dir={isAr ? "rtl" : "ltr"}>
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -170,7 +200,7 @@ export default function MallDashboardLayout({ children }) {
           <BrandLogo className="h-7 w-auto" />
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-graphite">
-              Mall Admin
+              {t("mallDash.brand")}
             </p>
           </div>
         </div>
@@ -178,7 +208,7 @@ export default function MallDashboardLayout({ children }) {
         {/* Nav */}
         <nav className="flex-1 overflow-y-auto px-3 py-4">
           <div className="space-y-0.5">
-            {links.map(({ href, label, icon }) => {
+            {links.map(({ href, labelKey, icon }) => {
               const active = isActive(href);
               return (
                 <Link
@@ -192,20 +222,10 @@ export default function MallDashboardLayout({ children }) {
                   }`}
                 >
                   <NavIcon name={icon} />
-                  {label}
+                  {t(labelKey)}
                 </Link>
               );
             })}
-          </div>
-
-          <div className="mt-6 border-t border-black/8 pt-4 space-y-0.5">
-            <Link
-              href="/mall-dashboard/restaurants"
-              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-graphite hover:bg-black/5 hover:text-ink transition-all"
-            >
-              <NavIcon name="restaurants" />
-              إدارة المطاعم
-            </Link>
           </div>
         </nav>
 
@@ -216,7 +236,7 @@ export default function MallDashboardLayout({ children }) {
               {initials}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-ink">{user?.name || "Mall Owner"}</p>
+              <p className="truncate text-sm font-semibold text-ink">{user?.name || t("mallDash.defaultUser")}</p>
               <p className="truncate text-xs text-graphite">{user?.phone || user?.email || ""}</p>
             </div>
           </div>
@@ -224,7 +244,7 @@ export default function MallDashboardLayout({ children }) {
             onClick={() => router.push("/auth/logout")}
             className="mt-3 w-full rounded-xl border border-black/8 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-all"
           >
-            Sign Out
+            {t("mallDash.signOut")}
           </button>
         </div>
       </aside>
@@ -244,13 +264,21 @@ export default function MallDashboardLayout({ children }) {
           </button>
           <div className="flex-1">
             <p className="text-sm font-semibold text-ink">
-              {links.find(l => isActive(l.href))?.label || "Mall Dashboard"}
+              {t(links.find((l) => isActive(l.href))?.labelKey || "mallDash.nav.overview")}
             </p>
           </div>
         </header>
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-8">
-          {children}
+          {subscriptionBlocked && !isBillingRoute ? (
+            <SubscriptionPaywall
+              reason="expired"
+              billingHref="/mall-dashboard/billing"
+              variant="mall"
+            />
+          ) : (
+            children
+          )}
         </main>
       </div>
       <AyanFloatingButton audience="mall" menuId={null} />
