@@ -30,13 +30,6 @@ export default function MallRestaurantCard({
   const status = operatingStatusLabel(menu);
   const initials = menu?.name ? String(menu.name).substring(0, 2) : "NA";
 
-  const statusColor =
-    status?.tone === "open"
-      ? "text-emerald-300"
-      : status?.tone === "soon"
-        ? "text-amber-300"
-        : "text-white/70";
-
   if (variant === "row") {
     const thumb = cover || logo;
     return (
@@ -51,23 +44,18 @@ export default function MallRestaurantCard({
           ) : (
             <span className="flex h-full w-full items-center justify-center text-xs font-bold text-slate-400">{initials}</span>
           )}
-          {logo && cover ? (
-            <div className="absolute bottom-0.5 right-0.5 h-6 w-6 overflow-hidden rounded-md border border-white bg-white shadow-sm">
-              <img src={logo} alt="" className="h-full w-full object-cover" />
-            </div>
-          ) : null}
           {status?.tone === "open" ? (
-            <span className="absolute left-0.5 top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
+            <span className="absolute start-0.5 top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
           ) : null}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 text-start">
           <div className="flex items-center gap-1.5">
             <p className="truncate text-sm font-bold text-slate-900">{menu.name}</p>
             {isSponsored ? (
-              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">{t("mall.public.sponsored")}</span>
+              <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">{t("mall.public.sponsored")}</span>
             ) : null}
             {isPopular ? (
-              <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-[9px] font-bold text-brand">{t("mall.public.popular")}</span>
+              <span className="shrink-0 rounded-full bg-brand/10 px-1.5 py-0.5 text-[9px] font-bold text-brand">{t("mall.public.popular")}</span>
             ) : null}
           </div>
           {status ? (
@@ -87,10 +75,10 @@ export default function MallRestaurantCard({
     <Link
       href={`/${menu.slug}?mall=${mallSlug}`}
       onClick={onClick}
-      className="group block"
+      className="group block h-full"
     >
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-        <div className="relative aspect-[4/3] bg-gradient-to-br from-slate-100 to-slate-200">
+      <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+        <div className="relative aspect-[4/3] shrink-0 bg-gradient-to-br from-slate-100 to-slate-200">
           {cover ? (
             <img
               src={cover}
@@ -98,7 +86,7 @@ export default function MallRestaurantCard({
               className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
             />
           ) : logo ? (
-            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-6">
+            <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-5">
               <img src={logo} alt={menu.name} className="max-h-full max-w-full object-contain drop-shadow-sm" />
             </div>
           ) : (
@@ -106,35 +94,45 @@ export default function MallRestaurantCard({
               {initials}
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
-
-          {logo && cover ? (
-            <div className="absolute bottom-2 right-2 h-9 w-9 overflow-hidden rounded-xl border-2 border-white bg-white shadow-md">
-              <img src={logo} alt="" className="h-full w-full object-cover" />
-            </div>
-          ) : null}
 
           {isFeatured ? (
-            <span className="absolute left-2 top-2 inline-flex items-center gap-0.5 rounded-full bg-brand px-2 py-0.5 text-[9px] font-bold text-white shadow">
+            <span className="absolute start-2 top-2 inline-flex items-center gap-0.5 rounded-full bg-brand px-2 py-0.5 text-[9px] font-bold text-white shadow">
               <Sparkles className="h-3 w-3" />
               {t("mall.public.featured")}
             </span>
           ) : null}
           {isSponsored ? (
-            <span className="absolute right-2 top-2 rounded-full bg-amber-500 px-2 py-0.5 text-[9px] font-bold text-white shadow">
+            <span className="absolute end-2 top-2 rounded-full bg-amber-500 px-2 py-0.5 text-[9px] font-bold text-white shadow">
               {t("mall.public.sponsored")}
             </span>
           ) : null}
           {isPopular && !isFeatured ? (
-            <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[9px] font-bold text-slate-800 shadow">
+            <span className="absolute start-2 top-2 rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-bold text-slate-800 shadow">
               {t("mall.public.popular")}
             </span>
           ) : null}
+        </div>
 
-          <div className="absolute inset-x-0 bottom-0 p-3">
-            <p className="truncate text-sm font-extrabold text-white drop-shadow-sm">{menu.name}</p>
+        <div className="flex min-h-[4.25rem] items-center gap-2.5 border-t border-slate-100 p-2.5">
+          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
+            {logo ? (
+              <img src={logo} alt="" className="h-full w-full object-contain p-0.5" />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center text-[10px] font-bold text-slate-400">
+                {initials}
+              </span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1 text-start">
+            <p className="line-clamp-2 text-[13px] font-extrabold leading-snug text-slate-900">
+              {menu.name}
+            </p>
             {status ? (
-              <p className={`mt-0.5 text-[10px] font-semibold ${statusColor}`}>{status.text}</p>
+              <p className={`mt-0.5 truncate text-[10px] font-semibold ${
+                status.tone === "open" ? "text-emerald-600" : status.tone === "soon" ? "text-amber-600" : "text-slate-400"
+              }`}>
+                {status.text}
+              </p>
             ) : null}
           </div>
         </div>
