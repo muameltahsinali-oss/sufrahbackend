@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyBearerFromRequest } from "../../../../lib/api/serverAuth";
-import { callGeminiWithResilience } from "../../../../lib/ai/geminiClient";
+import { callGeminiWithResilience, getDefaultGeminiBaseUrl } from "../../../../lib/ai/geminiClient";
 import {
   buildEntityTranslatePrompt,
   buildCategoryTranslatePrompt,
@@ -47,6 +47,9 @@ export async function POST(request) {
     return jsonError("No target locales.", 422);
   }
 
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return jsonError("Server is missing GEMINI_API_KEY.", 500);
+
   const prompt =
     scope === "full_menu"
       ? buildMenuTranslatePrompt({
@@ -79,9 +82,11 @@ export async function POST(request) {
 
   try {
     const { json } = await callGeminiWithResilience({
+      apiKey,
       model: process.env.GEMINI_MODEL || "gemini-2.0-flash",
+      baseUrl: getDefaultGeminiBaseUrl(),
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: "application/json" },
+      temperature: 0.2,
     });
     const text = extractGeminiText(json);
     if (!text) return jsonError("Empty AI response.", 502);

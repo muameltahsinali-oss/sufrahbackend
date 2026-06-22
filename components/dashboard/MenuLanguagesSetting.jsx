@@ -321,7 +321,7 @@ export default function MenuLanguagesSetting({ value, onChange, className, onFul
                       ? `${t("cat.name")} #${err.id}`
                       : err.type === "item"
                         ? `${t("common.item")} #${err.id}`
-                        : t("menuLanguages.translating")}
+                        : t("menuLanguages.aiError")}
                     {err.message ? `: ${err.message}` : ""}
                   </li>
                 ))}
