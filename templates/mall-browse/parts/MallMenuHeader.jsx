@@ -8,13 +8,13 @@ import { useI18n } from "../../../lib/i18n/useI18n";
 
 export default function MallMenuHeader({ menu, settings, mallSlug, onSearchClick }) {
   const router = useRouter();
-  const { dir } = useI18n();
+  const { dir, t } = useI18n();
 
   const logo = resolveAssetUrl(settings?.logo || menu?.settings?.logo);
   const cover = resolveAssetUrl(
     menu?.cover_image || menu?.cover || settings?.cover || settings?.cover_image,
   );
-  const status = operatingStatusLabel(menu);
+  const status = operatingStatusLabel(menu, t);
   const initials = menu?.name ? String(menu.name).substring(0, 2) : "NA";
 
   const statusClasses =

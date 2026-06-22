@@ -27,7 +27,7 @@ export default function MallRestaurantCard({
 }) {
   const { t } = useI18n();
   const { logo, cover } = getMenuBrandAssets(menu);
-  const status = operatingStatusLabel(menu);
+  const status = operatingStatusLabel(menu, t);
   const initials = menu?.name ? String(menu.name).substring(0, 2) : "NA";
 
   if (variant === "row") {
