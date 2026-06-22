@@ -1,128 +1,145 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { menuApi } from "../../features/menu/menu.api";
+import { useI18n } from "../../lib/i18n/useI18n";
+import { normalizeMallUsage } from "../../lib/mall/mallUsage";
+import MallPageHeader from "../../components/mall-dashboard/MallPageHeader";
+import MallKpiCard from "../../components/mall-dashboard/MallKpiCard";
+import MallSetupChecklist from "../../components/mall-dashboard/MallSetupChecklist";
+import MallAttentionAlerts from "../../components/mall-dashboard/MallAttentionAlerts";
+import { cn } from "../../components/ui/cn";
 
-function KpiCard({ label, value, icon, trend, trendLabel, accent = "brand" }) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-black/8 bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-graphite">
-            {label}
-          </p>
-          <p className="mt-2 text-3xl font-bold tabular-nums text-ink">{value}</p>
-          {trendLabel && (
-            <p className={`mt-1 text-xs font-medium ${trend === "up" ? "text-emerald-600" : trend === "down" ? "text-rose-500" : "text-graphite"}`}>
-              {trend === "up" ? "↑" : trend === "down" ? "↓" : ""} {trendLabel}
-            </p>
-          )}
-        </div>
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-xl">
-          {icon}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MallQrCard({ mallSlug, mallName }) {
-  const [qrUrl, setQrUrl] = useState("");
-  const publicUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/mall/${mallSlug}?source=qr`
-    : `/mall/${mallSlug}?source=qr`;
-
-  useEffect(() => {
-    if (mallSlug) {
-      import("qrcode").then((QRCode) => {
-        QRCode.default.toDataURL(publicUrl, {
-          width: 512,
-          margin: 2,
-          color: {
-            dark: "#1e1b4b", // Deep indigo
-            light: "#ffffff",
-          }
-        })
-          .then(setQrUrl)
-          .catch(err => console.error("Error generating QR code:", err));
-      });
-    }
-  }, [mallSlug, publicUrl]);
-
-  const handleDownload = () => {
-    if (!qrUrl) return;
-    const link = document.createElement("a");
-    link.href = qrUrl;
-    link.download = `${mallSlug || "mall"}-qr-code.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  return (
-    <div className="rounded-2xl border border-black/8 bg-white p-6 shadow-sm flex flex-col justify-between h-full">
-      <div className="w-full">
-        <h2 className="text-sm font-semibold text-ink text-left mb-1">رمز الاستجابة السريع للمول (QR Code)</h2>
-        <p className="text-xs text-graphite text-left mb-4">
-          ضع هذا الرمز على طاولات المول ليتمكن الزوار من تصفح كافة المطاعم.
-        </p>
-      </div>
-
-      <div className="my-2 relative flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-50 border border-slate-100 mx-auto">
-        {qrUrl ? (
-          <img src={qrUrl} alt="Mall QR Code" className="h-40 w-40 rounded-lg object-contain shadow-sm bg-white" />
-        ) : (
-          <div className="h-40 w-40 animate-pulse rounded-lg bg-black/5 flex items-center justify-center text-xs text-graphite">
-            جاري توليد الرمز...
-          </div>
-        )}
-      </div>
-
-      <div className="w-full mt-4 space-y-3">
-        <a 
-          href={publicUrl} 
-          target="_blank" 
-          rel="noopener noreferrer"
-          className="block text-xs font-semibold text-brand hover:underline truncate max-w-full text-center"
-        >
-          {publicUrl}
-        </a>
-        <button
-          onClick={handleDownload}
-          disabled={!qrUrl}
-          className="w-full flex items-center justify-center gap-2 rounded-xl bg-brand py-2 px-4 text-xs font-semibold text-white transition-all hover:bg-brand/90 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
-        >
-          <span>📥</span> تحميل الرمز كصورة (PNG)
-        </button>
-      </div>
-    </div>
-  );
+function QuickActionIcon({ name }) {
+  const common = { className: "h-5 w-5", fill: "none", viewBox: "0 0 24 24", "aria-hidden": true };
+  if (name === "restaurant")
+    return (
+      <svg {...common}>
+        <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  if (name === "categories")
+    return (
+      <svg {...common}>
+        <rect x="3" y="3" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="13" y="3" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="3" y="13" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+        <rect x="13" y="13" width="8" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.8" />
+      </svg>
+    );
+  if (name === "announcement")
+    return (
+      <svg {...common}>
+        <path d="M18 8a4 4 0 0 0-8 0c0 7-3 9-3 9h14s-3-2-3-9" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      </svg>
+    );
+  if (name === "analytics")
+    return (
+      <svg {...common}>
+        <path d="M18 20V10M12 20V4M6 20v-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    );
+  return null;
 }
 
 export default function MallDashboardOverview() {
-  const [data, setData] = useState(null);
+  const { t } = useI18n();
+  const [overview, setOverview] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
+  const [settings, setSettings] = useState(null);
+  const [usage, setUsage] = useState(null);
+  const [categoryCount, setCategoryCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    menuApi.getMallOverview()
-      .then(res => {
-        setData(res);
+    Promise.all([
+      menuApi.getMallOverview(),
+      menuApi.getMallAnalytics(),
+      menuApi.getMallSettings(),
+      menuApi.getMallUsage().catch(() => null),
+      menuApi.getMallCategories().catch(() => ({ data: [] })),
+    ])
+      .then(([overviewRes, analyticsRes, settingsRes, usageRes, categoriesRes]) => {
+        setOverview(overviewRes);
+        setAnalytics(analyticsRes);
+        setSettings(settingsRes?.mall || null);
+        if (usageRes?.data) setUsage(normalizeMallUsage(usageRes.data));
+        setCategoryCount(Array.isArray(categoriesRes?.data) ? categoriesRes.data.length : 0);
         setLoading(false);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error(err);
-        setError(err?.message || "Failed to load overview.");
+        setError(err?.message || t("mallDash.overview.loadError"));
         setLoading(false);
       });
-  }, []);
+  }, [t]);
+
+  const mallName = overview?.mall?.name || settings?.name || "";
+  const mallSlug = overview?.mall?.slug || settings?.slug || "";
+  const publicUrl =
+    typeof window !== "undefined" && mallSlug
+      ? `${window.location.origin}/mall/${mallSlug}?source=qr`
+      : mallSlug
+        ? `/mall/${mallSlug}?source=qr`
+        : "";
+
+  const totalRestaurants = overview?.total_restaurants ?? 0;
+  const activeRestaurants = overview?.active_restaurants ?? 0;
+  const pendingInvitations = overview?.pending_invitations ?? 0;
+  const suspendedRestaurants = overview?.suspended_restaurants ?? 0;
+  const mallVisits = analytics?.metrics?.qr_visits ?? overview?.mall_qr_visits ?? 0;
+  const discoveryClicks = analytics?.metrics?.discovery_clicks ?? 0;
+  const activePct = totalRestaurants > 0 ? Math.round((activeRestaurants / totalRestaurants) * 100) : 0;
+
+  const topRestaurants = useMemo(
+    () => (analytics?.restaurants_performance || []).slice(0, 5),
+    [analytics],
+  );
+
+  const trafficTrends = analytics?.traffic_trends || [];
+  const maxVisits = trafficTrends.length > 0 ? Math.max(...trafficTrends.map((d) => d.visits), 1) : 1;
+
+  const statusRows = [
+    { key: "active", label: t("mallDash.overview.status.active"), count: activeRestaurants, color: "bg-emerald-500" },
+    { key: "pending", label: t("mallDash.overview.status.pending"), count: pendingInvitations, color: "bg-amber-400" },
+    { key: "suspended", label: t("mallDash.overview.status.suspended"), count: suspendedRestaurants, color: "bg-rose-500" },
+  ];
+
+  const quickActions = [
+    {
+      href: "/mall-dashboard/restaurants",
+      label: t("mallDash.overview.action.addRestaurant"),
+      desc: t("mallDash.overview.action.addRestaurantDesc"),
+      icon: "restaurant",
+    },
+    {
+      href: "/mall-dashboard/categories",
+      label: t("mallDash.overview.action.categories"),
+      desc: t("mallDash.overview.action.categoriesDesc"),
+      icon: "categories",
+    },
+    {
+      href: "/mall-dashboard/announcements",
+      label: t("mallDash.overview.action.announcement"),
+      desc: t("mallDash.overview.action.announcementDesc"),
+      icon: "announcement",
+    },
+    {
+      href: "/mall-dashboard/analytics",
+      label: t("mallDash.overview.action.analytics"),
+      desc: t("mallDash.overview.action.analyticsDesc"),
+      icon: "analytics",
+    },
+  ];
 
   if (loading) {
     return (
       <div className="space-y-6">
         <div className="h-8 w-48 animate-pulse rounded-xl bg-black/5" />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[1, 2, 3, 4].map(i => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-28 animate-pulse rounded-2xl bg-black/5" />
           ))}
         </div>
@@ -133,115 +150,176 @@ export default function MallDashboardOverview() {
   if (error) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 px-6 py-5 text-sm text-rose-800">
-        <p className="font-semibold">Unable to load overview</p>
+        <p className="font-semibold">{t("mallDash.overview.loadError")}</p>
         <p className="mt-1 text-rose-700">{error}</p>
       </div>
     );
   }
 
-  const totalRestaurants = data?.total_restaurants ?? 0;
-  const activeRestaurants = data?.active_restaurants ?? 0;
-  const pendingInvitations = data?.pending_invitations ?? 0;
-  const suspendedRestaurants = data?.suspended_restaurants ?? 0;
-  const mallQrVisits = data?.mall_qr_visits ?? 0;
-  const mallSlug = data?.mall?.slug || "";
-  const mallName = data?.mall?.name || "";
-
   return (
     <div className="max-w-5xl space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-ink">{mallName || "Mall Overview"}</h1>
-        <p className="mt-1 text-sm text-graphite">
-          Monitor your mall&apos;s restaurants, activity, and performance at a glance.
-        </p>
-      </div>
+      <MallPageHeader
+        title={mallName ? `${t("mallDash.overview.welcome")}، ${mallName}` : t("mallDash.overview.welcome")}
+        subtitle={t("mallDash.overview.subtitle")}
+      />
 
-      {/* KPI Cards */}
+      <MallAttentionAlerts
+        pendingInvitations={pendingInvitations}
+        suspendedRestaurants={suspendedRestaurants}
+        usage={usage}
+      />
+
+      <MallSetupChecklist
+        mall={settings}
+        hasCategory={categoryCount > 0}
+        hasActiveRestaurant={activeRestaurants > 0}
+      />
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard
-          label="Total Restaurants"
-          value={totalRestaurants}
-          icon="🏪"
-        />
-        <KpiCard
-          label="Active"
+        <MallKpiCard label={t("mallDash.overview.kpi.totalRestaurants")} value={totalRestaurants} icon="restaurants" />
+        <MallKpiCard
+          label={t("mallDash.overview.kpi.active")}
           value={activeRestaurants}
-          icon="✅"
+          icon="active"
           trend="up"
-          trendLabel={`${totalRestaurants > 0 ? Math.round((activeRestaurants / totalRestaurants) * 100) : 0}% active`}
+          trendLabel={t("mallDash.overview.kpi.activePct").replace("{pct}", String(activePct))}
         />
-        <KpiCard
-          label="Pending Invitations"
-          value={pendingInvitations}
-          icon="📨"
+        <MallKpiCard
+          label={t("mallDash.overview.kpi.mallVisits")}
+          value={mallVisits.toLocaleString()}
+          icon="visits"
         />
-        <KpiCard
-          label="Mall QR Visits"
-          value={mallQrVisits.toLocaleString()}
-          icon="📱"
+        <MallKpiCard
+          label={t("mallDash.overview.kpi.discoveryClicks")}
+          value={discoveryClicks.toLocaleString()}
+          icon="clicks"
         />
       </div>
 
-      {/* Grid: Breakdown + QR */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <div className="md:col-span-2">
-          <section className="rounded-2xl border border-black/8 bg-white p-6 shadow-sm h-full flex flex-col justify-between">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="rounded-2xl border border-black/8 bg-white p-6 shadow-sm">
+          <h2 className="mb-4 text-sm font-semibold text-ink">{t("mallDash.overview.statusBreakdown")}</h2>
+          <div className="space-y-3">
+            {statusRows.map(({ key, label, count, color }) => {
+              const pct = totalRestaurants > 0 ? Math.round((count / totalRestaurants) * 100) : 0;
+              return (
+                <div key={key}>
+                  <div className="mb-1 flex items-center justify-between text-xs">
+                    <span className="font-medium text-ink">{label}</span>
+                    <span className="tabular-nums text-graphite">
+                      {count} ({pct}%)
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-black/5">
+                    <div className={cn("h-full rounded-full transition-all duration-700", color)} style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-black/8 bg-white p-6 shadow-sm">
+          <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 className="mb-4 text-sm font-semibold text-ink">Restaurant Status Breakdown</h2>
-              <div className="space-y-3">
-                {[
-                  { label: "Active", count: activeRestaurants, color: "bg-emerald-500", total: totalRestaurants },
-                  { label: "Pending", count: pendingInvitations, color: "bg-amber-400", total: totalRestaurants },
-                  { label: "Suspended", count: suspendedRestaurants, color: "bg-rose-500", total: totalRestaurants },
-                ].map(({ label, count, color, total }) => {
-                  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-                  return (
-                    <div key={label}>
-                      <div className="mb-1 flex items-center justify-between text-xs">
-                        <span className="font-medium text-ink">{label}</span>
-                        <span className="tabular-nums text-graphite">{count} ({pct}%)</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-black/5">
-                        <div
-                          className={`h-full rounded-full ${color} transition-all duration-700`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <h2 className="text-sm font-semibold text-ink">{t("mallDash.overview.topRestaurants")}</h2>
+              <p className="mt-0.5 text-xs text-graphite">{t("mallDash.overview.topRestaurantsHint")}</p>
             </div>
-          </section>
-        </div>
+            <Link href="/mall-dashboard/analytics" className="shrink-0 text-xs font-semibold text-brand hover:underline">
+              {t("mallDash.overview.viewAllAnalytics")}
+            </Link>
+          </div>
 
-        <div className="md:col-span-1">
-          <MallQrCard mallSlug={mallSlug} mallName={mallName} />
-        </div>
+          {topRestaurants.length === 0 ? (
+            <p className="text-sm text-graphite">{t("mallDash.overview.noRestaurantData")}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-black/8 text-xs text-graphite">
+                    <th className="pb-2 text-start font-semibold">{t("mallDash.overview.col.restaurant")}</th>
+                    <th className="pb-2 text-end font-semibold">{t("mallDash.overview.col.views")}</th>
+                    <th className="pb-2 text-end font-semibold">{t("mallDash.overview.col.orders")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/5">
+                  {topRestaurants.map((row) => (
+                    <tr key={row.menu_id}>
+                      <td className="py-2.5 font-medium text-ink">{row.name}</td>
+                      <td className="py-2.5 text-end tabular-nums text-graphite">{row.views?.toLocaleString?.() ?? row.views}</td>
+                      <td className="py-2.5 text-end tabular-nums text-graphite">{row.orders?.toLocaleString?.() ?? row.orders}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* Quick Actions */}
+      {trafficTrends.length > 0 ? (
+        <section className="rounded-2xl border border-black/8 bg-white p-6 shadow-sm">
+          <h2 className="mb-4 text-sm font-semibold text-ink">{t("mallDash.overview.trafficTrend")}</h2>
+          <div className="flex items-end justify-between gap-2" style={{ minHeight: 120 }}>
+            {trafficTrends.map((day) => (
+              <div key={day.day} className="flex flex-1 flex-col items-center gap-2">
+                <span className="text-[10px] font-semibold tabular-nums text-graphite">{day.visits}</span>
+                <div className="flex w-full items-end justify-center" style={{ height: 80 }}>
+                  <div
+                    className="w-full max-w-[2rem] rounded-t-md bg-brand/80 transition-all"
+                    style={{ height: `${Math.max(8, (day.visits / maxVisits) * 100)}%` }}
+                  />
+                </div>
+                <span className="text-[10px] font-medium text-graphite">{day.day}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <section className="rounded-2xl border border-black/8 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 text-sm font-semibold text-ink">Quick Actions</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {[
-            { href: "/mall-dashboard/restaurants", label: "Manage Restaurants", icon: "🍽️", desc: "View and manage all restaurants in your mall" },
-            { href: "/mall-dashboard/announcements", label: "Post Announcement", icon: "📢", desc: "Share updates with your restaurant owners" },
-            { href: "/mall-dashboard/analytics", label: "View Analytics", icon: "📊", desc: "Track QR visits, views, and engagement" },
-          ].map(({ href, label, icon, desc }) => (
-            <a
+        <h2 className="mb-4 text-sm font-semibold text-ink">{t("mallDash.overview.quickActions")}</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {quickActions.map(({ href, label, desc, icon }) => (
+            <Link
               key={href}
               href={href}
-              className="group flex flex-col gap-2 rounded-xl border border-black/8 p-4 transition-all hover:border-brand/30 hover:bg-brand/5"
+              className="group flex gap-3 rounded-xl border border-black/8 p-4 transition-all hover:border-brand/30 hover:bg-brand/5"
             >
-              <span className="text-2xl">{icon}</span>
-              <span className="font-semibold text-ink group-hover:text-brand">{label}</span>
-              <span className="text-xs text-graphite">{desc}</span>
-            </a>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                <QuickActionIcon name={icon} />
+              </div>
+              <div className="min-w-0">
+                <span className="font-semibold text-ink group-hover:text-brand">{label}</span>
+                <p className="mt-0.5 text-xs text-graphite">{desc}</p>
+              </div>
+            </Link>
           ))}
         </div>
       </section>
+
+      {mallSlug ? (
+        <section className="rounded-2xl border border-black/8 bg-white p-6 shadow-sm">
+          <h2 className="text-sm font-semibold text-ink">{t("mallDash.overview.qrTitle")}</h2>
+          <p className="mt-1 text-xs text-graphite">{t("mallDash.overview.qrDesc")}</p>
+          {publicUrl ? (
+            <a
+              href={publicUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 block truncate text-xs font-semibold text-brand hover:underline"
+            >
+              {publicUrl}
+            </a>
+          ) : null}
+          <Link
+            href="/mall-dashboard/qr"
+            className="mt-4 inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand/90"
+          >
+            {t("mallDash.overview.qrCta")}
+          </Link>
+        </section>
+      ) : null}
     </div>
   );
 }

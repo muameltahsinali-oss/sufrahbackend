@@ -1,15 +1,82 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { menuApi } from "../../../features/menu/menu.api";
 import { Modal } from "../../../components/ui/Modal";
 import { Button } from "../../../components/ui/Button";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import MallPlanUsageBanner from "../../../components/mall-dashboard/MallPlanUsageBanner";
+import MallPageHeader from "../../../components/mall-dashboard/MallPageHeader";
+import MallEmptyState from "../../../components/mall-dashboard/MallEmptyState";
+import MallRestaurantStatusBadge from "../../../components/mall-dashboard/MallRestaurantStatusBadge";
 import { normalizeMallUsage } from "../../../lib/mall/mallUsage";
+import { cn } from "../../../components/ui/cn";
+
+const STATUS_FILTERS = ["all", "active", "pending", "suspended"];
+
+function RestaurantActions({ item, t, onCategories, onSubscription, onStatusChange, onRemove }) {
+  const status = item.pivot?.status || "pending";
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        onClick={() => onCategories(item)}
+        className="rounded-lg border border-black/8 px-2.5 py-1 text-xs font-semibold text-brand hover:bg-brand/5"
+      >
+        {t("mallDash.restaurants.action.categories")}
+      </button>
+      <button
+        type="button"
+        onClick={() => onSubscription(item)}
+        className="rounded-lg border border-black/8 px-2.5 py-1 text-xs font-semibold text-ink hover:bg-mist"
+      >
+        {t("mallDash.restaurants.action.subscription")}
+      </button>
+      {status === "active" ? (
+        <button
+          type="button"
+          onClick={() => onStatusChange(item.id, "suspended")}
+          className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+        >
+          {t("mallDash.restaurants.action.suspend")}
+        </button>
+      ) : status === "suspended" ? (
+        <button
+          type="button"
+          onClick={() => onStatusChange(item.id, "active")}
+          className="rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+        >
+          {t("mallDash.restaurants.action.reactivate")}
+        </button>
+      ) : status === "pending" ? (
+        <button
+          type="button"
+          onClick={() => onStatusChange(item.id, "active")}
+          className="rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+        >
+          {t("mallDash.restaurants.action.activate")}
+        </button>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => onRemove(item)}
+        className="rounded-lg border border-black/8 px-2.5 py-1 text-xs font-semibold text-graphite hover:bg-black/5"
+      >
+        {t("mallDash.restaurants.action.remove")}
+      </button>
+    </div>
+  );
+}
 
 export default function MallRestaurantsPage() {
   const { t } = useI18n();
+  const searchParams = useSearchParams();
+  const initialFilter = searchParams?.get("status");
+  const [statusFilter, setStatusFilter] = useState(
+    STATUS_FILTERS.includes(initialFilter) ? initialFilter : "all",
+  );
   const [usage, setUsage] = useState(null);
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -21,8 +88,6 @@ export default function MallRestaurantsPage() {
   const [categoryModalMenuId, setCategoryModalMenuId] = useState(null);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
   const [categorySaving, setCategorySaving] = useState(false);
-
-  // Form states
   const [ownerName, setOwnerName] = useState("");
   const [ownerPhone, setOwnerPhone] = useState("+964");
   const [menuName, setMenuName] = useState("");
@@ -38,7 +103,7 @@ export default function MallRestaurantsPage() {
         if (usageRes?.data) setUsage(normalizeMallUsage(usageRes.data));
         setLoading(false);
       })
-      .catch(err => {
+      .catch((err) => {
         console.error(err);
         setError(t("mallDash.restaurants.loadError"));
         setLoading(false);
@@ -46,7 +111,8 @@ export default function MallRestaurantsPage() {
   };
 
   const loadCategories = () => {
-    menuApi.getMallCategories()
+    menuApi
+      .getMallCategories()
       .then((res) => setCategories(Array.isArray(res?.data) ? res.data : []))
       .catch(() => setCategories([]));
   };
@@ -56,22 +122,24 @@ export default function MallRestaurantsPage() {
     loadCategories();
   }, []);
 
-  const handlePhoneChange = (e) => {
-    let val = e.target.value;
-    // Strip non-digits except +
-    let cleaned = val.replace(/[^\d+]/g, "");
+  useEffect(() => {
+    const param = searchParams?.get("status");
+    if (STATUS_FILTERS.includes(param)) setStatusFilter(param);
+  }, [searchParams]);
 
+  const filteredRestaurants = useMemo(() => {
+    if (statusFilter === "all") return restaurants;
+    return restaurants.filter((item) => (item.pivot?.status || "pending") === statusFilter);
+  }, [restaurants, statusFilter]);
+
+  const handlePhoneChange = (e) => {
+    let cleaned = e.target.value.replace(/[^\d+]/g, "");
     if (!cleaned.startsWith("+964")) {
       const digits = cleaned.replace(/\D/g, "");
-      if (digits.startsWith("964")) {
-        cleaned = "+" + digits;
-      } else if (digits.startsWith("0")) {
-        cleaned = "+964" + digits.slice(1);
-      } else {
-        cleaned = "+964" + digits;
-      }
+      if (digits.startsWith("964")) cleaned = `+${digits}`;
+      else if (digits.startsWith("0")) cleaned = `+964${digits.slice(1)}`;
+      else cleaned = `+964${digits}`;
     }
-
     const prefix = "+964";
     const restDigits = cleaned.slice(prefix.length).replace(/\D/g, "");
     setOwnerPhone(prefix + restDigits);
@@ -80,13 +148,12 @@ export default function MallRestaurantsPage() {
   const handleRestaurantNameChange = (e) => {
     const val = e.target.value;
     setMenuName(val);
-    // Auto-generate slug
     const generated = val
       .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, "") // remove non-alphanumeric except spaces and hyphens
+      .replace(/[^a-z0-9\s-]/g, "")
       .trim()
-      .replace(/\s+/g, "-") // replace spaces with hyphens
-      .replace(/-+/g, "-"); // prevent multiple hyphens
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-");
     setMenuSlug(generated);
   };
 
@@ -95,16 +162,15 @@ export default function MallRestaurantsPage() {
       await menuApi.updateMallRestaurantStatus(menuId, { status: nextStatus, subscription_ends_at: endsAt });
       loadRestaurants();
     } catch (err) {
-      alert(err.message || "Failed to update restaurant status");
+      alert(err.message || t("mallDash.restaurants.statusError"));
     }
   };
 
   const handleUpdateSubscription = async (e) => {
     e.preventDefault();
     if (!subscriptionModalMenuId) return;
-    const menu = restaurants.find(r => r.id === subscriptionModalMenuId);
+    const menu = restaurants.find((r) => r.id === subscriptionModalMenuId);
     if (!menu) return;
-    
     await handleStatusChange(subscriptionModalMenuId, menu.pivot.status, subscriptionDate || null);
     setSubscriptionModalMenuId(null);
     setSubscriptionDate("");
@@ -113,16 +179,27 @@ export default function MallRestaurantsPage() {
   const openCategoryModal = (item) => {
     const ids = Array.isArray(item.mall_category_ids)
       ? item.mall_category_ids
-      : (Array.isArray(item.mall_categories) ? item.mall_categories.map((c) => c.id) : []);
+      : Array.isArray(item.mall_categories)
+        ? item.mall_categories.map((c) => c.id)
+        : [];
     setSelectedCategoryIds(ids.map(String));
     setCategoryModalMenuId(item.id);
   };
 
+  const openSubscriptionModal = (item) => {
+    setSubscriptionModalMenuId(item.id);
+    setSubscriptionDate(item.pivot?.subscription_ends_at ? item.pivot.subscription_ends_at.split("T")[0] : "");
+  };
+
+  const handleRemove = (item) => {
+    if (window.confirm(t("mallDash.restaurants.confirmRemove").replace("{name}", item.name))) {
+      handleStatusChange(item.id, "removed");
+    }
+  };
+
   const toggleCategory = (categoryId) => {
     const key = String(categoryId);
-    setSelectedCategoryIds((prev) =>
-      prev.includes(key) ? prev.filter((id) => id !== key) : [...prev, key]
-    );
+    setSelectedCategoryIds((prev) => (prev.includes(key) ? prev.filter((id) => id !== key) : [...prev, key]));
   };
 
   const handleSaveCategories = async (e) => {
@@ -137,7 +214,7 @@ export default function MallRestaurantsPage() {
       setSelectedCategoryIds([]);
       loadRestaurants();
     } catch (err) {
-      alert(err.message || "Failed to update categories");
+      alert(err.message || t("mallDash.restaurants.categoriesError"));
     } finally {
       setCategorySaving(false);
     }
@@ -149,13 +226,13 @@ export default function MallRestaurantsPage() {
     setFormLoading(true);
 
     if (!ownerName.trim() || !menuName.trim() || !menuSlug.trim()) {
-      setFormError("All fields are required.");
+      setFormError(t("mallDash.restaurants.form.required"));
       setFormLoading(false);
       return;
     }
 
     if (ownerPhone.length < 10) {
-      setFormError("Please enter a valid phone number.");
+      setFormError(t("mallDash.restaurants.form.phoneInvalid"));
       setFormLoading(false);
       return;
     }
@@ -168,33 +245,38 @@ export default function MallRestaurantsPage() {
         menu_slug: menuSlug.trim(),
       });
       setIsAddModalOpen(false);
-      // Reset form
       setOwnerName("");
       setOwnerPhone("+964");
       setMenuName("");
       setMenuSlug("");
       loadRestaurants();
     } catch (err) {
-      setFormError(err.message || "Failed to create restaurant. Phone number or URL slug might be already in use.");
+      setFormError(err.message || t("mallDash.restaurants.form.createError"));
     } finally {
       setFormLoading(false);
     }
   };
 
+  const filterLabels = {
+    all: t("mallDash.restaurants.filter.all"),
+    active: t("mallDash.restaurants.filter.active"),
+    pending: t("mallDash.restaurants.filter.pending"),
+    suspended: t("mallDash.restaurants.filter.suspended"),
+  };
+
+  const inputClass =
+    "w-full rounded-xl border border-black/10 px-4 py-2 text-sm text-ink focus:border-brand/40 focus:outline-none focus:ring-2 focus:ring-brand/10";
+
   return (
-    <div className="max-w-6xl space-y-6" dir="ltr">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Mall Restaurants</h1>
-          <p className="text-sm text-gray-500 mt-1">Manage restaurant brands operating inside your mall.</p>
-        </div>
-        <Button onClick={() => setIsAddModalOpen(true)}>Add Restaurant</Button>
-      </div>
+    <div className="max-w-6xl space-y-6">
+      <MallPageHeader
+        title={t("mallDash.restaurants.title")}
+        subtitle={t("mallDash.restaurants.subtitle")}
+        actions={<Button onClick={() => setIsAddModalOpen(true)}>{t("mallDash.restaurants.add")}</Button>}
+      />
 
       {error ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
-        </div>
+        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div>
       ) : null}
 
       {usage ? (
@@ -207,203 +289,244 @@ export default function MallRestaurantsPage() {
         />
       ) : null}
 
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center text-gray-500">Loading restaurants...</div>
-        ) : restaurants.length === 0 ? (
-          <div className="p-8 text-center text-gray-500">No restaurants joined your mall yet.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-gray-200 bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                  <th className="p-4">Brand / Restaurant Name</th>
-                  <th className="p-4">Slug</th>
-                  <th className="p-4">Owner Contact</th>
-                  <th className="p-4">Categories</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4">Joined At</th>
-                  <th className="p-4">Subscription</th>
-                  <th className="p-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-150 text-sm text-gray-700">
-                {restaurants.map((item) => {
-                  const status = item.pivot?.status || "pending";
-                  const statusColors = {
-                    active: "bg-green-50 text-green-700 border-green-200",
-                    suspended: "bg-red-50 text-red-700 border-red-200",
-                    pending: "bg-yellow-50 text-yellow-700 border-yellow-200",
-                  };
+      {!loading && restaurants.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {STATUS_FILTERS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setStatusFilter(key)}
+              className={cn(
+                "rounded-full border px-3 py-1.5 text-xs font-semibold transition",
+                statusFilter === key
+                  ? "border-brand bg-brand/10 text-brand"
+                  : "border-black/8 text-graphite hover:bg-black/5",
+              )}
+            >
+              {filterLabels[key]}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
-                  return (
-                    <tr key={item.id} className="hover:bg-gray-50">
-                      <td className="p-4 font-semibold text-gray-900">{item.name}</td>
-                      <td className="p-4 font-mono text-xs">{item.slug}</td>
-                      <td className="p-4">
-                        <div>{item.user?.name || "—"}</div>
-                        <div className="text-xs text-gray-500 font-mono mt-0.5">{item.user?.phone || "—"}</div>
-                      </td>
-                      <td className="p-4">
-                        <div className="flex flex-wrap gap-1 max-w-[180px]">
-                          {(item.mall_categories || []).length > 0 ? (
-                            item.mall_categories.map((cat) => (
-                              <span key={cat.id} className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
-                                {cat.name}
-                              </span>
-                            ))
-                          ) : (
-                            <span className="text-xs text-gray-400">—</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-4">
-                        <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${statusColors[status] || 'bg-gray-50'}`}>
-                          {status}
-                        </span>
-                      </td>
-                      <td className="p-4 text-xs text-gray-500">
+      <div className="overflow-hidden rounded-2xl border border-black/8 bg-white shadow-sm">
+        {loading ? (
+          <div className="p-8 text-center text-graphite">{t("mallDash.restaurants.loading")}</div>
+        ) : restaurants.length === 0 ? (
+          <MallEmptyState
+            title={t("mallDash.restaurants.empty")}
+            actionLabel={t("mallDash.restaurants.emptyCta")}
+            onAction={() => setIsAddModalOpen(true)}
+          />
+        ) : filteredRestaurants.length === 0 ? (
+          <MallEmptyState title={t("mallDash.restaurants.empty")} />
+        ) : (
+          <>
+            <div className="space-y-3 p-4 md:hidden">
+              {filteredRestaurants.map((item) => {
+                const status = item.pivot?.status || "pending";
+                const subEnds = item.pivot?.subscription_ends_at;
+                const subExpired = subEnds && new Date(subEnds) < new Date();
+
+                return (
+                  <article key={item.id} className="rounded-xl border border-black/8 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-ink">{item.name}</h3>
+                        <p className="mt-0.5 font-mono text-xs text-graphite">{item.slug}</p>
+                      </div>
+                      <MallRestaurantStatusBadge status={status} />
+                    </div>
+
+                    <div className="mt-3 space-y-1 text-xs text-graphite">
+                      <p>
+                        {item.user?.name || "—"} · {item.user?.phone || "—"}
+                      </p>
+                      <p>
+                        {t("mallDash.restaurants.col.joined")}:{" "}
                         {item.pivot?.joined_at ? new Date(item.pivot.joined_at).toLocaleDateString() : "—"}
-                      </td>
-                      <td className="p-4 text-xs">
-                        {item.pivot?.subscription_ends_at ? (
-                          <span className={new Date(item.pivot.subscription_ends_at) < new Date() ? "text-red-600 font-bold" : "text-green-600 font-semibold"}>
-                            {new Date(item.pivot.subscription_ends_at).toLocaleDateString()}
+                      </p>
+                      <p>
+                        {t("mallDash.restaurants.col.subscription")}:{" "}
+                        {subEnds ? (
+                          <span className={subExpired ? "font-semibold text-rose-600" : "font-semibold text-emerald-700"}>
+                            {subExpired ? t("mallDash.restaurants.expired") : new Date(subEnds).toLocaleDateString()}
                           </span>
                         ) : (
-                          <span className="text-gray-500">{t("mallDash.restaurants.noExpiry")}</span>
+                          t("mallDash.restaurants.noExpiry")
                         )}
-                      </td>
-                      <td className="p-4 text-right space-x-2">
-                        <button
-                          onClick={() => openCategoryModal(item)}
-                          className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition"
-                        >
-                          Categories
-                        </button>
-                        <button
-                          onClick={() => {
-                            setSubscriptionModalMenuId(item.id);
-                            setSubscriptionDate(item.pivot?.subscription_ends_at ? item.pivot.subscription_ends_at.split('T')[0] : "");
-                          }}
-                          className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition"
-                        >
-                          Set Sub.
-                        </button>
-                        {status === "active" ? (
-                          <button
-                            onClick={() => handleStatusChange(item.id, "suspended")}
-                            className="text-xs font-semibold text-red-600 hover:text-red-800 transition"
+                      </p>
+                    </div>
+
+                    {(item.mall_categories || []).length > 0 ? (
+                      <div className="mt-3 flex flex-wrap gap-1">
+                        {item.mall_categories.map((cat) => (
+                          <span
+                            key={cat.id}
+                            className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand"
                           >
-                            Suspend
-                          </button>
-                        ) : status === "suspended" ? (
-                          <button
-                            onClick={() => handleStatusChange(item.id, "active")}
-                            className="text-xs font-semibold text-green-600 hover:text-green-800 transition"
-                          >
-                            Reactivate
-                          </button>
-                        ) : status === "pending" ? (
-                          <button
-                            onClick={() => handleStatusChange(item.id, "active")}
-                            className="text-xs font-semibold text-green-600 hover:text-green-800 transition"
-                          >
-                            Activate
-                          </button>
-                        ) : null}
-                        <button
-                          onClick={() => {
-                            if (confirm(`Are you sure you want to remove "${item.name}" from your mall?`)) {
-                              handleStatusChange(item.id, "removed");
-                            }
-                          }}
-                          className="text-xs font-semibold text-gray-500 hover:text-gray-700 transition"
-                        >
-                          Remove
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                            {cat.name}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+
+                    <div className="mt-4">
+                      <RestaurantActions
+                        item={item}
+                        t={t}
+                        onCategories={openCategoryModal}
+                        onSubscription={openSubscriptionModal}
+                        onStatusChange={handleStatusChange}
+                        onRemove={handleRemove}
+                      />
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-black/8 bg-mist/50 text-xs font-semibold uppercase tracking-wider text-graphite">
+                    <th className="p-4 text-start">{t("mallDash.restaurants.col.name")}</th>
+                    <th className="p-4 text-start">{t("mallDash.restaurants.col.slug")}</th>
+                    <th className="p-4 text-start">{t("mallDash.restaurants.col.owner")}</th>
+                    <th className="p-4 text-start">{t("mallDash.restaurants.col.categories")}</th>
+                    <th className="p-4 text-start">{t("mallDash.restaurants.col.status")}</th>
+                    <th className="p-4 text-start">{t("mallDash.restaurants.col.joined")}</th>
+                    <th className="p-4 text-start">{t("mallDash.restaurants.col.subscription")}</th>
+                    <th className="p-4 text-end">{t("mallDash.restaurants.col.actions")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-black/5 text-ink">
+                  {filteredRestaurants.map((item) => {
+                    const status = item.pivot?.status || "pending";
+                    const subEnds = item.pivot?.subscription_ends_at;
+                    const subExpired = subEnds && new Date(subEnds) < new Date();
+
+                    return (
+                      <tr key={item.id} className="hover:bg-mist/30">
+                        <td className="p-4 font-semibold">{item.name}</td>
+                        <td className="p-4 font-mono text-xs text-graphite">{item.slug}</td>
+                        <td className="p-4">
+                          <div>{item.user?.name || "—"}</div>
+                          <div className="mt-0.5 font-mono text-xs text-graphite">{item.user?.phone || "—"}</div>
+                        </td>
+                        <td className="p-4">
+                          <div className="flex max-w-[180px] flex-wrap gap-1">
+                            {(item.mall_categories || []).length > 0 ? (
+                              item.mall_categories.map((cat) => (
+                                <span
+                                  key={cat.id}
+                                  className="rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand"
+                                >
+                                  {cat.name}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="text-xs text-graphite">—</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <MallRestaurantStatusBadge status={status} />
+                        </td>
+                        <td className="p-4 text-xs text-graphite">
+                          {item.pivot?.joined_at ? new Date(item.pivot.joined_at).toLocaleDateString() : "—"}
+                        </td>
+                        <td className="p-4 text-xs">
+                          {subEnds ? (
+                            <span className={subExpired ? "font-bold text-rose-600" : "font-semibold text-emerald-700"}>
+                              {subExpired ? t("mallDash.restaurants.expired") : new Date(subEnds).toLocaleDateString()}
+                            </span>
+                          ) : (
+                            <span className="text-graphite">{t("mallDash.restaurants.noExpiry")}</span>
+                          )}
+                        </td>
+                        <td className="p-4">
+                          <div className="flex justify-end">
+                            <RestaurantActions
+                              item={item}
+                              t={t}
+                              onCategories={openCategoryModal}
+                              onSubscription={openSubscriptionModal}
+                              onStatusChange={handleStatusChange}
+                              onRemove={handleRemove}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
-      {/* Add Restaurant Modal */}
-      <Modal
-        open={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        title="Add New Mall Restaurant"
-      >
+      <Modal open={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title={t("mallDash.restaurants.addTitle")}>
         <form onSubmit={handleCreateRestaurant} className="space-y-4">
           {formError ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-              {formError}
-            </div>
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{formError}</div>
           ) : null}
 
           <div>
-            <label className="block text-xs font-bold uppercase text-gray-500 mb-1">Restaurant/Brand Name</label>
+            <label className="mb-1 block text-xs font-bold uppercase text-graphite">{t("mallDash.restaurants.form.name")}</label>
             <input
               type="text"
               required
               value={menuName}
               onChange={handleRestaurantNameChange}
-              placeholder="e.g. Burger Palace"
-              className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              placeholder={t("mallDash.restaurants.form.namePlaceholder")}
+              className={inputClass}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase text-gray-500 mb-1">URL Slug</label>
+            <label className="mb-1 block text-xs font-bold uppercase text-graphite">{t("mallDash.restaurants.form.slug")}</label>
             <input
               type="text"
               required
               value={menuSlug}
               onChange={(e) => setMenuSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))}
-              placeholder="e.g. burger-palace"
-              className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none"
+              placeholder={t("mallDash.restaurants.form.slugPlaceholder")}
+              className={cn(inputClass, "font-mono")}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase text-gray-500 mb-1">Owner Full Name</label>
+            <label className="mb-1 block text-xs font-bold uppercase text-graphite">{t("mallDash.restaurants.form.ownerName")}</label>
             <input
               type="text"
               required
               value={ownerName}
               onChange={(e) => setOwnerName(e.target.value)}
-              placeholder="e.g. Ali Ahmed"
-              className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              placeholder={t("mallDash.restaurants.form.ownerNamePlaceholder")}
+              className={inputClass}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase text-gray-500 mb-1">Owner Phone Number</label>
+            <label className="mb-1 block text-xs font-bold uppercase text-graphite">{t("mallDash.restaurants.form.ownerPhone")}</label>
             <input
               type="tel"
               required
               value={ownerPhone}
               onChange={handlePhoneChange}
-              placeholder="e.g. +9647700000000"
-              className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none"
+              placeholder={t("mallDash.restaurants.form.ownerPhonePlaceholder")}
+              className={cn(inputClass, "font-mono")}
             />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setIsAddModalOpen(false)}
-              disabled={formLoading}
-            >
-              Cancel
+            <Button type="button" variant="secondary" onClick={() => setIsAddModalOpen(false)} disabled={formLoading}>
+              {t("mallDash.restaurants.form.cancel")}
             </Button>
             <Button type="submit" disabled={formLoading}>
-              {formLoading ? "Creating..." : "Create Restaurant"}
+              {formLoading ? t("mallDash.restaurants.form.creating") : t("mallDash.restaurants.form.create")}
             </Button>
           </div>
         </form>
@@ -412,15 +535,18 @@ export default function MallRestaurantsPage() {
       <Modal
         open={!!categoryModalMenuId}
         onClose={() => setCategoryModalMenuId(null)}
-        title="Assign Mall Categories"
+        title={t("mallDash.restaurants.categoriesTitle")}
       >
         <form onSubmit={handleSaveCategories} className="space-y-4">
           {categories.length === 0 ? (
-            <p className="text-sm text-gray-500">Create mall categories first from the Categories page.</p>
+            <p className="text-sm text-graphite">{t("mallDash.restaurants.categoriesEmpty")}</p>
           ) : (
-            <div className="space-y-2 max-h-64 overflow-y-auto">
+            <div className="max-h-64 space-y-2 overflow-y-auto">
               {categories.map((cat) => (
-                <label key={cat.id} className="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm">
+                <label
+                  key={cat.id}
+                  className="flex items-center gap-2 rounded-lg border border-black/8 px-3 py-2 text-sm"
+                >
                   <input
                     type="checkbox"
                     checked={selectedCategoryIds.includes(String(cat.id))}
@@ -433,43 +559,38 @@ export default function MallRestaurantsPage() {
           )}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setCategoryModalMenuId(null)}>
-              Cancel
+              {t("mallDash.restaurants.form.cancel")}
             </Button>
             <Button type="submit" disabled={categorySaving || categories.length === 0}>
-              {categorySaving ? "Saving..." : "Save Categories"}
+              {categorySaving ? t("mallDash.restaurants.categoriesSaving") : t("mallDash.restaurants.categoriesSave")}
             </Button>
           </div>
         </form>
       </Modal>
 
-      {/* Subscription Modal */}
       <Modal
         open={!!subscriptionModalMenuId}
         onClose={() => setSubscriptionModalMenuId(null)}
-        title="Set Subscription Expiry"
+        title={t("mallDash.restaurants.subscriptionTitle")}
       >
         <form onSubmit={handleUpdateSubscription} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase text-gray-500 mb-1">Expiry Date</label>
+            <label className="mb-1 block text-xs font-bold uppercase text-graphite">
+              {t("mallDash.restaurants.subscriptionDate")}
+            </label>
             <input
               type="date"
               value={subscriptionDate}
               onChange={(e) => setSubscriptionDate(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 px-4 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              className={inputClass}
             />
-            <p className="mt-1 text-xs text-gray-500">Leave blank to have no expiry date.</p>
+            <p className="mt-1 text-xs text-graphite">{t("mallDash.restaurants.subscriptionHint")}</p>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setSubscriptionModalMenuId(null)}
-            >
-              Cancel
+            <Button type="button" variant="secondary" onClick={() => setSubscriptionModalMenuId(null)}>
+              {t("mallDash.restaurants.form.cancel")}
             </Button>
-            <Button type="submit">
-              Save Expiry Date
-            </Button>
+            <Button type="submit">{t("mallDash.restaurants.subscriptionSave")}</Button>
           </div>
         </form>
       </Modal>
