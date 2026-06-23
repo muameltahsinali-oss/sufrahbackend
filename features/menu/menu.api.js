@@ -13,7 +13,29 @@ function idSeg(id) {
 
 export const menuApi = {
   getMe: () => api.get("/auth/me"),
-  parseMenuWithAi: (payload) => api.post("/ai/menu/parse", payload),
+  parseMenuWithAi: async (payload) => {
+    const headers = { Accept: "application/json", "Content-Type": "application/json" };
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const actingOwnerId = getActingOwnerId();
+    if (actingOwnerId) headers["X-Safrah-Owner-Id"] = actingOwnerId;
+    const impersonationToken = getImpersonationToken();
+    if (impersonationToken) headers["X-Safrah-Impersonation-Token"] = impersonationToken;
+    const response = await fetch("/api/ai/menu-parse", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message =
+        body && typeof body === "object" && typeof body.message === "string"
+          ? body.message
+          : `AI parser request failed (${response.status}).`;
+      throw new Error(message);
+    }
+    return body;
+  },
   resolveItemPlaceholderImages: async (items) => {
     const headers = { Accept: "application/json", "Content-Type": "application/json" };
     const token = getToken();
