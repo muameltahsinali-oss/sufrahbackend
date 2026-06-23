@@ -69,8 +69,8 @@ function TenantDashboardLayoutInner({ children }) {
     if (!menusLoaded) return;
 
     if (activeMenu?.id) {
-      const owned = mallMenus.some((m) => String(m.id) === String(activeMenu.id));
-      if (!owned) {
+      const fresh = mallMenus.find((m) => String(m.id) === String(activeMenu.id));
+      if (!fresh) {
         if (mallMenus.length > 0) {
           setActiveMenu(mallMenus[0]);
         } else {
@@ -78,9 +78,23 @@ function TenantDashboardLayoutInner({ children }) {
         }
         return;
       }
+
+      const mallsJson = JSON.stringify(fresh.malls ?? []);
+      const cachedMallsJson = JSON.stringify(activeMenu.malls ?? []);
+      const mallMetaChanged =
+        mallsJson !== cachedMallsJson ||
+        fresh.is_mall_restaurant !== activeMenu.is_mall_restaurant;
+      if (mallMetaChanged) {
+        setActiveMenu({
+          ...activeMenu,
+          malls: fresh.malls,
+          is_mall_restaurant: fresh.is_mall_restaurant,
+        });
+      }
+      return;
     }
 
-    if (mallMenus.length > 0 && !activeMenu?.id) {
+    if (mallMenus.length > 0) {
       setActiveMenu(mallMenus[0]);
     } else if (menusLoaded && mallMenus.length === 0) {
       router.replace("/dashboard");

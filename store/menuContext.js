@@ -149,7 +149,10 @@ export const useMenuContext = create((set, get) => ({
         ...fresh,
         settings: normalizeMenuSettings(coerceMenuSettings(fresh.settings)),
       };
-      if (settingsSnapshot(current.settings) !== settingsSnapshot(normalizedFresh.settings)) {
+      const settingsChanged = settingsSnapshot(current.settings) !== settingsSnapshot(normalizedFresh.settings);
+      const mallsChanged = JSON.stringify(current.malls ?? []) !== JSON.stringify(normalizedFresh.malls ?? []);
+      const mallFlagChanged = current.is_mall_restaurant !== normalizedFresh.is_mall_restaurant;
+      if (settingsChanged || mallsChanged || mallFlagChanged) {
         get().setActiveMenu(normalizedFresh);
       }
       return normalizedFresh;
