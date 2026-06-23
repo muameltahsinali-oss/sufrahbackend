@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SidebarItem from "../dashboard/sidebar/SidebarItem";
-import { SidebarIcon } from "../dashboard/sidebar/SidebarIcons";
+import SidebarIcon from "../dashboard/sidebar/SidebarIcons";
 import MenuSwitcherDropdown from "../dashboard/sidebar/MenuSwitcherDropdown";
 import { navItemIsActive } from "../dashboard/sidebar/navUtils";
 
