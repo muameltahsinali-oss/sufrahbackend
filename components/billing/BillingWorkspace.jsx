@@ -334,7 +334,9 @@ export default function BillingWorkspace({ audience, returnPath }) {
               ) : null}
               {trialing ? (
                 <StatusPill tone="sky">
-                  {t("billing.status.trial", { days: daysLeft ?? "—" })}
+                  {isMallAudience
+                    ? t("billing.status.trial.mall", { days: daysLeft ?? "—" })
+                    : t("billing.status.trial", { days: daysLeft ?? "—" })}
                 </StatusPill>
               ) : null}
               {!trialing && entitled ? (
@@ -369,6 +371,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
       ) : null}
 
       <BillingPlanPricing
+        audience={audience}
         displayPlans={displayPlans}
         loadingPlans={loadingPlans}
         currentTier={current}
