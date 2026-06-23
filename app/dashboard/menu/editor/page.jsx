@@ -36,6 +36,7 @@ import SectionsPanel from "../../../../features/editor/SectionsPanel";
 import DynamicInspector from "../../../../features/editor/DynamicInspector";
 import AddSectionDrawer from "../../../../features/editor/AddSectionDrawer";
 import { useI18n } from "../../../../lib/i18n/useI18n";
+import TenantLockedFeatureCard from "../../../../components/tenant-dashboard/TenantLockedFeatureCard";
 import {
   LOADER_BANK,
   getLoaderEntry,
@@ -657,16 +658,12 @@ export default function MenuEditorPage() {
 
   if (isMallRestaurant) {
     return (
-      <div className="mx-auto max-w-2xl text-center py-16 px-6 bg-white rounded-3xl border border-zinc-150 shadow-sm mt-8" dir="rtl">
-        <div className="text-4xl mb-4">🔒</div>
-        <h1 className="text-2xl font-bold text-zinc-900 mb-2">تعديل المظهر مخصص بواسطة المول</h1>
-        <p className="text-zinc-600 text-sm leading-relaxed mb-6">
-          هذا المطعم جزء من صالة طعام المول. قالب التصميم وإعدادات المظهر يتم اختيارها وتعديلها من قبل مالك المول مباشرة وتطبق تلقائياً على جميع المطاعم.
-        </p>
-        <Button onClick={() => router.push("/dashboard")}>
-          العودة للوحة التحكم
-        </Button>
-      </div>
+      <TenantLockedFeatureCard
+        title={t("tenant.locked.appearanceTitle")}
+        description={t("tenant.locked.appearanceDesc")}
+        backHref="/tenant-dashboard"
+        backLabel={t("tenant.locked.back")}
+      />
     );
   }
 

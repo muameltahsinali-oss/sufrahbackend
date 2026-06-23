@@ -13,6 +13,7 @@ import { BrandLogo } from "../ui/BrandLogo";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useUserPlanStore } from "../../store/userPlanStore";
 import { useDashboardUxStore } from "../../store/dashboardUxStore";
+import { isMallCashier } from "../../lib/mall/tenantMallUtils";
 
 const OTP_LENGTH = 6;
 const PHONE_REGEX = /^\+[1-9][0-9]{7,14}$/;
@@ -41,9 +42,11 @@ function normalizeNextPath(nextPathRaw) {
   return DEFAULT_DASHBOARD_PATH;
 }
 
-function resolvePostLoginPath(userRole, nextPath) {
+function resolvePostLoginPath(userRole, nextPath, options = {}) {
   const role = String(userRole || "").toLowerCase();
-  if (role === "cashier") return "/dashboard/orders";
+  if (role === "cashier") {
+    return options.isMallCashier ? "/tenant-dashboard/orders" : "/dashboard/orders";
+  }
   if (role === "platform_admin") return nextPath.startsWith("/admin") ? nextPath : "/admin";
   if (role === "mall_owner") {
     if (nextPath.startsWith("/mall-dashboard")) return nextPath;
@@ -100,7 +103,19 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
   useEffect(() => {
     if (!isAuthenticated()) return;
     const authUser = getAuthUser();
-    router.replace(resolvePostLoginPath(authUser?.role, nextPath));
+    (async () => {
+      let isMallCashierUser = false;
+      if (authUser?.role === "cashier") {
+        try {
+          const menusJson = await api.get("/menus");
+          const menus = Array.isArray(menusJson?.data) ? menusJson.data : [];
+          isMallCashierUser = isMallCashier(menus);
+        } catch {
+          // keep default cashier path
+        }
+      }
+      router.replace(resolvePostLoginPath(authUser?.role, nextPath, { isMallCashier: isMallCashierUser }));
+    })();
   }, [nextPath, router]);
 
   useEffect(() => {
@@ -235,15 +250,20 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       const role = String(user?.role || "").toLowerCase();
       const eligibleForAuthOnboarding = role === "owner";
       let targetPath = resolvePostLoginPath(user?.role, nextPath);
+      let menus = [];
 
-      if (eligibleForAuthOnboarding && userId) {
-        let menus = [];
+      if (role === "cashier" || eligibleForAuthOnboarding) {
         try {
           const menusJson = await api.get("/menus");
           menus = Array.isArray(menusJson?.data) ? menusJson.data : [];
         } catch {
-          // If menus check fails, keep default dashboard route.
+          // If menus check fails, keep default route.
         }
+      }
+
+      if (role === "cashier") {
+        targetPath = resolvePostLoginPath(user?.role, nextPath, { isMallCashier: isMallCashier(menus) });
+      } else if (eligibleForAuthOnboarding && userId) {
         const hasAnyMenus = menus.length > 0;
         const mallMenus = menus.filter((m) => Boolean(m?.is_mall_restaurant));
         const isMallOnlyOwner = hasAnyMenus && mallMenus.length > 0 && mallMenus.length === menus.length;

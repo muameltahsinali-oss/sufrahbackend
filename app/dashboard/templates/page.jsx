@@ -21,7 +21,7 @@ import { useMenuContext } from "../../../store/menuContext";
 import { menuApi } from "../../../features/menu/menu.api";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { resolveTemplateId } from "../../../templates/registryMeta";
-import { resolveAssetUrl } from "../../../lib/api/assetUrl";
+import TenantLockedFeatureCard from "../../../components/tenant-dashboard/TenantLockedFeatureCard";
 
 function PreviewModalFallback() {
   return (
@@ -112,16 +112,12 @@ export default function TemplatesPage() {
 
   if (isMallRestaurant) {
     return (
-      <div className="mx-auto max-w-2xl text-center py-16 px-6 bg-white rounded-3xl border border-zinc-150 shadow-sm mt-8" dir="rtl">
-        <div className="text-4xl mb-4">🔒</div>
-        <h1 className="text-2xl font-bold text-zinc-900 mb-2">القالب مخصص بواسطة المول</h1>
-        <p className="text-zinc-600 text-sm leading-relaxed mb-6">
-          هذا المطعم جزء من صالة طعام المول. قالب التصميم وإعدادات المظهر يتم اختيارها وتعديلها من قبل مالك المول مباشرة وتطبق تلقائياً على جميع المطاعم.
-        </p>
-        <Button onClick={() => router.push("/dashboard")}>
-          العودة للوحة التحكم
-        </Button>
-      </div>
+      <TenantLockedFeatureCard
+        title={t("tenant.locked.templateTitle")}
+        description={t("tenant.locked.templateDesc")}
+        backHref="/tenant-dashboard"
+        backLabel={t("tenant.locked.back")}
+      />
     );
   }
 

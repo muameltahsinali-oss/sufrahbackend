@@ -30,6 +30,17 @@ export function middleware(request) {
   }
 
   const role = decodeURIComponent(request.cookies.get(ROLE_COOKIE_NAME)?.value || "");
+
+  if (match.prefix === "/tenant-dashboard" && role === "cashier") {
+    if (!pathname.startsWith("/tenant-dashboard/orders")) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/tenant-dashboard/orders";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next();
+  }
+
   if (match.roles?.length && role && !match.roles.includes(role)) {
     const url = request.nextUrl.clone();
     if (role === "mall_owner") url.pathname = "/mall-dashboard";

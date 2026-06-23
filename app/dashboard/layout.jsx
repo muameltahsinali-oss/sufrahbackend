@@ -407,7 +407,18 @@ function DashboardLayoutInner({ children }) {
   const isMallRestaurant = Boolean(hasActiveMenu && activeMenu?.is_mall_restaurant);
   const activeMall = isMallRestaurant && Array.isArray(activeMenu?.malls) && activeMenu.malls.length > 0 ? activeMenu.malls[0] : null;
 
-  // Removing automatic redirect to /tenant-dashboard. Handled via Role Boundary Screen below.
+  useEffect(() => {
+    if (!authed || !hasActiveMenu || !activeMenu?.is_mall_restaurant) return;
+    if (isCashier) {
+      router.replace("/tenant-dashboard/orders");
+      return;
+    }
+    if (authUser?.role === "owner" && pathname?.startsWith("/dashboard")) {
+      router.replace("/tenant-dashboard");
+    }
+  }, [authed, hasActiveMenu, activeMenu?.is_mall_restaurant, activeMenu?.id, isCashier, authUser?.role, pathname, router]);
+
+  // Mall restaurant owners use /tenant-dashboard instead of the main dashboard shell.
 
   const menuItemCount = useMenuStore((s) => (Array.isArray(s.items) ? s.items.length : 0));
   const fetchMenu = useMenuStore((s) => s.fetchMenu);
@@ -1172,15 +1183,15 @@ function DashboardLayoutInner({ children }) {
                 <Card className="border-none shadow-none text-center py-10">
                   <CardHeader className="px-0 pt-0">
                     <div className="text-xl font-bold tracking-tight text-ink">
-                      مطعم داخل مول (Tenant)
+                      {t("tenant.boundary.title")}
                     </div>
                     <div className="mt-2 text-sm text-ash max-w-md mx-auto">
-                      هذا المطعم مرتبط بمول. يرجى استخدام لوحة تحكم المطعم داخل المول لإدارة القائمة والطلبات.
+                      {t("tenant.boundary.desc")}
                     </div>
                   </CardHeader>
                   <CardContent className="px-0 pb-0 mt-6">
                     <Button onClick={() => router.push("/tenant-dashboard")} className="mx-auto">
-                      الانتقال إلى لوحة تحكم المطعم
+                      {t("tenant.boundary.cta")}
                     </Button>
                   </CardContent>
                 </Card>

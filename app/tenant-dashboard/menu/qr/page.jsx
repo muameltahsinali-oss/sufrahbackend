@@ -13,7 +13,7 @@ import { menuApi } from "../../../../features/menu/menu.api";
 
 export default function TenantMenuQrPage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   const pushToast = useToastStore((s) => s.push);
 
   const hydrated = useMenuContext((s) => s.hydrated);
@@ -125,13 +125,12 @@ export default function TenantMenuQrPage() {
       </div>
 
       {activeMenu?.malls?.length > 0 ? (
-        <div className="flex items-start gap-2 rounded-xl border border-indigo-150 bg-indigo-50/50 p-4 text-sm text-indigo-900" dir="rtl">
+        <div className="flex items-start gap-2 rounded-xl border border-indigo-150 bg-indigo-50/50 p-4 text-sm text-indigo-900" dir={dir}>
           <span className="text-lg">ℹ️</span>
           <div>
-            <p className="font-semibold text-indigo-950">رمز الاستجابة السريع مرتبط بالمول</p>
+            <p className="font-semibold text-indigo-950">{t("tenant.qr.mallLinkedTitle")}</p>
             <p className="mt-0.5 text-xs text-indigo-800">
-              هذا الرمز يوجّه الزوار إلى صفحة مطعمك داخل المول{" "}
-              <span className="font-bold">({activeMenu.malls[0].name})</span>.
+              {t("tenant.qr.mallLinkedDesc", { name: activeMenu.malls[0].name })}
             </p>
           </div>
         </div>
@@ -153,7 +152,7 @@ export default function TenantMenuQrPage() {
                 <canvas ref={canvasRef} />
               </div>
               {slugEnsuring ? (
-                <div className="text-xs text-zinc-600">Generating your slug automatically...</div>
+                <div className="text-xs text-zinc-600">{t("tenant.qr.generatingSlug")}</div>
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button onClick={download} disabled={loading || !url}>

@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useI18n } from "../../../../lib/i18n/useI18n";
+import TenantLockedFeatureCard from "../../../../components/tenant-dashboard/TenantLockedFeatureCard";
 
 export default function TenantMenuAppearancePage() {
-  const router = useRouter();
+  const { t } = useI18n();
 
-  useEffect(() => {
-    router.replace("/tenant-dashboard/menu/settings?templateLocked=1");
-  }, [router]);
-
-  return null;
+  return (
+    <TenantLockedFeatureCard
+      title={t("tenant.locked.appearanceTitle")}
+      description={t("tenant.locked.appearanceDesc")}
+      backHref="/tenant-dashboard/menu/settings"
+      backLabel={t("tenant.locked.backSettings")}
+    />
+  );
 }
