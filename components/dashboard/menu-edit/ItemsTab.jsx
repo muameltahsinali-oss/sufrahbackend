@@ -1443,7 +1443,7 @@ export default function ItemsTab({ embedded = false }) {
         });
       }
       await fetchMenu();
-      await maybeTranslateAfterImport(result?.createdCategories, result?.createdItems);
+      await maybeTranslateAfterImport(createdCategories, createdItems);
 
       return { enrichedCatalog, createdCategories, createdItems, skippedItems };
     };
