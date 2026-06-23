@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { cn } from "../../../components/ui/cn";
 import { initials } from "../utils/initials";
 import { hasItemCustomization } from "../utils/hasItemCustomization";
@@ -8,6 +9,8 @@ import ItemPriceDisplay from "./ItemPriceDisplay";
 import { useLocaleStore } from "../../../store/localeStore";
 import { useHydrationSafeLocale } from "../../../lib/hooks/useHydrationSafeLocale";
 import { isItemAvailable } from "../../../lib/menu/itemAvailability";
+import { useI18n } from "../../../lib/i18n/useI18n";
+import { useToastStore } from "../../../components/ui/toastStore";
 
 /**
  * Versatile item card. Variants:
@@ -29,6 +32,8 @@ export default function ItemCard({
   unavailableLabel = "غير متوفر",
   categoryName,
 }) {
+  const { t } = useI18n();
+  const pushToast = useToastStore((s) => s.push);
   const storeLocale = useLocaleStore((s) => s.locale);
   const locale = useHydrationSafeLocale(storeLocale);
   const isDark = tone === "dark" || tone === "neon";
@@ -36,6 +41,26 @@ export default function ItemCard({
   const orderingEnabled = Boolean(runtime?.orderingEnabled);
   const unavailable = !isItemAvailable(item);
   const handleOpenDetail = () => runtime?.openItemDetail?.(String(item.id));
+  const resolvedAddLabel = addLabel === "إضافة" ? t("menu.mall.add") : addLabel;
+  const resolvedCustomizeLabel = customizeLabel === "تخصيص" ? t("menu.mall.customize") : customizeLabel;
+  const resolvedUnavailableLabel = unavailableLabel === "غير متوفر" ? t("menu.mall.unavailable") : unavailableLabel;
+
+  function handleQuickAdd(e) {
+    e.stopPropagation();
+    if (unavailable || !orderingEnabled) return;
+    if (customizable) {
+      handleOpenDetail();
+      return;
+    }
+    const ok = runtime?.addToCart?.(String(item.id));
+    if (ok) {
+      pushToast({
+        title: t("menu.mall.addedToCart"),
+        message: String(item?.name || ""),
+        variant: "success",
+      });
+    }
+  }
 
   const surface = isDark
     ? "bg-zinc-950 border border-white/10"
@@ -45,7 +70,7 @@ export default function ItemCard({
 
   const action = unavailable ? (
     <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold", isDark ? "border-white/15 bg-white/5 text-white/80" : "border-zinc-200 bg-zinc-50 text-zinc-700")}>
-      {unavailableLabel}
+      {resolvedUnavailableLabel}
     </span>
   ) : orderingEnabled ? (
     <button
@@ -61,7 +86,7 @@ export default function ItemCard({
       )}
       style={{ background: "var(--safrah-primary)" }}
     >
-      {customizable ? customizeLabel : addLabel}
+      {customizable ? resolvedCustomizeLabel : resolvedAddLabel}
     </button>
   ) : null;
 
@@ -72,7 +97,7 @@ export default function ItemCard({
         isDark ? "border-white/20 bg-zinc-900 text-zinc-200" : "border-zinc-900 bg-white text-zinc-900",
       )}
     >
-      {unavailableLabel}
+      {resolvedUnavailableLabel}
     </span>
   ) : orderingEnabled ? (
     <button
@@ -82,7 +107,7 @@ export default function ItemCard({
         handleOpenDetail();
       }}
       disabled={unavailable}
-      aria-label={customizable ? customizeLabel : addLabel}
+      aria-label={customizable ? resolvedCustomizeLabel : resolvedAddLabel}
       className={cn(
         "grid h-10 min-w-[40px] place-items-center border text-xl font-semibold leading-none transition disabled:opacity-50",
         isDark
@@ -93,6 +118,72 @@ export default function ItemCard({
       +
     </button>
   ) : null;
+
+  if (variant === "mall-delivery") {
+    const deliveryAction = unavailable ? (
+      <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-bold text-slate-500">
+        {resolvedUnavailableLabel}
+      </span>
+    ) : orderingEnabled ? (
+      <button
+        type="button"
+        onClick={handleQuickAdd}
+        disabled={unavailable}
+        aria-label={customizable ? resolvedCustomizeLabel : resolvedAddLabel}
+        className="flex shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-sm transition hover:scale-105 active:scale-95 disabled:opacity-50"
+        style={{
+          width: "var(--mall-add-btn-size, 2.25rem)",
+          height: "var(--mall-add-btn-size, 2.25rem)",
+        }}
+      >
+        <Plus className="h-5 w-5" strokeWidth={2.5} />
+      </button>
+    ) : null;
+
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={handleOpenDetail}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpenDetail();
+          }
+        }}
+        className={cn(
+          "flex items-center gap-3 rounded-[var(--mall-item-radius,1rem)] border border-slate-200/80 bg-white p-2.5 shadow-sm transition active:scale-[0.99]",
+          unavailable ? "opacity-70" : null,
+        )}
+      >
+        {showImages ? (
+          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-100">
+            {item.image ? (
+              <img src={String(item.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-brand/5 text-xs font-bold text-brand">
+                {initials(item.name)}
+              </div>
+            )}
+          </div>
+        ) : null}
+        <div className="min-w-0 flex-1 text-start">
+          <p className="line-clamp-2 text-sm font-bold text-slate-900">{item.name}</p>
+          {item.description ? (
+            <p className="mt-0.5 line-clamp-1 text-[11px] leading-snug text-slate-500">{item.description}</p>
+          ) : null}
+          <ItemPriceDisplay
+            item={item}
+            settings={settings}
+            locale={locale}
+            className="mt-1"
+            priceClassName="text-sm font-extrabold text-brand"
+          />
+        </div>
+        {deliveryAction}
+      </div>
+    );
+  }
 
   if (variant === "mall-list") {
     return (

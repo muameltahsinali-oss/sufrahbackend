@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Home, ShoppingCart, Star, Info, LayoutGrid } from "lucide-react";
 import { cn } from "../ui/cn";
@@ -24,6 +25,17 @@ function isRecentActiveOrder(lastOrderId, lastOrderStatus, lastOrderPlacedAt) {
 export default function BottomNavigationBar({ runtime, mallSlug }) {
   const router = useRouter();
   const { t, dir } = useI18n();
+  const prevCartCount = useRef(runtime.cartCount);
+  const cartBumpRef = useRef(null);
+
+  useEffect(() => {
+    if (runtime.cartCount > prevCartCount.current && cartBumpRef.current) {
+      cartBumpRef.current.classList.remove("mall-cart-bump");
+      void cartBumpRef.current.offsetWidth;
+      cartBumpRef.current.classList.add("mall-cart-bump");
+    }
+    prevCartCount.current = runtime.cartCount;
+  }, [runtime.cartCount]);
 
   const handleTabClick = (tab) => {
     if (tab === "mall") {
@@ -67,29 +79,49 @@ export default function BottomNavigationBar({ runtime, mallSlug }) {
         {tabs.map((tab) => {
           const isActive = tab.id === runtime.mallActiveTab && tab.id !== "mall";
           const Icon = tab.icon;
+          const isCart = tab.id === "cart";
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => handleTabClick(tab.id)}
               className={cn(
-                "relative flex min-w-[52px] flex-col items-center justify-center px-2 py-2 transition",
+                "relative flex min-w-[52px] flex-col items-center justify-center rounded-2xl px-2 py-2 transition",
                 isActive ? mallNavItemActive : mallNavItemIdle,
               )}
             >
-              <div className="relative mb-0.5">
+              <div
+                ref={isCart ? cartBumpRef : null}
+                className={cn("relative mb-0.5", isActive && "text-brand")}
+              >
                 <Icon className="h-5 w-5" />
                 {tab.badge > 0 ? (
-                  <span className="absolute -top-1.5 -end-2 flex h-4 w-4 items-center justify-center rounded-full border border-white bg-red-500 text-[10px] font-bold text-white">
+                  <span className="absolute -top-1.5 -end-2 flex h-4 min-w-[1rem] items-center justify-center rounded-full border border-white bg-brand px-0.5 text-[10px] font-bold text-white">
                     {tab.badge}
                   </span>
                 ) : null}
               </div>
-              <span className="text-[9px] font-bold leading-none">{t(tab.labelKey)}</span>
+              <span className={cn("text-[9px] font-bold leading-none", isActive ? "text-brand" : "")}>
+                {t(tab.labelKey)}
+              </span>
             </button>
           );
         })}
       </div>
+      <style jsx global>{`
+        @keyframes mall-cart-bump {
+          0%,
+          100% {
+            transform: scale(1);
+          }
+          40% {
+            transform: scale(1.18);
+          }
+        }
+        .mall-cart-bump {
+          animation: mall-cart-bump 0.35s ease-out;
+        }
+      `}</style>
     </div>
   );
 }

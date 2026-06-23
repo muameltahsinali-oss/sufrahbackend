@@ -20,6 +20,8 @@ export default function MallItemsSection({
   runtime,
   activeCategoryId = "__all__",
   searchQuery = "",
+  sectionRefs,
+  scrollSpyEnabled = false,
 }) {
   const { t } = useI18n();
   const normalizedQuery = String(searchQuery || "").trim().toLowerCase();
@@ -27,7 +29,7 @@ export default function MallItemsSection({
   const sections = useMemo(() => {
     const list = Array.isArray(categories) ? categories : [];
     const filtered =
-      activeCategoryId === "__all__"
+      scrollSpyEnabled || activeCategoryId === "__all__"
         ? list
         : list.filter((c) => String(c.id) === String(activeCategoryId));
 
@@ -46,7 +48,7 @@ export default function MallItemsSection({
         return { id: category.id, name: categoryName, items };
       })
       .filter((section) => section.items.length > 0);
-  }, [categories, activeCategoryId, normalizedQuery]);
+  }, [categories, activeCategoryId, normalizedQuery, scrollSpyEnabled]);
 
   const totalItems = sections.reduce((sum, s) => sum + s.items.length, 0);
 
@@ -58,25 +60,34 @@ export default function MallItemsSection({
     );
   }
 
-  const showSectionTitles = activeCategoryId === "__all__" && sections.length > 1;
+  const showSectionTitles = (scrollSpyEnabled || activeCategoryId === "__all__") && sections.length > 1;
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-3 pb-4">
       {sections.map((section) => (
-        <section key={section.id}>
+        <section
+          key={section.id}
+          id={`category-${section.id}`}
+          ref={(el) => {
+            if (sectionRefs?.current && el) {
+              sectionRefs.current.set(String(section.id), el);
+            }
+          }}
+          className="scroll-mt-36"
+        >
           {showSectionTitles ? (
-            <h2 className="mb-3 mt-2 text-base font-extrabold tracking-tight text-slate-900">
+            <h2 className="mb-2 mt-1 text-sm font-extrabold tracking-tight text-slate-900">
               {section.name}
             </h2>
           ) : null}
-          <div className="space-y-3">
+          <div className="space-y-2">
             {section.items.map((item) => (
               <ItemCard
                 key={item.id}
                 item={item}
                 settings={settings}
                 runtime={runtime}
-                variant="mall-list"
+                variant="mall-delivery"
                 tone="light"
                 showImages={settings?.showImages !== false}
                 categoryName={showSectionTitles ? undefined : section.name}

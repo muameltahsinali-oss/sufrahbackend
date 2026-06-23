@@ -6,7 +6,7 @@ import { operatingStatusLabel } from "../../../components/mall/mallExperienceUti
 import { resolveAssetUrl } from "../../../lib/api/assetUrl";
 import { useI18n } from "../../../lib/i18n/useI18n";
 
-export default function MallMenuHeader({ menu, settings, mallSlug, onSearchClick }) {
+export default function MallMenuHeader({ menu, settings, mallSlug, onSearchClick, compact = false }) {
   const router = useRouter();
   const { t } = useI18n();
 
@@ -19,6 +19,7 @@ export default function MallMenuHeader({ menu, settings, mallSlug, onSearchClick
   return (
     <MallHero
       variant="restaurant"
+      compact={compact}
       cover={cover}
       logo={logo}
       title={menu?.name}

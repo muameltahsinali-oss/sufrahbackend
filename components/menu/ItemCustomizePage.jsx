@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { cn } from "../ui/cn";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { computeUnitPrice, formatOptionPriceDisplay, shouldShowOptionPrice } from "../../lib/menu/optionPricing.js";
-import { Check, ArrowRight, Minus, Plus } from "lucide-react";
+import { Check, ArrowRight, ArrowLeft, Minus, Plus } from "lucide-react";
 import MenuItemImage from "./MenuItemImage";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { initials } from "../../templates/_shared/utils/initials";
@@ -153,11 +153,12 @@ export default function ItemCustomizePage({ item, runtime }) {
   if (!item) return null;
 
   const categoryName = item?.categoryName || "";
+  const BackIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
 
   return (
-    <div className="min-h-screen bg-zinc-50 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] font-sans text-zinc-900" dir={dir}>
+    <div className="min-h-screen bg-slate-50 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] font-sans text-slate-900" dir={dir}>
       <div className="relative mx-auto max-w-lg">
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-200">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-200">
           <MenuItemImage
             item={{ ...item, image: resolveAssetUrl(item.image) }}
             categoryName={categoryName}
@@ -170,43 +171,20 @@ export default function ItemCustomizePage({ item, runtime }) {
           <button
             type="button"
             onClick={() => runtime.closeCustomize()}
-            className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition hover:bg-black/50"
+            className="absolute top-3 start-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-md transition hover:bg-black/50"
             aria-label={t("menu.nav.close")}
           >
-            <ArrowRight className="h-5 w-5" />
+            <BackIcon className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="-mt-6 relative rounded-t-3xl bg-white px-5 pb-6 pt-6 shadow-[0_-8px_30px_rgba(0,0,0,0.06)]">
+        <div className="-mt-6 relative rounded-t-3xl bg-white px-5 pb-28 pt-6 shadow-[0_-8px_30px_rgba(0,0,0,0.06)]">
           <div className="mb-5 text-start">
-            <h1 className="text-2xl font-extrabold leading-tight text-zinc-900">{item.name}</h1>
+            <h1 className="text-2xl font-extrabold leading-tight text-slate-900">{item.name}</h1>
             {item.description ? (
-              <p className="mt-2 text-sm leading-relaxed text-zinc-600">{item.description}</p>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.description}</p>
             ) : null}
             <p className="mt-3 text-xl font-extrabold text-brand">{runtime?.formatMoney?.(itemPrice)}</p>
-          </div>
-
-          <div className="mb-6 flex items-center justify-between rounded-2xl border border-zinc-100 bg-zinc-50 px-4 py-3">
-            <span className="text-sm font-bold text-zinc-800">{t("common.qty")}</span>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700"
-                aria-label="-"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="min-w-[1.5rem] text-center text-base font-extrabold">{quantity}</span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => q + 1)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-white"
-                aria-label="+"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
           </div>
 
           <div className="space-y-7">
@@ -219,8 +197,8 @@ export default function ItemCustomizePage({ item, runtime }) {
               return (
                 <section key={group.id} className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-base font-extrabold text-zinc-900">{group.name}</h2>
-                    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-zinc-600">
+                    <h2 className="text-base font-extrabold text-slate-900">{group.name}</h2>
+                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
                       {min > 0
                         ? t("customizeSheet.required", { min, max })
                         : t("customizeSheet.optional", { max })}
@@ -237,13 +215,13 @@ export default function ItemCustomizePage({ item, runtime }) {
                             key={id}
                             className={cn(
                               "flex cursor-pointer flex-col items-center justify-center rounded-2xl border p-3 text-center transition",
-                              checked ? "border-brand bg-brand/5" : "border-zinc-200 hover:border-zinc-300",
+                              checked ? "border-brand bg-brand/5" : "border-slate-200 hover:border-slate-300",
                             )}
                           >
                             <input type="radio" className="hidden" checked={checked} onChange={(e) => pick(group, id, e.target.checked)} />
-                            <span className={cn("text-sm font-bold", checked ? "text-brand" : "text-zinc-700")}>{option.name}</span>
+                            <span className={cn("text-sm font-bold", checked ? "text-brand" : "text-slate-700")}>{option.name}</span>
                             {shouldShowOptionPrice({ option, group }) ? (
-                              <span className="mt-1 text-[10px] font-semibold text-zinc-500">
+                              <span className="mt-1 text-[10px] font-semibold text-slate-500">
                                 {formatOptionPriceDisplay({ option, group, formatFn: runtime?.formatMoney })}
                               </span>
                             ) : null}
@@ -261,22 +239,22 @@ export default function ItemCustomizePage({ item, runtime }) {
                             key={id}
                             className={cn(
                               "flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition",
-                              checked ? "border-brand bg-brand/5" : "border-zinc-100 bg-zinc-50",
+                              checked ? "border-brand bg-brand/5" : "border-slate-100 bg-slate-50",
                             )}
                           >
                             <div className="flex min-w-0 items-center gap-3">
                               <div
                                 className={cn(
                                   "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors",
-                                  checked ? "border-brand bg-brand" : "border-zinc-300 bg-white",
+                                  checked ? "border-brand bg-brand" : "border-slate-300 bg-white",
                                 )}
                               >
                                 {checked ? <Check className="h-3.5 w-3.5 text-white" /> : null}
                               </div>
-                              <span className="text-sm font-semibold text-zinc-800">{option.name}</span>
+                              <span className="text-sm font-semibold text-slate-800">{option.name}</span>
                             </div>
                             {shouldShowOptionPrice({ option, group }) ? (
-                              <span className="shrink-0 text-xs font-semibold text-zinc-500">
+                              <span className="shrink-0 text-xs font-semibold text-slate-500">
                                 {formatOptionPriceDisplay({ option, group, formatFn: runtime?.formatMoney })}
                               </span>
                             ) : null}
@@ -303,7 +281,7 @@ export default function ItemCustomizePage({ item, runtime }) {
 
               return (
                 <section key={group.id} className="space-y-3">
-                  <h2 className="text-base font-extrabold text-zinc-900">{group.name}</h2>
+                  <h2 className="text-base font-extrabold text-slate-900">{group.name}</h2>
 
                   {inputType === "text" ? (
                     <textarea
@@ -311,7 +289,7 @@ export default function ItemCustomizePage({ item, runtime }) {
                       onChange={(e) => setTextPreference(group, e.target.value)}
                       maxLength={Math.max(1, Number(group.preference_max_length ?? 250))}
                       placeholder={t("customizeSheet.prefTextPlaceholder")}
-                      className="min-h-[100px] w-full rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
+                      className="min-h-[100px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15"
                     />
                   ) : (
                     <div className="space-y-2">
@@ -325,19 +303,19 @@ export default function ItemCustomizePage({ item, runtime }) {
                             key={option.id}
                             className={cn(
                               "flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition",
-                              checked ? "border-brand bg-brand/5" : "border-zinc-100 bg-zinc-50",
+                              checked ? "border-brand bg-brand/5" : "border-slate-100 bg-slate-50",
                             )}
                           >
                             <div className="flex items-center gap-3">
                               <div
                                 className={cn(
                                   "flex h-5 w-5 items-center justify-center rounded-md border transition-colors",
-                                  checked ? "border-brand bg-brand" : "border-zinc-300 bg-white",
+                                  checked ? "border-brand bg-brand" : "border-slate-300 bg-white",
                                 )}
                               >
                                 {checked ? <Check className="h-3.5 w-3.5 text-white" /> : null}
                               </div>
-                              <span className="text-sm font-semibold text-zinc-800">{option.name}</span>
+                              <span className="text-sm font-semibold text-slate-800">{option.name}</span>
                             </div>
                             <input
                               type={multi ? "checkbox" : "radio"}
@@ -357,16 +335,35 @@ export default function ItemCustomizePage({ item, runtime }) {
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-100 bg-white/95 p-4 backdrop-blur-lg pb-safe-item">
-        <div className="mx-auto max-w-lg">
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-100 bg-white/95 p-4 backdrop-blur-lg pb-safe-item">
+        <div className="mx-auto flex max-w-lg items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-2 py-1.5">
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm"
+              aria-label="-"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <span className="min-w-[1.25rem] text-center text-sm font-extrabold text-slate-900">{quantity}</span>
+            <button
+              type="button"
+              onClick={() => setQuantity((q) => q + 1)}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white shadow-sm"
+              aria-label="+"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
           <button
             type="button"
             onClick={submit}
             disabled={!selectionValid}
-            className="flex w-full items-center justify-between rounded-2xl bg-brand px-5 py-4 text-white shadow-lg transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl bg-brand px-4 py-3.5 text-white shadow-lg transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <span className="font-extrabold">{t("menu.cart.addToCart")}</span>
-            <span className="font-extrabold">{runtime?.formatMoney?.(finalPrice)}</span>
+            <span className="truncate font-extrabold">{t("menu.cart.addToCart")}</span>
+            <span className="shrink-0 font-extrabold">{runtime?.formatMoney?.(finalPrice)}</span>
           </button>
         </div>
       </div>

@@ -1,10 +1,11 @@
 "use client";
 
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
-import { Trash2, Clock } from "lucide-react";
+import { Trash2, Clock, ShoppingBag, Minus, Plus } from "lucide-react";
 import MallSubpageHeader from "../mall/shell/MallSubpageHeader";
 import { mallBtnPrimary } from "../mall/shell/mallClasses";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { initials } from "../../templates/_shared/utils/initials";
 
 export default function CartPage({ runtime }) {
   const { t } = useI18n();
@@ -30,10 +31,12 @@ export default function CartPage({ runtime }) {
         centerTitle={false}
       />
 
-      <div className="mx-auto max-w-lg space-y-6 px-5 py-6">
+      <div className="mx-auto max-w-lg space-y-4 px-4 py-5">
         {runtime.cartLines.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <span className="mb-4 text-5xl opacity-50">🛒</span>
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+              <ShoppingBag className="h-8 w-8" />
+            </div>
             <p className="text-sm font-bold text-slate-500">{t("mall.cart.empty")}</p>
             <button
               type="button"
@@ -45,8 +48,8 @@ export default function CartPage({ runtime }) {
           </div>
         ) : (
           <>
-            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <div className="mb-5 flex items-center gap-3 border-b border-slate-100 pb-5">
+            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+              <div className="mb-4 flex items-center gap-3 border-b border-slate-100 pb-4">
                 <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-slate-100">
                   {runtime.menu?.settings?.logo ? (
                     <img
@@ -55,7 +58,9 @@ export default function CartPage({ runtime }) {
                       alt=""
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-lg">🍔</div>
+                    <div className="flex h-full w-full items-center justify-center text-xs font-bold text-brand">
+                      {initials(runtime.menu?.name || "")}
+                    </div>
                   )}
                 </div>
                 <div>
@@ -69,71 +74,78 @@ export default function CartPage({ runtime }) {
                 </div>
               </div>
 
-              <div className="space-y-5">
-                {runtime.cartLines.map((line) => (
-                  <div key={line.key} className="flex gap-4">
-                    <div className="flex h-[90px] w-8 shrink-0 flex-col items-center justify-between rounded-full border border-slate-100 bg-slate-50 p-1">
-                      <button
-                        type="button"
-                        onClick={() => runtime.setQty(line.id, line.quantity + 1)}
-                        className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm transition hover:text-brand"
-                      >
-                        <span className="text-sm font-bold leading-none">+</span>
-                      </button>
-                      <span className="text-xs font-bold text-slate-900">{line.quantity}</span>
-                      <button
-                        type="button"
-                        onClick={() => runtime.setQty(line.id, line.quantity - 1)}
-                        className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm transition hover:text-red-500"
-                      >
-                        <span className="text-sm font-bold leading-none">-</span>
-                      </button>
-                    </div>
-
-                    <div className="flex flex-1 flex-col justify-center">
-                      <div className="mb-1 flex items-start justify-between">
-                        <h4 className="line-clamp-2 text-sm font-bold leading-tight text-slate-900">
-                          {line.item.name}
-                        </h4>
-                        <span className="ms-3 whitespace-nowrap text-sm font-extrabold text-slate-900">
-                          {runtime?.formatMoney?.(line.lineTotal)}
-                        </span>
+              <div className="space-y-4">
+                {runtime.cartLines.map((line) => {
+                  const thumb = resolveAssetUrl(line.item?.image);
+                  return (
+                    <div key={line.key} className="flex items-center gap-3">
+                      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-100">
+                        {thumb ? (
+                          <img src={thumb} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-brand/5 text-[10px] font-bold text-brand">
+                            {initials(line.item?.name || "")}
+                          </div>
+                        )}
                       </div>
 
-                      {line.optionSelections?.length > 0 ? (
-                        <p className="mt-1 text-[11px] font-semibold leading-relaxed text-slate-500">
-                          {line.optionSelections.map((o) => o.name).join("، ")}
-                        </p>
-                      ) : null}
-                      {line.preferenceSelections?.length > 0 ? (
-                        <p className="mt-1 text-[11px] font-semibold leading-relaxed text-slate-500">
-                          {line.preferenceSelections
-                            .map((p) => {
-                              const v = Array.isArray(p.values) ? p.values.join("، ") : p.text;
-                              return v ? `${p.groupName}: ${v}` : "";
-                            })
-                            .filter(Boolean)
-                            .join(" | ")}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="line-clamp-2 text-sm font-bold leading-tight text-slate-900">
+                            {line.item.name}
+                          </h4>
+                          <span className="shrink-0 whitespace-nowrap text-sm font-extrabold text-slate-900">
+                            {runtime?.formatMoney?.(line.lineTotal)}
+                          </span>
+                        </div>
 
-              <div className="mt-5 border-t border-slate-100 pt-4">
-                <button
-                  type="button"
-                  className="flex items-center gap-1 text-xs font-bold text-brand transition hover:brightness-95"
-                >
-                  <span className="text-lg leading-none">+</span>
-                  <span>{t("mall.cart.addNote")}</span>
-                </button>
+                        {line.optionSelections?.length > 0 ? (
+                          <p className="mt-0.5 text-[10px] font-semibold leading-relaxed text-slate-500">
+                            {line.optionSelections.map((o) => o.name).join("، ")}
+                          </p>
+                        ) : null}
+                        {line.preferenceSelections?.length > 0 ? (
+                          <p className="mt-0.5 text-[10px] font-semibold leading-relaxed text-slate-500">
+                            {line.preferenceSelections
+                              .map((p) => {
+                                const v = Array.isArray(p.values) ? p.values.join("، ") : p.text;
+                                return v ? `${p.groupName}: ${v}` : "";
+                              })
+                              .filter(Boolean)
+                              .join(" | ")}
+                          </p>
+                        ) : null}
+
+                        <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-1.5 py-1">
+                          <button
+                            type="button"
+                            onClick={() => runtime.setQty(line.id, line.quantity - 1)}
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm transition hover:text-red-500"
+                            aria-label="-"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="min-w-[1rem] text-center text-xs font-bold text-slate-900">
+                            {line.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => runtime.setQty(line.id, line.quantity + 1)}
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm transition hover:text-brand"
+                            aria-label="+"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <h3 className="mb-4 text-sm font-extrabold text-slate-900">{t("mall.cart.summary")}</h3>
+            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+              <h3 className="mb-3 text-sm font-extrabold text-slate-900">{t("mall.cart.summary")}</h3>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-extrabold text-slate-900">{t("mall.cart.total")}</span>
                 <span className="text-base font-extrabold text-brand">{runtime?.formatMoney?.(finalTotal)}</span>

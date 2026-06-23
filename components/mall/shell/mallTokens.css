@@ -4,6 +4,9 @@
   --mall-muted: #64748b;
   --mall-radius: 1rem;
   --mall-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --mall-item-radius: 1rem;
+  --mall-item-gap: 0.625rem;
+  --mall-add-btn-size: 2.25rem;
 }
 
 .mall-hide-scrollbar::-webkit-scrollbar {
