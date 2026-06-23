@@ -49,7 +49,28 @@
 - تشغيل Backend tests: `php artisan test`.
 - فحص Staging (OTP / orders / uploads):  
   `STAGING_API_URL=https://... STAGING_TEST_PHONE=+964... STAGING_OWNER_TOKEN=... STAGING_MENU_ID=... node scripts/staging-smoke.mjs`
+- **ملاحظة:** `POST /orders` قد يعيد `403` (حماية bot) على الإنتاج — يُعتبر نجاحاً في smoke إذا كان `/health` يعمل.
 - التأكد من عدم وجود أخطاء في console/runtime للصفحات الأساسية.
+
+### 2.1) Sentry (Vercel — مشروع Frontend)
+
+على **Vercel → Settings → Environment Variables**:
+
+| المتغير | القيمة |
+|---------|--------|
+| `NEXT_PUBLIC_SENTRY_DSN` | DSN من مشروع Sentry |
+| `NEXT_PUBLIC_APP_ENV` | `production` أو `staging` |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0.1` (اختياري) |
+
+**التحقق بعد النشر:**
+
+1. افتح أي صفحة عامة ثم من DevTools نفّذ: `throw new Error("Sentry smoke test")` داخل معالج حدث (أو استخدم زر يطلق خطأ في staging).
+2. تأكد من ظهور الحدث في Sentry خلال دقائق.
+3. الكود جاهز في `instrumentation-client.js` و`lib/observability/sentryOptions.js` — لا يُفعَّل بدون DSN.
+
+### 2.2) vercel.json
+
+لا يوجد `vercel.json` في الريبو — الـ API على Railway منفصل. لا تُضف `experimentalServices.backend` إلا إذا نُشر backend داخل نفس مشروع Vercel.
 
 ---
 

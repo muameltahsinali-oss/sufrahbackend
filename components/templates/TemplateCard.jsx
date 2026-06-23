@@ -84,7 +84,6 @@ export function TemplateCard({ template, selected, isCurrent, lockPro, onSelect,
 
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100">
         {previewSrc ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={previewSrc}
             alt={template.previewAlt || displayName}

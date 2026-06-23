@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { cn } from "../ui/cn";
@@ -28,6 +28,76 @@ function ReviewRow({ id, type, sourceName, targets, checked, onToggle }) {
       </div>
       <span className="shrink-0 text-[10px] text-zinc-400">#{id}</span>
     </label>
+  );
+}
+
+function TranslationReviewBody({ rows, categories, items, onConfirm, busy, t, onClose }) {
+  const [selected, setSelected] = useState(() => new Set(rows.map((r) => r.key)));
+
+  const effectiveSelected = selected.size ? selected : new Set(rows.map((r) => r.key));
+
+  function toggle(key) {
+    setSelected((prev) => {
+      const base = prev.size ? prev : new Set(rows.map((r) => r.key));
+      const next = new Set(base);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function selectAll(on) {
+    setSelected(on ? new Set(rows.map((r) => r.key)) : new Set());
+  }
+
+  async function handleConfirm(all) {
+    const keys = all ? new Set(rows.map((r) => r.key)) : effectiveSelected;
+    const catIds = new Set(
+      [...keys].filter((k) => k.startsWith("category:")).map((k) => Number(k.split(":")[1])),
+    );
+    const itemIds = new Set(
+      [...keys].filter((k) => k.startsWith("item:")).map((k) => Number(k.split(":")[1])),
+    );
+    await onConfirm?.({
+      categories: categories.filter((c) => catIds.has(Number(c.id))),
+      items: items.filter((it) => itemIds.has(Number(it.id))),
+    });
+  }
+
+  return (
+    <>
+      <div className="max-h-[min(60vh,480px)] space-y-2 overflow-y-auto pe-1">
+        {rows.length === 0 ? (
+          <div className="text-sm text-zinc-600">{t("menuLanguages.translateDone")}</div>
+        ) : (
+          rows.map((row) => (
+            <ReviewRow
+              key={row.key}
+              id={row.id}
+              type={row.type === "category" ? t("cat.name") : t("common.item")}
+              sourceName={row.sourceName}
+              targets={row.targets}
+              checked={effectiveSelected.has(row.key)}
+              onToggle={() => toggle(row.key)}
+            />
+          ))
+        )}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button type="button" disabled={busy || !rows.length} loading={busy} onClick={() => handleConfirm(false)}>
+          {t("menuLanguages.reviewSaveSelected")}
+        </Button>
+        <Button type="button" variant="secondary" disabled={busy || !rows.length} onClick={() => handleConfirm(true)}>
+          {t("menuLanguages.reviewSaveAll")}
+        </Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={() => selectAll(effectiveSelected.size < rows.length)}>
+          {effectiveSelected.size < rows.length ? t("items.bulk.selectAll") : t("common.cancel")}
+        </Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
+          {t("menuLanguages.reviewCancel")}
+        </Button>
+      </div>
+    </>
   );
 }
 
@@ -79,46 +149,7 @@ export default function TranslationReviewModal({
     return out;
   }, [categories, items, catalog, targetLocales]);
 
-  const [selected, setSelected] = useState(() => new Set());
-
-  useEffect(() => {
-    if (open && rows.length) {
-      setSelected(new Set(rows.map((r) => r.key)));
-    }
-    if (!open) {
-      setSelected(new Set());
-    }
-  }, [open, rows]);
-
-  const effectiveSelected = selected.size ? selected : new Set(rows.map((r) => r.key));
-
-  function toggle(key) {
-    setSelected((prev) => {
-      const base = prev.size ? prev : new Set(rows.map((r) => r.key));
-      const next = new Set(base);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  }
-
-  function selectAll(on) {
-    setSelected(on ? new Set(rows.map((r) => r.key)) : new Set());
-  }
-
-  async function handleConfirm(all) {
-    const keys = all ? new Set(rows.map((r) => r.key)) : effectiveSelected;
-    const catIds = new Set(
-      [...keys].filter((k) => k.startsWith("category:")).map((k) => Number(k.split(":")[1])),
-    );
-    const itemIds = new Set(
-      [...keys].filter((k) => k.startsWith("item:")).map((k) => Number(k.split(":")[1])),
-    );
-    await onConfirm?.({
-      categories: categories.filter((c) => catIds.has(Number(c.id))),
-      items: items.filter((it) => itemIds.has(Number(it.id))),
-    });
-  }
+  const rowsKey = rows.map((r) => r.key).join("|");
 
   return (
     <Modal
@@ -130,37 +161,21 @@ export default function TranslationReviewModal({
         onClose?.();
       }}
     >
-      <div className="max-h-[min(60vh,480px)] space-y-2 overflow-y-auto pe-1">
-        {rows.length === 0 ? (
-          <div className="text-sm text-zinc-600">{t("menuLanguages.translateDone")}</div>
-        ) : (
-          rows.map((row) => (
-            <ReviewRow
-              key={row.key}
-              id={row.id}
-              type={row.type === "category" ? t("cat.name") : t("common.item")}
-              sourceName={row.sourceName}
-              targets={row.targets}
-              checked={effectiveSelected.has(row.key)}
-              onToggle={() => toggle(row.key)}
-            />
-          ))
-        )}
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="button" disabled={busy || !rows.length} loading={busy} onClick={() => handleConfirm(false)}>
-          {t("menuLanguages.reviewSaveSelected")}
-        </Button>
-        <Button type="button" variant="secondary" disabled={busy || !rows.length} onClick={() => handleConfirm(true)}>
-          {t("menuLanguages.reviewSaveAll")}
-        </Button>
-        <Button type="button" variant="ghost" disabled={busy} onClick={() => selectAll(effectiveSelected.size < rows.length)}>
-          {effectiveSelected.size < rows.length ? t("items.bulk.selectAll") : t("common.cancel")}
-        </Button>
-        <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
-          {t("menuLanguages.reviewCancel")}
-        </Button>
-      </div>
+      {open ? (
+        <TranslationReviewBody
+          key={rowsKey}
+          rows={rows}
+          categories={categories}
+          items={items}
+          onConfirm={onConfirm}
+          busy={busy}
+          t={t}
+          onClose={() => {
+            if (busy) return;
+            onClose?.();
+          }}
+        />
+      ) : null}
     </Modal>
   );
 }

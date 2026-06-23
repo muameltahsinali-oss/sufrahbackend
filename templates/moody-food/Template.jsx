@@ -126,13 +126,6 @@ function useOnboarding(menuId, isBuilder) {
 }
 
 function BottomNavShell({ isBuilder, children }) {
-  const [mountEl, setMountEl] = useState(null);
-
-  useEffect(() => {
-    if (isBuilder || typeof document === "undefined") return;
-    setMountEl(document.getElementById("safrah-bottom-nav-mount"));
-  }, [isBuilder]);
-
   if (isBuilder) {
     return (
       <div
@@ -144,6 +137,8 @@ function BottomNavShell({ isBuilder, children }) {
     );
   }
 
+  if (typeof document === "undefined") return null;
+  const mountEl = document.getElementById("safrah-bottom-nav-mount");
   if (!mountEl) return null;
 
   return createPortal(

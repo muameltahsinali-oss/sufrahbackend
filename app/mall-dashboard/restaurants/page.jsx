@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { menuApi } from "../../../features/menu/menu.api";
 import { Modal } from "../../../components/ui/Modal";
@@ -95,7 +95,7 @@ export default function MallRestaurantsPage() {
   const [formError, setFormError] = useState("");
   const [formLoading, setFormLoading] = useState(false);
 
-  const loadRestaurants = () => {
+  const loadRestaurants = useCallback(() => {
     setLoading(true);
     Promise.all([menuApi.getMallRestaurants(), menuApi.getMallUsage().catch(() => null)])
       .then(([res, usageRes]) => {
@@ -108,19 +108,19 @@ export default function MallRestaurantsPage() {
         setError(t("mallDash.restaurants.loadError"));
         setLoading(false);
       });
-  };
+  }, [t]);
 
-  const loadCategories = () => {
+  const loadCategories = useCallback(() => {
     menuApi
       .getMallCategories()
       .then((res) => setCategories(Array.isArray(res?.data) ? res.data : []))
       .catch(() => setCategories([]));
-  };
+  }, []);
 
   useEffect(() => {
     loadRestaurants();
     loadCategories();
-  }, []);
+  }, [loadRestaurants, loadCategories]);
 
   useEffect(() => {
     const param = searchParams?.get("status");

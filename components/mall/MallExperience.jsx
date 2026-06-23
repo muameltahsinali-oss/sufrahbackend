@@ -34,7 +34,7 @@ export default function MallExperience({ mall }) {
         logo = null,
         categories = [],
     } = mall || {};
-    const menus = useMemo(() => (Array.isArray(mall?.menus) ? mall.menus : []), [mall?.menus]);
+    const menus = useMemo(() => (Array.isArray(mall?.menus) ? mall.menus : []), [mall]);
     const announcements = useMemo(
         () => (Array.isArray(mall?.announcements) ? mall.announcements : []),
         [mall],
@@ -50,7 +50,7 @@ export default function MallExperience({ mall }) {
     const popularIds = useMemo(() => {
         const list = Array.isArray(mall?.popular_restaurants) ? mall.popular_restaurants : [];
         return new Set(list.map((m) => String(m.id)));
-    }, [mall?.popular_restaurants]);
+    }, [mall]);
 
     const isMounted = useClientMounted();
     const [announcementsOpen, setAnnouncementsOpen] = useState(false);
@@ -81,7 +81,7 @@ export default function MallExperience({ mall }) {
         if (mall?.featured_restaurant) return mall.featured_restaurant;
         if (!featuredPromotion?.menu_id) return null;
         return menus.find((m) => String(m.id) === String(featuredPromotion.menu_id)) || featuredPromotion.menu || null;
-    }, [featuredPromotion, menus, mall?.featured_restaurant]);
+    }, [featuredPromotion, menus, mall]);
 
     const sponsoredMenuIds = useMemo(() => {
         return new Set(

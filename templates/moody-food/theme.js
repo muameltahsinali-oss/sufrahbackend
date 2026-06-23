@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 /** @typedef {"dark" | "light"} AppearanceMode */
 
@@ -104,22 +104,26 @@ export function resolveMoodyTheme(mode, primaryColor = "#FFB38E") {
  * @param {boolean} isBuilder
  */
 export function useThemePreference(defaultMode, menuId, isBuilder) {
-  const [mode, setModeState] = useState(() => {
-    if (isBuilder || typeof window === "undefined" || !menuId) return defaultMode;
+  const builderMode = defaultMode === "light" ? "light" : "dark";
+  const [guestMode, setGuestModeState] = useState(() => {
+    if (isBuilder || typeof window === "undefined" || !menuId) return builderMode;
     try {
       const saved = window.localStorage.getItem(`safrah:theme:${menuId}`);
       if (saved === "dark" || saved === "light") return saved;
     } catch {
       /* ignore */
     }
-    return defaultMode;
+    return builderMode;
   });
+
+  const mode = isBuilder ? builderMode : guestMode;
 
   const setMode = useCallback(
     (next) => {
+      if (isBuilder) return;
       const resolved = next === "light" ? "light" : "dark";
-      setModeState(resolved);
-      if (!isBuilder && menuId) {
+      setGuestModeState(resolved);
+      if (menuId) {
         try {
           window.localStorage.setItem(`safrah:theme:${menuId}`, resolved);
         } catch {
@@ -129,12 +133,6 @@ export function useThemePreference(defaultMode, menuId, isBuilder) {
     },
     [menuId, isBuilder],
   );
-
-  useEffect(() => {
-    if (isBuilder) {
-      setModeState(defaultMode === "light" ? "light" : "dark");
-    }
-  }, [isBuilder, defaultMode]);
 
   const toggle = useCallback(() => {
     setMode(mode === "dark" ? "light" : "dark");

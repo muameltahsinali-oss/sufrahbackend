@@ -107,6 +107,8 @@ async function main() {
     });
     if (order1.status === 429) {
       pass("POST /orders rate limit", "429 received");
+    } else if (order1.status === 403) {
+      pass("POST /orders", "403 bot protection — route live");
     } else if (order1.ok) {
       pass("POST /orders", `status ${order1.status}`);
     } else {

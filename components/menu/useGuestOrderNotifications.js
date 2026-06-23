@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useI18n } from "../../lib/i18n/useI18n";
 import {
   buildActiveGuestStatuses,
@@ -22,7 +22,7 @@ export function useGuestOrderNotifications({
   includeBgClass = false,
 }) {
   const { t } = useI18n();
-  const [unreadNotifications, setUnreadNotifications] = useState(false);
+  const [dismissedStatus, setDismissedStatus] = useState(null);
 
   const dynamicNotifications = useMemo(() => {
     if (isBuilder || !lastOrderId || !tracker?.status) return [];
@@ -42,17 +42,19 @@ export function useGuestOrderNotifications({
       }
       return entry;
     });
-  }, [tracker?.status, lastOrderId, lastOrderPlacedAt, isBuilder, includeBgClass, t]);
+  }, [tracker, lastOrderId, lastOrderPlacedAt, isBuilder, includeBgClass, t]);
 
-  useEffect(() => {
-    if (isBuilder || !tracker?.status || !menuId) return;
+  const unreadNotifications = useMemo(() => {
+    if (isBuilder || !tracker?.status || !menuId) return false;
+    if (dismissedStatus === tracker.status) return false;
+    if (typeof window === "undefined") return Boolean(tracker.status);
     try {
       const lastViewed = window.localStorage.getItem(`${storageKeyPrefix}:${menuId}`);
-      setUnreadNotifications(lastViewed !== tracker.status);
+      return lastViewed !== tracker.status;
     } catch {
-      setUnreadNotifications(Boolean(tracker.status));
+      return Boolean(tracker.status);
     }
-  }, [tracker?.status, menuId, isBuilder, storageKeyPrefix]);
+  }, [tracker, menuId, isBuilder, storageKeyPrefix, dismissedStatus]);
 
   const markNotificationsRead = useCallback(() => {
     if (!menuId || !tracker?.status) return;
@@ -61,8 +63,8 @@ export function useGuestOrderNotifications({
     } catch {
       /* ignore */
     }
-    setUnreadNotifications(false);
-  }, [menuId, tracker?.status, storageKeyPrefix]);
+    setDismissedStatus(tracker.status);
+  }, [menuId, tracker, storageKeyPrefix]);
 
   return {
     dynamicNotifications,

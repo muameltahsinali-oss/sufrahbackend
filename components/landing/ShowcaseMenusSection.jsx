@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 
@@ -33,15 +33,11 @@ function ExternalIcon({ className }) {
   );
 }
 
-function MenuPhonePreview({ slug, name, isAr }) {
+function MenuPhonePreviewInner({ slug, name, isAr }) {
   const [loaded, setLoaded] = useState(false);
   const menuUrl = useMemo(() => {
     if (!slug || typeof window === "undefined") return "";
     return `${window.location.origin}/${encodeURIComponent(slug)}`;
-  }, [slug]);
-
-  useEffect(() => {
-    setLoaded(false);
   }, [slug]);
 
   return (
@@ -89,6 +85,10 @@ function MenuPhonePreview({ slug, name, isAr }) {
   );
 }
 
+function MenuPhonePreview({ slug, name, isAr }) {
+  return <MenuPhonePreviewInner key={slug} slug={slug} name={name} isAr={isAr} />;
+}
+
 /**
  * @param {object} props
  * @param {Array<{ id: string; slug: string; name: string; logoUrl?: string | null }>} props.partners
@@ -99,14 +99,12 @@ export function ShowcaseMenusSection({ partners = [], loading = false }) {
   const items = partners.slice(0, 3);
   const hasAny = items.length > 0;
   const [activeId, setActiveId] = useState(null);
-
-  useEffect(() => {
-    if (items.length && !items.some((m) => m.id === activeId)) {
-      setActiveId(items[0].id);
-    }
+  const resolvedActiveId = useMemo(() => {
+    if (items.some((m) => m.id === activeId)) return activeId;
+    return items[0]?.id ?? null;
   }, [items, activeId]);
 
-  const activeMenu = items.find((m) => m.id === activeId) ?? items[0] ?? null;
+  const activeMenu = items.find((m) => m.id === resolvedActiveId) ?? items[0] ?? null;
 
   return (
     <section

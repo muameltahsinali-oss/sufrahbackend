@@ -204,7 +204,7 @@ export default function BillingWorkspace({ audience, returnPath }) {
     return () => {
       cancelled = true;
     };
-  }, [audience]);
+  }, [audience, t]);
 
   useEffect(() => {
     if (!tawlahPaymentIdParam && !orderIdParam && !legacyPaymentIdParam) {

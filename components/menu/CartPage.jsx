@@ -145,6 +145,20 @@ export default function CartPage({ runtime }) {
             </div>
 
             <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+              <label className="mb-2 block text-sm font-extrabold text-slate-900" htmlFor="mall-cart-note">
+                {t("mall.cart.addNote")}
+              </label>
+              <textarea
+                id="mall-cart-note"
+                rows={2}
+                value={runtime.customerNote || ""}
+                onChange={(e) => runtime.setCustomerNote?.(e.target.value)}
+                placeholder={t("mall.cart.addNote")}
+                className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-brand/40 focus:ring-2 focus:ring-brand/10"
+              />
+            </div>
+
+            <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
               <h3 className="mb-3 text-sm font-extrabold text-slate-900">{t("mall.cart.summary")}</h3>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-extrabold text-slate-900">{t("mall.cart.total")}</span>

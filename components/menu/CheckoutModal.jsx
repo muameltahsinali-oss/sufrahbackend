@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../ui/cn";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { useClientMounted } from "../../lib/hooks/useClientMounted";
 import { governorateLabel, neighborhoodLabel } from "../../lib/geo/iraqLocations";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { ArrowRight, Check, MessageCircle, ShoppingBag, Trash2 } from "lucide-react";
@@ -79,12 +80,8 @@ function CheckoutSuccessView({ runtime, theme, t, onDone }) {
 
 export default function CheckoutModal({ runtime }) {
   const { t, locale } = useI18n();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientMounted();
   const theme = runtime.checkoutTheme;
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!runtime.checkoutOpen) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "../ui/cn";
 
 /**
@@ -31,11 +31,15 @@ function flattenSections(sections, locale) {
 export function LegalTableOfContents({ document: doc, locale }) {
   const isAr = locale === "ar";
   const items = flattenSections(doc.sections, locale);
+  const itemIds = useMemo(() => items.map((i) => i.id).join(","), [items]);
   const [activeId, setActiveId] = useState(items[0]?.id ?? "");
 
   useEffect(() => {
-    const ids = items.map((i) => i.id);
-    const elements = ids.map((id) => document.getElementById(id)).filter(Boolean);
+    const elements = itemIds
+      .split(",")
+      .filter(Boolean)
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
     if (!elements.length) return;
 
     const observer = new IntersectionObserver(
@@ -50,7 +54,7 @@ export function LegalTableOfContents({ document: doc, locale }) {
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [doc.slug, locale]);
+  }, [doc.slug, locale, itemIds]);
 
   return (
     <nav aria-label={isAr ? "جدول المحتويات" : "Table of contents"} className="legal-toc">

@@ -31,10 +31,6 @@ export function LandingNav({ className }) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  useEffect(() => {
-    setMobileNavOpen(false);
-  }, [pathname]);
-
   const getLinkHref = (hash) => {
     return pathname === "/" ? hash : `/${hash}`;
   };

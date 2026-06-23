@@ -39,7 +39,7 @@ export default function PublicMenuLanguageToggle({ menuId, languages, className,
   const setLocale = useLocaleStore((s) => s.setLocale);
   const enabled = useMemo(
     () => (Array.isArray(languages?.enabled) ? languages.enabled.map(normalizeAppLocale) : ["ar", "en", "ku"]),
-    [languages?.enabled],
+    [languages],
   );
   const showSwitcher = languages?.showSwitcher !== false;
 

@@ -1249,7 +1249,7 @@ export default function ProductOrbitTemplate({ menu, categories, settings, runti
     if (resolvedCategoryId === "all") return t("menu.search.allDishes");
     const found = activeCategories.find(c => String(c.id) === resolvedCategoryId);
     return found ? found.name : t("menu.nav.menu");
-  }, [resolvedCategoryId, activeCategories]);
+  }, [resolvedCategoryId, activeCategories, t]);
 
   // Filter items in the current active category
   const orbitItems = useMemo(() => {
