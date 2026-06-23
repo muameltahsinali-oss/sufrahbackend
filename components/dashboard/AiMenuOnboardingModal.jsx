@@ -30,6 +30,8 @@ export default function AiMenuOnboardingModal({
     voiceHint: t("ai.onboarding.voice.hint"),
     voiceErrPermission: t("ai.onboarding.voice.errPermission"),
     voiceErrNoSpeech: t("ai.onboarding.voice.errNoSpeech"),
+    voiceErrNetwork: t("ai.onboarding.voice.errNetwork"),
+    voiceErrAudioCapture: t("ai.onboarding.voice.errAudioCapture"),
     voiceErrGeneric: t("ai.onboarding.voice.errGeneric"),
     intentLabel: t("ai.onboarding.intentLabel"),
     intentPlaceholder: t("ai.onboarding.intentPlaceholder"),

@@ -1886,6 +1886,8 @@ export default function ItemsTab({ embedded = false }) {
             voiceHint: t("items.voice.hint"),
             voiceErrPermission: t("ai.onboarding.voice.errPermission"),
             voiceErrNoSpeech: t("ai.onboarding.voice.errNoSpeech"),
+            voiceErrNetwork: t("ai.onboarding.voice.errNetwork"),
+            voiceErrAudioCapture: t("ai.onboarding.voice.errAudioCapture"),
             voiceErrGeneric: t("ai.onboarding.voice.errGeneric"),
             intentLabel: t("items.voice.intentLabel"),
             intentPlaceholder: t("items.voice.intentPlaceholder"),

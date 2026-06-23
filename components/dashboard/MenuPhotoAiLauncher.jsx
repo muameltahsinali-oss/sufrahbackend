@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { menuApi } from "../../features/menu/menu.api";
 import { createMenuFromAiCatalog } from "../../features/menu/aiMenuCreate";
-import { normalizeAiCatalog } from "../../lib/ai/menuParseUtils";
+import { normalizeAiCatalog, parseAiWithFallback } from "../../lib/ai/menuParseUtils";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useMenuContext } from "../../store/menuContext";
 import { useDashboardUxStore } from "../../store/dashboardUxStore";
@@ -54,6 +54,8 @@ export default function MenuPhotoAiLauncher({
     voiceHint: t("ai.onboarding.voice.hint"),
     voiceErrPermission: t("ai.onboarding.voice.errPermission"),
     voiceErrNoSpeech: t("ai.onboarding.voice.errNoSpeech"),
+    voiceErrNetwork: t("ai.onboarding.voice.errNetwork"),
+    voiceErrAudioCapture: t("ai.onboarding.voice.errAudioCapture"),
     voiceErrGeneric: t("ai.onboarding.voice.errGeneric"),
     intentLabel: t("ai.onboarding.intentLabel"),
     intentPlaceholder: t("ai.onboarding.intentPlaceholder"),
@@ -120,6 +122,36 @@ export default function MenuPhotoAiLauncher({
       setActiveMenu,
       t,
     ],
+  );
+
+  const handleTranscriptSubmit = useCallback(
+    async (transcript) => {
+      if (!transcript || busy) return;
+      setBusy(true);
+      try {
+        const parsedJson = await parseAiWithFallback(
+          (nextTranscript) =>
+            menuApi.parseMenuWithAi({
+              transcript: nextTranscript,
+              locale: locale === "ar" ? "ar" : "en",
+            }),
+          { transcript, locale: locale === "ar" ? "ar" : "en" },
+        );
+        const normalized = normalizeAiCatalog(parsedJson?.data, { transcript, locale });
+        if (!normalized.categories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
+        setReviewDraft(normalized);
+        setReviewOpen(true);
+      } catch (e) {
+        pushToast({
+          title: t("ai.onboarding.errorTitle"),
+          message: e?.message || t("ai.onboarding.errorMsg"),
+          variant: "danger",
+        });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, locale, pushToast, t],
   );
 
   const handlePhotoSubmit = useCallback(
@@ -200,6 +232,7 @@ export default function MenuPhotoAiLauncher({
               setOpen(false);
             }}
             onSubmitPhotos={handlePhotoSubmit}
+            onSubmitTranscript={handleTranscriptSubmit}
           />
         </div>
       </Modal>

@@ -5,6 +5,15 @@ import { Button } from "../ui/Button";
 import { cn } from "../ui/cn";
 import AiInputModeHero from "./AiInputModeHero";
 import MenuPhotoCaptureField from "./MenuPhotoCaptureField";
+import {
+  buildTranscriptFromResults,
+  ensureMicrophoneAccess,
+  getSpeechRecognitionCtor,
+  isIgnorableSpeechError,
+  isSpeechRecognitionSupported,
+  mergeTranscript,
+  resolveSpeechLang,
+} from "../../lib/client/speechRecognition";
 
 function resolveInitialMode(initialMode, voiceSupported, supportsPhotoMode) {
   if (initialMode === "photo" && supportsPhotoMode) return "photo";
@@ -32,6 +41,14 @@ function ModeTab({ active, disabled, onClick, children }) {
   );
 }
 
+function mapSpeechError(copy, code) {
+  if (code === "not-allowed" || code === "service-not-allowed") return copy.voiceErrPermission;
+  if (code === "no-speech") return copy.voiceErrNoSpeech;
+  if (code === "network") return copy.voiceErrNetwork;
+  if (code === "audio-capture") return copy.voiceErrAudioCapture;
+  return copy.voiceErrGeneric;
+}
+
 export default function VoiceMenuInputPanel({
   busy = false,
   locale = "ar",
@@ -42,9 +59,7 @@ export default function VoiceMenuInputPanel({
   onSkip,
 }) {
   const supportsPhotoMode = typeof onSubmitPhotos === "function";
-  const [voiceSupported] = useState(
-    () => typeof window !== "undefined" && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
-  );
+  const [voiceSupported] = useState(() => isSpeechRecognitionSupported());
   const [mode, setMode] = useState(() =>
     resolveInitialMode(initialMode, voiceSupported, supportsPhotoMode),
   );
@@ -52,12 +67,16 @@ export default function VoiceMenuInputPanel({
   const [photoHint, setPhotoHint] = useState("");
   const [photoFiles, setPhotoFiles] = useState([]);
   const [listening, setListening] = useState(false);
+  const [startingMic, setStartingMic] = useState(false);
   const [speechError, setSpeechError] = useState("");
   const recognitionRef = useRef(null);
+  const wantListeningRef = useRef(false);
+  const committedTranscriptRef = useRef("");
   const effectiveMode = voiceSupported ? mode : mode === "voice" ? "text" : mode;
 
   useEffect(() => {
     return () => {
+      wantListeningRef.current = false;
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
@@ -68,50 +87,113 @@ export default function VoiceMenuInputPanel({
     };
   }, []);
 
-  function startListening() {
-    if (!voiceSupported || listening || busy) return;
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return;
-
-    const recognition = new SR();
-    recognitionRef.current = recognition;
-    recognition.lang = locale === "ar" ? "ar-IQ" : "en-US";
-    recognition.interimResults = true;
-    recognition.continuous = true;
-    recognition.maxAlternatives = 1;
-
+  function attachRecognitionHandlers(recognition) {
     recognition.onstart = () => {
       setSpeechError("");
       setListening(true);
-    };
-    recognition.onerror = (event) => {
-      setListening(false);
-      if (event?.error === "not-allowed") setSpeechError(copy.voiceErrPermission);
-      else if (event?.error === "no-speech") setSpeechError(copy.voiceErrNoSpeech);
-      else setSpeechError(copy.voiceErrGeneric);
-    };
-    recognition.onend = () => {
-      setListening(false);
-    };
-    recognition.onresult = (event) => {
-      const chunks = [];
-      for (let i = 0; i < event.results.length; i += 1) {
-        const chunk = event.results[i]?.[0]?.transcript;
-        if (chunk) chunks.push(chunk);
-      }
-      setTranscript(chunks.join(" ").replace(/\s+/g, " ").trim());
+      setStartingMic(false);
     };
 
-    recognition.start();
+    recognition.onerror = (event) => {
+      const code = String(event?.error || "");
+      if (isIgnorableSpeechError(code) && wantListeningRef.current) return;
+      wantListeningRef.current = false;
+      setListening(false);
+      setStartingMic(false);
+      if (!isIgnorableSpeechError(code)) {
+        setSpeechError(mapSpeechError(copy, code));
+      }
+    };
+
+    recognition.onend = () => {
+      if (!wantListeningRef.current) {
+        setListening(false);
+        setStartingMic(false);
+        return;
+      }
+      try {
+        recognition.start();
+      } catch {
+        wantListeningRef.current = false;
+        setListening(false);
+        setStartingMic(false);
+      }
+    };
+
+    recognition.onresult = (event) => {
+      const sessionText = buildTranscriptFromResults(event);
+      if (!sessionText) return;
+      const merged = mergeTranscript(committedTranscriptRef.current, sessionText);
+      setTranscript(merged);
+      if (hasFinalChunk(event)) {
+        committedTranscriptRef.current = merged;
+      }
+    };
+  }
+
+  function hasFinalChunk(event) {
+    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+      if (event.results[i]?.isFinal) return true;
+    }
+    return false;
+  }
+
+  async function startListening() {
+    if (!voiceSupported || listening || startingMic || busy) return;
+    const SR = getSpeechRecognitionCtor();
+    if (!SR) return;
+
+    setSpeechError("");
+    setStartingMic(true);
+    wantListeningRef.current = true;
+    committedTranscriptRef.current = transcript.trim();
+
+    const mic = await ensureMicrophoneAccess();
+    if (!mic.ok) {
+      wantListeningRef.current = false;
+      setStartingMic(false);
+      setSpeechError(mapSpeechError(copy, mic.code));
+      return;
+    }
+
+    if (!wantListeningRef.current) {
+      setStartingMic(false);
+      return;
+    }
+
+    const recognition = new SR();
+    recognitionRef.current = recognition;
+    recognition.lang = resolveSpeechLang(locale);
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+    attachRecognitionHandlers(recognition);
+
+    try {
+      recognition.start();
+    } catch {
+      wantListeningRef.current = false;
+      setListening(false);
+      setStartingMic(false);
+      setSpeechError(copy.voiceErrGeneric);
+    }
   }
 
   function stopListening() {
-    if (!recognitionRef.current) return;
+    wantListeningRef.current = false;
+    committedTranscriptRef.current = transcript.trim();
+    if (!recognitionRef.current) {
+      setListening(false);
+      setStartingMic(false);
+      return;
+    }
     try {
       recognitionRef.current.stop();
     } catch {
       // ignore
     }
+    setListening(false);
+    setStartingMic(false);
   }
 
   async function submitIntent() {
@@ -135,7 +217,7 @@ export default function VoiceMenuInputPanel({
 
   const heroSubtitle = busy
     ? copy.stateProcessing
-    : effectiveMode === "voice" && listening
+    : effectiveMode === "voice" && (listening || startingMic)
       ? copy.stateListening
       : copy.stateIdle;
 
@@ -167,14 +249,14 @@ export default function VoiceMenuInputPanel({
         mode={effectiveMode}
         title={heroTitle}
         subtitle={heroSubtitle}
-        listening={listening}
+        listening={listening || startingMic}
         busy={busy}
       />
 
       {effectiveMode === "voice" && voiceSupported ? (
         <div className="space-y-3 rounded-2xl border border-violet-100/80 bg-violet-50/30 p-4">
           <div className="flex flex-wrap items-center gap-2">
-            {!listening ? (
+            {!listening && !startingMic ? (
               <Button type="button" onClick={startListening} disabled={busy}>
                 {copy.voiceStart}
               </Button>
@@ -186,7 +268,10 @@ export default function VoiceMenuInputPanel({
             <Button
               type="button"
               variant="ghost"
-              onClick={() => setTranscript("")}
+              onClick={() => {
+                setTranscript("");
+                committedTranscriptRef.current = "";
+              }}
               disabled={busy || !transcript.trim()}
             >
               {copy.clear}
@@ -205,7 +290,11 @@ export default function VoiceMenuInputPanel({
               </label>
               <textarea
                 value={transcript}
-                onChange={(e) => setTranscript(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setTranscript(next);
+                  committedTranscriptRef.current = next.trim();
+                }}
                 rows={4}
                 className="w-full rounded-2xl border border-zinc-200 bg-white px-3 py-3 text-sm text-zinc-900 outline-none transition focus:border-violet-300 focus:ring-2 focus:ring-violet-500/15"
                 placeholder={copy.intentPlaceholder}
