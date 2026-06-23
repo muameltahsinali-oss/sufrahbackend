@@ -84,6 +84,9 @@ export default function MallRestaurantCard({
               src={cover}
               alt=""
               className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
             />
           ) : logo ? (
             <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-5">
@@ -116,7 +119,14 @@ export default function MallRestaurantCard({
         <div className="flex min-h-[4.25rem] items-center gap-2.5 border-t border-slate-100 p-2.5">
           <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
             {logo ? (
-              <img src={logo} alt="" className="h-full w-full object-contain p-0.5" />
+              <img
+                src={logo}
+                alt=""
+                className="h-full w-full object-contain p-0.5"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
             ) : (
               <span className="flex h-full w-full items-center justify-center text-[10px] font-bold text-slate-400">
                 {initials}
