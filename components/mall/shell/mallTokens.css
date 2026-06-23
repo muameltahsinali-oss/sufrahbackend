@@ -1,0 +1,24 @@
+.mall-theme {
+  --mall-surface: #f8fafc;
+  --mall-elevated: #ffffff;
+  --mall-muted: #64748b;
+  --mall-radius: 1rem;
+  --mall-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.mall-hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.mall-hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.mall-pb-nav {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.mall-pb-safe {
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 12px));
+}

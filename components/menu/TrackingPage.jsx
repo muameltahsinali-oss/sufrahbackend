@@ -4,19 +4,25 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import Pusher from "pusher-js";
 import { menuApi } from "../../features/menu/menu.api";
 import QRCode from "qrcode";
-import { resolveAssetUrl } from "../../lib/api/assetUrl";
+import { Check, Phone } from "lucide-react";
 import { getMallTrackingProgress } from "../../lib/orders/guestStatus";
 import { normalizeOrderStatus } from "../../lib/orders/normalizeOrder";
+import MallSubpageHeader from "../mall/shell/MallSubpageHeader";
+import { mallBtnPrimary } from "../mall/shell/mallClasses";
+import { useI18n } from "../../lib/i18n/useI18n";
 
-import { Check, ArrowRight, Phone } from "lucide-react";
-
-function formatTime(dateString) {
+function formatTime(dateString, locale) {
   if (!dateString) return "--:--";
   const date = new Date(dateString);
-  return date.toLocaleTimeString("ar-IQ", { hour: "numeric", minute: "2-digit", hour12: true });
+  return date.toLocaleTimeString(locale === "ar" ? "ar-IQ" : "en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
 }
 
 export default function TrackingPage({ runtime }) {
+  const { t, locale } = useI18n();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -31,11 +37,11 @@ export default function TrackingPage({ runtime }) {
       if (res?.data) setOrder(res.data);
     } catch (err) {
       console.error(err);
-      setError("تعذر جلب تفاصيل الطلب.");
+      setError(t("mall.tracking.fetchError"));
     } finally {
       setLoading(false);
     }
-  }, [trackingId]);
+  }, [trackingId, t]);
 
   useEffect(() => {
     if (order?.status) {
@@ -104,16 +110,24 @@ export default function TrackingPage({ runtime }) {
   }, [order?.id, trackingId]);
 
   if (loading) {
-    return <div className="min-h-screen bg-[#F9FAFB] flex items-center justify-center text-[#00A082] font-bold animate-pulse pb-20">جاري التحميل...</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 pb-20 text-brand mall-pb-nav">
+        <p className="animate-pulse font-bold">{t("mall.tracking.loading")}</p>
+      </div>
+    );
   }
 
   if (error || !order) {
     return (
-      <div className="min-h-screen bg-[#F9FAFB] flex flex-col items-center justify-center p-6 text-center pb-20 font-sans" dir="rtl">
-        <span className="text-5xl mb-4 opacity-50">⚠️</span>
-        <h2 className="text-lg font-bold text-slate-900 mb-2">{error || "لم يتم العثور على الطلب."}</h2>
-        <button onClick={() => runtime.setMallView("browse")} className="mt-4 text-[#00A082] font-bold underline">
-            العودة للقائمة
+      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 pb-20 text-center font-sans mall-pb-nav">
+        <span className="mb-4 text-5xl opacity-50">⚠️</span>
+        <h2 className="mb-2 text-lg font-bold text-slate-900">{error || t("mall.tracking.notFound")}</h2>
+        <button
+          type="button"
+          onClick={() => runtime.setMallView("browse")}
+          className="mt-4 font-bold text-brand underline"
+        >
+          {t("mall.tracking.backToMenu")}
         </button>
       </div>
     );
@@ -121,61 +135,50 @@ export default function TrackingPage({ runtime }) {
 
   const { steps: statuses, activeIndex, isCancelled, isTerminal } = getMallTrackingProgress(order);
   const progressDenominator = Math.max(1, statuses.length - 1);
-
-  const orderTime = formatTime(order.created_at);
+  const orderTime = formatTime(order.created_at, locale);
   const isCounter = order.fulfillment_type === "counter_pickup";
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] pb-32 font-sans" dir="rtl">
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-white px-4 py-3 flex items-center border-b border-slate-100">
-        <button 
-          onClick={() => runtime.setMallView("browse")}
-          className="p-2 -mr-2 text-slate-800 hover:bg-slate-50 rounded-full transition-colors shrink-0"
-        >
-          <ArrowRight className="w-5 h-5" />
-        </button>
-        <h1 className="text-sm font-extrabold text-slate-900 truncate flex-1 text-center pr-2">تتبع الطلب</h1>
-        <div className="w-9" /> {/* Spacer */}
-      </header>
+    <div className="min-h-screen bg-slate-50 pb-32 font-sans mall-pb-nav">
+      <MallSubpageHeader title={t("mall.tracking.title")} onBack={() => runtime.setMallView("browse")} />
 
-      <div className="max-w-md mx-auto px-5 py-6 space-y-6">
-        
-        {/* Status Tracker */}
-        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-slate-100 relative">
-          {/* Progress bar background line */}
-          <div className="absolute right-[2.2rem] left-[2.2rem] top-[42px] h-[3px] bg-slate-100 -z-0 rounded-full"></div>
-          {/* Progress bar active green line */}
-          <div 
-            className="absolute right-[2.2rem] top-[42px] h-[3px] bg-[#00A082] transition-all duration-700 ease-in-out -z-0 rounded-full"
+      <div className="mx-auto max-w-lg space-y-6 px-5 py-6">
+        <div className="relative rounded-3xl border border-slate-100 bg-white p-6 shadow-[0_8px_30px_rgb(0,0,0,0.03)]">
+          <div className="absolute end-[2.2rem] start-[2.2rem] top-[42px] -z-0 h-[3px] rounded-full bg-slate-100" />
+          <div
+            className="absolute start-[2.2rem] top-[42px] -z-0 h-[3px] rounded-full bg-brand transition-all duration-700 ease-in-out"
             style={{ width: `${(Math.max(0, activeIndex) / progressDenominator) * 100}%` }}
-          ></div>
-          
-          <div className="flex justify-between relative z-10">
+          />
+
+          <div className="relative z-10 flex justify-between">
             {statuses.map((status, index) => {
               const isCompleted = !isCancelled && index <= activeIndex;
               const isActive = !isCancelled && index === activeIndex;
-              
+
               return (
                 <div key={status.id} className="flex flex-col items-center gap-2">
-                  <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs transition-all duration-500 border-2 z-10 ${
-                    isCompleted 
-                      ? "bg-[#00A082] border-[#00A082] text-white shadow-[0_0_12px_rgba(0,160,130,0.25)] ring-4 ring-white" 
-                      : "bg-white border-slate-200 text-slate-400 ring-4 ring-white"
-                  }`}>
+                  <div
+                    className={`z-10 flex h-9 w-9 items-center justify-center rounded-full border-2 text-xs transition-all duration-500 ${
+                      isCompleted
+                        ? "border-brand bg-brand text-white shadow-[0_0_12px_rgba(0,160,130,0.25)] ring-4 ring-white"
+                        : "border-slate-200 bg-white text-slate-400 ring-4 ring-white"
+                    }`}
+                  >
                     {isCompleted ? (
-                      <Check className="w-4 h-4 stroke-[3]" />
+                      <Check className="h-4 w-4 stroke-[3]" />
                     ) : (
-                      <span className="font-extrabold text-[11px]">{index + 1}</span>
+                      <span className="text-[11px] font-extrabold">{index + 1}</span>
                     )}
                   </div>
-                  <span className={`text-[10px] font-extrabold text-center w-[74px] transition-colors duration-300 ${
-                    isActive ? "text-[#00A082] font-black" : isCompleted ? "text-slate-800" : "text-slate-400"
-                  }`}>
+                  <span
+                    className={`w-[74px] text-center text-[10px] font-extrabold transition-colors duration-300 ${
+                      isActive ? "font-black text-brand" : isCompleted ? "text-slate-800" : "text-slate-400"
+                    }`}
+                  >
                     {status.label}
                   </span>
-                  <span className="text-[9px] font-bold text-slate-400 min-h-[14px]">
-                    {isCompleted ? formatTime(order.updated_at || order.created_at) : " "}
+                  <span className="min-h-[14px] text-[9px] font-bold text-slate-400">
+                    {isCompleted ? formatTime(order.updated_at || order.created_at, locale) : " "}
                   </span>
                 </div>
               );
@@ -183,75 +186,80 @@ export default function TrackingPage({ runtime }) {
           </div>
         </div>
 
-        {/* Pickup Code (If counter_pickup) */}
-        {isCounter && (
-          <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-slate-100 flex flex-col items-center">
-            <h3 className="text-sm font-extrabold text-slate-900 mb-2">كود الاستلام</h3>
-            <p className="text-xs text-slate-500 mb-5 text-center">قم بإظهار هذا الرمز للموظف عند الكاونتر لاستلام طلبك</p>
-            <div className="p-5 bg-slate-50/50 rounded-[28px] border border-slate-100 mb-5 w-[190px] h-[190px] flex items-center justify-center">
-              <canvas ref={canvasRef} className="w-[150px] h-[150px] mix-blend-multiply"></canvas>
+        {isCounter ? (
+          <div className="flex flex-col items-center rounded-3xl border border-slate-100 bg-white p-6 shadow-[0_8px_30px_rgb(0,0,0,0.03)]">
+            <h3 className="mb-2 text-sm font-extrabold text-slate-900">{t("mall.tracking.pickupCode")}</h3>
+            <p className="mb-5 text-center text-xs text-slate-500">{t("mall.tracking.pickupHint")}</p>
+            <div className="mb-5 flex h-[190px] w-[190px] items-center justify-center rounded-[28px] border border-slate-100 bg-slate-50/50 p-5">
+              <canvas ref={canvasRef} className="h-[150px] w-[150px] mix-blend-multiply" />
             </div>
-            <div className="text-2xl font-black text-[#0A2540] tracking-widest bg-[#F4F7FC] px-6 py-3 rounded-2xl border border-[#E8EEF9]">
+            <div className="rounded-2xl border border-[#E8EEF9] bg-[#F4F7FC] px-6 py-3 text-2xl font-black tracking-widest text-[#0A2540]">
               # {order.id.toString().slice(-4)}
             </div>
           </div>
-        )}
+        ) : null}
 
-        {/* Order Details */}
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 space-y-4">
-          <div className="flex justify-between items-center pb-4 border-b border-slate-100">
+        <div className="space-y-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">رقم الطلب</p>
-               <p className="text-sm font-extrabold text-slate-900">#{order.id}</p>
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {t("mall.tracking.orderNumber")}
+              </p>
+              <p className="text-sm font-extrabold text-slate-900">#{order.id}</p>
             </div>
-            <div className="text-left">
-               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">وقت الطلب</p>
-               <p className="text-sm font-extrabold text-slate-900">{orderTime}</p>
+            <div className="text-end">
+              <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {t("mall.tracking.orderTime")}
+              </p>
+              <p className="text-sm font-extrabold text-slate-900">{orderTime}</p>
             </div>
-          </div>
-          
-          <div className="pb-4 border-b border-slate-100">
-             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">العناصر</p>
-             <div className="space-y-2">
-                {order.items?.map((item, idx) => (
-                   <div key={idx} className="flex justify-between text-sm font-semibold text-slate-700">
-                      <span>{item.quantity}x {item.item_name || item.name}</span>
-                      <span>{runtime?.formatMoney?.(item.total_price || item.price * item.quantity)}</span>
-                   </div>
-                ))}
-             </div>
           </div>
 
-          <div className="flex justify-between items-center pt-2">
-             <span className="text-sm font-extrabold text-slate-900">الإجمالي</span>
-             <span className="text-base font-extrabold text-[#00A082]">{runtime?.formatMoney?.(order.total_price)}</span>
+          <div className="border-b border-slate-100 pb-4">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              {t("mall.tracking.items")}
+            </p>
+            <div className="space-y-2">
+              {order.items?.map((item, idx) => (
+                <div key={idx} className="flex justify-between text-sm font-semibold text-slate-700">
+                  <span>
+                    {item.quantity}x {item.item_name || item.name}
+                  </span>
+                  <span>{runtime?.formatMoney?.(item.total_price || item.price * item.quantity)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-2">
+            <span className="text-sm font-extrabold text-slate-900">{t("mall.cart.total")}</span>
+            <span className="text-base font-extrabold text-brand">{runtime?.formatMoney?.(order.total_price)}</span>
           </div>
         </div>
 
-        {/* Restaurant Contact */}
-        <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-           <h3 className="text-sm font-extrabold text-slate-900 mb-3">تحتاج مساعدة؟</h3>
-           <div className="flex gap-3">
-               <button className="flex-1 flex items-center justify-center gap-2 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold py-3 rounded-xl transition-colors text-xs border border-slate-200">
-                   <Phone className="w-4 h-4" />
-                   اتصال بالمطعم
-               </button>
-           </div>
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <h3 className="mb-3 text-sm font-extrabold text-slate-900">{t("mall.tracking.needHelp")}</h3>
+          <button
+            type="button"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-100"
+          >
+            <Phone className="h-4 w-4" />
+            {t("mall.tracking.callRestaurant")}
+          </button>
         </div>
 
-        {/* Start New Order Button */}
-        {(isTerminal || isCancelled) && (
-            <button
-                onClick={() => {
-                    runtime.clearLastOrder();
-                    runtime.setMallView("browse");
-                }}
-                className="w-full bg-[#00A082] hover:bg-[#008c72] text-white font-extrabold py-4 rounded-xl transition-colors shadow-sm text-sm text-center mt-4"
-            >
-                بدء طلب جديد
-            </button>
-        )}
-
+        {isTerminal || isCancelled ? (
+          <button
+            type="button"
+            onClick={() => {
+              runtime.clearLastOrder();
+              runtime.setMallView("browse");
+            }}
+            className={`mt-4 w-full rounded-xl py-4 text-center text-sm shadow-sm ${mallBtnPrimary}`}
+          >
+            {t("mall.tracking.newOrder")}
+          </button>
+        ) : null}
       </div>
     </div>
   );

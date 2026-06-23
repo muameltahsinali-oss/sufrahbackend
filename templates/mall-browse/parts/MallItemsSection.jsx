@@ -52,8 +52,8 @@ export default function MallItemsSection({
 
   if (totalItems === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-zinc-200 bg-white py-14 text-center">
-        <p className="text-sm font-semibold text-zinc-500">{t("menu.mall.noMealsMatch")}</p>
+      <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-14 text-center">
+        <p className="text-sm font-semibold text-slate-500">{t("menu.mall.noMealsMatch")}</p>
       </div>
     );
   }
@@ -65,7 +65,7 @@ export default function MallItemsSection({
       {sections.map((section) => (
         <section key={section.id}>
           {showSectionTitles ? (
-            <h2 className="mb-3 mt-2 text-base font-extrabold tracking-tight text-zinc-900">
+            <h2 className="mb-3 mt-2 text-base font-extrabold tracking-tight text-slate-900">
               {section.name}
             </h2>
           ) : null}
@@ -76,7 +76,7 @@ export default function MallItemsSection({
                 item={item}
                 settings={settings}
                 runtime={runtime}
-                variant="list"
+                variant="mall-list"
                 tone="light"
                 showImages={settings?.showImages !== false}
                 categoryName={showSectionTitles ? undefined : section.name}

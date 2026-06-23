@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
+@import "../components/mall/shell/mallTokens.css";
 
 /* Ensure Tailwind scans menu templates + loader views under templates/ */
 @source "../templates/**/*.{js,jsx}";

@@ -11,8 +11,11 @@ export default function MallCategoryNav({ categories, activeId, onSelect, classN
       activeId={activeId}
       onSelect={onSelect}
       tone="light"
-      variant="editorialPills"
-      className={className || "sticky top-0 z-30 -mx-4 bg-zinc-50/95 px-4 py-3 backdrop-blur-md"}
+      variant="mall"
+      className={
+        className ||
+        "sticky top-0 z-30 -mx-4 border-b border-slate-200/60 bg-slate-50/95 px-4 py-3 shadow-sm backdrop-blur-md"
+      }
     />
   );
 }

@@ -174,7 +174,7 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
                           {item.description}
                       </p>
                   )}
-                  <div className="text-lg font-extrabold text-[#00A082] mt-3">
+                  <div className="text-lg font-extrabold text-brand mt-3">
                       {runtime?.formatMoney?.(itemPrice)}
                   </div>
               </div>
@@ -199,10 +199,10 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
                                           return (
                                               <label key={id} className={cn(
                                                   "flex flex-col items-center justify-center p-3 rounded-2xl border text-center cursor-pointer transition-all",
-                                                  checked ? "border-[#00A082] bg-[#00A082]/5" : "border-slate-200 hover:border-slate-300"
+                                                  checked ? "border-brand bg-brand/5" : "border-slate-200 hover:border-slate-300"
                                               )}>
                                                   <input type="radio" className="hidden" checked={checked} onChange={(e) => pick(group, id, e.target.checked)} />
-                                                  <span className={cn("text-sm font-bold", checked ? "text-[#00A082]" : "text-slate-700")}>{option.name}</span>
+                                                  <span className={cn("text-sm font-bold", checked ? "text-brand" : "text-slate-700")}>{option.name}</span>
                                                   {shouldShowOptionPrice({ option, group }) ? (
                                                       <span className="text-[10px] font-semibold text-slate-500 mt-1">
                                                         {formatOptionPriceDisplay({
@@ -227,7 +227,7 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
                                                   <div className="flex items-center gap-3">
                                                       <div className={cn(
                                                           "w-5 h-5 rounded flex items-center justify-center border transition-colors",
-                                                          checked ? "bg-[#00A082] border-[#00A082]" : "border-slate-300 bg-white"
+                                                          checked ? "bg-brand border-brand" : "border-slate-300 bg-white"
                                                       )}>
                                                           {checked && <Check className="w-3.5 h-3.5 text-white" />}
                                                       </div>
@@ -274,7 +274,7 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
                                       onChange={(e) => setTextPreference(group, e.target.value)}
                                       maxLength={Math.max(1, Number(group.preference_max_length ?? 250))}
                                       placeholder="أكتب ملاحظاتك هنا..."
-                                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-[#00A082] focus:ring-1 focus:ring-[#00A082] outline-none min-h-[100px]"
+                                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:border-brand focus:ring-1 focus:ring-brand outline-none min-h-[100px]"
                                   />
                               ) : (
                                   <div className="space-y-3">
@@ -288,7 +288,7 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
                                                   <div className="flex items-center gap-3">
                                                       <div className={cn(
                                                           "w-5 h-5 rounded flex items-center justify-center border transition-colors",
-                                                          checked ? "bg-[#00A082] border-[#00A082]" : "border-slate-300 bg-white"
+                                                          checked ? "bg-brand border-brand" : "border-slate-300 bg-white"
                                                       )}>
                                                           {checked && <Check className="w-3.5 h-3.5 text-white" />}
                                                       </div>
@@ -316,7 +316,7 @@ export default function ItemCustomizeSheet({ open, item, runtime, onClose }) {
               <button
                   onClick={submit}
                   disabled={!selectionValid || unavailable}
-                  className="w-full bg-[#00A082] hover:bg-[#008c72] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold py-4 px-6 rounded-2xl flex items-center justify-between transition-colors shadow-sm"
+                  className="w-full bg-brand hover:brightness-95 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold py-4 px-6 rounded-2xl flex items-center justify-between transition-colors shadow-sm"
               >
                   <span>{unavailable ? t("preview.unavailable") : "أضف إلى السلة"}</span>
                   <span>{runtime?.formatMoney?.(finalPrice)}</span>

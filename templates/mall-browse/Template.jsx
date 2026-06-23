@@ -7,12 +7,13 @@ import { useFlatItems } from "../_shared/hooks/useFlatItems";
 import { useTabsCategories } from "../_shared/hooks/useTabsCategories";
 import SearchSheet from "../_shared/parts/SearchSheet";
 import SmartBanner from "../_shared/parts/SmartBanner";
+import MallPageShell from "../../components/mall/shell/MallPageShell";
 import MallMenuHeader from "./parts/MallMenuHeader";
 import MallCategoryNav from "./parts/MallCategoryNav";
 import MallItemsSection from "./parts/MallItemsSection";
 
 export default function MallBrowseTemplate({ menu, categories, settings, runtime, builder }) {
-  const { t, dir, locale } = useI18n();
+  const { t, locale } = useI18n();
   const searchParams = useSearchParams();
   const mallSlug = searchParams?.get("mall") || menu?.mall?.slug || "";
 
@@ -37,7 +38,7 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
   };
 
   return (
-    <div dir={dir} className="min-h-screen bg-zinc-50 pb-32 font-sans text-zinc-900">
+    <MallPageShell mall={menu?.mall} className="!pb-0" withTheme={Boolean(menu?.mall)}>
       <MallMenuHeader
         menu={menu}
         settings={settings}
@@ -88,11 +89,6 @@ export default function MallBrowseTemplate({ menu, categories, settings, runtime
         runtime={runtime}
         onSelect={handleSearchSelect}
       />
-
-      <style jsx global>{`
-        .hide-scrollbar::-webkit-scrollbar { display: none; }
-        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
-    </div>
+    </MallPageShell>
   );
 }

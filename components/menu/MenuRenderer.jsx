@@ -186,7 +186,9 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
           {runtime.mallView === "tracking" && <TrackingPage runtime={runtime} />}
           {runtime.mallView === "ratings" && <RatingsPage runtime={runtime} />}
           {runtime.mallView === "about" && <AboutPage runtime={runtime} />}
-          {!hideChrome && runtime.mallView !== "item" && <BottomNavigationBar runtime={runtime} mallSlug={mallSlug} />}
+          {!hideChrome && runtime.mallView !== "item" && !runtime.checkoutOpen && (
+            <BottomNavigationBar runtime={runtime} mallSlug={mallSlug} />
+          )}
         </>
       ) : (
         <div className="safrah-anim" data-motion={motionOff ? "off" : "on"}>

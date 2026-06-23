@@ -96,7 +96,18 @@ export default function MallThemeStyles({ color }) {
           --safrah-ion: rgba(${rgb}, 0.25) !important;
         }
 
-        /* Override backgrounds */
+        .mall-theme .bg-brand { background-color: var(--mall-color) !important; }
+        .mall-theme .text-brand { color: var(--mall-color) !important; }
+        .mall-theme .border-brand { border-color: var(--mall-color) !important; }
+        .mall-theme .ring-brand { --tw-ring-color: var(--mall-color) !important; }
+        .mall-theme .bg-brand\\/5 { background-color: var(--mall-color-alpha5) !important; }
+        .mall-theme .bg-brand\\/10 { background-color: var(--mall-color-alpha10) !important; }
+        .mall-theme .hover\\:text-brand:hover { color: var(--mall-color) !important; }
+        .mall-theme .focus\\:border-brand:focus { border-color: var(--mall-color) !important; }
+        .mall-theme .focus\\:ring-brand:focus { --tw-ring-color: var(--mall-color) !important; }
+        .mall-theme .group:hover .group-hover\\:text-brand { color: var(--mall-color) !important; }
+
+        /* Legacy hex overrides (backward compat) */
         html [class*="bg-[#00A082]" i],
         html .bg-\\[\\#00A082\\],
         html .bg-\\[\\#00a082\\],

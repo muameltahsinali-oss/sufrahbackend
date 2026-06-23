@@ -94,6 +94,52 @@ export default function ItemCard({
     </button>
   ) : null;
 
+  if (variant === "mall-list") {
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={handleOpenDetail}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpenDetail();
+          }
+        }}
+        className={cn(
+          "flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
+          unavailable ? "opacity-70" : null,
+        )}
+      >
+        {showImages ? (
+          <div className="h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-100">
+            {item.image ? (
+              <img src={String(item.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-brand/5 text-xs font-bold text-brand">
+                {initials(item.name)}
+              </div>
+            )}
+          </div>
+        ) : null}
+        <div className="min-w-0 flex-1 text-start">
+          <p className="line-clamp-2 text-sm font-bold text-slate-900">{item.name}</p>
+          {item.description ? (
+            <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-500">{item.description}</p>
+          ) : null}
+          <ItemPriceDisplay
+            item={item}
+            settings={settings}
+            locale={locale}
+            className="mt-1"
+            priceClassName="text-sm font-extrabold text-brand"
+          />
+        </div>
+        {action}
+      </div>
+    );
+  }
+
   if (variant === "list") {
     return (
       <div

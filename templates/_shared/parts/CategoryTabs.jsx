@@ -21,6 +21,7 @@ export default function CategoryTabs({
   const isDark = tone === "dark" || tone === "neon";
   const isEditorialUnderline = variant === "editorial";
   const isEditorialPills = variant === "editorialPills";
+  const isMall = variant === "mall";
   const wrapBg = isDark
     ? "bg-zinc-950/80 border border-white/10"
     : "bg-white/85 border border-zinc-200/70";
@@ -69,6 +70,13 @@ export default function CategoryTabs({
                               ? "bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
                               : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900",
                         )
+                    : isMall
+                      ? cn(
+                          "rounded-full px-4 py-2 text-xs font-bold",
+                          active
+                            ? "bg-brand text-white shadow-sm"
+                            : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50",
+                        )
                     : cn(
                         "rounded-full px-3 py-1.5",
                         active
@@ -78,7 +86,7 @@ export default function CategoryTabs({
                             : "text-zinc-700 hover:bg-zinc-100",
                       ),
                 )}
-                style={!isEditorialUnderline && !isEditorialPills && active ? { background: "var(--safrah-primary)" } : undefined}
+                style={!isEditorialUnderline && !isEditorialPills && !isMall && active ? { background: "var(--safrah-primary)" } : undefined}
               >
                 {c.name}
               </button>
