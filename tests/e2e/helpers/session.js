@@ -21,4 +21,25 @@ function seedOwnerBrowserSession(page, userOverrides = {}) {
   }, userOverrides);
 }
 
-module.exports = { MOCK_API, seedOwnerBrowserSession };
+function seedMallOwnerBrowserSession(page, userOverrides = {}) {
+  return page.addInitScript((user) => {
+    window.localStorage.setItem("safrah_api_token_v1", "e2e-mall-owner-token");
+    window.localStorage.setItem(
+      "safrah_auth_user_v1",
+      JSON.stringify({
+        id: 2,
+        name: "Mall Owner",
+        email: "mall@example.com",
+        role: "mall_owner",
+        plan: "mall_basic",
+        subscription_status: "active",
+        is_entitled: true,
+        ...user,
+      }),
+    );
+    document.cookie = "safrah_session_v1=1; Path=/; Max-Age=86400; SameSite=Lax";
+    document.cookie = "safrah_role_v1=mall_owner; Path=/; Max-Age=86400; SameSite=Lax";
+  }, userOverrides);
+}
+
+module.exports = { MOCK_API, seedOwnerBrowserSession, seedMallOwnerBrowserSession };

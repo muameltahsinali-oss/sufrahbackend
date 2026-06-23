@@ -1,32 +1,8 @@
 import MallCategoryExperience from "../../../../../../components/mall/MallCategoryExperience";
-import Link from "next/link";
+import MallPublicErrorState from "../../../../../../components/mall/MallPublicErrorState";
 import { menuApi } from "../../../../../../features/menu/menu.api";
 
 export const dynamic = "force-dynamic";
-
-function MallErrorState({ isNotFound, message }) {
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-6 text-center font-sans" dir="rtl">
-      <div className="w-full max-w-md rounded-2xl border border-black/8 bg-white p-8 shadow-sm">
-        <div className="mb-4 text-4xl">{isNotFound ? "🏪" : "⚠️"}</div>
-        <h1 className="mb-2 text-xl font-bold text-ink">
-          {isNotFound ? "المول غير موجود" : "خطأ في تحميل تجربة التصنيف"}
-        </h1>
-        <p className="mb-6 text-sm text-graphite">
-          {isNotFound
-            ? "عذراً، لم نتمكن من العثور على هذا المول في نظامنا."
-            : message || "يرجى المحاولة لاحقاً."}
-        </p>
-        <Link
-          href="/"
-          className="inline-block rounded-xl bg-brand px-6 py-2.5 text-sm font-semibold text-white transition-all hover:brightness-95"
-        >
-          العودة للرئيسية
-        </Link>
-      </div>
-    </div>
-  );
-}
 
 export default async function MallCategoryPage({ params }) {
   const { slug, categorySlug } = await params;
@@ -36,7 +12,7 @@ export default async function MallCategoryPage({ params }) {
     const mall = json?.data;
 
     if (!mall) {
-      return <MallErrorState isNotFound />;
+      return <MallPublicErrorState variant="notFound" />;
     }
 
     const categories = Array.isArray(mall.categories) ? mall.categories : [];
@@ -66,10 +42,12 @@ export default async function MallCategoryPage({ params }) {
     );
   } catch (error) {
     console.error("Mall category load error:", error);
+    const isNotFound = error?.status === 404;
+
     return (
-      <MallErrorState
-        isNotFound={error?.status === 404}
-        message={error?.message}
+      <MallPublicErrorState
+        variant={isNotFound ? "notFound" : "categoryLoadError"}
+        message={isNotFound ? undefined : error?.message}
       />
     );
   }

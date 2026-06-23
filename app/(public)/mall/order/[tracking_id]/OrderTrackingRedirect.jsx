@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { menuApi } from "../../../../../features/menu/menu.api";
 import { buildMallOrderTrackingHref, readMallLastOrderPointer } from "../../../../../lib/mall/mallLastOrder";
+import { useI18n } from "../../../../../lib/i18n/useI18n";
 
 export default function OrderTrackingRedirect({ trackingId }) {
   const router = useRouter();
+  const { t, dir } = useI18n();
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export default function OrderTrackingRedirect({ trackingId }) {
         const order = res?.data;
         const menuSlug = order?.menu?.slug;
         if (!menuSlug) {
-          setError("تعذّر العثور على المطعم المرتبط بالطلب.");
+          setError(t("mall.tracking.menuNotFound"));
           return;
         }
         const href = buildMallOrderTrackingHref({
@@ -41,21 +43,24 @@ export default function OrderTrackingRedirect({ trackingId }) {
         router.replace(href || `/${encodeURIComponent(menuSlug)}?track=${encodeURIComponent(trackingId)}`);
       })
       .catch(() => {
-        setError("تعذّر تحميل تفاصيل الطلب.");
+        setError(t("mall.tracking.fetchError"));
       });
-  }, [trackingId, router]);
+  }, [trackingId, router, t]);
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F9FAFB] p-6 text-center" dir="rtl">
+      <div className="flex min-h-screen items-center justify-center bg-[#F9FAFB] p-6 text-center" dir={dir}>
         <p className="text-sm font-semibold text-slate-700">{error}</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F9FAFB] text-brand font-bold animate-pulse" dir="rtl">
-      جاري التحميل...
+    <div
+      className="flex min-h-screen items-center justify-center bg-[#F9FAFB] text-brand font-bold animate-pulse"
+      dir={dir}
+    >
+      {t("mall.tracking.loading")}
     </div>
   );
 }

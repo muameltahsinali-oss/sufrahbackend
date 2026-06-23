@@ -360,7 +360,9 @@ export default function MallDashboardLayout({ children }) {
           )}
         </main>
       </div>
-      <AyanFloatingButton audience="mall" menuId={null} />
+      {!pathname?.startsWith("/mall-dashboard/settings") ? (
+        <AyanFloatingButton audience="mall" menuId={null} />
+      ) : null}
     </div>
   );
 }

@@ -45,6 +45,18 @@ const mockPlans = [
   },
 ];
 
+const MOCK_MALL_OWNER_TOKEN = "e2e-mall-owner-token";
+
+function readBearerToken(req) {
+  const auth = req.headers.authorization || req.headers.Authorization || "";
+  const match = /^Bearer\s+(.+)$/i.exec(String(auth));
+  return match ? match[1].trim() : "";
+}
+
+function isMallOwnerRequest(req) {
+  return readBearerToken(req) === MOCK_MALL_OWNER_TOKEN;
+}
+
 function trialEndsAt() {
   const d = new Date();
   d.setDate(d.getDate() + TRIAL_DAYS);
@@ -70,6 +82,68 @@ function buildMockUser() {
     quotas,
   };
 }
+
+function buildMockMallOwnerUser() {
+  return {
+    id: 2,
+    name: "E2E Mall Owner",
+    email: "mall@e2e.test",
+    role: "mall_owner",
+    plan: "mall_basic",
+    subscription_status: "active",
+    is_entitled: true,
+    trial_ends_at: null,
+    trial_days_left: 0,
+    usage: {},
+    quotas: {},
+  };
+}
+
+const mockMallDashboardSettings = {
+  mall: {
+    id: 1,
+    name: "مول الاختبار",
+    slug: "test-mall",
+    logo: "https://example.com/logo.png",
+    description: "مول للاختبار",
+    settings: {
+      onboarding_completed: true,
+      template: "mall-browse",
+      theme_color: "#00A082",
+    },
+  },
+};
+
+const mockMallOverview = {
+  mall: { id: 1, name: "مول الاختبار", slug: "test-mall" },
+  total_restaurants: 1,
+  active_restaurants: 1,
+  pending_invitations: 0,
+  suspended_restaurants: 0,
+  mall_qr_visits: 42,
+};
+
+const mockMallAnalytics = {
+  metrics: { qr_visits: 42, discovery_clicks: 10 },
+  restaurants_performance: [{ menu_id: 10, name: "مطعم الاختبار", views: 100 }],
+  traffic_trends: [{ date: "2026-06-01", visits: 5 }],
+};
+
+const mockMallUsagePayload = {
+  plan_slug: "mall_basic",
+  usage: { restaurants: 1, promotions: 0 },
+  limits: { max_restaurants: 5, max_promotions: 2 },
+  warnings: {},
+};
+
+const mockMallRestaurants = [
+  {
+    id: 10,
+    name: "مطعم الاختبار",
+    slug: "test-restaurant",
+    pivot: { status: "active", subscription_ends_at: null },
+  },
+];
 
 const mockMall = {
   id: 1,
@@ -216,7 +290,38 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && path === "/api/auth/me") {
-    return json(res, 200, { ok: true, data: { user: buildMockUser() } });
+    const user = isMallOwnerRequest(req) ? buildMockMallOwnerUser() : buildMockUser();
+    return json(res, 200, { ok: true, data: { user } });
+  }
+
+  if (req.method === "GET" && path === "/api/v2/mall-dashboard/overview") {
+    if (!isMallOwnerRequest(req)) return json(res, 403, { ok: false, message: "Forbidden" });
+    return json(res, 200, mockMallOverview);
+  }
+
+  if (req.method === "GET" && path === "/api/v2/mall-dashboard/analytics") {
+    if (!isMallOwnerRequest(req)) return json(res, 403, { ok: false, message: "Forbidden" });
+    return json(res, 200, mockMallAnalytics);
+  }
+
+  if (req.method === "GET" && path === "/api/v2/mall-dashboard/settings") {
+    if (!isMallOwnerRequest(req)) return json(res, 403, { ok: false, message: "Forbidden" });
+    return json(res, 200, mockMallDashboardSettings);
+  }
+
+  if (req.method === "GET" && path === "/api/v2/mall-dashboard/usage") {
+    if (!isMallOwnerRequest(req)) return json(res, 403, { ok: false, message: "Forbidden" });
+    return json(res, 200, { ok: true, data: mockMallUsagePayload });
+  }
+
+  if (req.method === "GET" && path === "/api/v2/mall-dashboard/categories") {
+    if (!isMallOwnerRequest(req)) return json(res, 403, { ok: false, message: "Forbidden" });
+    return json(res, 200, { data: mockMall.categories });
+  }
+
+  if (req.method === "GET" && path === "/api/v2/mall-dashboard/restaurants") {
+    if (!isMallOwnerRequest(req)) return json(res, 403, { ok: false, message: "Forbidden" });
+    return json(res, 200, { data: mockMallRestaurants });
   }
 
   if (req.method === "GET" && path === "/api/billing/plans") {

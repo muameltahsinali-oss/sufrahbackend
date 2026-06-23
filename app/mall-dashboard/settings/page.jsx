@@ -484,8 +484,10 @@ export default function MallSettingsPage() {
         <div className="rounded-2xl border border-zinc-200/70 bg-white p-3 shadow-soft md:sticky md:top-24 md:self-start">
           <div className="mb-2 text-xs font-semibold text-zinc-500">{t("tenantSettings.livePreview")}</div>
           <div className="mx-auto w-[min(100%,360px)] rounded-[2.7rem] border-[12px] border-zinc-800 bg-zinc-800 p-1.5 shadow-2xl">
-            <div className="h-[680px] overflow-y-auto overflow-x-hidden rounded-[1.8rem] bg-white [scrollbar-gutter:stable] relative">
-              <MallRenderer mall={previewMallData} />
+            <div className="relative isolate h-[680px] overflow-hidden rounded-[1.8rem] bg-white [transform:translateZ(0)]">
+              <div className="h-full overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable]">
+                <MallRenderer mall={previewMallData} embedded />
+              </div>
             </div>
           </div>
         </div>

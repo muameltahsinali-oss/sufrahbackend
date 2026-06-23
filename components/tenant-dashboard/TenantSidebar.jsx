@@ -1,13 +1,15 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SidebarItem from "../dashboard/sidebar/SidebarItem";
+import { SidebarIcon } from "../dashboard/sidebar/SidebarIcons";
 import MenuSwitcherDropdown from "../dashboard/sidebar/MenuSwitcherDropdown";
 import { navItemIsActive } from "../dashboard/sidebar/navUtils";
 
 export default function TenantSidebar({ menus, activeMenu, onSwitchMenu, t, isAr, isCashier = false }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const router = useRouter();
 
   const ownerLinks = [
     { href: "/tenant-dashboard", icon: "home", labelKey: "tenant.nav.overview" },
@@ -65,6 +67,19 @@ export default function TenantSidebar({ menus, activeMenu, onSwitchMenu, t, isAr
             />
           );
         })}
+      </div>
+
+      <div className="border-t border-black/6 pt-3">
+        <button
+          type="button"
+          onClick={() => router.push("/auth/logout")}
+          className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-start text-sm font-medium text-graphite transition hover:bg-black/[0.035] hover:text-ink"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ash transition group-hover:bg-black/[0.04] group-hover:text-graphite">
+            <SidebarIcon name="logout" className="h-[17px] w-[17px]" />
+          </span>
+          {t("dash.logout")}
+        </button>
       </div>
     </div>
   );

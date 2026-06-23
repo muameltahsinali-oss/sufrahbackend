@@ -26,7 +26,7 @@ import { useClientMounted } from "../../lib/hooks/useClientMounted";
 import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { useI18n } from "../../lib/i18n/useI18n";
 
-export default function MallListExperience({ mall }) {
+export default function MallListExperience({ mall, embedded = false }) {
   const { t } = useI18n();
   const {
     name = t("mall.public.defaultName"),
@@ -123,7 +123,7 @@ export default function MallListExperience({ mall }) {
   }
 
   return (
-    <MallPageShell mall={mall}>
+    <MallPageShell mall={mall} embedded={embedded}>
       <MallHero
         variant="mall"
         cover={mallCover}

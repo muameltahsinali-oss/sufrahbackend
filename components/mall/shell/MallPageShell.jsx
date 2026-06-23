@@ -14,6 +14,7 @@ export default function MallPageShell({
   children,
   className = "",
   withTheme = true,
+  embedded = false,
 }) {
   const { dir } = useI18n();
   const themeColor = themeColorProp || getMallThemeColor(mall);
@@ -21,7 +22,7 @@ export default function MallPageShell({
   return (
     <div
       dir={dir}
-      className={`min-h-screen bg-slate-50 font-sans text-slate-900 mall-theme mall-pb-nav ${className}`.trim()}
+      className={`${embedded ? "relative min-h-full" : "min-h-screen"} bg-slate-50 font-sans text-slate-900 mall-theme mall-pb-nav ${className}`.trim()}
     >
       {withTheme && themeColor ? <MallThemeStyles color={themeColor} /> : null}
       {children}

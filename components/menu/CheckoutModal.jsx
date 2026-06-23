@@ -79,7 +79,7 @@ function CheckoutSuccessView({ runtime, theme, t, onDone }) {
 }
 
 export default function CheckoutModal({ runtime }) {
-  const { t, locale } = useI18n();
+  const { t, locale, dir } = useI18n();
   const mounted = useClientMounted();
   const theme = runtime.checkoutTheme;
 
@@ -133,7 +133,7 @@ export default function CheckoutModal({ runtime }) {
   if (!runtime.checkoutOpen || !mounted || !theme) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[120]" dir="rtl">
+    <div className="fixed inset-0 z-[120]" dir={dir}>
       <button
         type="button"
         className="absolute inset-0 backdrop-blur-[3px] transition-opacity"

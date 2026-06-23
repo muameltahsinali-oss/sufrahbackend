@@ -157,7 +157,16 @@ function TenantDashboardLayoutInner({ children }) {
                   </button>
                 </div>
               ) : (
-                <div className="text-sm font-semibold text-slate-900">{t("tenant.nav.orders")}</div>
+                <div className="flex flex-1 items-center justify-between gap-3">
+                  <div className="text-sm font-semibold text-slate-900">{t("tenant.nav.orders")}</div>
+                  <button
+                    type="button"
+                    onClick={() => router.push("/auth/logout")}
+                    className="rounded-xl border border-black/8 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                  >
+                    {t("dash.logout")}
+                  </button>
+                </div>
               )}
 
               <div className="flex-1" />

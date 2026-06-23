@@ -9,12 +9,14 @@
  *   STAGING_OWNER_TOKEN=...   — Bearer for authenticated upload test
  *   STAGING_MENU_ID=101       — menu id for upload/orders
  *   STAGING_TEST_PHONE=+9647... — OTP send probe (does not verify code)
+ *   STAGING_MALL_SLUG=test-mall — public mall probe (GET /public/malls/{slug})
  */
 
 const base = String(process.env.STAGING_API_URL || "").replace(/\/$/, "");
 const ownerToken = process.env.STAGING_OWNER_TOKEN || "";
 const menuId = process.env.STAGING_MENU_ID || "";
 const testPhone = process.env.STAGING_TEST_PHONE || "";
+const mallSlug = process.env.STAGING_MALL_SLUG || "";
 
 const results = [];
 
@@ -85,6 +87,26 @@ async function main() {
     }
   } else {
     pass("OTP send-otp", "skipped (set STAGING_TEST_PHONE to probe)");
+  }
+
+  // Public mall API — optional slug probe
+  if (mallSlug) {
+    try {
+      const mall = await request("GET", `/public/malls/${encodeURIComponent(mallSlug)}`, {
+        expectStatuses: [200, 404],
+      });
+      if (mall.status === 200 && mall.json?.data?.slug) {
+        pass("Public mall API", `${mall.json.data.slug} — menus: ${Array.isArray(mall.json.data.menus) ? mall.json.data.menus.length : "?"}`);
+      } else if (mall.status === 404) {
+        fail("Public mall API", `slug not found: ${mallSlug}`);
+      } else {
+        fail("Public mall API", `status ${mall.status} ${JSON.stringify(mall.json)?.slice(0, 160)}`);
+      }
+    } catch (e) {
+      fail("Public mall API", e.message);
+    }
+  } else {
+    pass("Public mall API", "skipped (set STAGING_MALL_SLUG to probe)");
   }
 
   // Orders rate limit + idempotency headers
