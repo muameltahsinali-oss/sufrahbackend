@@ -27,6 +27,7 @@ import {
 } from "../../lib/support/contact";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useMenuContext } from "../../store/menuContext";
+import { useMenuStore } from "../../store/menuStore";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 import AyanActionConfirmModal from "./AyanActionConfirmModal";
@@ -38,6 +39,14 @@ import AyanVoiceInput from "./AyanVoiceInput";
 import AyanWizardUI from "./AyanWizardUI";
 
 const ACTIVE_MENU_ACTIONS = new Set(["toggle_accepting_orders", "change_template"]);
+const MENU_MUTATION_ACTIONS = new Set([
+  "create_item",
+  "update_item",
+  "delete_item",
+  "create_category",
+  "update_category",
+  "delete_category",
+]);
 
 function mapStoredMessage(message) {
   return {
@@ -512,6 +521,9 @@ export default function AyanChatPanel({
       if (ACTIVE_MENU_ACTIONS.has(actionType)) {
         if (result?.id) setActiveMenu(result);
         else void refreshActiveMenu();
+      }
+      if (MENU_MUTATION_ACTIONS.has(actionType)) {
+        await useMenuStore.getState().fetchMenu();
       }
       setMessages((prev) => [
         ...prev,

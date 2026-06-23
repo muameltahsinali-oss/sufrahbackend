@@ -23,6 +23,7 @@ import {
   AYAN_HISTORY_LIMIT,
   AYAN_MEMORY_LIMIT,
   classifyAyanIntent,
+  detectMenuMutationIntent,
   maxToolIterationsForTier,
   modelForTier,
   toolsEnabledForTier,
@@ -307,7 +308,7 @@ export async function POST(request) {
     const baseUrl = cleanText(process.env.GEMINI_BASE_URL) || DEFAULT_BASE_URL;
     const useTools = toolsEnabledForTier(tier);
     const maxToolIterations = maxToolIterationsForTier(tier);
-    const includeCategories = wizardActive || tier === "C";
+    const includeCategories = wizardActive || tier === "C" || detectMenuMutationIntent(message);
 
     let context = await buildAyanContext({
       token,

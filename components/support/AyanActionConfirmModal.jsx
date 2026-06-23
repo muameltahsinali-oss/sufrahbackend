@@ -6,6 +6,10 @@ import { useI18n } from "../../lib/i18n/useI18n";
 const TYPE_LABELS = {
   update_item: { en: "Update item", ar: "تحديث صنف" },
   create_item: { en: "Create item", ar: "إضافة صنف" },
+  delete_item: { en: "Delete item", ar: "حذف صنف" },
+  create_category: { en: "Create category", ar: "إضافة تصنيف" },
+  update_category: { en: "Rename category", ar: "تعديل تصنيف" },
+  delete_category: { en: "Delete category", ar: "حذف تصنيف" },
   toggle_accepting_orders: { en: "Toggle orders", ar: "تغيير استقبال الطلبات" },
   change_template: { en: "Change template", ar: "تغيير القالب" },
   create_menu_wizard: { en: "Create menu", ar: "إنشاء قائمة" },
