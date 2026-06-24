@@ -4,27 +4,82 @@ import { useCallback, useState } from "react";
 
 /** @typedef {"dark" | "light"} AppearanceMode */
 
+const DEFAULT_PRODUCT_CARD = "#3D2914";
+
+function normalizeHex(hex) {
+  let h = String(hex || "").trim();
+  if (!/^#/.test(h)) return "";
+  if (/^#([0-9a-fA-F]{3})$/.test(h)) {
+    const r = h[1];
+    const g = h[2];
+    const b = h[3];
+    h = `#${r}${r}${g}${g}${b}${b}`;
+  }
+  if (!/^#([0-9a-fA-F]{6})$/.test(h)) return "";
+  return h.toLowerCase();
+}
+
+function hexToRgb(hex) {
+  const normalized = normalizeHex(hex);
+  if (!normalized) return null;
+  const n = parseInt(normalized.slice(1), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
 function hexToRgba(hex, alpha) {
-  const raw = String(hex || "#C4A77D").replace("#", "");
-  const full = raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw;
-  const n = parseInt(full, 16);
-  if (!Number.isFinite(n)) return `rgba(196, 167, 125, ${alpha})`;
-  const r = (n >> 16) & 255;
-  const g = (n >> 8) & 255;
-  const b = n & 255;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  const rgb = hexToRgb(hex);
+  if (!rgb) return `rgba(61, 41, 20, ${alpha})`;
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+}
+
+function relativeLuminance(hex) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return 0;
+  const channel = (c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b);
+}
+
+function resolveProductCardTokens(secondaryColor) {
+  const productCard = normalizeHex(secondaryColor) || DEFAULT_PRODUCT_CARD;
+  const productCardShadow = `0 8px 24px ${hexToRgba(productCard, 0.18)}`;
+  const isDarkBg = relativeLuminance(productCard) < 0.45;
+
+  if (isDarkBg) {
+    return {
+      productCard,
+      productCardShadow,
+      productCardFg: "#FFFFFF",
+      productCardFgMuted: "rgba(255,255,255,0.55)",
+      productCardBtnBg: "#FFFFFF",
+      productCardBtnFg: productCard,
+    };
+  }
+
+  return {
+    productCard,
+    productCardShadow,
+    productCardFg: "#3D2914",
+    productCardFgMuted: "rgba(61,41,20,0.55)",
+    productCardBtnBg: productCard,
+    productCardBtnFg: "#FFFFFF",
+  };
 }
 
 /**
  * Warm coffee-shop palette — cream backgrounds, chocolate product cards, tan accents.
  * @param {AppearanceMode} mode
  * @param {string} [primaryColor]
+ * @param {string} [secondaryColor]
  */
-export function resolveCozyTheme(mode, primaryColor = "#C4A77D") {
+export function resolveCozyTheme(mode, primaryColor = "#C4A77D", secondaryColor = DEFAULT_PRODUCT_CARD) {
   const accent = primaryColor;
   const isDark = mode === "dark";
   const glowAccent = hexToRgba(accent, 0.4);
   const accentRing = hexToRgba(accent, 0.28);
+  const productCardTokens = resolveProductCardTokens(secondaryColor);
 
   if (isDark) {
     return {
@@ -32,7 +87,6 @@ export function resolveCozyTheme(mode, primaryColor = "#C4A77D") {
       bg: "#1A1410",
       surface: "#2A2118",
       card: "#352618",
-      productCard: "#3D2914",
       cardBorder: "#4A3828",
       text: "#FAF7F2",
       textMuted: "#B8A99A",
@@ -67,6 +121,7 @@ export function resolveCozyTheme(mode, primaryColor = "#C4A77D") {
       closedBannerBorder: "rgba(251,191,36,0.3)",
       errorText: "#F87171",
       starInactive: "#4B5563",
+      ...productCardTokens,
     };
   }
 
@@ -75,7 +130,6 @@ export function resolveCozyTheme(mode, primaryColor = "#C4A77D") {
     bg: "#FAF7F2",
     surface: "#FFFFFF",
     card: "#FFFFFF",
-    productCard: "#3D2914",
     cardBorder: "#E8DFD4",
     text: "#3D2914",
     textMuted: "#7A6B5C",
@@ -110,6 +164,7 @@ export function resolveCozyTheme(mode, primaryColor = "#C4A77D") {
     closedBannerBorder: "#FDE68A",
     errorText: "#DC2626",
     starInactive: "#E8DFD4",
+    ...productCardTokens,
   };
 }
 

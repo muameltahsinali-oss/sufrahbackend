@@ -391,6 +391,7 @@ export const TEMPLATE_REGISTRY_META = [
     },
     defaultSettings: {
       primaryColor: "#C4A77D",
+      secondaryColor: "#3D2914",
       accentColor: "#A8895C",
       fontFamily: "serif",
       radius: "2xl",

@@ -11,6 +11,7 @@ import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderN
 import { menuApi } from "../../features/menu/menu.api";
 import SmartBanner from "../_shared/parts/SmartBanner";
 import { resolveCozyTheme, useThemePreference } from "./theme.js";
+import { resolveThemeColors } from "../../lib/menuSettings";
 import { resolveBodyFont, resolveDisplayFontStyle, VALID_DISPLAY_FONTS } from "./typography.js";
 import { isItemAvailable } from "../../lib/menu/itemAvailability";
 import { computeUnitPrice, formatOptionPriceDisplay, shouldShowOptionPrice } from "../../lib/menu/optionPricing.js";
@@ -332,7 +333,7 @@ function CozyProductCard({ item, theme, accent, onPress, isFav, onToggleFav, set
     >
       <div
         className="relative mt-10 rounded-[28px] px-4 pb-4 pt-14 shadow-lg"
-        style={{ backgroundColor: theme.productCard, boxShadow: "0 8px 24px rgba(61,41,20,0.18)" }}
+        style={{ backgroundColor: theme.productCard, boxShadow: theme.productCardShadow }}
       >
         <div
           className="absolute -top-10 left-1/2 -translate-x-1/2 w-[88px] h-[88px] rounded-full overflow-hidden border-4 shadow-md"
@@ -355,19 +356,19 @@ function CozyProductCard({ item, theme, accent, onPress, isFav, onToggleFav, set
             {t("menu.cart.unavailable")}
           </span>
         ) : null}
-        <h4 className="font-bold text-sm leading-snug line-clamp-2 mb-1 text-center" style={{ color: theme.textOnDark }}>{item.name}</h4>
+        <h4 className="font-bold text-sm leading-snug line-clamp-2 mb-1 text-center" style={{ color: theme.productCardFg }}>{item.name}</h4>
         {item.description ? (
-          <p className="text-[10px] leading-snug line-clamp-1 text-center mb-2" style={{ color: "rgba(255,255,255,0.55)" }}>{item.description}</p>
+          <p className="text-[10px] leading-snug line-clamp-1 text-center mb-2" style={{ color: theme.productCardFgMuted }}>{item.description}</p>
         ) : null}
-        <div className="flex items-center justify-between gap-2 mt-1">
+        <div className="flex items-center justify-between gap-2 mt-1" style={{ color: theme.productCardFg }}>
           <ItemPriceDisplay
             item={item}
             settings={settings}
             locale={locale}
-            className="flex-1 min-w-0 text-white"
-            priceClassName="text-sm font-black text-white"
-            saleClassName="text-sm font-black text-white"
-            compareClassName="text-[10px] line-through text-white/60"
+            className="flex-1 min-w-0"
+            priceClassName="text-sm font-black"
+            saleClassName="text-sm font-black"
+            compareClassName="text-[10px] line-through opacity-60"
             showBadge={false}
           />
           {orderingEnabled && !unavailable ? (
@@ -379,7 +380,7 @@ function CozyProductCard({ item, theme, accent, onPress, isFav, onToggleFav, set
                 else runtime?.addToCart?.(item.id);
               }}
               className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 active:scale-90 shadow-md"
-              style={{ backgroundColor: "#FFFFFF", color: theme.productCard }}
+              style={{ backgroundColor: theme.productCardBtnBg, color: theme.productCardBtnFg }}
             >
               <PlusIcon className="w-4 h-4" />
             </button>
@@ -713,7 +714,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
 
 export default function CozyCoffeeTemplate({ menu, categories, settings, runtime, builder }) {
   const { t, dir, locale } = useI18n();
-  const primaryColor = settings?.primaryColor || "#C4A77D";
+  const { primary: primaryColor, secondary } = useMemo(() => resolveThemeColors(settings), [settings]);
   const extras = useMemo(() => resolveCozyExtras(settings?.extras ?? {}, menu, settings, t), [settings, menu, t]);
   const logoUrl = settings?.logo || menu?.settings?.logo;
   const coverUrl = settings?.cover || menu?.settings?.cover;
@@ -729,7 +730,7 @@ export default function CozyCoffeeTemplate({ menu, categories, settings, runtime
 
   const defaultMode = extras.appearanceMode === "dark" ? "dark" : "light";
   const { mode, toggle: toggleTheme } = useThemePreference(defaultMode, menu?.id, isBuilder);
-  const theme = useMemo(() => resolveCozyTheme(mode, primaryColor), [mode, primaryColor]);
+  const theme = useMemo(() => resolveCozyTheme(mode, primaryColor, secondary), [mode, primaryColor, secondary]);
 
   const [history, setHistory] = useState(["explore"]);
   const activePage = history[history.length - 1] || "explore";
