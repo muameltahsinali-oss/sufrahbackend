@@ -193,6 +193,150 @@ function SectionHeader({ title, theme, accent }) {
   );
 }
 
+function menuInitials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return null;
+  if (parts.length === 1) return parts[0].slice(0, 2);
+  return `${parts[0][0] || ""}${parts[1][0] || ""}`;
+}
+
+function CozyExploreHero({
+  theme,
+  primaryColor,
+  extras,
+  menu,
+  logoUrl,
+  coverUrl,
+  displayFontStyle,
+  isBuilder,
+  unreadNotifications,
+  onProfile,
+  onNotifications,
+  onToggleTheme,
+}) {
+  const { t } = useI18n();
+  const coverImage = coverUrl || extras.onboardingHeroImage;
+  const hasCover = Boolean(coverImage);
+  const circleImage = coverImage || logoUrl || "";
+  const greeting = extras.onboardingTitle || menu?.name || t("menu.restaurant.defaultName");
+  const tagline = extras.onboardingTagline;
+  const initials = menuInitials(menu?.name || extras.onboardingTitle);
+
+  return (
+    <div className="relative flex-shrink-0">
+      <div className="relative h-40 overflow-hidden rounded-b-[2rem]">
+        {hasCover ? (
+          <>
+            <img src={resolveAssetUrl(coverImage)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+            <div className="absolute inset-0" style={{ background: theme.gradientOverlay }} />
+          </>
+        ) : (
+          <>
+            <div className="absolute inset-0" style={{ background: theme.heroFallbackGradient }} />
+            <div className="absolute inset-0" style={{ background: theme.heroPattern }} />
+          </>
+        )}
+
+        <div className="absolute top-3.5 inset-x-4 z-10 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={onProfile}
+            className="h-9 w-9 overflow-hidden rounded-full active:scale-90 shadow-sm"
+            style={{ backgroundColor: "rgba(255,255,255,0.16)", border: "2px solid rgba(255,255,255,0.22)" }}
+            aria-label={t("menu.nav.profile")}
+          >
+            {logoUrl ? (
+              <img src={resolveAssetUrl(logoUrl)} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center text-base">☕</span>
+            )}
+          </button>
+          <div className="flex items-center gap-2">
+            {!isBuilder ? (
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                className="flex h-9 w-9 items-center justify-center rounded-full active:scale-90"
+                style={{ backgroundColor: "rgba(255,255,255,0.16)", color: "#fff" }}
+                aria-label={theme.mode === "dark" ? t("menu.theme.light") : t("menu.theme.dark")}
+              >
+                {theme.mode === "dark" ? <SunIcon className="h-4 w-4" /> : <MoonIcon className="h-4 w-4" />}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onNotifications}
+              className="relative flex h-9 w-9 items-center justify-center rounded-full active:scale-90"
+              style={{ backgroundColor: "rgba(255,255,255,0.16)", color: "#fff" }}
+              aria-label={t("menu.nav.notifications")}
+            >
+              <BellOutlineIcon className="h-4 w-4" />
+              {unreadNotifications ? (
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full" style={{ backgroundColor: primaryColor }} />
+              ) : null}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative z-20 -mt-14 flex justify-center pointer-events-none">
+        <div
+          className="pointer-events-auto h-28 w-28 overflow-hidden rounded-full border-[3px] shadow-lg"
+          style={{ borderColor: theme.bg, backgroundColor: theme.emptyBg }}
+        >
+          {circleImage ? (
+            <img src={resolveAssetUrl(circleImage)} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <div
+              className="flex h-full w-full flex-col items-center justify-center text-white"
+              style={{ background: `linear-gradient(145deg, ${primaryColor} 0%, ${theme.heroCurve} 100%)` }}
+            >
+              {initials ? (
+                <span className="text-2xl font-black uppercase tracking-wide">{initials}</span>
+              ) : (
+                <span className="text-4xl">☕</span>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="px-5 pt-3 pb-1 text-center">
+        <h1 className="text-[1.35rem] font-black leading-snug" style={{ ...displayFontStyle, color: theme.text }}>
+          {greeting}
+        </h1>
+        {tagline ? (
+          <p className="mx-auto mt-1.5 max-w-[18rem] text-sm leading-relaxed" style={{ color: theme.textMuted }}>
+            {tagline}
+          </p>
+        ) : null}
+        {(extras.restaurantLocation || extras.openingHours) ? (
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            {extras.restaurantLocation ? (
+              <span
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
+                style={{ backgroundColor: theme.chipBg, color: theme.chipText }}
+              >
+                <MapPinIcon className="h-3.5 w-3.5 flex-shrink-0" style={{ color: primaryColor }} />
+                <span className="truncate">{extras.restaurantLocation}</span>
+              </span>
+            ) : null}
+            {extras.openingHours ? (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
+                style={{ backgroundColor: theme.chipBg, color: theme.chipText }}
+              >
+                <ClockIcon className="h-3.5 w-3.5 flex-shrink-0" style={{ color: primaryColor }} />
+                <span>{extras.openingHours}</span>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function CozyProductCard({ item, theme, accent, onPress, isFav, onToggleFav, settings, runtime, orderingEnabled }) {
   const { t, locale } = useI18n();
   const hasOptions = (item.optionGroups?.length > 0) || (item.option_groups?.length > 0);
@@ -757,41 +901,32 @@ export default function CozyCoffeeTemplate({ menu, categories, settings, runtime
   function renderExplorePage() {
     return (
       <div className={`flex flex-col gap-0 ${scrollPadClass}`} style={{ backgroundColor: theme.bg, color: theme.text }}>
-        {/* Header — logo, location, actions */}
-        <div className="flex items-center justify-between px-5 pt-5 pb-3">
-          <button type="button" onClick={() => navTab("profile")} className="w-11 h-11 rounded-full overflow-hidden flex-shrink-0 active:scale-95 shadow-sm" style={{ backgroundColor: theme.surface, border: `2px solid ${theme.cardBorder}` }}>
-            {logoUrl
-              ? <img src={resolveAssetUrl(logoUrl)} alt="" className="w-full h-full object-cover" />
-              : <div className="w-full h-full flex items-center justify-center text-lg">☕</div>}
-          </button>
-          <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-center px-3">
-            <MapPinIcon className="w-4 h-4 flex-shrink-0" style={{ color: primaryColor }} />
-            <span className="text-sm font-bold truncate" style={{ color: theme.text }}>
-              {extras.restaurantLocation || menu?.name || t("menu.restaurant.defaultName")}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            {!isBuilder ? <ThemeToggleButton theme={theme} onToggle={toggleTheme} /> : null}
-            <button type="button" onClick={() => navTab("notifications")} className="relative w-10 h-10 rounded-full flex items-center justify-center active:scale-90" style={{ backgroundColor: theme.surface, border: `1px solid ${theme.cardBorder}`, color: theme.textMuted }}>
-              <BellOutlineIcon className="w-5 h-5" />
-              {unreadNotifications ? <span className="absolute top-2 right-2 w-2 h-2 rounded-full" style={{ backgroundColor: primaryColor }} /> : null}
-            </button>
-          </div>
-        </div>
+        <CozyExploreHero
+          theme={theme}
+          primaryColor={primaryColor}
+          extras={extras}
+          menu={menu}
+          logoUrl={logoUrl}
+          coverUrl={coverUrl}
+          displayFontStyle={displayFontStyle}
+          isBuilder={isBuilder}
+          unreadNotifications={unreadNotifications}
+          onProfile={() => navTab("profile")}
+          onNotifications={() => navTab("notifications")}
+          onToggleTheme={toggleTheme}
+        />
 
-        <div className="px-5">
-          <div className="mb-5 relative flex items-center gap-2">
+        <div className="relative z-20 -mt-1 px-5">
+          <div className="relative mb-4">
+            <SearchIcon className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2" style={{ color: theme.searchPlaceholder }} />
             <input
               type="text"
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
               placeholder={t("menu.search.placeholder")}
-              className="flex-1 rounded-full pr-4 pl-4 py-3.5 text-sm font-semibold outline-none shadow-sm"
+              className="w-full rounded-full py-3.5 pr-12 pl-4 text-sm font-semibold outline-none shadow-sm"
               style={{ backgroundColor: theme.searchBg, color: theme.searchText, border: `1px solid ${theme.cardBorder}` }}
             />
-            <button type="button" className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 active:scale-95 shadow-sm" style={{ backgroundColor: primaryColor, color: theme.ctaText }}>
-              <SearchIcon className="w-5 h-5" />
-            </button>
           </div>
 
           {!orderingEnabled ? (
@@ -800,24 +935,24 @@ export default function CozyCoffeeTemplate({ menu, categories, settings, runtime
             </div>
           ) : null}
 
-          <div className="rounded-2xl overflow-hidden mb-5" style={{ border: `1px solid ${theme.cardBorder}` }}>
+          <div className="mb-5 overflow-hidden rounded-2xl" style={{ border: `1px solid ${theme.cardBorder}` }}>
             <SmartBanner variant="bistro" settings={settings} flatItems={allItems} locale={locale} primaryColor={primaryColor} onNavigate={navigateTo} />
           </div>
 
           {!searchQ && categories?.length > 0 ? (
             <div className="mb-4">
-              <h2 className="text-base font-black mb-3" style={{ color: theme.text }}>{locale === "ar" ? "التصنيفات" : "Categories"}</h2>
+              <h2 className="mb-3 text-base font-black" style={{ color: theme.text }}>{t("menu.categories.title")}</h2>
               <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
                 <button
                   type="button"
                   onClick={() => setSelectedCategoryId("all")}
-                  className="flex items-center gap-2 flex-shrink-0 px-4 py-2.5 rounded-full text-sm font-bold transition-all active:scale-95"
+                  className="flex flex-shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-all active:scale-95"
                   style={{
                     backgroundColor: selectedCategoryId === "all" ? primaryColor : theme.chipBg,
                     color: selectedCategoryId === "all" ? theme.ctaText : theme.chipText,
                   }}
                 >
-                  <GridIcon className="w-4 h-4" />
+                  <GridIcon className="h-4 w-4" />
                   {t("menu.search.all")}
                 </button>
                 {categories.map((c) => {
@@ -827,7 +962,7 @@ export default function CozyCoffeeTemplate({ menu, categories, settings, runtime
                       key={c.id}
                       type="button"
                       onClick={() => setSelectedCategoryId(String(c.id))}
-                      className="flex items-center gap-2 flex-shrink-0 px-4 py-2.5 rounded-full text-sm font-bold transition-all active:scale-95"
+                      className="flex flex-shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition-all active:scale-95"
                       style={{
                         backgroundColor: active ? primaryColor : theme.chipBg,
                         color: active ? theme.ctaText : theme.chipText,
@@ -843,7 +978,7 @@ export default function CozyCoffeeTemplate({ menu, categories, settings, runtime
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-8 pb-8 px-5 mt-2">
+        <div className="mt-2 flex flex-col gap-8 px-5 pb-8">
           {searchQ ? (
             <div>
               <SectionHeader title={t("menu.search.resultsCount", { count: filteredItems.length })} theme={theme} accent={primaryColor} />
