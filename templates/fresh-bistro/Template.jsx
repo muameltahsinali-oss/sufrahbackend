@@ -249,7 +249,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pt-16 pb-36 px-6">
+      <div className="flex-1 overflow-y-auto menu-scroll pt-16 pb-36 px-6">
         <div className="flex flex-col items-center text-center mb-6">
           <h1 className="text-2xl font-black text-gray-900 mb-2">{item.name}</h1>
           <div className="flex items-center gap-1.5 text-yellow-400 mb-3">
@@ -1148,7 +1148,7 @@ export default function FreshBistroTemplate({ menu, categories, settings, runtim
           <div className="w-10 h-10" />
         </div>
 
-        <div className="flex-1 overflow-y-auto mb-6 no-scrollbar">
+        <div className="flex-1 overflow-y-auto menu-scroll mb-6">
           {lines.map(line => (
             <CartItemCard 
               key={line.id} 

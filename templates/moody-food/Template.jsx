@@ -427,7 +427,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pb-36 -mt-6">
+      <div className="flex-1 overflow-y-auto menu-scroll px-6 pb-36 -mt-6">
         <div className="flex flex-col items-center text-center mb-6 pt-4">
           <h1 className="text-2xl font-black mb-2" style={{ color: accent }}>{item.name}</h1>
           {item.categoryName ? (
@@ -1082,7 +1082,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
     return (
       <div className={`flex flex-col pt-6 ${scrollPadClass} px-5`} style={{ backgroundColor: theme.bg }}>
         <h2 className="text-lg font-black mb-6 text-center" style={{ color: theme.text }}>{t("menu.nav.cart")}</h2>
-        <div className="flex-1 overflow-y-auto mb-6">
+        <div className="flex-1 overflow-y-auto menu-scroll mb-6">
           {lines.map((line) => (
             <CartItemCard
               key={line.id}
@@ -1183,8 +1183,8 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
   );
 
   return (
-    <div dir={dir} className={shellClass} style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily }}>
-      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y ${scrollPadClass}`}>
+    <div dir={dir} className={shellClass} style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily, "--menu-scroll-thumb": theme.textMuted }}>
+      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y menu-scroll ${scrollPadClass}`}>
         {activeTab === "explore" && renderExplorePage()}
         {activeTab === "cart" && renderCartPage()}
         {activeTab === "favorites" && renderFavoritesPage()}

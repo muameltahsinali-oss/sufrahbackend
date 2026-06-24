@@ -394,55 +394,66 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
 
   if (!item) return null;
 
+  const detailSummary = String(item.description || item.contents || "").trim();
   const optionRowStyle = (checked) => ({
     backgroundColor: checked ? theme.surface : theme.inputBg,
     border: `1px solid ${checked ? accent : theme.inputBorder}`,
   });
+  const bottomInset = "max(1rem, env(safe-area-inset-bottom, 0px))";
 
   return (
-    <div dir={dir} className="absolute inset-0 z-[100] flex flex-col overflow-hidden text-right" style={{ backgroundColor: theme.bg, color: theme.text }}>
-      <div className="relative flex-shrink-0 pb-24 px-4 rounded-b-[40px]" style={{ backgroundColor: theme.heroCurve }}>
-        <div className="absolute top-6 left-4 right-4 flex justify-between items-center z-10">
-          <button type="button" onClick={onBack} className="w-10 h-10 rounded-full flex items-center justify-center active:scale-90 shadow-md" style={{ backgroundColor: "rgba(255,255,255,0.15)", color: "#fff" }}>
+    <div dir={dir} className="flex h-full min-h-0 flex-col overflow-hidden text-right" style={{ backgroundColor: theme.bg, color: theme.text }}>
+      <div className="relative flex-shrink-0 h-[8.75rem] rounded-b-[1.75rem]" style={{ backgroundColor: theme.heroCurve }}>
+        <div className="absolute top-3 inset-x-4 flex justify-between items-center z-10">
+          <button type="button" onClick={onBack} className="w-9 h-9 rounded-full flex items-center justify-center active:scale-90 shadow-sm" style={{ backgroundColor: "rgba(255,255,255,0.16)", color: "#fff" }}>
             <ArrowLeftIcon className="w-5 h-5 rotate-180" />
           </button>
-          <button type="button" onClick={(e) => toggleFav(item.id, e)} className="w-10 h-10 rounded-full flex items-center justify-center active:scale-90 shadow-md" style={{ backgroundColor: "rgba(255,255,255,0.15)" }}>
-            {isFavorite ? <HeartSolidIcon className="w-5 h-5 text-red-400" /> : <HeartOutlineIcon className="w-5 h-5 text-white/80" />}
+          <button type="button" onClick={(e) => toggleFav(item.id, e)} className="w-9 h-9 rounded-full flex items-center justify-center active:scale-90 shadow-sm" style={{ backgroundColor: "rgba(255,255,255,0.16)" }}>
+            {isFavorite ? <HeartSolidIcon className="w-4 h-4 text-red-400" /> : <HeartOutlineIcon className="w-4 h-4 text-white/85" />}
           </button>
-        </div>
-        <div className="flex justify-center pt-12">
-          <div
-            className="w-48 h-48 rounded-full overflow-hidden border-4 shadow-2xl"
-            style={{ borderColor: "rgba(255,255,255,0.2)", backgroundColor: theme.emptyBg }}
-          >
-            {item.image
-              ? <img src={resolveAssetUrl(item.image)} alt={item.name} className="w-full h-full object-cover" />
-              : <div className="w-full h-full flex items-center justify-center text-6xl">☕</div>}
-          </div>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pb-36 -mt-4">
-        <div className="flex items-start justify-between gap-3 mb-4 pt-2">
-          <div className="flex-1 min-w-0">
-            <h1 className="text-2xl font-black mb-1" style={{ color: theme.text }}>{item.name}</h1>
-            {item.categoryName ? (
-              <span className="inline-block text-xs font-bold px-3 py-1 rounded-full" style={{ backgroundColor: theme.chipBg, color: theme.chipText }}>{item.categoryName}</span>
-            ) : null}
-          </div>
-          <div className="rounded-full px-3 py-1.5 flex-shrink-0" style={{ backgroundColor: theme.inputBg, border: `1px solid ${theme.inputBorder}` }}>
+      <div className="relative z-20 -mt-12 flex justify-center pointer-events-none">
+        <div
+          className="pointer-events-auto h-[6.75rem] w-[6.75rem] overflow-hidden rounded-full border-[3px] shadow-lg"
+          style={{ borderColor: theme.bg, backgroundColor: theme.emptyBg }}
+        >
+          {item.image
+            ? <img src={resolveAssetUrl(item.image)} alt={item.name} className="h-full w-full object-cover" />
+            : <div className="flex h-full w-full items-center justify-center text-5xl">☕</div>}
+        </div>
+      </div>
+
+      <div
+        className="min-h-0 flex-1 overflow-y-auto menu-scroll px-5 pt-3"
+        style={{ paddingBottom: `calc(5.75rem + ${bottomInset})` }}
+      >
+        <div
+          className="mb-4 rounded-2xl px-4 py-3.5 text-right"
+          style={{ backgroundColor: theme.surface, border: `1px solid ${theme.cardBorder}` }}
+        >
+          {item.categoryName ? (
+            <span className="mb-2 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ backgroundColor: theme.chipBg, color: theme.chipText }}>
+              {item.categoryName}
+            </span>
+          ) : null}
+          <h1 className="text-[1.2rem] font-black leading-snug" style={{ color: theme.text }}>{item.name}</h1>
+          <div className="mt-2 inline-flex rounded-full px-3 py-1" style={{ backgroundColor: theme.inputBg, border: `1px solid ${theme.inputBorder}` }}>
             <ItemPriceDisplay
               item={item}
               settings={settings}
               locale={locale}
-              priceClassName="text-sm font-black"
-              saleClassName="text-sm font-black"
-              compareClassName="text-xs line-through"
+              priceClassName="text-base font-black"
+              saleClassName="text-base font-black"
+              compareClassName="text-xs line-through opacity-70"
             />
           </div>
         </div>
 
-        {item.description ? <p className="text-sm leading-relaxed text-center mb-6 px-2" style={{ color: theme.textMuted }}>{item.description}</p> : null}
+        {detailSummary ? (
+          <p className="mb-5 px-0.5 text-sm leading-relaxed text-right" style={{ color: theme.textMuted }}>{detailSummary}</p>
+        ) : null}
 
         {optionOnlyGroups.map((group) => {
           const picked = new Set(selectedMap.get(String(group.id)) ?? []);
@@ -533,19 +544,27 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
         })}
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 rounded-t-3xl px-6 pt-4 pb-6" style={{ backgroundColor: theme.surface, boxShadow: "0 -8px 30px rgba(0,0,0,0.15)" }}>
+      <div
+        className="absolute inset-x-0 bottom-0 z-20 rounded-t-[1.75rem] border-t px-5 pt-3"
+        style={{
+          backgroundColor: theme.surface,
+          borderColor: theme.cardBorder,
+          boxShadow: "0 -8px 28px rgba(61,41,20,0.12)",
+          paddingBottom: bottomInset,
+        }}
+      >
         {!orderingEnabled ? (
-          <div className="mb-3 text-center text-sm font-bold" style={{ color: theme.closedBannerText }}>{t("menu.closed.ordersOff")}</div>
+          <div className="mb-2 text-center text-xs font-bold" style={{ color: theme.closedBannerText }}>{t("menu.closed.ordersOff")}</div>
         ) : !selectionValid ? (
-          <div className="mb-3 text-center text-sm font-bold" style={{ color: theme.errorText }}>{t("menu.option.selectRequired")}</div>
+          <div className="mb-2 text-center text-xs font-bold" style={{ color: theme.errorText }}>{t("menu.option.selectRequired")}</div>
         ) : null}
-        <div className="flex items-center gap-4">
-          <div className="flex items-center justify-between rounded-full px-2 py-2 w-32" style={{ backgroundColor: theme.inputBg, border: `1px solid ${theme.inputBorder}` }}>
-            <button type="button" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-50" style={{ backgroundColor: theme.card, color: theme.text }}>
+        <div className="flex items-center gap-3">
+          <div className="flex w-[7.25rem] flex-shrink-0 items-center justify-between rounded-full px-1.5 py-1.5" style={{ backgroundColor: theme.inputBg, border: `1px solid ${theme.inputBorder}` }}>
+            <button type="button" disabled={qty <= 1} onClick={() => setQty((q) => Math.max(1, q - 1))} className="flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-50" style={{ backgroundColor: theme.card, color: theme.text }}>
               <MinusIcon className="w-4 h-4" />
             </button>
-            <span className="font-bold text-lg" style={{ color: theme.text }}>{qty}</span>
-            <button type="button" onClick={() => setQty((q) => q + 1)} className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: theme.card, color: theme.text }}>
+            <span className="text-base font-bold tabular-nums" style={{ color: theme.text }}>{qty}</span>
+            <button type="button" onClick={() => setQty((q) => q + 1)} className="flex h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: theme.card, color: theme.text }}>
               <PlusIcon className="w-4 h-4" />
             </button>
           </div>
@@ -553,8 +572,8 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
             type="button"
             disabled={adding || !selectionValid || !orderingEnabled || !isItemAvailable(item)}
             onClick={handleAdd}
-            className="flex-1 h-14 rounded-full font-bold flex justify-center items-center active:scale-95 transition-all disabled:opacity-50"
-            style={{ backgroundColor: accent, color: theme.ctaText, boxShadow: `0 10px 20px -10px ${accent}` }}
+            className="flex h-12 min-w-0 flex-1 items-center justify-center rounded-full text-sm font-bold transition-all active:scale-[0.98] disabled:opacity-50"
+            style={{ backgroundColor: accent, color: theme.ctaText, boxShadow: `0 8px 18px -10px ${accent}` }}
           >
             {!isItemAvailable(item) ? t("menu.cart.unavailable") : adding ? t("menu.cart.adding") : orderingEnabled ? t("menu.cart.addFor", { price: formatPrice(totalPrice, settings, locale) }) : t("menu.cart.ordersPaused")}
           </button>
@@ -1079,7 +1098,7 @@ export default function CozyCoffeeTemplate({ menu, categories, settings, runtime
     return (
       <div className={`flex flex-col pt-6 ${scrollPadClass} px-5`} style={{ backgroundColor: theme.bg }}>
         <h2 className="text-lg font-black mb-6 text-center" style={{ color: theme.text }}>{t("menu.nav.cart")}</h2>
-        <div className="flex-1 overflow-y-auto mb-6">
+        <div className="flex-1 overflow-y-auto menu-scroll mb-6">
           {lines.map((line) => (
             <CartItemCard
               key={line.id}
@@ -1125,7 +1144,11 @@ export default function CozyCoffeeTemplate({ menu, categories, settings, runtime
     const item = allItems.find((i) => String(i.id) === id);
     if (item) {
       return (
-        <div dir={dir} className={`relative ${isBuilder ? "min-h-full" : "min-h-screen"} text-right`} style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily }}>
+        <div
+          dir={dir}
+          className={`relative mx-auto flex w-full max-w-md flex-col overflow-hidden text-right ${isBuilder ? "h-[720px] max-h-[720px]" : "h-[100dvh] max-h-[100dvh]"}`}
+          style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily, "--menu-scroll-thumb": theme.textMuted }}
+        >
           <ProductDetailsPage
             item={item}
             runtime={runtime}
@@ -1180,8 +1203,8 @@ export default function CozyCoffeeTemplate({ menu, categories, settings, runtime
   );
 
   return (
-    <div dir={dir} className={shellClass} style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily }}>
-      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y ${scrollPadClass}`}>
+    <div dir={dir} className={shellClass} style={{ backgroundColor: theme.bg, color: theme.text, fontFamily: bodyFontFamily, "--menu-scroll-thumb": theme.textMuted }}>
+      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-y-contain touch-pan-y menu-scroll ${scrollPadClass}`}>
         {activeTab === "explore" && renderExplorePage()}
         {activeTab === "cart" && renderCartPage()}
         {activeTab === "favorites" && renderFavoritesPage()}

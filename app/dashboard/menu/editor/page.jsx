@@ -1526,7 +1526,7 @@ export default function MenuEditorPage() {
                   <span className="editor-phone-side-btn editor-phone-side-btn-mid" aria-hidden />
                   <span className="editor-phone-side-btn editor-phone-side-btn-low" aria-hidden />
                   <div
-                    className="editor-phone-screen w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-white transition-[opacity,transform] duration-300 ease-out"
+                    className="editor-phone-screen menu-scroll w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-white transition-[opacity,transform] duration-300 ease-out"
                     ref={previewWrapRef}
                     style={{
                       // Non-standard but well-supported in Chromium/WebKit; shrinks layout for dense menus
