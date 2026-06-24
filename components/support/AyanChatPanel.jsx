@@ -27,7 +27,6 @@ import {
 } from "../../lib/support/contact";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useMenuContext } from "../../store/menuContext";
-import { useMenuStore } from "../../store/menuStore";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/Button";
 import AyanActionConfirmModal from "./AyanActionConfirmModal";
@@ -523,6 +522,7 @@ export default function AyanChatPanel({
         else void refreshActiveMenu();
       }
       if (MENU_MUTATION_ACTIONS.has(actionType)) {
+        const { useMenuStore } = await import("../../store/menuStore");
         await useMenuStore.getState().fetchMenu();
       }
       setMessages((prev) => [

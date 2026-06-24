@@ -348,8 +348,12 @@ export const useEditorStore = create((set, get) => ({
 }));
 
 export function selectIsDirty(state) {
-  const sig = buildSaveSignature(state.draftTemplate, state.draftSettings);
-  return state.savedSig != null && sig !== state.savedSig;
+  try {
+    const sig = buildSaveSignature(state.draftTemplate, state.draftSettings);
+    return state.savedSig != null && sig !== state.savedSig;
+  } catch {
+    return false;
+  }
 }
 
 export function selectPreviewPayload(state) {

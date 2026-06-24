@@ -4,12 +4,12 @@ import { resolveAssetUrl } from "../lib/api/assetUrl";
 import { resolveMenuItemImage } from "../lib/ai/placeholderImages.shared";
 import { compactTranslationsForApi } from "../lib/menu/translationsEditor.js";
 import { normalizeOptionGroupsForApi } from "../lib/menu/optionGroups.js";
-import { useMenuContext } from "./menuContext";
+import { getActiveMenuId } from "../lib/store/activeMenuBridge";
 
 const PUBLISHED_MENU_KEY = "safrah_published_menu_v1";
 
-function getActiveMenuId() {
-  const id = useMenuContext.getState().getActiveMenuId();
+function getActiveMenuIdFromContext() {
+  const id = getActiveMenuId();
   return id ? String(id) : "";
 }
 
@@ -65,7 +65,7 @@ export const useMenuStore = create((set, get) => ({
   fetchMenu: async () => {
     set({ loading: true, error: "" });
     try {
-      const menuId = getActiveMenuId();
+      const menuId = getActiveMenuIdFromContext();
       if (!menuId) {
         set({ error: "Select an active menu first.", hydrated: true });
         return;
@@ -115,7 +115,7 @@ export const useMenuStore = create((set, get) => ({
     if (!trimmed) return null;
     set({ error: "" });
     try {
-      const menuId = getActiveMenuId();
+      const menuId = getActiveMenuIdFromContext();
       if (!menuId) throw new Error("Select an active menu first.");
       const res = await menuApi.createCategory(menuId, {
         name: trimmed,
@@ -143,7 +143,7 @@ export const useMenuStore = create((set, get) => ({
     if (!id || !trimmed) return;
     set({ error: "" });
     try {
-      const menuId = getActiveMenuId();
+      const menuId = getActiveMenuIdFromContext();
       if (!menuId) throw new Error("Select an active menu first.");
       const payload = {
         name: trimmed,
@@ -174,7 +174,7 @@ export const useMenuStore = create((set, get) => ({
     if (!id) return;
     set({ error: "" });
     try {
-      const menuId = getActiveMenuId();
+      const menuId = getActiveMenuIdFromContext();
       if (!menuId) throw new Error("Select an active menu first.");
       await menuApi.deleteCategory(menuId, id);
       set((s) => ({
@@ -195,7 +195,7 @@ export const useMenuStore = create((set, get) => ({
     set({ error: "" });
 
     try {
-      const menuId = getActiveMenuId();
+      const menuId = getActiveMenuIdFromContext();
       if (!menuId) throw new Error("Select an active menu first.");
       const res = await menuApi.createItem(menuId, {
         category_id: Number(categoryId),
@@ -250,7 +250,7 @@ export const useMenuStore = create((set, get) => ({
 
     set({ error: "" });
     try {
-      const menuId = getActiveMenuId();
+      const menuId = getActiveMenuIdFromContext();
       if (!menuId) throw new Error("Select an active menu first.");
       await menuApi.updateItem(menuId, itemId, {
         category_id: Number(categoryId),
@@ -296,7 +296,7 @@ export const useMenuStore = create((set, get) => ({
 
     set({ error: "" });
     try {
-      const menuId = getActiveMenuId();
+      const menuId = getActiveMenuIdFromContext();
       if (!menuId) throw new Error("Select an active menu first.");
       await menuApi.updateItem(menuId, id, {
         price: priceNum,
@@ -318,7 +318,7 @@ export const useMenuStore = create((set, get) => ({
     if (!id) return;
     set({ error: "" });
     try {
-      const menuId = getActiveMenuId();
+      const menuId = getActiveMenuIdFromContext();
       if (!menuId) throw new Error("Select an active menu first.");
       await menuApi.deleteItem(menuId, id);
       set((s) => ({ items: s.items.filter((it) => it.id !== id) }));
@@ -338,7 +338,7 @@ export const useMenuStore = create((set, get) => ({
       items: s.items.map((it) => (it.id === id ? { ...it, available: nextAvailable } : it)),
     }));
     try {
-      const menuId = getActiveMenuId();
+      const menuId = getActiveMenuIdFromContext();
       if (!menuId) throw new Error("Select an active menu first.");
       await menuApi.updateItem(menuId, id, {
         available: nextAvailable,

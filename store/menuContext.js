@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { menuApi } from "../features/menu/menu.api";
 import { readStoredAuthUserId } from "../lib/authUserStorage";
 import { normalizeMenuSettings } from "../lib/menuSettings";
+import { setActiveMenuIdResolver } from "../lib/store/activeMenuBridge";
 
 function coerceMenuSettings(settings) {
   if (typeof settings === "string") {
@@ -168,3 +169,5 @@ export const useMenuContext = create((set, get) => ({
     return m?.id ? Number(m.id) : null;
   },
 }));
+
+setActiveMenuIdResolver(() => useMenuContext.getState().getActiveMenuId());

@@ -17,7 +17,7 @@ import {
 } from "../../../../features/editor/constants";
 import { buildPreviewSettings } from "../../../../features/editor/buildPreviewSettings";
 import { selectIsDirty, useEditorStore } from "../../../../features/editor/editor.store";
-import MenuRenderer from "../../../../components/menu/MenuRenderer";
+import EditorMenuPreview from "../../../../components/dashboard/menu-edit/EditorMenuPreview";
 import { Button } from "../../../../components/ui/Button";
 import { Card, CardContent, CardHeader } from "../../../../components/ui/Card";
 import { FloatingInput } from "../../../../components/ui/FloatingInput";
@@ -129,6 +129,26 @@ const LOADER_PRESETS = [
     },
   },
 ];
+
+function coerceMenuSettings(settings) {
+  if (typeof settings === "string") {
+    try {
+      const parsed = JSON.parse(settings);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return settings && typeof settings === "object" ? settings : {};
+}
+
+function escapeSectionId(id) {
+  const raw = String(id || "");
+  if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
+    return CSS.escape(raw);
+  }
+  return raw.replace(/[^a-zA-Z0-9_-]/g, "\\$&");
+}
 
 function ColorPicker({ value, onChange, ariaLabel, label }) {
   return (
@@ -312,7 +332,7 @@ export default function MenuEditorPage() {
       // Load menu (auth) to get latest settings/template
       const res = await menuApi.getMenu(menuId);
       const m = res?.data;
-      const settings = m?.settings && typeof m.settings === "object" ? m.settings : {};
+      const settings = normalizeMenuSettings(coerceMenuSettings(m?.settings));
       hydrateEditor({ settings, template: m?.template });
 
       // Editor preview should work even before publish; source categories/items from auth APIs.
@@ -615,7 +635,7 @@ export default function MenuEditorPage() {
     if (!id) return;
     const root = previewWrapRef.current;
     if (!root) return;
-    const el = root.querySelector?.(`[data-section-id="${CSS.escape(id)}"]`);
+    const el = root.querySelector?.(`[data-section-id="${escapeSectionId(id)}"]`);
     if (!el) return;
     try {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1510,12 +1530,16 @@ export default function MenuEditorPage() {
                       onDragCancel={() => setDragActiveId(null)}
                     >
                       <SortableContext items={enabledSections.map((s) => String(s.id))} strategy={verticalListSortingStrategy}>
-                        <MenuRenderer
+                        <EditorMenuPreview
                           data={menuData}
                           previewTemplate={template}
                           previewSettings={previewSettings}
                           draftSettingsOnly
                           builder={previewBuilder}
+                          fallbackLabel={t("editor.preview.unavailable")}
+                          onPreviewError={(error) => {
+                            console.error("[menu-editor-preview]", error);
+                          }}
                         />
                       </SortableContext>
 
