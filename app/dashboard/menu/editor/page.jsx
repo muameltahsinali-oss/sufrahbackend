@@ -150,6 +150,19 @@ function escapeSectionId(id) {
   return raw.replace(/[^a-zA-Z0-9_-]/g, "\\$&");
 }
 
+/** Prefer editor.* keys; fall back to tmpl.catalog.* from the registry. */
+function templateDisplayLabel(t, id, keyPrefix) {
+  const directKey = `${keyPrefix}.${id}`;
+  const direct = t(directKey);
+  if (direct !== directKey) return direct;
+  const catalogKey = getTemplateEntry(id)?.meta?.nameKey;
+  if (catalogKey) {
+    const catalog = t(catalogKey);
+    if (catalog !== catalogKey) return catalog;
+  }
+  return id;
+}
+
 function ColorPicker({ value, onChange, ariaLabel, label }) {
   return (
     <div className="flex items-center gap-3">
@@ -221,6 +234,7 @@ export default function MenuEditorPage() {
   const hydrated = useMenuContext((s) => s.hydrated);
   const activeMenu = useMenuContext((s) => s.activeMenu);
   const hydrate = useMenuContext((s) => s.hydrate);
+  const refreshActiveMenu = useMenuContext((s) => s.refreshActiveMenu);
   const planUser = useUserPlanStore((s) => s.user);
   const hydratePlan = useUserPlanStore((s) => s.hydrate);
 
@@ -320,7 +334,7 @@ export default function MenuEditorPage() {
   }, []);
 
   async function load() {
-    if (!menuId || !slug) {
+    if (!menuId) {
       setLoading(false);
       return;
     }
@@ -372,9 +386,15 @@ export default function MenuEditorPage() {
   }
 
   useEffect(() => {
+    if (!hydrated) return;
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [menuId, slug]);
+  }, [hydrated, menuId, slug]);
+
+  useEffect(() => {
+    if (!hydrated || !menuId) return;
+    refreshActiveMenu();
+  }, [hydrated, menuId, refreshActiveMenu]);
 
   useEffect(() => {
     if (hydrated && !menuId) router.replace("/dashboard");
@@ -567,7 +587,11 @@ export default function MenuEditorPage() {
     }
     const finalSettings = { ...next, sections: rebuilt };
     useEditorStore.getState().replaceDraftAndTemplate(finalSettings, cfg.template || "fast-food-modern");
-    pushToast({ title: t("editor.toast.preset"), message: t(`editor.preset.${p.id}`), variant: "success" });
+    pushToast({
+      title: t("editor.toast.preset"),
+      message: templateDisplayLabel(t, p.id, "editor.preset"),
+      variant: "success",
+    });
   }
 
   const onSave = useCallback(async () => {
@@ -1207,7 +1231,7 @@ export default function MenuEditorPage() {
                       onClick={() => applyPreset(p)}
                       className="rounded-xl border border-zinc-200/70 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 shadow-soft transition hover:-translate-y-[1px] hover:shadow-card"
                     >
-                      {t(`editor.preset.${p.id}`)}
+                      {templateDisplayLabel(t, p.id, "editor.preset")}
                     </button>
                   ))}
                 </CardContent>
@@ -1244,7 +1268,7 @@ export default function MenuEditorPage() {
                       {!allowed ? (
                         <span className="absolute right-1.5 top-1 text-[9px] font-bold uppercase text-zinc-500">{t("common.pro")}</span>
                       ) : null}
-                      {t(`editor.templateOpt.${o.id}`)}
+                      {templateDisplayLabel(t, o.id, "editor.templateOpt")}
                     </button>
                   );
                 })}
@@ -1536,7 +1560,7 @@ export default function MenuEditorPage() {
                           previewSettings={previewSettings}
                           draftSettingsOnly
                           builder={previewBuilder}
-                          fallbackLabel={t("editor.preview.unavailable")}
+                          fallbackLabel={t("editor.preview.renderError")}
                           onPreviewError={(error) => {
                             console.error("[menu-editor-preview]", error);
                           }}
