@@ -148,8 +148,8 @@ export default function DynamicInspector({
                       setUploadBusyPath(path);
                       try {
                         const kind = uploadKindForImagePath(path);
-                        const url = await uploadMenuImage(menuId, kind, file);
-                        apply(url);
+                        const { storedRef } = await uploadMenuImage(menuId, kind, file);
+                        apply(storedRef);
                       } catch (err) {
                         pushToast({
                           title: t("items.toast.uploadFail"),

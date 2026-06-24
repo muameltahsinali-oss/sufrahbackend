@@ -12,7 +12,7 @@ import { useToastStore } from "../../../components/ui/toastStore";
 import { menuApi } from "../../../features/menu/menu.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { resolveThemeColors } from "../../../lib/menuSettings";
-import { resolveAssetUrl } from "../../../lib/api/assetUrl";
+import { readStoredAssetRef, resolveAssetUrl } from "../../../lib/api/assetUrl";
 import { uploadMenuImage } from "../../../lib/api/menuAssetUpload";
 import MenuAssetUploadField from "../MenuAssetUploadField";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
@@ -110,14 +110,16 @@ export default function DesignTab({ embedded = false }) {
       setPrimaryColor(String(settings.primaryColor || "#FF7A00"));
       setSecondaryColor(String(settings.secondaryColor || "").trim());
       setAccentColor(String(settings.accentColor || "").trim());
-      setLogo(String(settings.logo || "").trim());
-      setCover(String(settings.cover || "").trim());
+      const logoRef = readStoredAssetRef(settings.logo);
+      const coverRef = readStoredAssetRef(settings.cover);
+      setLogo(logoRef);
+      setCover(coverRef);
       setInitialSnapshot({
         primaryColor: String(settings.primaryColor || "#FF7A00"),
         secondaryColor: String(settings.secondaryColor || "").trim(),
         accentColor: String(settings.accentColor || "").trim(),
-        logo: String(settings.logo || "").trim(),
-        cover: String(settings.cover || "").trim(),
+        logo: logoRef,
+        cover: coverRef,
       });
     } catch (e) {
       setError(e?.message || t("app.err.load"));
@@ -202,8 +204,8 @@ export default function DesignTab({ embedded = false }) {
     try {
       if (!activeMenuId) throw new Error(t("items.err.selectMenu"));
       setUploadingCover(true);
-      const url = await uploadMenuImage(activeMenuId, "cover", file);
-      setCover(url);
+      const { storedRef } = await uploadMenuImage(activeMenuId, "cover", file);
+      setCover(storedRef);
       pushToast({ title: t("items.toast.uploaded"), message: t("app.toast.uploadCover"), variant: "success" });
     } catch (err) {
       setError(err?.message || t("app.err.uploadCover"));
