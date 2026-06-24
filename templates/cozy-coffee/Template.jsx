@@ -210,14 +210,13 @@ function CozyExploreHero({
   displayFontStyle,
   isBuilder,
   unreadNotifications,
-  onProfile,
   onNotifications,
   onToggleTheme,
 }) {
   const { t } = useI18n();
   const coverImage = coverUrl || extras.onboardingHeroImage;
   const hasCover = Boolean(coverImage);
-  const circleImage = coverImage || logoUrl || "";
+  const circleImage = logoUrl || coverImage || "";
   const greeting = extras.onboardingTitle || menu?.name || t("menu.restaurant.defaultName");
   const tagline = extras.onboardingTagline;
   const initials = menuInitials(menu?.name || extras.onboardingTitle);
@@ -237,45 +236,30 @@ function CozyExploreHero({
           </>
         )}
 
-        <div className="absolute top-3.5 inset-x-4 z-10 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onProfile}
-            className="h-9 w-9 overflow-hidden rounded-full active:scale-90 shadow-sm"
-            style={{ backgroundColor: "rgba(255,255,255,0.16)", border: "2px solid rgba(255,255,255,0.22)" }}
-            aria-label={t("menu.nav.profile")}
-          >
-            {logoUrl ? (
-              <img src={resolveAssetUrl(logoUrl)} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <span className="flex h-full w-full items-center justify-center text-base">☕</span>
-            )}
-          </button>
-          <div className="flex items-center gap-2">
-            {!isBuilder ? (
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                className="flex h-9 w-9 items-center justify-center rounded-full active:scale-90"
-                style={{ backgroundColor: "rgba(255,255,255,0.16)", color: "#fff" }}
-                aria-label={theme.mode === "dark" ? t("menu.theme.light") : t("menu.theme.dark")}
-              >
-                {theme.mode === "dark" ? <SunIcon className="h-4 w-4" /> : <MoonIcon className="h-4 w-4" />}
-              </button>
-            ) : null}
+        <div className="absolute top-3.5 inset-x-4 z-10 flex items-center justify-end gap-2">
+          {!isBuilder ? (
             <button
               type="button"
-              onClick={onNotifications}
-              className="relative flex h-9 w-9 items-center justify-center rounded-full active:scale-90"
+              onClick={onToggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-full active:scale-90"
               style={{ backgroundColor: "rgba(255,255,255,0.16)", color: "#fff" }}
-              aria-label={t("menu.nav.notifications")}
+              aria-label={theme.mode === "dark" ? t("menu.theme.light") : t("menu.theme.dark")}
             >
-              <BellOutlineIcon className="h-4 w-4" />
-              {unreadNotifications ? (
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full" style={{ backgroundColor: primaryColor }} />
-              ) : null}
+              {theme.mode === "dark" ? <SunIcon className="h-4 w-4" /> : <MoonIcon className="h-4 w-4" />}
             </button>
-          </div>
+          ) : null}
+          <button
+            type="button"
+            onClick={onNotifications}
+            className="relative flex h-9 w-9 items-center justify-center rounded-full active:scale-90"
+            style={{ backgroundColor: "rgba(255,255,255,0.16)", color: "#fff" }}
+            aria-label={t("menu.nav.notifications")}
+          >
+            <BellOutlineIcon className="h-4 w-4" />
+            {unreadNotifications ? (
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full" style={{ backgroundColor: primaryColor }} />
+            ) : null}
+          </button>
         </div>
       </div>
 
@@ -911,7 +895,6 @@ export default function CozyCoffeeTemplate({ menu, categories, settings, runtime
           displayFontStyle={displayFontStyle}
           isBuilder={isBuilder}
           unreadNotifications={unreadNotifications}
-          onProfile={() => navTab("profile")}
           onNotifications={() => navTab("notifications")}
           onToggleTheme={toggleTheme}
         />
