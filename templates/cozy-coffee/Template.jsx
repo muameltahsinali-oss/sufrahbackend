@@ -285,20 +285,20 @@ function CozyExploreHero({
         </div>
       </div>
 
-      <div className="px-5 pt-3 pb-1 text-center">
+      <div className="px-5 pt-4 pb-4 text-center">
         <h1 className="text-[1.35rem] font-black leading-snug" style={{ ...displayFontStyle, color: theme.text }}>
           {greeting}
         </h1>
         {tagline ? (
-          <p className="mx-auto mt-1.5 max-w-[18rem] text-sm leading-relaxed" style={{ color: theme.textMuted }}>
+          <p className="mx-auto mt-2 max-w-[18rem] text-sm leading-relaxed" style={{ color: theme.textMuted }}>
             {tagline}
           </p>
         ) : null}
         {(extras.restaurantLocation || extras.openingHours) ? (
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
             {extras.restaurantLocation ? (
               <span
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold"
                 style={{ backgroundColor: theme.chipBg, color: theme.chipText }}
               >
                 <MapPinIcon className="h-3.5 w-3.5 flex-shrink-0" style={{ color: primaryColor }} />
@@ -307,7 +307,7 @@ function CozyExploreHero({
             ) : null}
             {extras.openingHours ? (
               <span
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold"
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-bold"
                 style={{ backgroundColor: theme.chipBg, color: theme.chipText }}
               >
                 <ClockIcon className="h-3.5 w-3.5 flex-shrink-0" style={{ color: primaryColor }} />
@@ -899,15 +899,15 @@ export default function CozyCoffeeTemplate({ menu, categories, settings, runtime
           onToggleTheme={toggleTheme}
         />
 
-        <div className="relative z-20 -mt-1 px-5">
-          <div className="relative mb-4">
-            <SearchIcon className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2" style={{ color: theme.searchPlaceholder }} />
+        <div className="relative z-20 mt-2 px-5">
+          <div className="relative mb-5">
+            <SearchIcon className="pointer-events-none absolute right-4 top-1/2 h-[1.125rem] w-[1.125rem] -translate-y-1/2" style={{ color: theme.searchPlaceholder }} />
             <input
               type="text"
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
               placeholder={t("menu.search.placeholder")}
-              className="w-full rounded-full py-3.5 pr-12 pl-4 text-sm font-semibold outline-none shadow-sm"
+              className="w-full rounded-full py-3.5 pr-11 pl-5 text-sm font-semibold outline-none shadow-sm"
               style={{ backgroundColor: theme.searchBg, color: theme.searchText, border: `1px solid ${theme.cardBorder}` }}
             />
           </div>
