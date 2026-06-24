@@ -111,6 +111,13 @@ export default function SidebarIcon({ name, className = "" }) {
         <path d="M14 20v-1a3 3 0 0 1 3-3h0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
     );
+  if (name === "user")
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M5 20v-1.5a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5V20" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    );
   if (name === "help")
     return (
       <svg {...common}>

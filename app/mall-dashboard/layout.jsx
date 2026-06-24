@@ -91,6 +91,13 @@ function NavIcon({ name }) {
         <circle cx="12" cy="17" r="0.8" fill="currentColor" />
       </svg>
     );
+  if (name === "user")
+    return (
+      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" aria-hidden>
+        <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M5 20v-1.5a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5V20" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    );
   if (name === "external")
     return (
       <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" aria-hidden>
@@ -121,6 +128,7 @@ const NAV_GROUPS = [
   {
     groupKey: "mallDash.navGroup.account",
     links: [
+      { href: "/mall-dashboard/account", labelKey: "mallDash.nav.account", icon: "user" },
       { href: "/mall-dashboard/settings", labelKey: "mallDash.nav.settings", icon: "settings" },
       { href: "/mall-dashboard/billing", labelKey: "mallDash.nav.billing", icon: "card" },
       { href: "/mall-dashboard/support", labelKey: "mallDash.nav.support", icon: "help" },

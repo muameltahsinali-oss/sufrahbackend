@@ -46,6 +46,13 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
         items: [
           {
             kind: "link",
+            href: "/dashboard/account",
+            icon: "user",
+            label: t("dash.nav.account"),
+            nested: true,
+          },
+          {
+            kind: "link",
             href: "/dashboard/support",
             icon: "help",
             label: t("dash.nav.support"),
@@ -183,6 +190,7 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
       nested: true,
     },
     { kind: "link", href: "/dashboard/billing", icon: "card", label: t("dash.nav.billing"), nested: true },
+    { kind: "link", href: "/dashboard/account", icon: "user", label: t("dash.nav.account"), nested: true },
     { kind: "link", href: "/dashboard/support", icon: "help", label: t("dash.nav.support"), nested: true },
     {
       kind: "link",

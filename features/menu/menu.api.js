@@ -13,6 +13,7 @@ function idSeg(id) {
 
 export const menuApi = {
   getMe: () => api.get("/auth/me"),
+  updateMe: (data) => api.patch("/auth/me", data),
   parseMenuWithAi: async (payload) => {
     const headers = { Accept: "application/json", "Content-Type": "application/json" };
     const token = getToken();

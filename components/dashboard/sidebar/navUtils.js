@@ -51,7 +51,7 @@ export function resolveNavGroupFromRoute(pathname, searchParams, opts = {}) {
 
   if (opts.isCashier) {
     if (pathname.startsWith("/dashboard/orders")) return "orders";
-    if (pathname.startsWith("/dashboard/support")) return "settings";
+    if (pathname.startsWith("/dashboard/account") || pathname.startsWith("/dashboard/support")) return "settings";
     return "myMenu";
   }
 
@@ -66,6 +66,7 @@ export function resolveNavGroupFromRoute(pathname, searchParams, opts = {}) {
   if (
     pathname.startsWith("/dashboard/settings/staff") ||
     pathname.startsWith("/dashboard/billing") ||
+    pathname.startsWith("/dashboard/account") ||
     pathname.startsWith("/dashboard/support")
   ) {
     return "settings";

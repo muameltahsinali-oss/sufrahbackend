@@ -32,7 +32,10 @@ export function middleware(request) {
   const role = decodeURIComponent(request.cookies.get(ROLE_COOKIE_NAME)?.value || "");
 
   if (match.prefix === "/tenant-dashboard" && role === "cashier") {
-    if (!pathname.startsWith("/tenant-dashboard/orders")) {
+    const cashierAllowed =
+      pathname.startsWith("/tenant-dashboard/orders") ||
+      pathname.startsWith("/tenant-dashboard/account");
+    if (!cashierAllowed) {
       const url = request.nextUrl.clone();
       url.pathname = "/tenant-dashboard/orders";
       url.search = "";

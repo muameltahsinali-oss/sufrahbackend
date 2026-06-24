@@ -815,7 +815,8 @@ function DashboardLayoutInner({ children }) {
     pathname?.startsWith("/dashboard/menu/catalog") ||
     pathname === "/dashboard/menu" ||
     pathname?.startsWith("/dashboard/menu/items") ||
-    pathname?.startsWith("/dashboard/support");
+    pathname?.startsWith("/dashboard/support") ||
+    pathname?.startsWith("/dashboard/account");
   const cashierBlocked = isCashier && !cashierAllowedPath;
 
   const showActiveMenuGate = Boolean(needsActiveMenu && hydrated && !activeMenu?.id);

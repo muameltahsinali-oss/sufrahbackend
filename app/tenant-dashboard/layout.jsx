@@ -103,7 +103,10 @@ function TenantDashboardLayoutInner({ children }) {
 
   useEffect(() => {
     if (!isCashier) return;
-    if (!pathname?.startsWith("/tenant-dashboard/orders")) {
+    const allowed =
+      pathname?.startsWith("/tenant-dashboard/orders") ||
+      pathname?.startsWith("/tenant-dashboard/account");
+    if (!allowed) {
       router.replace("/tenant-dashboard/orders");
     }
   }, [isCashier, pathname, router]);
@@ -158,14 +161,25 @@ function TenantDashboardLayoutInner({ children }) {
                 </div>
               ) : (
                 <div className="flex flex-1 items-center justify-between gap-3">
-                  <div className="text-sm font-semibold text-slate-900">{t("tenant.nav.orders")}</div>
-                  <button
-                    type="button"
-                    onClick={() => router.push("/auth/logout")}
-                    className="rounded-xl border border-black/8 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
-                  >
-                    {t("dash.logout")}
-                  </button>
+                  <div className="text-sm font-semibold text-slate-900">
+                    {pathname?.startsWith("/tenant-dashboard/account") ? t("tenant.nav.account") : t("tenant.nav.orders")}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => router.push("/tenant-dashboard/account")}
+                      className="rounded-xl border border-black/8 px-3 py-2 text-xs font-semibold text-graphite transition hover:bg-mist"
+                    >
+                      {t("tenant.nav.account")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => router.push("/auth/logout")}
+                      className="rounded-xl border border-black/8 px-3 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
+                    >
+                      {t("dash.logout")}
+                    </button>
+                  </div>
                 </div>
               )}
 

@@ -23,11 +23,13 @@ export default function TenantSidebar({ menus, activeMenu, onSwitchMenu, t, isAr
     { href: "/tenant-dashboard/customers", icon: "users", labelKey: "tenant.nav.customers" },
     { href: "/tenant-dashboard/menu/settings", icon: "settings", labelKey: "tenant.nav.settings" },
     { href: "/tenant-dashboard/settings/staff", icon: "users", labelKey: "tenant.nav.staff" },
+    { href: "/tenant-dashboard/account", icon: "user", labelKey: "tenant.nav.account" },
     { href: "/tenant-dashboard/support", icon: "help", labelKey: "tenant.nav.support" },
   ];
 
   const cashierLinks = [
     { href: "/tenant-dashboard/orders", icon: "orders", labelKey: "tenant.nav.orders" },
+    { href: "/tenant-dashboard/account", icon: "user", labelKey: "tenant.nav.account" },
   ];
 
   const links = isCashier ? cashierLinks : ownerLinks;
