@@ -31,7 +31,7 @@ import { useUserPlanStore } from "../../../../store/userPlanStore";
 import { canAccessFeature, isTemplateAllowed } from "../../../../lib/permissions";
 import UpgradeModal from "../../../../components/saas/UpgradeModal";
 import { canRemoveSection, sectionLabel } from "../../../../features/editor/sectionUtils";
-import { getTemplateEntry } from "../../../../templates/registry";
+import { getTemplateEntry, resolveTemplateId } from "../../../../templates/registry";
 import SectionsPanel from "../../../../features/editor/SectionsPanel";
 import DynamicInspector from "../../../../features/editor/DynamicInspector";
 import AddSectionDrawer from "../../../../features/editor/AddSectionDrawer";
@@ -600,7 +600,7 @@ export default function MenuEditorPage() {
     setError("");
     try {
       const body = {
-        template: String(template || "fast-food-modern"),
+        template: resolveTemplateId(template || "fast-food-modern"),
         settings: previewSettings,
       };
       await menuApi.updateMenu(menuId, body);
