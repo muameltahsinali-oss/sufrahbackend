@@ -1559,6 +1559,8 @@ export default function MenuEditorPage() {
                           previewTemplate={template}
                           previewSettings={previewSettings}
                           draftSettingsOnly
+                          previewMode
+                          hideChrome
                           builder={previewBuilder}
                           fallbackLabel={t("editor.preview.renderError")}
                           onPreviewError={(error) => {
