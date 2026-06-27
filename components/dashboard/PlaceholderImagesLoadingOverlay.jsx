@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useBodyScrollLock } from "../../lib/dom/bodyScrollLock";
 import { subscribePlaceholderImagesBusy } from "../../lib/ai/placeholderImagesProgress";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
@@ -23,14 +24,7 @@ export function PlaceholderImagesLoadingOverlay({ open }) {
   const { t } = useI18n();
   const mounted = useClientMounted();
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [open]);
+  useBodyScrollLock(open);
 
   if (!mounted || !open) return null;
 

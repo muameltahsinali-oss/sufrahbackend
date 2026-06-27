@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../ui/cn";
 import { useI18n } from "../../lib/i18n/useI18n";
+import { useBodyScrollLock } from "../../lib/dom/bodyScrollLock";
 import { useClientMounted } from "../../lib/hooks/useClientMounted";
 import { governorateLabel, neighborhoodLabel } from "../../lib/geo/iraqLocations";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
@@ -83,14 +84,7 @@ export default function CheckoutModal({ runtime }) {
   const mounted = useClientMounted();
   const theme = runtime.checkoutTheme;
 
-  useEffect(() => {
-    if (!runtime.checkoutOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [runtime.checkoutOpen]);
+  useBodyScrollLock(runtime.checkoutOpen);
 
   const isPickup = runtime.fulfillmentType === "counter_pickup" || runtime.fulfillmentType === "takeaway";
   const isDelivery = runtime.fulfillmentType === "delivery";

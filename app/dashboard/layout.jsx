@@ -38,6 +38,7 @@ import {
 import { pathRequiresActiveMenu } from "../../lib/dashboard/menuRouteGuard";
 import MenuPhotoAiLauncher from "../../components/dashboard/MenuPhotoAiLauncher";
 import PlaceholderImagesLoadingHost from "../../components/dashboard/PlaceholderImagesLoadingOverlay";
+import { useBodyScrollLock, reconcileBodyScrollLock } from "../../lib/dom/bodyScrollLock";
 import RestaurantOpenToggle from "../../components/dashboard/RestaurantOpenToggle";
 import AyanFloatingButton from "../../components/support/AyanFloatingButton";
 import { clearActingOwnerId, getActingOwnerId, setActingOwnerId } from "../../lib/actingOwner";
@@ -377,14 +378,11 @@ function DashboardLayoutInner({ children }) {
     setMobileNavOpen(false);
   }, [pathname]);
 
+  useBodyScrollLock(mobileNavOpen);
+
   useEffect(() => {
-    if (!mobileNavOpen) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [mobileNavOpen]);
+    reconcileBodyScrollLock();
+  }, [pathname]);
 
   useEffect(() => {
     hydrate();

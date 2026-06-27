@@ -13,6 +13,7 @@ import TenantSidebar from "../../components/tenant-dashboard/TenantSidebar";
 import MallStatusBanner from "../../components/tenant-dashboard/MallStatusBanner";
 import RestaurantOpenToggle from "../../components/dashboard/RestaurantOpenToggle";
 import AyanFloatingButton from "../../components/support/AyanFloatingButton";
+import { useBodyScrollLock, reconcileBodyScrollLock } from "../../lib/dom/bodyScrollLock";
 import { useClientMounted } from "../../lib/hooks/useClientMounted";
 import { isMallVisibilityBlocked } from "../../lib/mall/tenantMallUtils";
 
@@ -111,14 +112,15 @@ function TenantDashboardLayoutInner({ children }) {
     }
   }, [isCashier, pathname, router]);
 
+  useBodyScrollLock(mobileNavOpen);
+
   useEffect(() => {
-    if (!mobileNavOpen) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [mobileNavOpen]);
+    setMobileNavOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    reconcileBodyScrollLock();
+  }, [pathname]);
 
   if (!mounted) return null;
 
