@@ -12,7 +12,8 @@ import { useToastStore } from "../../../components/ui/toastStore";
 import { menuApi } from "../../../features/menu/menu.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { resolveThemeColors } from "../../../lib/menuSettings";
-import { readStoredAssetRef, resolveAssetUrl } from "../../../lib/api/assetUrl";
+import { readStoredAssetRef } from "../../../lib/api/assetUrl";
+import AssetImage from "../../ui/AssetImage";
 import { uploadMenuImage } from "../../../lib/api/menuAssetUpload";
 import MenuAssetUploadField from "../MenuAssetUploadField";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
@@ -178,6 +179,12 @@ export default function DesignTab({ embedded = false }) {
     setAccentColor(palette.accentColor || "");
   }
 
+  async function persistBrandingField(patch) {
+    if (!activeMenuId) return;
+    await menuApi.updateMenu(activeMenuId, { settings: patch });
+    setInitialSnapshot((prev) => (prev ? { ...prev, ...patch } : prev));
+  }
+
   async function onPickLogo(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -187,6 +194,7 @@ export default function DesignTab({ embedded = false }) {
       setUploadingLogo(true);
       const { storedRef } = await uploadMenuImage(activeMenuId, "logo", file);
       setLogo(storedRef);
+      await persistBrandingField({ logo: storedRef });
       pushToast({ title: t("items.toast.uploaded"), message: t("app.toast.uploadLogo"), variant: "success" });
     } catch (err) {
       setError(err?.message || t("app.err.upload"));
@@ -206,6 +214,7 @@ export default function DesignTab({ embedded = false }) {
       setUploadingCover(true);
       const { storedRef } = await uploadMenuImage(activeMenuId, "cover", file);
       setCover(storedRef);
+      await persistBrandingField({ cover: storedRef });
       pushToast({ title: t("items.toast.uploaded"), message: t("app.toast.uploadCover"), variant: "success" });
     } catch (err) {
       setError(err?.message || t("app.err.uploadCover"));
@@ -384,8 +393,7 @@ export default function DesignTab({ embedded = false }) {
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 overflow-hidden rounded-xl border border-zinc-200 bg-white">
                   {logo ? (
-                     
-                    <img src={resolveAssetUrl(logo)} alt="" className="h-full w-full object-cover" />
+                    <AssetImage storedRef={logo} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-zinc-500">
                       {t("common.logo")}
@@ -425,8 +433,7 @@ export default function DesignTab({ embedded = false }) {
               </div>
               {cover ? (
                 <div className="mt-3 overflow-hidden rounded-xl border border-zinc-200 bg-white">
-                  { }
-                  <img src={resolveAssetUrl(cover)} alt="" className="h-28 w-full object-cover" />
+                  <AssetImage storedRef={cover} alt="" className="h-28 w-full object-cover" />
                 </div>
               ) : (
                 <div className="mt-3 rounded-xl border border-dashed border-zinc-300 bg-white px-3 py-8 text-center text-xs text-zinc-500">

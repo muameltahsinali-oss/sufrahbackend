@@ -11,7 +11,8 @@ import { cn } from "../../../../components/ui/cn";
 import { useToastStore } from "../../../../components/ui/toastStore";
 import MenuRenderer from "../../../../components/menu/MenuRenderer";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
-import { resolveAssetUrl, toStoredAssetRef } from "../../../../lib/api/assetUrl";
+import { storedRefFromUploadResponse } from "../../../../lib/api/menuAssetUpload";
+import { resolveAssetUrl, readStoredAssetRef } from "../../../../lib/api/assetUrl";
 import { Switch } from "../../../../components/ui/Switch";
 import { manualAcceptingOrders } from "../../../../lib/menuOperatingStatus";
 import { useI18n } from "../../../../lib/i18n/useI18n";
@@ -127,9 +128,7 @@ export default function TenantMenuSettingsPage() {
       form.set("kind", "logo");
       form.set("file", file);
       const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = toStoredAssetRef(
-        json?.data?.path ? `/storage/${String(json.data.path).replace(/^\/+/, "")}` : json?.data?.url,
-      );
+      const url = storedRefFromUploadResponse(json?.data);
       setLogo(url);
       pushToast({ title: t("tenantSettings.toast.logoUploaded"), variant: "success" });
     } catch (err) {
@@ -148,9 +147,7 @@ export default function TenantMenuSettingsPage() {
       form.set("kind", "cover");
       form.set("file", file);
       const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = toStoredAssetRef(
-        json?.data?.path ? `/storage/${String(json.data.path).replace(/^\/+/, "")}` : json?.data?.url,
-      );
+      const url = storedRefFromUploadResponse(json?.data);
       setCover(url);
       pushToast({ title: t("tenantSettings.toast.coverUploaded"), variant: "success" });
     } catch (err) {

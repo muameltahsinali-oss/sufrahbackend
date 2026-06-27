@@ -9,6 +9,7 @@ import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { Button } from "../../../components/ui/Button";
 import { cn } from "../../../components/ui/cn";
 import MallRenderer from "../../../components/mall/MallRenderer";
+import { storedRefFromUploadResponse } from "../../../lib/api/menuAssetUpload";
 import { resolveAssetUrl, toStoredAssetRef } from "../../../lib/api/assetUrl";
 import { withMallOnboardingFlags } from "../../../lib/mall/mallOnboarding";
 
@@ -154,7 +155,7 @@ export default function MallSettingsPage() {
       if (res?.url || res?.path) {
         setMall(prev => ({
           ...prev,
-          logo: toStoredAssetRef(res.path ? `/storage/${String(res.path).replace(/^\/+/, "")}` : res.url),
+          logo: storedRefFromUploadResponse(res),
         }));
         pushToast({ title: t("mallSettings.toast.logoUploaded"), variant: "success" });
       }
@@ -179,7 +180,7 @@ export default function MallSettingsPage() {
       if (res?.url || res?.path) {
         setMall(prev => ({
           ...prev,
-          cover_image: toStoredAssetRef(res.path ? `/storage/${String(res.path).replace(/^\/+/, "")}` : res.url),
+          cover_image: storedRefFromUploadResponse(res),
         }));
         pushToast({ title: t("mallSettings.toast.coverUploaded"), variant: "success" });
       }

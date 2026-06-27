@@ -66,7 +66,7 @@ import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
 import { hasItemSale, getSaleDiscountPercent, isBrokenSaleItem, hasDiscountState, isCollapsedMenuPrice, readCompareAtPrice } from "../../../lib/menu/itemPricing";
 import { normalizeOptionGroupsForApi, validateOptionGroupsInput } from "../../../lib/menu/optionGroups";
-import { toStoredAssetRef } from "../../../lib/api/assetUrl";
+import { storedRefFromUploadResponse } from "../../../lib/api/menuAssetUpload";
 
 function normalizePriceInput(value) {
   const cleaned = value.replace(/[^\d.]/g, "");
@@ -123,9 +123,7 @@ async function uploadItemImage({ menuId, file }) {
   form.set("kind", "item");
   form.set("file", file);
   const json = await menuApi.uploadMenuAsset(menuId, form);
-  return toStoredAssetRef(
-    json?.data?.path ? `/storage/${String(json.data.path).replace(/^\/+/, "")}` : json?.data?.url,
-  );
+  return storedRefFromUploadResponse(json?.data);
 }
 
 function SelectField({ label, value, onChange, disabled, children }) {
@@ -927,9 +925,7 @@ export default function ItemsTab({ embedded = false }) {
       form.set("kind", "category");
       form.set("file", file);
       const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = toStoredAssetRef(
-        json?.data?.path ? `/storage/${String(json.data.path).replace(/^\/+/, "")}` : json?.data?.url,
-      );
+      const url = storedRefFromUploadResponse(json?.data);
       setCategoryImageUrl(url);
       pushToast({ title: t("items.toast.uploaded"), message: t("cat.toast.imageUpdated"), variant: "success" });
     } catch (err) {
@@ -1343,9 +1339,7 @@ export default function ItemsTab({ embedded = false }) {
       form.set("kind", "category");
       form.set("file", file);
       const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = toStoredAssetRef(
-        json?.data?.path ? `/storage/${String(json.data.path).replace(/^\/+/, "")}` : json?.data?.url,
-      );
+      const url = storedRefFromUploadResponse(json?.data);
       if (!url) throw new Error(t("items.toast.uploadFail"));
       await editCategoryInStore(category.id, category.name, url);
       pushToast({ title: t("items.toast.uploaded"), message: t("cat.toast.imageUpdated"), variant: "success" });

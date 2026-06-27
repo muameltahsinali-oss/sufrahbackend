@@ -7,7 +7,8 @@ import { useI18n } from "../../../lib/i18n/useI18n";
 import { useToastStore } from "../../../components/ui/toastStore";
 import { Button } from "../../../components/ui/Button";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
-import { resolveAssetUrl, toStoredAssetRef } from "../../../lib/api/assetUrl";
+import { storedRefFromUploadResponse } from "../../../lib/api/menuAssetUpload";
+import { readStoredAssetRef, resolveAssetUrl } from "../../../lib/api/assetUrl";
 import { mallNeedsOnboarding, withMallOnboardingFlags } from "../../../lib/mall/mallOnboarding";
 
 const STEPS = ["brand", "profile", "restaurant"];
@@ -47,8 +48,8 @@ export default function MallOnboardingPage() {
             name: m.name || "",
             slug: m.slug || "",
             description: m.description || "",
-            logo: toStoredAssetRef(m.logo || ""),
-            cover_image: toStoredAssetRef(m.cover_image || ""),
+            logo: readStoredAssetRef(m.logo || ""),
+            cover_image: readStoredAssetRef(m.cover_image || ""),
             settings: {
               template: m.settings?.template || "mall-browse",
               theme_color: m.settings?.theme_color || "#00A082",
@@ -65,7 +66,7 @@ export default function MallOnboardingPage() {
     formData.append("kind", kind);
     formData.append("file", file);
     const res = await menuApi.uploadMallAsset(formData);
-    return toStoredAssetRef(res?.path ? `/storage/${String(res.path).replace(/^\/+/, "")}` : res?.url || "");
+    return storedRefFromUploadResponse(res);
   }
 
   async function saveSettings(extra = {}) {
