@@ -40,8 +40,8 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
       ...menuRaw,
       settings: {
         ...baseSettings,
-        logo: resolveAssetUrl(baseSettings.logo),
-        cover: resolveAssetUrl(baseSettings.cover),
+        logo: readStoredAssetRef(baseSettings.logo) || String(baseSettings.logo ?? "").trim(),
+        cover: readStoredAssetRef(baseSettings.cover) || String(baseSettings.cover ?? "").trim(),
       },
     };
     const categoriesPrepared = categoriesRaw.map((category) => {

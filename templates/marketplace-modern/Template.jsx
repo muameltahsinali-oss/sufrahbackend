@@ -752,7 +752,16 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           {/* Logo in the center */}
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-10 flex items-center justify-center">
             {logoUrl ? (
-              <AssetImage storedRef={logoUrl} alt={menu?.name || ""} className="h-10 max-w-[100px] object-contain" />
+              <AssetImage
+                storedRef={logoUrl}
+                alt={menu?.name || ""}
+                className="h-10 max-w-[100px] object-contain"
+                fallback={
+                  <span className="font-black text-lg tracking-tight" style={{ color: primaryColor }}>
+                    {menu?.name}
+                  </span>
+                }
+              />
             ) : (
               <span className="font-black text-lg tracking-tight" style={{ color: primaryColor }}>
                 {menu?.name}
@@ -833,7 +842,14 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                   >
                     <div className="w-16 h-16 rounded-[22px] bg-white overflow-hidden shadow-sm border border-gray-100 flex items-center justify-center p-2 group-active:scale-90 transition-transform">
                       {cat.image ? (
-                        <AssetImage storedRef={cat.image} alt="" className="w-full h-full object-contain drop-shadow-sm" />
+                        <AssetImage
+                          storedRef={cat.image}
+                          alt=""
+                          className="w-full h-full object-contain drop-shadow-sm"
+                          fallback={
+                            <div className="w-full h-full flex items-center justify-center text-gray-300 font-bold text-xs uppercase text-center break-words">{cat.name.slice(0, 3)}</div>
+                          }
+                        />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-gray-300 font-bold text-xs uppercase text-center break-words">{cat.name.slice(0, 3)}</div>
                       )}
@@ -863,7 +879,14 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                   <div className="flex items-center gap-2">
                     {cat.image && (
                       <div className="w-8 h-8 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
-                        <AssetImage storedRef={cat.image} alt="" className="w-full h-full object-contain" />
+                        <AssetImage
+                          storedRef={cat.image}
+                          alt=""
+                          className="w-full h-full object-contain"
+                          fallback={
+                            <div className="w-full h-full flex items-center justify-center text-[9px] font-bold text-gray-400">{cat.name.slice(0, 2)}</div>
+                          }
+                        />
                       </div>
                     )}
                     <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">{cat.name}</h3>
@@ -1207,7 +1230,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
     <div dir={dir} className="relative w-full h-full flex flex-col font-sans select-none bg-white text-gray-900 overflow-hidden text-right">
       
       {/* Scrollable Main Content Area */}
-      <div className="flex-1 overflow-y-auto scrollbar-hide pb-24">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain scrollbar-hide pb-24 touch-pan-y">
         {renderActiveView()}
       </div>
 
