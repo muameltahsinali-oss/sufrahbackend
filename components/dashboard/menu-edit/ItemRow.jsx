@@ -1,5 +1,7 @@
 "use client";
 
+import AssetImage from "../../ui/AssetImage";
+
 export default function ItemRow({ item, formatPrice, unavailableLabel }) {
   const initials = (item.name.trim()[0] ?? "I").toUpperCase();
   return (
@@ -10,9 +12,12 @@ export default function ItemRow({ item, formatPrice, unavailableLabel }) {
     >
       <div className="flex min-w-0 items-center gap-3">
         <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md border border-zinc-200 bg-zinc-50">
-          {item.imageUrl ? (
-             
-            <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
+          {item.image || item.imageUrl ? (
+            <AssetImage
+              storedRef={item.image || item.imageUrl}
+              alt=""
+              className="h-full w-full object-cover"
+            />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-zinc-500">
               {initials}

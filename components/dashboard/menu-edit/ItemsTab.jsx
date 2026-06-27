@@ -66,7 +66,9 @@ import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
 import { hasItemSale, getSaleDiscountPercent, isBrokenSaleItem, hasDiscountState, isCollapsedMenuPrice, readCompareAtPrice } from "../../../lib/menu/itemPricing";
 import { normalizeOptionGroupsForApi, validateOptionGroupsInput } from "../../../lib/menu/optionGroups";
-import { storedRefFromUploadResponse } from "../../../lib/api/menuAssetUpload";
+import { uploadMenuImage } from "../../../lib/api/menuAssetUpload";
+import { readStoredAssetRef } from "../../../lib/api/assetUrl";
+import AssetImage from "../../../components/ui/AssetImage";
 
 function normalizePriceInput(value) {
   const cleaned = value.replace(/[^\d.]/g, "");
@@ -119,11 +121,8 @@ function applyOptionGroupTranslations(groups, aiGroups) {
 }
 
 async function uploadItemImage({ menuId, file }) {
-  const form = new FormData();
-  form.set("kind", "item");
-  form.set("file", file);
-  const json = await menuApi.uploadMenuAsset(menuId, form);
-  return storedRefFromUploadResponse(json?.data);
+  const { storedRef } = await uploadMenuImage(menuId, "item", file);
+  return storedRef;
 }
 
 function SelectField({ label, value, onChange, disabled, children }) {
@@ -603,7 +602,7 @@ export default function ItemsTab({ embedded = false }) {
         : String(next.compareAtPrice),
     );
     setCategoryId(next.categoryId ?? (categories[0]?.id ?? ""));
-    setImageUrl(next.imageUrl ?? "");
+    setImageUrl(next.image ?? next.imageUrl ?? "");
     setAvailable(next.available ?? true);
     setOptionGroups(normalizeOptionGroupsInput(next.optionGroups ?? []));
     setOptionGroupsError("");
@@ -638,7 +637,7 @@ export default function ItemsTab({ embedded = false }) {
       price: String(item.price),
       compareAtPrice: item.compareAtPrice ?? "",
       categoryId: item.categoryId,
-      imageUrl: item.imageUrl ?? "",
+      imageUrl: item.image ?? item.imageUrl ?? "",
       available: item.available,
       optionGroups: item.optionGroups ?? [],
     });
@@ -921,12 +920,8 @@ export default function ItemsTab({ embedded = false }) {
     try {
       if (!activeMenu?.id) throw new Error(t("items.err.selectMenu"));
       setUploadingCategoryImage(true);
-      const form = new FormData();
-      form.set("kind", "category");
-      form.set("file", file);
-      const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = storedRefFromUploadResponse(json?.data);
-      setCategoryImageUrl(url);
+      const { storedRef } = await uploadMenuImage(activeMenu.id, "category", file);
+      setCategoryImageUrl(storedRef);
       pushToast({ title: t("items.toast.uploaded"), message: t("cat.toast.imageUpdated"), variant: "success" });
     } catch (err) {
       pushToast({ title: t("items.toast.uploadFail"), message: err?.message || t("dash.home.tryAgain"), variant: "danger" });
@@ -962,7 +957,7 @@ export default function ItemsTab({ embedded = false }) {
     setCategoryEditingName(name);
     setCategoryTranslations(normalized);
     setCategoryContentLocale(primary);
-    setCategoryImageUrl(category.imageUrl || "");
+    setCategoryImageUrl(category.image || readStoredAssetRef(category.imageUrl) || "");
   }
 
   async function translateCategoryWithAi() {
@@ -1335,13 +1330,9 @@ export default function ItemsTab({ embedded = false }) {
     if (!file || !activeMenu?.id) return;
     try {
       setUploadingCategoryImage(true);
-      const form = new FormData();
-      form.set("kind", "category");
-      form.set("file", file);
-      const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = storedRefFromUploadResponse(json?.data);
-      if (!url) throw new Error(t("items.toast.uploadFail"));
-      await editCategoryInStore(category.id, category.name, url);
+      const { storedRef } = await uploadMenuImage(activeMenu.id, "category", file);
+      if (!storedRef) throw new Error(t("items.toast.uploadFail"));
+      await editCategoryInStore(category.id, category.name, storedRef);
       pushToast({ title: t("items.toast.uploaded"), message: t("cat.toast.imageUpdated"), variant: "success" });
     } catch (err) {
       pushToast({
@@ -1748,8 +1739,12 @@ export default function ItemsTab({ embedded = false }) {
                           </svg>
                         </button>
                         <label className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-zinc-200 bg-white">
-                          {cat.imageUrl ? (
-                            <img src={cat.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          {cat.image || cat.imageUrl ? (
+                            <AssetImage
+                              storedRef={cat.image || cat.imageUrl}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-zinc-400">
                               IMG
@@ -2263,7 +2258,7 @@ export default function ItemsTab({ embedded = false }) {
           </div>
           {categoryImageUrl ? (
             <div className="h-24 w-24 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
-              <img src={categoryImageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+              <AssetImage storedRef={categoryImageUrl} alt="" className="h-full w-full object-cover" />
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2 pt-2">
@@ -2344,7 +2339,7 @@ export default function ItemsTab({ embedded = false }) {
           </div>
           {categoryImageUrl ? (
             <div className="h-24 w-24 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
-              <img src={categoryImageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+              <AssetImage storedRef={categoryImageUrl} alt="" className="h-full w-full object-cover" />
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2 pt-2">

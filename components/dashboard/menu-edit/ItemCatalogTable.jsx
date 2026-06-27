@@ -4,6 +4,7 @@ import { Button } from "../../ui/Button";
 import { Switch } from "../../ui/Switch";
 import { cn } from "../../ui/cn";
 import { hasItemSale } from "../../../lib/menu/itemPricing";
+import AssetImage from "../../ui/AssetImage";
 
 function ItemTableRow({
   item,
@@ -33,9 +34,12 @@ function ItemTableRow({
       ) : null}
       <td className="w-12 px-2 py-2 align-middle">
         <div className="h-9 w-9 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
-          {item.imageUrl ? (
-             
-            <img src={item.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
+          {item.image || item.imageUrl ? (
+            <AssetImage
+              storedRef={item.image || item.imageUrl}
+              alt=""
+              className="h-full w-full object-cover"
+            />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-zinc-500">
               {initials}

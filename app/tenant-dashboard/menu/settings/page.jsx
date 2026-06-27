@@ -11,8 +11,9 @@ import { cn } from "../../../../components/ui/cn";
 import { useToastStore } from "../../../../components/ui/toastStore";
 import MenuRenderer from "../../../../components/menu/MenuRenderer";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
-import { storedRefFromUploadResponse } from "../../../../lib/api/menuAssetUpload";
-import { resolveAssetUrl, readStoredAssetRef } from "../../../../lib/api/assetUrl";
+import { uploadMenuImage } from "../../../../lib/api/menuAssetUpload";
+import { readStoredAssetRef } from "../../../../lib/api/assetUrl";
+import AssetImage from "../../../../components/ui/AssetImage";
 import { Switch } from "../../../../components/ui/Switch";
 import { manualAcceptingOrders } from "../../../../lib/menuOperatingStatus";
 import { useI18n } from "../../../../lib/i18n/useI18n";
@@ -39,6 +40,7 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes, mall = null
       id: cat.id,
       name: String(cat?.name ?? ""),
       translations: cat?.translations ?? null,
+      image: cat?.image ?? null,
       items: [],
     });
   }
@@ -124,12 +126,8 @@ export default function TenantMenuSettingsPage() {
     if (!file) return;
     setUploadingLogo(true);
     try {
-      const form = new FormData();
-      form.set("kind", "logo");
-      form.set("file", file);
-      const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = storedRefFromUploadResponse(json?.data);
-      setLogo(url);
+      const { storedRef } = await uploadMenuImage(activeMenu.id, "logo", file);
+      setLogo(storedRef);
       pushToast({ title: t("tenantSettings.toast.logoUploaded"), variant: "success" });
     } catch (err) {
       pushToast({ title: t("mallSettings.toast.uploadFailed"), message: err?.message, variant: "danger" });
@@ -143,12 +141,8 @@ export default function TenantMenuSettingsPage() {
     if (!file) return;
     setUploadingCover(true);
     try {
-      const form = new FormData();
-      form.set("kind", "cover");
-      form.set("file", file);
-      const json = await menuApi.uploadMenuAsset(activeMenu.id, form);
-      const url = storedRefFromUploadResponse(json?.data);
-      setCover(url);
+      const { storedRef } = await uploadMenuImage(activeMenu.id, "cover", file);
+      setCover(storedRef);
       pushToast({ title: t("tenantSettings.toast.coverUploaded"), variant: "success" });
     } catch (err) {
       pushToast({ title: t("mallSettings.toast.uploadFailed"), message: err?.message, variant: "danger" });
@@ -481,7 +475,7 @@ export default function TenantMenuSettingsPage() {
                 <div className="flex items-center gap-3 p-3 border border-zinc-200 rounded-xl bg-zinc-50">
                   <div className="relative w-14 h-14 rounded-xl border border-zinc-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                     {logo ? (
-                      <img src={resolveAssetUrl(logo)} alt="Logo" className="w-full h-full object-contain" />
+                      <AssetImage storedRef={logo} alt="Logo" className="w-full h-full object-contain" />
                     ) : (
                       <span className="text-xl">🏪</span>
                     )}
@@ -519,7 +513,7 @@ export default function TenantMenuSettingsPage() {
                 <div className="flex items-center gap-3 p-3 border border-zinc-200 rounded-xl bg-zinc-50">
                   <div className="relative w-20 h-14 rounded-xl border border-zinc-200 bg-white flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                     {cover ? (
-                      <img src={resolveAssetUrl(cover)} alt="Cover" className="w-full h-full object-cover" />
+                      <AssetImage storedRef={cover} alt="Cover" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-lg">🖼️</span>
                     )}

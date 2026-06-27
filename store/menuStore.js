@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { menuApi } from "../features/menu/menu.api";
-import { resolveAssetUrl } from "../lib/api/assetUrl";
+import { readStoredAssetRef, resolveAssetUrl, toStoredAssetRef } from "../lib/api/assetUrl";
 import { resolveMenuItemsImages } from "../lib/ai/placeholderImages.shared";
 import { compactTranslationsForApi } from "../lib/menu/translationsEditor.js";
 import { normalizeOptionGroupsForApi } from "../lib/menu/optionGroups.js";
@@ -15,6 +15,44 @@ function getActiveMenuIdFromContext() {
 
 function normalizeCategoryName(name) {
   return String(name ?? "").trim();
+}
+
+function normalizeStoredImageRef(input) {
+  const raw = String(input ?? "").trim();
+  if (!raw) return "";
+  return toStoredAssetRef(raw) || raw;
+}
+
+function mapCategoryFromApi(c) {
+  const image = readStoredAssetRef(c?.image) || String(c?.image ?? "").trim();
+  return {
+    id: String(c.id),
+    name: String(c.name),
+    translations: c.translations ?? null,
+    image,
+    imageUrl: resolveAssetUrl(image),
+  };
+}
+
+function mapItemFromApi(it) {
+  const image = readStoredAssetRef(it?.image) || String(it?.image ?? "").trim();
+  return {
+    id: String(it.id),
+    categoryId: String(it.category_id),
+    name: String(it.name),
+    description: String(it.description ?? ""),
+    contents: String(it.contents ?? ""),
+    price: Number(it.price),
+    compareAtPrice:
+      it.compare_at_price === null || it.compare_at_price === undefined || it.compare_at_price === ""
+        ? null
+        : Number(it.compare_at_price),
+    image,
+    imageUrl: resolveAssetUrl(image),
+    available: Boolean(it.available),
+    translations: it.translations ?? null,
+    optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
+  };
 }
 
 function normalizeItemInput(input) {
@@ -72,31 +110,10 @@ export const useMenuStore = create((set, get) => ({
       }
       const [catsRes, itemsRes] = await Promise.all([menuApi.getCategories(menuId), menuApi.getItems(menuId)]);
 
-      const categories = (catsRes?.data ?? []).map((c) => ({
-        id: String(c.id),
-        name: String(c.name),
-        translations: c.translations ?? null,
-        imageUrl: resolveAssetUrl(c.image),
-      }));
+      const categories = (catsRes?.data ?? []).map(mapCategoryFromApi);
       const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
 
-      const itemsRaw = (itemsRes?.data ?? []).map((it) => ({
-        id: String(it.id),
-        categoryId: String(it.category_id),
-        name: String(it.name),
-        description: String(it.description ?? ""),
-        contents: String(it.contents ?? ""),
-        price: Number(it.price),
-        compareAtPrice:
-          it.compare_at_price === null || it.compare_at_price === undefined || it.compare_at_price === ""
-            ? null
-            : Number(it.compare_at_price),
-        image: resolveAssetUrl(it.image),
-        imageUrl: resolveAssetUrl(it.image),
-        available: Boolean(it.available),
-        translations: it.translations ?? null,
-        optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
-      }));
+      const itemsRaw = (itemsRes?.data ?? []).map(mapItemFromApi);
 
       const items = resolveMenuItemsImages(
         itemsRaw,
@@ -148,9 +165,10 @@ export const useMenuStore = create((set, get) => ({
     try {
       const menuId = getActiveMenuIdFromContext();
       if (!menuId) throw new Error("Select an active menu first.");
+      const storedRef = normalizeStoredImageRef(imageUrl);
       const payload = {
         name: trimmed,
-        image: imageUrl || null,
+        image: storedRef || null,
       };
       if (translations !== undefined && translations !== null) {
         payload.translations = compactTranslationsForApi(translations);
@@ -162,7 +180,8 @@ export const useMenuStore = create((set, get) => ({
             ? {
                 ...c,
                 name: trimmed,
-                imageUrl: resolveAssetUrl(imageUrl),
+                image: storedRef,
+                imageUrl: resolveAssetUrl(storedRef),
                 ...(translations !== undefined && translations !== null ? { translations } : {}),
               }
             : c,
@@ -255,6 +274,7 @@ export const useMenuStore = create((set, get) => ({
     try {
       const menuId = getActiveMenuIdFromContext();
       if (!menuId) throw new Error("Select an active menu first.");
+      const storedRef = normalizeStoredImageRef(imageUrl);
       await menuApi.updateItem(menuId, itemId, {
         category_id: Number(categoryId),
         name,
@@ -263,7 +283,7 @@ export const useMenuStore = create((set, get) => ({
         translations: compactTranslationsForApi(translations),
         price,
         compare_at_price: compareAtPrice,
-        image: imageUrl || null,
+        image: storedRef || null,
         available,
         option_groups: optionGroups,
       });
@@ -271,7 +291,20 @@ export const useMenuStore = create((set, get) => ({
       set((s) => ({
         items: s.items.map((it) =>
           String(it.id) === itemId
-            ? { ...it, name, description, contents, price, compareAtPrice, categoryId, imageUrl, available, optionGroups, translations }
+            ? {
+                ...it,
+                name,
+                description,
+                contents,
+                price,
+                compareAtPrice,
+                categoryId,
+                image: storedRef,
+                imageUrl: resolveAssetUrl(storedRef),
+                available,
+                optionGroups,
+                translations,
+              }
             : it,
         ),
       }));

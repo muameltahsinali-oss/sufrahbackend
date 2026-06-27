@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
+import AssetImage from "../../components/ui/AssetImage";
 import MenuItemImage from "../../components/menu/MenuItemImage";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import { useOrderTracker } from "../../components/menu/useOrderTracker";
@@ -751,7 +752,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           {/* Logo in the center */}
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-10 flex items-center justify-center">
             {logoUrl ? (
-              <img src={resolveAssetUrl(logoUrl)} alt={menu?.name} className="h-10 max-w-[100px] object-contain" />
+              <AssetImage storedRef={logoUrl} alt={menu?.name || ""} className="h-10 max-w-[100px] object-contain" />
             ) : (
               <span className="font-black text-lg tracking-tight" style={{ color: primaryColor }}>
                 {menu?.name}
@@ -832,7 +833,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                   >
                     <div className="w-16 h-16 rounded-[22px] bg-white overflow-hidden shadow-sm border border-gray-100 flex items-center justify-center p-2 group-active:scale-90 transition-transform">
                       {cat.image ? (
-                        <img src={resolveAssetUrl(cat.image)} alt="" className="w-full h-full object-contain drop-shadow-sm" />
+                        <AssetImage storedRef={cat.image} alt="" className="w-full h-full object-contain drop-shadow-sm" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-gray-300 font-bold text-xs uppercase text-center break-words">{cat.name.slice(0, 3)}</div>
                       )}
@@ -862,7 +863,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                   <div className="flex items-center gap-2">
                     {cat.image && (
                       <div className="w-8 h-8 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
-                        <img src={resolveAssetUrl(cat.image)} alt="" className="w-full h-full object-contain" />
+                        <AssetImage storedRef={cat.image} alt="" className="w-full h-full object-contain" />
                       </div>
                     )}
                     <h3 className="text-xl font-extrabold text-gray-900 tracking-tight">{cat.name}</h3>
@@ -900,7 +901,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         {/* Category Header */}
         <div className="relative h-48 bg-gray-900 flex-shrink-0">
            {category.image ? (
-             <img src={resolveAssetUrl(category.image)} alt="" className="w-full h-full object-cover opacity-60" />
+             <AssetImage storedRef={category.image} alt="" className="w-full h-full object-cover opacity-60" />
            ) : (
              <div className="w-full h-full bg-gradient-to-tr from-gray-800 to-gray-600"></div>
            )}
@@ -967,7 +968,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
             <div key={i} className="bg-white rounded-[24px] shadow-sm border border-gray-100 overflow-hidden flex flex-col cursor-pointer active:scale-[0.98] transition-transform group" onClick={() => navigateTo(`category:${cat.id}`)}>
               <div className="h-32 bg-gray-100 relative p-4 flex items-center justify-center">
                  {cat.image ? (
-                   <img src={resolveAssetUrl(cat.image)} alt="" className="w-3/4 h-3/4 object-contain drop-shadow-md group-hover:scale-110 transition-transform duration-300" />
+                   <AssetImage storedRef={cat.image} alt="" className="w-3/4 h-3/4 object-contain drop-shadow-md group-hover:scale-110 transition-transform duration-300" />
                  ) : (
                    <div className="w-full h-full flex items-center justify-center text-gray-300 font-bold text-sm uppercase">{cat.name}</div>
                  )}
@@ -1176,7 +1177,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-6">
             <div className="w-24 h-24 rounded-full bg-gray-100 flex items-center justify-center overflow-hidden shadow-inner border border-gray-200 p-2">
               {menu?.settings?.logo ? (
-                 <img src={resolveAssetUrl(menu.settings.logo)} alt="" className="w-full h-full object-contain" />
+                 <AssetImage storedRef={menu.settings.logo} alt="" className="w-full h-full object-contain" />
               ) : (
                  <span className="text-4xl">🍔</span>
               )}

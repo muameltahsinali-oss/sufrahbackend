@@ -190,6 +190,8 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
     grouped.set(id, {
       id: cat.id,
       name: String(cat?.name ?? ""),
+      translations: cat?.translations ?? null,
+      image: cat?.image ?? null,
       items: [],
     });
   }

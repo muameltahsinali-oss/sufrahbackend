@@ -28,6 +28,7 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
       id: cat.id,
       name: String(cat?.name ?? ""),
       translations: cat?.translations ?? null,
+      image: cat?.image ?? null,
       items: [],
     });
   }
