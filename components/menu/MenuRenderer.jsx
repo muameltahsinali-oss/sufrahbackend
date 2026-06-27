@@ -194,10 +194,10 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
           )}
         </>
       ) : (
-        <div className="safrah-anim" data-motion={motionOff ? "off" : "on"}>
+        <div className="safrah-anim min-h-dvh" data-motion={motionOff ? "off" : "on"}>
           <div
             key={transitionKey}
-            className={!motionOff && tplTransition === "fade" ? "safrah-template-enter" : ""}
+            className={!motionOff && tplTransition === "fade" ? "safrah-template-enter min-h-dvh" : "min-h-dvh"}
           >
             <ExperienceRenderer
               experienceType={entry?.experienceType || "builder"}

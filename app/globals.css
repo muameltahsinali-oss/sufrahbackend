@@ -98,10 +98,13 @@ html[lang="en"] h4 {
   letter-spacing: -0.02em;
 }
 
-/* Small global defaults for a clean UI */
-html,
+/* Allow document to grow beyond viewport (required for public menu scroll) */
+html {
+  min-height: 100%;
+}
+
 body {
-  height: 100%;
+  min-height: 100dvh;
 }
 
 html {
