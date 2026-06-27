@@ -11,7 +11,7 @@ import FloatingCartButton from "./FloatingCartButton";
 import ItemDetailModal from "./ItemDetailModal";
 import TemplateRatingCard from "./TemplateRatingCard";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
-import { resolveMenuItemImage } from "../../lib/ai/placeholderImages.shared";
+import { resolveMenuCategoriesImages } from "../../lib/ai/placeholderImages.shared";
 import { normalizePublicMenuItem } from "../../lib/menu/itemAvailability";
 import { localizeMenuPayload } from "../../lib/menu/localizeContent";
 import { normalizeMenuLanguages } from "../../lib/menu/languages";
@@ -44,19 +44,18 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
         cover: resolveAssetUrl(baseSettings.cover),
       },
     };
-    const categories = categoriesRaw.map((category) => ({
+    const categoriesPrepared = categoriesRaw.map((category) => ({
       ...category,
       items: Array.isArray(category?.items)
-        ? category.items.map((item) =>
-            normalizePublicMenuItem({
-              ...item,
-              image: resolveMenuItemImage(
-                { ...item, image: resolveAssetUrl(item?.image) },
-                category?.name,
-              ),
-            }),
-          )
+        ? category.items.map((item) => ({
+            ...item,
+            image: resolveAssetUrl(item?.image),
+          }))
         : [],
+    }));
+    const categories = resolveMenuCategoriesImages(categoriesPrepared).map((category) => ({
+      ...category,
+      items: (category.items ?? []).map((item) => normalizePublicMenuItem(item)),
     }));
     return { menu, categories };
   }, [data]);

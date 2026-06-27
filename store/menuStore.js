@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { menuApi } from "../features/menu/menu.api";
 import { resolveAssetUrl } from "../lib/api/assetUrl";
-import { resolveMenuItemImage } from "../lib/ai/placeholderImages.shared";
+import { resolveMenuItemsImages } from "../lib/ai/placeholderImages.shared";
 import { compactTranslationsForApi } from "../lib/menu/translationsEditor.js";
 import { normalizeOptionGroupsForApi } from "../lib/menu/optionGroups.js";
 import { getActiveMenuId } from "../lib/store/activeMenuBridge";
@@ -80,7 +80,7 @@ export const useMenuStore = create((set, get) => ({
       }));
       const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
 
-      const items = (itemsRes?.data ?? []).map((it) => ({
+      const itemsRaw = (itemsRes?.data ?? []).map((it) => ({
         id: String(it.id),
         categoryId: String(it.category_id),
         name: String(it.name),
@@ -91,14 +91,17 @@ export const useMenuStore = create((set, get) => ({
           it.compare_at_price === null || it.compare_at_price === undefined || it.compare_at_price === ""
             ? null
             : Number(it.compare_at_price),
-        imageUrl: resolveMenuItemImage(
-          { ...it, image: resolveAssetUrl(it.image) },
-          categoryNameById.get(String(it.category_id)) || "",
-        ),
+        image: resolveAssetUrl(it.image),
+        imageUrl: resolveAssetUrl(it.image),
         available: Boolean(it.available),
         translations: it.translations ?? null,
         optionGroups: Array.isArray(it.option_groups) ? it.option_groups : [],
       }));
+
+      const items = resolveMenuItemsImages(
+        itemsRaw,
+        (item) => categoryNameById.get(String(item.categoryId)) || "",
+      );
 
       set({ categories, items, hydrated: true });
     } catch (e) {
