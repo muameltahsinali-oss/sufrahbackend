@@ -10,7 +10,7 @@ import CheckoutModal from "./CheckoutModal";
 import FloatingCartButton from "./FloatingCartButton";
 import ItemDetailModal from "./ItemDetailModal";
 import TemplateRatingCard from "./TemplateRatingCard";
-import { readStoredAssetRef } from "../../lib/api/assetUrl";
+import { readStoredAssetRef, resolveAssetUrl } from "../../lib/api/assetUrl";
 import { resolveMenuCategoriesImages } from "../../lib/ai/placeholderImages.shared";
 import { normalizePublicMenuItem } from "../../lib/menu/itemAvailability";
 import { localizeMenuPayload } from "../../lib/menu/localizeContent";
