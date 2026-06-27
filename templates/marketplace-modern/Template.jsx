@@ -1227,12 +1227,8 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
   const cartItemCount = runtime?.cartCount || 0;
 
   return (
-    <div dir={dir} className="relative w-full h-full flex flex-col font-sans select-none bg-white text-gray-900 overflow-hidden text-right">
-      
-      {/* Scrollable Main Content Area */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain scrollbar-hide pb-24 touch-pan-y">
-        {renderActiveView()}
-      </div>
+    <div dir={dir} className="relative w-full min-h-dvh bg-white font-sans text-gray-900 text-right pb-28">
+      {renderActiveView()}
 
       {/* Notifications Overlay */}
       {showNotifications && (
