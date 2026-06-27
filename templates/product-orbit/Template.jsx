@@ -250,6 +250,7 @@ function useOrderStatusToast() {
 // ORDER STATUS TOAST COMPONENT
 // ─────────────────────────────────────────────
 function StatusToast({ toast, dismiss }) {
+  const { dir } = useI18n();
   return (
     <AnimatePresence>
       {toast && (
@@ -671,6 +672,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
 // CART PAGE (Dedicated Premium View)
 // ─────────────────────────────────────────────
 function CartPage({ runtime, settings, primaryColor, onBack, isBuilder, orderingEnabled = true }) {
+  const { t, dir, locale } = useI18n();
   const lines = runtime?.cartLines || [];
   const subtotal = runtime?.cartTotal || 0;
   const total = subtotal;
@@ -807,6 +809,7 @@ function CartPage({ runtime, settings, primaryColor, onBack, isBuilder, ordering
 // FAVORITES PAGE (Dedicated Premium View)
 // ─────────────────────────────────────────────
 function FavoritesPage({ favorites, allItems, settings, primaryColor, onBack, toggleFav, navigateTo }) {
+  const { t, dir, locale } = useI18n();
   const favItems = allItems.filter(i => favorites.includes(String(i.id)));
 
   return (
@@ -893,6 +896,7 @@ function FavoritesPage({ favorites, allItems, settings, primaryColor, onBack, to
 // PROFILE & STORY PAGE (Dedicated View)
 // ─────────────────────────────────────────────
 function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, navTab, isBuilder }) {
+  const { t, dir } = useI18n();
   const logoUrl = settings?.logo || menu?.settings?.logo;
 
   return (
@@ -998,6 +1002,7 @@ function ProfilePage({ menu, settings, extras, primaryColor, onBack, activeTab, 
 // NOTIFICATIONS PAGE (Status Updates)
 // ─────────────────────────────────────────────
 function NotificationsPage({ dynamicNotifications, unreadNotifications, onBack, primaryColor }) {
+  const { t, dir } = useI18n();
   return (
     <div dir={dir} className="absolute inset-0 bg-[#F8F8F6] flex flex-col overflow-hidden text-right">
       {/* Header */}
@@ -1045,6 +1050,7 @@ function NotificationsPage({ dynamicNotifications, unreadNotifications, onBack, 
 // RATING PAGE (Dedicated Premium View)
 // ─────────────────────────────────────────────
 function RatingPage({ menu, settings, primaryColor, onBack }) {
+  const { t, dir } = useI18n();
   const [restaurantRating, setRestaurantRating] = useState(0);
   const [serviceRating, setServiceRating] = useState(0);
   const [comment, setComment] = useState("");
