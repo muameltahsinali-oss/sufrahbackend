@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { TEMPLATES_PAGE_ENABLED } from "../../../lib/dashboard/temporaryFeatureFlags";
 import { TemplateCard } from "../../../components/templates/TemplateCard";
 import {
   MENU_TEMPLATE_CATALOG,
@@ -41,6 +42,12 @@ export default function TemplatesPage() {
   useEffect(() => {
     hydratePlan();
   }, [hydratePlan]);
+
+  useEffect(() => {
+    if (!TEMPLATES_PAGE_ENABLED) {
+      router.replace("/dashboard/menu/appearance");
+    }
+  }, [router]);
 
   const isMallRestaurant = activeMenu?.is_mall_restaurant;
   const activeMenuId = activeMenu?.id ? String(activeMenu.id) : "";
@@ -109,6 +116,10 @@ export default function TemplatesPage() {
   const canApply =
     Boolean(activeMenuId && selectedTemplateId && isTemplateAllowed(planUser, selectedTemplateId)) &&
     (hasChanges || !currentTemplateId);
+
+  if (!TEMPLATES_PAGE_ENABLED) {
+    return null;
+  }
 
   if (isMallRestaurant) {
     return (

@@ -12,6 +12,7 @@ import { useMenuContext } from "../../../store/menuContext";
 import { useDashboardUxStore } from "../../../store/dashboardUxStore";
 import { useToastStore } from "../../../components/ui/toastStore";
 import OnboardingWizardCard from "../../../components/auth/onboarding/OnboardingWizardCard";
+import { DEFAULT_TEMPLATE_ID } from "../../../templates/registryMeta";
 
 const DEFAULT_PRIMARY = "#dc2626";
 
@@ -69,7 +70,7 @@ export default function AuthOnboardingPage() {
   // Wizard fields state
   const [menuName, setMenuName] = useState("");
   const [primaryColor, setPrimaryColor] = useState(DEFAULT_PRIMARY);
-  const [selectedTemplateId, setSelectedTemplateId] = useState("fast-food-modern");
+  const [selectedTemplateId, setSelectedTemplateId] = useState(DEFAULT_TEMPLATE_ID);
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState("");
 

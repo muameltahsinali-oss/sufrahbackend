@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader } from "../../ui/Card";
 import { FloatingInput } from "../../ui/FloatingInput";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { TEMPLATE_REGISTRY } from "../../../templates/registry";
+import { DEFAULT_TEMPLATE_ID } from "../../../templates/registryMeta";
 import TemplateLivePreview from "../../templates/TemplateLivePreview";
 import TemplatePreviewErrorBoundary from "./TemplatePreviewErrorBoundary";
 
@@ -32,7 +33,7 @@ export default function OnboardingWizardCard({
   menuName,
   primaryColor,
   logoPreviewUrl,
-  selectedTemplateId = "fast-food-modern",
+  selectedTemplateId = DEFAULT_TEMPLATE_ID,
   creating,
   error,
   onMenuNameChange,

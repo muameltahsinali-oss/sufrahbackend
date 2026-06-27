@@ -95,7 +95,7 @@ export const TEMPLATE_REGISTRY_META = [
     capabilities: { colors: true, branding: true, typography: true, pages: true, sections: true, layoutEditing: true },
     plan: "free",
     meta: {
-      hidden: false,
+      hidden: true,
       nameKey: "tmpl.catalog.fast-food-modern.name",
       descKey: "tmpl.catalog.fast-food-modern.desc",
       tags: ["Playful", "Bold", "Mobile App"],
@@ -497,7 +497,7 @@ export const TEMPLATE_REGISTRY_META = [
   }
 ];
 
-export const DEFAULT_TEMPLATE_ID = "fast-food-modern";
+export const DEFAULT_TEMPLATE_ID = "marketplace-modern";
 
 /**
  * Build a flat alias→id map from the registry for resolver lookups.

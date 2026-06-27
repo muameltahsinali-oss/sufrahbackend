@@ -1,6 +1,7 @@
 "use client";
 
 import { canAccessFeature } from "../../../lib/permissions";
+import { TEMPLATES_PAGE_ENABLED } from "../../../lib/dashboard/temporaryFeatureFlags";
 import SidebarGroup from "./SidebarGroup";
 import SidebarItem from "./SidebarItem";
 import MenuSwitcherDropdown from "./MenuSwitcherDropdown";
@@ -125,14 +126,18 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
       requiresMenu: true,
       nested: true,
     },
-    {
-      kind: "link",
-      href: "/dashboard/templates",
-      icon: "grid",
-      label: t("dash.nav.templates"),
-      requiresMenu: true,
-      nested: true,
-    },
+    ...(TEMPLATES_PAGE_ENABLED
+      ? [
+          {
+            kind: "link",
+            href: "/dashboard/templates",
+            icon: "grid",
+            label: t("dash.nav.templates"),
+            requiresMenu: true,
+            nested: true,
+          },
+        ]
+      : []),
     {
       kind: "link",
       href: activeMenu?.slug

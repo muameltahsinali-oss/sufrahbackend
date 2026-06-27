@@ -19,9 +19,10 @@ import LocaleContentTabs from "../../../../components/dashboard/LocaleContentTab
 import DeliveryZonesPanel from "../../../../components/dashboard/DeliveryZonesPanel";
 import OrderPaymentTimingSetting from "../../../../components/dashboard/OrderPaymentTimingSetting";
 import { useLocaleStore } from "../../../../store/localeStore";
-import { listTemplateIds } from "../../../../templates/registry";
+import { listPublishedTemplateIds } from "../../../../templates/registry";
+import { TEMPLATES_PAGE_ENABLED } from "../../../../lib/dashboard/temporaryFeatureFlags";
 
-const TEMPLATE_IDS = listTemplateIds();
+const TEMPLATE_IDS = listPublishedTemplateIds();
 
 const MODE_IDS = /** @type {const} */ (["online", "internal", "both"]);
 
@@ -371,7 +372,7 @@ export default function MenuSettingsPage() {
               </option>
             ))}
           </SelectField>
-          {!activeMenu?.is_mall_restaurant ? (
+          {!activeMenu?.is_mall_restaurant && TEMPLATES_PAGE_ENABLED ? (
             <p className="text-xs text-zinc-600">
               <Link href="/dashboard/templates" className="font-medium text-zinc-900 underline-offset-2 hover:underline">
                 {t("settings.templateGalleryLink")}

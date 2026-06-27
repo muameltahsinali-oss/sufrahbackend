@@ -65,7 +65,7 @@ const PUBLISHED_IDS = ids.filter((id) => {
   return !/hidden:\s*true/.test(snippet);
 });
 
-const EXPECTED_COUNT = 6;
+const EXPECTED_COUNT = 5;
 if (PUBLISHED_IDS.length !== EXPECTED_COUNT) {
   fail(`expected ${EXPECTED_COUNT} published templates, got ${PUBLISHED_IDS.length} (${PUBLISHED_IDS.join(", ")})`);
 } else {
@@ -74,7 +74,6 @@ if (PUBLISHED_IDS.length !== EXPECTED_COUNT) {
 
 const expected = [
   "marketplace-modern",
-  "fast-food-modern",
   "fresh-bistro",
   "product-orbit",
   "moody-food",
@@ -93,9 +92,12 @@ for (const id of ids) {
 }
 pass("every registered template has a Template.jsx (or TemplateMain.jsx) file");
 
-// 3. fast-food-modern must be DEFAULT
-if (!ids.includes("fast-food-modern")) fail("fast-food-modern template must exist (DEFAULT_TEMPLATE_ID)");
-else pass("fast-food-modern is the DEFAULT_TEMPLATE_ID");
+// 3. marketplace-modern must be DEFAULT (fast-food-modern is temporarily hidden)
+if (!ids.includes("marketplace-modern")) fail("marketplace-modern template must exist (DEFAULT_TEMPLATE_ID)");
+else pass("marketplace-modern is the DEFAULT_TEMPLATE_ID");
+
+if (!ids.includes("fast-food-modern")) fail("fast-food-modern template must remain registered for legacy menus");
+else pass("fast-food-modern remains registered (hidden from catalog)");
 
 // 4. Plans
 const planRanks = { free: 1, pro: 2 };
