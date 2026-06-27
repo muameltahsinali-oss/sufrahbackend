@@ -40,15 +40,15 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
       ...menuRaw,
       settings: {
         ...baseSettings,
-        logo: readStoredAssetRef(baseSettings.logo) || String(baseSettings.logo ?? "").trim(),
-        cover: readStoredAssetRef(baseSettings.cover) || String(baseSettings.cover ?? "").trim(),
+        logo: resolveAssetUrl(readStoredAssetRef(baseSettings.logo) || baseSettings.logo),
+        cover: resolveAssetUrl(readStoredAssetRef(baseSettings.cover) || baseSettings.cover),
       },
     };
     const categoriesPrepared = categoriesRaw.map((category) => {
-      const image = readStoredAssetRef(category?.image) || String(category?.image ?? "").trim();
+      const storedImage = readStoredAssetRef(category?.image) || String(category?.image ?? "").trim();
       return {
         ...category,
-        image,
+        image: resolveAssetUrl(storedImage) || storedImage,
         items: Array.isArray(category?.items)
           ? category.items.map((item) => ({
               ...item,
