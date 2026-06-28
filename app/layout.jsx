@@ -63,9 +63,13 @@ export const metadata = {
   title: "Tawlah",
   description: "SaaS food platform dashboard",
   icons: {
-    icon: [{ url: "/favicon.webp", type: "image/webp" }],
-    shortcut: "/favicon.webp",
-    apple: "/favicon.webp",
+    icon: [
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/favicon.webp", sizes: "512x512", type: "image/webp" },
+    ],
+    shortcut: "/favicon-32x32.png",
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
   },
 };
 
