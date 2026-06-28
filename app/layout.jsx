@@ -62,6 +62,11 @@ const notoNaskhArabic = Noto_Naskh_Arabic({
 export const metadata = {
   title: "Tawlah",
   description: "SaaS food platform dashboard",
+  icons: {
+    icon: [{ url: "/favicon.webp", type: "image/webp" }],
+    shortcut: "/favicon.webp",
+    apple: "/favicon.webp",
+  },
 };
 
 export const viewport = {
