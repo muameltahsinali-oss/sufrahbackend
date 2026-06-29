@@ -1355,10 +1355,13 @@ export default function ItemsTab({ embedded = false }) {
   ) {
     if (!activeMenu?.id) return;
 
+    const placeholdersEnabled =
+      isSmartPlaceholderImagesEnabled() && attachPlaceholderImages !== false;
+
     const run = async () => {
       const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, {
-        enabled: attachPlaceholderImages,
-        trackProgress: !attachPlaceholderImages,
+        enabled: placeholdersEnabled,
+        trackProgress: placeholdersEnabled,
       });
       const aiCategories = Array.isArray(enrichedCatalog?.categories) ? enrichedCatalog.categories : [];
       if (!aiCategories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
@@ -1428,7 +1431,7 @@ export default function ItemsTab({ embedded = false }) {
         setActiveMenu(updatedMenu);
       }
 
-      if (attachPlaceholderImages) {
+      if (placeholdersEnabled) {
         await backfillMenuPlaceholderImages(activeMenu.id, {
           refreshStock: true,
           trackProgress: false,
@@ -1440,7 +1443,7 @@ export default function ItemsTab({ embedded = false }) {
       return { enrichedCatalog, createdCategories, createdItems, skippedItems };
     };
 
-    const result = attachPlaceholderImages
+    const result = placeholdersEnabled
       ? await withPlaceholderImagesWork(run)
       : await run();
 

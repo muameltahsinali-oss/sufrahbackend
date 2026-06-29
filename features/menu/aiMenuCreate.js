@@ -22,7 +22,7 @@ export async function createMenuFromAiCatalog(catalog, options = {}) {
   const run = async () => {
     const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, {
       enabled: attachPlaceholders,
-      trackProgress: !attachPlaceholders,
+      trackProgress: attachPlaceholders,
     });
     const categories = Array.isArray(enrichedCatalog?.categories) ? enrichedCatalog.categories : [];
     if (!categories.length) {
@@ -96,7 +96,7 @@ export async function importAiCatalogToMenu(menuId, catalog, options = {}) {
   const run = async () => {
     const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, {
       enabled: attachPlaceholders,
-      trackProgress: !attachPlaceholders,
+      trackProgress: attachPlaceholders,
     });
     const aiCategories = Array.isArray(enrichedCatalog?.categories) ? enrichedCatalog.categories : [];
     if (!aiCategories.length) {

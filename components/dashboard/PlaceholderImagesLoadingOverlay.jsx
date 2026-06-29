@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBodyScrollLock } from "../../lib/dom/bodyScrollLock";
 import { subscribePlaceholderImagesBusy } from "../../lib/ai/placeholderImagesProgress";
+import { isSmartPlaceholderImagesEnabled } from "../../lib/ai/placeholderImages.shared";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 import { useClientMounted } from "../../lib/hooks/useClientMounted";
@@ -64,8 +65,14 @@ export function PlaceholderImagesLoadingOverlay({ open }) {
 
 export default function PlaceholderImagesLoadingHost() {
   const [busy, setBusy] = useState(false);
+  const smartPlaceholdersEnabled = isSmartPlaceholderImagesEnabled();
 
-  useEffect(() => subscribePlaceholderImagesBusy(setBusy), []);
+  useEffect(() => {
+    if (!smartPlaceholdersEnabled) return undefined;
+    return subscribePlaceholderImagesBusy(setBusy);
+  }, [smartPlaceholdersEnabled]);
+
+  if (!smartPlaceholdersEnabled) return null;
 
   return <PlaceholderImagesLoadingOverlay open={busy} />;
 }
