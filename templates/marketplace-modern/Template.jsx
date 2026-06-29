@@ -267,6 +267,7 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
         <MenuItemImage
           item={item}
           categoryName={item.categoryName}
+          logoUrl={settings?.logo}
           className="h-full w-full object-cover"
           fallbackClassName="text-xl"
           fallbackText={item.name}
@@ -639,6 +640,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           <MenuItemImage
             item={item}
             categoryName={item.categoryName}
+            logoUrl={logoUrl}
             className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105${unavailable ? " grayscale-[35%]" : ""}`}
             fallbackClassName="px-4"
             fallbackText={item.name}
@@ -694,6 +696,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
           <MenuItemImage
             item={item}
             categoryName={item.categoryName}
+            logoUrl={logoUrl}
             className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105${unavailable ? " grayscale-[35%]" : ""}`}
             fallbackClassName="px-2 text-xs"
             fallbackText={item.name}
@@ -1044,6 +1047,7 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
                     <MenuItemImage
                       item={line.item}
                       categoryName={line.item.categoryName}
+                      logoUrl={logoUrl}
                       className="h-full w-full object-cover"
                     />
                  </div>

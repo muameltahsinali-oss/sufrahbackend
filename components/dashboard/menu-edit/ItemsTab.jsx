@@ -61,7 +61,10 @@ import {
   enrichAiCatalogWithPlaceholderImages,
 } from "../../../lib/ai/attachPlaceholderImages";
 import { withPlaceholderImagesWork } from "../../../lib/ai/placeholderImagesProgress";
-import { isStockPlaceholderImage } from "../../../lib/ai/placeholderImages.shared";
+import {
+  isSmartPlaceholderImagesEnabled,
+  isStockPlaceholderImage,
+} from "../../../lib/ai/placeholderImages.shared";
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
 import { hasItemSale, getSaleDiscountPercent, isBrokenSaleItem, hasDiscountState, isCollapsedMenuPrice, readCompareAtPrice } from "../../../lib/menu/itemPricing";
@@ -301,6 +304,7 @@ export default function ItemsTab({ embedded = false }) {
 
   const placeholderBackfillRef = useRef("");
   useEffect(() => {
+    if (!isSmartPlaceholderImagesEnabled()) return;
     if (!activeMenu?.id || loading) return;
     const menuKey = String(activeMenu.id);
     if (placeholderBackfillRef.current === menuKey) return;
@@ -1345,7 +1349,10 @@ export default function ItemsTab({ embedded = false }) {
     }
   }
 
-  async function applyAiCatalogToCurrentMenu(catalog, { applyIdentity = true, attachPlaceholderImages = true } = {}) {
+  async function applyAiCatalogToCurrentMenu(
+    catalog,
+    { applyIdentity = true, attachPlaceholderImages = isSmartPlaceholderImagesEnabled() } = {},
+  ) {
     if (!activeMenu?.id) return;
 
     const run = async () => {
@@ -1595,7 +1602,7 @@ export default function ItemsTab({ embedded = false }) {
         onImportCsv={() => setImportOpen(true)}
         onExportCsv={exportCurrentMenuCsv}
         onDeleteAll={() => setDeleteAllOpen(true)}
-        onBackfillPlaceholders={backfillPlaceholderImages}
+        onBackfillPlaceholders={isSmartPlaceholderImagesEnabled() ? backfillPlaceholderImages : null}
         itemsMissingImages={catalogStats.missingImages}
       />
 

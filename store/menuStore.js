@@ -108,16 +108,27 @@ export const useMenuStore = create((set, get) => ({
         set({ error: "Select an active menu first.", hydrated: true });
         return;
       }
-      const [catsRes, itemsRes] = await Promise.all([menuApi.getCategories(menuId), menuApi.getItems(menuId)]);
+      const [catsRes, itemsRes, menuRes] = await Promise.all([
+        menuApi.getCategories(menuId),
+        menuApi.getItems(menuId),
+        menuApi.getMenu(menuId),
+      ]);
 
       const categories = (catsRes?.data ?? []).map(mapCategoryFromApi);
       const categoryNameById = new Map(categories.map((c) => [c.id, c.name]));
 
       const itemsRaw = (itemsRes?.data ?? []).map(mapItemFromApi);
+      const menuSettings =
+        menuRes?.data?.settings && typeof menuRes.data.settings === "object"
+          ? menuRes.data.settings
+          : {};
+      const logoRef = readStoredAssetRef(menuSettings.logo) || String(menuSettings.logo ?? "").trim();
+      const logoUrl = resolveAssetUrl(logoRef) || logoRef;
 
       const items = resolveMenuItemsImages(
         itemsRaw,
         (item) => categoryNameById.get(String(item.categoryId)) || "",
+        { logoUrl },
       );
 
       set({ categories, items, hydrated: true });

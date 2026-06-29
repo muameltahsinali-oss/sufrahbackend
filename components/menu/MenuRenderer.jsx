@@ -57,7 +57,9 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
           : [],
       };
     });
-    const categories = resolveMenuCategoriesImages(categoriesPrepared).map((category) => ({
+    const categories = resolveMenuCategoriesImages(categoriesPrepared, {
+      logoUrl: menu.settings?.logo || "",
+    }).map((category) => ({
       ...category,
       items: (category.items ?? []).map((item) => normalizePublicMenuItem(item)),
     }));

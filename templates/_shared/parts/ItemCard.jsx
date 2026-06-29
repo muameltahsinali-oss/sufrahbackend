@@ -11,6 +11,15 @@ import { useHydrationSafeLocale } from "../../../lib/hooks/useHydrationSafeLocal
 import { isItemAvailable } from "../../../lib/menu/itemAvailability";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useToastStore } from "../../../components/ui/toastStore";
+import { resolveAssetUrl } from "../../../lib/api/assetUrl";
+
+function itemImageClassName(item, settings, coverClassName) {
+  const logo = resolveAssetUrl(settings?.logo);
+  if (logo && String(item?.image || "") === logo) {
+    return coverClassName.replace(/\bobject-cover\b/g, "object-contain") + " p-2";
+  }
+  return coverClassName;
+}
 
 /**
  * Versatile item card. Variants:
@@ -159,7 +168,7 @@ export default function ItemCard({
         {showImages ? (
           <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-100">
             {item.image ? (
-              <img src={String(item.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
+              <img src={String(item.image)} alt="" className={itemImageClassName(item, settings, "h-full w-full object-cover")} loading="lazy" />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-brand/5 text-xs font-bold text-brand">
                 {initials(item.name)}
@@ -205,7 +214,7 @@ export default function ItemCard({
         {showImages ? (
           <div className="h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-100">
             {item.image ? (
-              <img src={String(item.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
+              <img src={String(item.image)} alt="" className={itemImageClassName(item, settings, "h-full w-full object-cover")} loading="lazy" />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-brand/5 text-xs font-bold text-brand">
                 {initials(item.name)}
@@ -254,7 +263,7 @@ export default function ItemCard({
             <div className={cn("h-14 w-14 shrink-0 overflow-hidden rounded-[calc(var(--safrah-radius)-6px)] border", isDark ? "border-white/10 bg-white/5" : "border-zinc-200 bg-zinc-50")}>
               {item.image ? (
                  
-                <img src={String(item.image)} alt="" className="h-full w-full object-cover" loading="lazy" />
+                <img src={String(item.image)} alt="" className={itemImageClassName(item, settings, "h-full w-full object-cover")} loading="lazy" />
               ) : (
                 <div className={cn("grid h-full w-full place-items-center text-sm font-semibold", muted)}>
                   {initials(item.name)}
@@ -324,7 +333,7 @@ export default function ItemCard({
             <div className={cn("h-24 w-28 shrink-0 overflow-hidden rounded-[var(--safrah-radius)] border sm:h-28 sm:w-36", isDark ? "border-white/15 bg-black/25" : "border-zinc-200 bg-zinc-50")}>
               {item.image ? (
                  
-                <img src={String(item.image)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
+                <img src={String(item.image)} alt="" className={itemImageClassName(item, settings, "h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]")} loading="lazy" />
               ) : (
                 <div className={cn("grid h-full w-full place-items-center text-sm font-semibold", muted)}>
                   {initials(item.name)}
@@ -376,7 +385,7 @@ export default function ItemCard({
           <div className="relative aspect-square w-full overflow-hidden bg-zinc-100">
             {item.image ? (
                
-              <img src={String(item.image)} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" loading="lazy" />
+              <img src={String(item.image)} alt="" className={itemImageClassName(item, settings, "h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]")} loading="lazy" />
             ) : (
               <div
                 className="grid h-full w-full place-items-center text-2xl font-bold text-white"
@@ -436,7 +445,7 @@ export default function ItemCard({
         <div className={cn("aspect-[4/3] w-full shrink-0 overflow-hidden border-b", isDark ? "border-white/10 bg-white/5" : "border-zinc-200/70 bg-zinc-50")}>
           {item.image ? (
              
-            <img src={String(item.image)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
+            <img src={String(item.image)} alt="" className={itemImageClassName(item, settings, "h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]")} loading="lazy" />
           ) : (
             <div className={cn("grid h-full w-full place-items-center text-lg font-semibold", muted)}>
               {initials(item.name)}

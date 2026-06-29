@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyBearerFromRequest } from "../../../../lib/api/serverAuth";
 import { resolvePlaceholderImagesBatch } from "../../../../lib/ai/placeholderImages.server";
+import { isSmartPlaceholderImagesEnabled } from "../../../../lib/ai/placeholderImages.shared";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +15,13 @@ function jsonError(message, status = 400) {
 export async function POST(request) {
   const auth = await verifyBearerFromRequest(request);
   if (!auth.ok) return jsonError(auth.message, auth.status);
+
+  if (!isSmartPlaceholderImagesEnabled()) {
+    return NextResponse.json(
+      { ok: false, disabled: true, message: "Smart placeholder images are temporarily disabled." },
+      { status: 503 },
+    );
+  }
 
   let body;
   try {
