@@ -335,6 +335,18 @@ export default function AdminClientsPage() {
         columns={[
           { key: "name", header: t("admin.clients.col.name") },
           {
+            key: "phone",
+            header: t("admin.clients.col.phone"),
+            cell: (r) =>
+              r.phone ? (
+                <a href={`tel:${r.phone}`} dir="ltr" className="font-mono text-sm text-ink hover:underline">
+                  {r.phone}
+                </a>
+              ) : (
+                "—"
+              ),
+          },
+          {
             key: "status",
             header: t("admin.clients.col.status"),
             cell: (r) => (

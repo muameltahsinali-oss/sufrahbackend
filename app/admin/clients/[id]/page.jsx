@@ -100,7 +100,14 @@ export default function AdminClientDetailPage() {
             ← {t("admin.clients.back")}
           </Link>
           <h1 className="mt-2 text-xl font-semibold text-ink">{client?.name || "—"}</h1>
-          <p className="text-sm text-graphite">{client?.email}</p>
+          <p className="text-sm text-graphite">{client?.email || "—"}</p>
+          {client?.phone ? (
+            <p className="mt-0.5 text-sm">
+              <a href={`tel:${client.phone}`} dir="ltr" className="font-mono text-graphite hover:text-ink hover:underline">
+                {client.phone}
+              </a>
+            </p>
+          ) : null}
         </div>
         {client ? (
           <StatusBadge
@@ -197,7 +204,19 @@ export default function AdminClientDetailPage() {
                     </div>
                     <div>
                       <dt className="text-graphite">{t("common.email")}</dt>
-                      <dd className="font-medium">{client?.email}</dd>
+                      <dd className="font-medium">{client?.email || "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-graphite">{t("admin.clients.col.phone")}</dt>
+                      <dd className="font-medium">
+                        {client?.phone ? (
+                          <a href={`tel:${client.phone}`} dir="ltr" className="font-mono hover:underline">
+                            {client.phone}
+                          </a>
+                        ) : (
+                          "—"
+                        )}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-graphite">{t("admin.client.created")}</dt>
