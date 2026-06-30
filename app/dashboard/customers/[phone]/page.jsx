@@ -12,6 +12,7 @@ import { menuApi } from "../../../../features/menu/menu.api";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../../../lib/currencyFormat";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
+import { resolveMerchantCustomerPhone } from "../../../../lib/customers/resolveCustomerPhone";
 
 function InfoCard({ label, value }) {
   return (
@@ -68,6 +69,8 @@ export default function CustomerProfilePage({ params }) {
     return <div className="p-6">Upgrade required to view customer analytics.</div>;
   }
 
+  const profilePhone = resolveMerchantCustomerPhone(data) || decodeURIComponent(phone);
+
   return (
     <div className="space-y-6 pb-20">
       <div className="flex items-center gap-4 border-b border-zinc-200 pb-4">
@@ -79,7 +82,13 @@ export default function CustomerProfilePage({ params }) {
             {data?.name || "Customer Profile"}
           </h1>
           <p className="mt-1 font-mono text-sm text-zinc-500">
-            {data?.phone || decodeURIComponent(phone)}
+            {profilePhone ? (
+              <a href={`tel:${profilePhone}`} dir="ltr" className="hover:text-zinc-900 hover:underline">
+                {profilePhone}
+              </a>
+            ) : (
+              "—"
+            )}
           </p>
         </div>
       </div>
@@ -159,7 +168,15 @@ export default function CustomerProfilePage({ params }) {
                   </div>
                   <div className="flex justify-between border-b border-zinc-100 pb-2">
                     <span className="text-zinc-500">Phone</span>
-                    <span className="font-semibold font-mono text-zinc-900">{data.phone}</span>
+                    <span className="font-semibold font-mono text-zinc-900">
+                      {profilePhone ? (
+                        <a href={`tel:${profilePhone}`} dir="ltr" className="hover:underline">
+                          {profilePhone}
+                        </a>
+                      ) : (
+                        "N/A"
+                      )}
+                    </span>
                   </div>
                   <div className="flex justify-between border-b border-zinc-100 pb-2">
                     <span className="text-zinc-500">First Order</span>

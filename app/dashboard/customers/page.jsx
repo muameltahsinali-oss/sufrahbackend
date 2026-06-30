@@ -13,6 +13,7 @@ import { useI18n } from "../../../lib/i18n/useI18n";
 import { cn } from "../../../components/ui/cn";
 import { formatMenuCurrency } from "../../../lib/currencyFormat";
 import { normalizeMenuSettings } from "../../../lib/menuSettings";
+import { resolveMerchantCustomerPhone } from "../../../lib/customers/resolveCustomerPhone";
 
 function SegmentBadge({ segment }) {
   const styles = {
@@ -107,11 +108,23 @@ export default function CustomersPage() {
                       <td colSpan="7" className="p-6 text-center">No customers found.</td>
                     </tr>
                   )}
-                  {data.map((c) => (
-                    <tr key={c.id} className="hover:bg-zinc-50 transition-colors">
+                  {data.map((c) => {
+                    const customerPhone = resolveMerchantCustomerPhone(c);
+                    return (
+                    <tr key={c.id || customerPhone} className="hover:bg-zinc-50 transition-colors">
                       <td className="px-6 py-4">
                         <div className="font-semibold text-zinc-900">{c.name || "Guest"}</div>
-                        <div className="text-xs text-zinc-400 font-mono mt-0.5">{c.phone_masked}</div>
+                        {customerPhone ? (
+                          <a
+                            href={`tel:${customerPhone}`}
+                            dir="ltr"
+                            className="mt-0.5 inline-block font-mono text-xs text-zinc-600 hover:text-zinc-900 hover:underline"
+                          >
+                            {customerPhone}
+                          </a>
+                        ) : (
+                          <div className="mt-0.5 text-xs text-zinc-400">—</div>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         <SegmentBadge segment={c.segment} />
@@ -129,12 +142,20 @@ export default function CustomersPage() {
                         {new Date(c.last_order_date).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <Button variant="outline" size="sm" onClick={() => router.push(`/dashboard/customers/${encodeURIComponent(c.id)}`)}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={!customerPhone}
+                          onClick={() =>
+                            router.push(`/dashboard/customers/${encodeURIComponent(customerPhone || c.id)}`)
+                          }
+                        >
                           View Profile
                         </Button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
