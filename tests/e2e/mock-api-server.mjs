@@ -289,6 +289,25 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (req.method === "POST" && path === "/api/auth/google") {
+    try {
+      const body = await readBody(req);
+      if (!body.id_token) {
+        return json(res, 422, { ok: false, message: "id_token required" });
+      }
+      return json(res, 200, {
+        ok: true,
+        message: "Logged in successfully.",
+        data: {
+          token: "e2e-google-token",
+          user: buildMockUser(),
+        },
+      });
+    } catch {
+      return json(res, 400, { ok: false, message: "Invalid JSON" });
+    }
+  }
+
   if (req.method === "GET" && path === "/api/auth/me") {
     const user = isMallOwnerRequest(req) ? buildMockMallOwnerUser() : buildMockUser();
     return json(res, 200, { ok: true, data: { user } });

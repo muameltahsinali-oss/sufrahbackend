@@ -5,9 +5,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "../../lib/api";
 import { ApiError } from "../../lib/api/errors";
-import { resetUnauthorizedHandled } from "../../lib/api/handleUnauthorized";
-import { isAuthenticated, setToken } from "../../lib/auth";
-import { getAuthUser, setAuthUser } from "../../lib/authSession";
+import { isAuthenticated } from "../../lib/auth";
+import { getAuthUser } from "../../lib/authSession";
+import { completeAuthLogin, DEFAULT_DASHBOARD_PATH, normalizeNextPath, resolvePostLoginPath } from "../../lib/auth/postLogin";
+import GoogleAuthButton from "./GoogleAuthButton";
 import { Button } from "../ui/Button";
 import { BrandLogo } from "../ui/BrandLogo";
 import { useI18n } from "../../lib/i18n/useI18n";
@@ -19,49 +20,11 @@ const OTP_LENGTH = 6;
 const PHONE_REGEX = /^\+[1-9][0-9]{7,14}$/;
 const OWNER_NAME_MIN = 2;
 const OWNER_NAME_MAX = 120;
-const DEFAULT_DASHBOARD_PATH = "/dashboard";
 
 function normalizePhone(value) {
   const cleaned = String(value || "").trim().replace(/[^\d+]/g, "");
   if (!cleaned) return "";
   return cleaned.startsWith("+") ? cleaned : `+${cleaned}`;
-}
-
-function normalizeNextPath(nextPathRaw) {
-  const value = typeof nextPathRaw === "string" ? nextPathRaw : "";
-  if (
-    value.startsWith("/dashboard") ||
-    value.startsWith("/tenant-dashboard") ||
-    value.startsWith("/admin") ||
-    value.startsWith("/rep") ||
-    value.startsWith("/sales") ||
-    value.startsWith("/mall-dashboard")
-  ) {
-    return value;
-  }
-  return DEFAULT_DASHBOARD_PATH;
-}
-
-function resolvePostLoginPath(userRole, nextPath, options = {}) {
-  const role = String(userRole || "").toLowerCase();
-  if (role === "cashier") {
-    return options.isMallCashier ? "/tenant-dashboard/orders" : "/dashboard/orders";
-  }
-  if (role === "platform_admin") return nextPath.startsWith("/admin") ? nextPath : "/admin";
-  if (role === "mall_owner") {
-    if (nextPath.startsWith("/mall-dashboard")) return nextPath;
-    return "/mall-dashboard";
-  }
-  if (role === "sales_manager") {
-    if (nextPath.startsWith("/dashboard")) return nextPath;
-    return nextPath.startsWith("/sales") ? nextPath : "/sales";
-  }
-  if (role === "sales_rep") {
-    if (nextPath.startsWith("/dashboard")) return nextPath;
-    return nextPath.startsWith("/rep") ? nextPath : "/rep";
-  }
-  if (nextPath.startsWith("/tenant-dashboard")) return nextPath;
-  return nextPath.startsWith("/dashboard") ? nextPath : DEFAULT_DASHBOARD_PATH;
 }
 
 export default function PhoneOtpAuthCard({ mode = "login" }) {
@@ -240,45 +203,14 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       const token = json?.data?.token;
       const user = json?.data?.user || null;
       if (!token) throw new Error(t("auth.otp.verifyFail"));
-      setToken(token);
-      resetUnauthorizedHandled();
-      setAuthUser(user);
-      if (user) {
-        setFromApiUser(user);
-      }
-      const userId = user?.id ? String(user.id) : "";
-      const role = String(user?.role || "").toLowerCase();
-      const eligibleForAuthOnboarding = role === "owner";
-      let targetPath = resolvePostLoginPath(user?.role, nextPath);
-      let menus = [];
 
-      if (role === "cashier" || eligibleForAuthOnboarding) {
-        try {
-          const menusJson = await api.get("/menus");
-          menus = Array.isArray(menusJson?.data) ? menusJson.data : [];
-        } catch {
-          // If menus check fails, keep default route.
-        }
-      }
-
-      if (role === "cashier") {
-        targetPath = resolvePostLoginPath(user?.role, nextPath, { isMallCashier: isMallCashier(menus) });
-      } else if (eligibleForAuthOnboarding && userId) {
-        const hasAnyMenus = menus.length > 0;
-        const mallMenus = menus.filter((m) => Boolean(m?.is_mall_restaurant));
-        const isMallOnlyOwner = hasAnyMenus && mallMenus.length > 0 && mallMenus.length === menus.length;
-
-        const shouldRouteToAuthOnboarding = !hasAnyMenus;
-        setAuthOnboardingCompletedFor(userId, !shouldRouteToAuthOnboarding);
-        if (shouldRouteToAuthOnboarding) {
-          targetPath = "/auth/onboarding";
-        } else if (isMallOnlyOwner) {
-          targetPath = nextPath.startsWith("/tenant-dashboard") ? nextPath : "/tenant-dashboard";
-        }
-      } else if (userId) {
-        // Roles outside owner path bypass onboarding gate.
-        setAuthOnboardingCompletedFor(userId, true);
-      }
+      const targetPath = await completeAuthLogin({
+        token,
+        user,
+        nextPath,
+        setFromApiUser,
+        setAuthOnboardingCompletedFor,
+      });
 
       router.push(targetPath);
       router.refresh();
@@ -351,13 +283,26 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
 
         <div className="space-y-1.5">
           <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-900">
-            {isRegister ? t("auth.otp.registerTitle") : t("auth.otp.loginTitle")}
+            {isRegister ? t("auth.register.title") : t("auth.login.title")}
           </h1>
           <p className="text-sm leading-relaxed text-zinc-500">
-            {isRegister ? t("auth.otp.registerSub") : t("auth.otp.loginSub")}
+            {isRegister ? t("auth.register.sub") : t("auth.login.sub")}
           </p>
         </div>
       </div>
+
+      {step === "phone" ? (
+        <div className="space-y-4">
+          <GoogleAuthButton nextPath={nextPath} onError={setError} disabled={loadingSend || loadingVerify} />
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-zinc-200" />
+            <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+              {t("auth.google.orDivider")}
+            </span>
+            <div className="h-px flex-1 bg-zinc-200" />
+          </div>
+        </div>
+      ) : null}
 
       {/* Steps indicator */}
       <div className="flex items-center gap-4 border-b border-zinc-100 pb-4 select-none">
