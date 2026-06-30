@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMenuContext } from "../../../../store/menuContext";
@@ -10,7 +10,7 @@ import { Button } from "../../../../components/ui/Button";
 import { FloatingInput } from "../../../../components/ui/FloatingInput";
 import { cn } from "../../../../components/ui/cn";
 import { useToastStore } from "../../../../components/ui/toastStore";
-import MenuRenderer from "../../../../components/menu/MenuRenderer";
+import MenuSettingsPreview from "../../../../components/dashboard/MenuSettingsPreview";
 import AppErrorBoundary from "../../../../components/observability/AppErrorBoundary";
 import { isTemplateAllowed } from "../../../../lib/permissions";
 import { normalizeMenuSettings } from "../../../../lib/menuSettings";
@@ -212,6 +212,18 @@ export default function MenuSettingsPage() {
   const previewLocale = useLocaleStore((s) => s.locale);
   const setPreviewLocale = useLocaleStore((s) => s.setLocale);
 
+  const patchBaseSettings = useCallback((patch) => {
+    setBaseSettings((prev) => normalizeMenuSettings({ ...prev, ...patch }));
+  }, []);
+
+  const showDeliveryZones = useMemo(
+    () =>
+      normalizeFulfillmentMethods(baseSettings.fulfillment_methods, {
+        deliveryEnabled: baseSettings.delivery?.enabled,
+      }).delivery,
+    [baseSettings.fulfillment_methods, baseSettings.delivery?.enabled],
+  );
+
   const translationCatalog = useMemo(() => {
     if (!previewData?.categories) return { categories: [], items: [] };
     const categories = previewData.categories.map((c) => ({
@@ -402,46 +414,50 @@ export default function MenuSettingsPage() {
           <p className="text-xs text-zinc-500">{t(`settings.mode.${mode}.desc`)}</p>
           <p className="text-xs text-zinc-500">{t("settings.menuVisibilityHint")}</p>
 
-          <FulfillmentMethodsPanel
-            fulfillmentMethods={baseSettings.fulfillment_methods}
-            deliverySettings={baseSettings.delivery}
-            onFulfillmentChange={(fulfillment_methods) =>
-              setBaseSettings(normalizeMenuSettings({ ...baseSettings, fulfillment_methods }))
+          <AppErrorBoundary
+            fallback={
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                {t("settings.preview.error")}
+              </div>
             }
-            onDeliveryChange={(delivery) =>
-              setBaseSettings(
-                normalizeMenuSettings({
-                  ...baseSettings,
-                  delivery,
-                  fulfillment_methods: normalizeFulfillmentMethods(
-                    { ...baseSettings.fulfillment_methods, delivery: delivery.enabled },
-                    { deliveryEnabled: delivery.enabled },
-                  ),
-                }),
-              )
-            }
-          />
-
-          {normalizeFulfillmentMethods(baseSettings.fulfillment_methods, {
-            deliveryEnabled: baseSettings.delivery?.enabled,
-          }).delivery ? (
-            <DeliveryZonesPanel
-              embedded
-              value={baseSettings.delivery}
-              onChange={(delivery) =>
-                setBaseSettings(
+          >
+            <FulfillmentMethodsPanel
+              fulfillmentMethods={baseSettings.fulfillment_methods}
+              deliverySettings={baseSettings.delivery}
+              onFulfillmentChange={(fulfillment_methods) => patchBaseSettings({ fulfillment_methods })}
+              onDeliveryChange={(delivery) =>
+                setBaseSettings((prev) =>
                   normalizeMenuSettings({
-                    ...baseSettings,
+                    ...prev,
                     delivery,
                     fulfillment_methods: normalizeFulfillmentMethods(
-                      { ...baseSettings.fulfillment_methods, delivery: delivery.enabled },
+                      { ...prev.fulfillment_methods, delivery: delivery.enabled },
                       { deliveryEnabled: delivery.enabled },
                     ),
                   }),
                 )
               }
             />
-          ) : null}
+
+            {showDeliveryZones ? (
+              <DeliveryZonesPanel
+                embedded
+                value={baseSettings.delivery}
+                onChange={(delivery) =>
+                  setBaseSettings((prev) =>
+                    normalizeMenuSettings({
+                      ...prev,
+                      delivery,
+                      fulfillment_methods: normalizeFulfillmentMethods(
+                        { ...prev.fulfillment_methods, delivery: delivery.enabled },
+                        { deliveryEnabled: delivery.enabled },
+                      ),
+                    }),
+                  )
+                }
+              />
+            ) : null}
+          </AppErrorBoundary>
 
           <OrderPaymentTimingSetting
             value={baseSettings.order_payment_timing}
@@ -498,26 +514,11 @@ export default function MenuSettingsPage() {
           <div className="mx-auto w-[min(100%,360px)] rounded-[2.7rem] border-[12px] border-zinc-800 bg-zinc-800 p-1.5 shadow-2xl">
             <div className="h-[680px] overflow-y-auto overflow-x-hidden overscroll-contain rounded-[1.8rem] bg-white [scrollbar-gutter:stable]">
               {previewData ? (
-                <Suspense
-                  fallback={<div className="p-4 text-sm text-zinc-600">{t("preview.loading")}</div>}
-                >
-                  <AppErrorBoundary
-                    fallback={
-                      <div className="p-4 text-sm text-amber-800">
-                        {t("settings.preview.error")}
-                      </div>
-                    }
-                  >
-                    <MenuRenderer
-                      data={previewData}
-                      previewTemplate={template}
-                      previewSettings={previewSettings}
-                      draftSettingsOnly
-                      hideChrome
-                      previewMode
-                    />
-                  </AppErrorBoundary>
-                </Suspense>
+                <MenuSettingsPreview
+                  data={previewData}
+                  previewTemplate={template}
+                  previewSettings={previewSettings}
+                />
               ) : loading ? (
                 <div className="p-4 text-sm text-zinc-600">{t("preview.loading")}</div>
               ) : error ? (

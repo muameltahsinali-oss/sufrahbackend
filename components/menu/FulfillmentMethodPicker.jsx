@@ -3,10 +3,10 @@
 import { cn } from "../ui/cn";
 import { useI18n } from "../../lib/i18n/useI18n";
 import {
-  FULFILLMENT_I18N_KEYS,
   apiTypeToFulfillmentMethod,
   fulfillmentMethodToApiType,
-} from "../../lib/menu/fulfillmentOptions";
+  FULFILLMENT_I18N_KEYS,
+} from "../../lib/menu/fulfillmentMethods";
 
 const METHOD_ICONS = {
   counter_pickup: "🏪",

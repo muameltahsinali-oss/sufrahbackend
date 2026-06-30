@@ -7,7 +7,7 @@ import {
   FULFILLMENT_I18N_KEYS,
   FULFILLMENT_METHOD_IDS,
   normalizeFulfillmentMethods,
-} from "../../lib/menu/fulfillmentOptions";
+} from "../../lib/menu/fulfillmentMethods";
 import { isDeliveryEnabled, normalizeDeliverySettings } from "../../lib/menu/deliveryZones";
 
 function MethodToggle({ id, title, subtitle, checked, onChange, hint }) {
@@ -50,7 +50,6 @@ export default function FulfillmentMethodsPanel({
   function setDeliveryEnabled(enabled) {
     const nextDelivery = normalizeDeliverySettings({ ...delivery, enabled });
     onDeliveryChange(nextDelivery);
-    patchMethods({ delivery: enabled });
   }
 
   const previewMethods = FULFILLMENT_METHOD_IDS.filter((id) => {
