@@ -485,6 +485,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
   }, [trackFromUrl, menu?.id, menu?.slug, lightweight, isMallOrderFlow, mallSlug]);
 
   useEffect(() => {
+    if (lightweight) return;
     const normalized = normalizeApiFulfillmentType(fulfillmentType, {
       methods: guestFulfillment.methods,
       defaultApiType: defaultFulfillmentApiType,
@@ -492,7 +493,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     if (normalized !== fulfillmentType) {
       setFulfillmentType(normalized);
     }
-  }, [fulfillmentType, fulfillmentMethodsKey, defaultFulfillmentApiType]);
+  }, [fulfillmentType, fulfillmentMethodsKey, defaultFulfillmentApiType, lightweight]);
 
   useEffect(() => {
     setCustomizeOpen(false);

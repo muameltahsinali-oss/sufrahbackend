@@ -98,7 +98,17 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
   }, [draftSettingsOnly, previewSettings, menu, resolvedId]);
 
   const theme = themeStyleFromSettings(merged);
-  const runtime = useOrderRuntime({ menu: displayMenu, categories, lightweight: Boolean(previewMode), mallSlug });
+  const runtimeMenu = useMemo(() => {
+    if (!displayMenu) return displayMenu;
+    if (!draftSettingsOnly || !previewSettings) return displayMenu;
+    return { ...displayMenu, settings: merged };
+  }, [displayMenu, draftSettingsOnly, previewSettings, merged]);
+  const runtime = useOrderRuntime({
+    menu: runtimeMenu,
+    categories,
+    lightweight: Boolean(previewMode),
+    mallSlug,
+  });
   
   useAnalyticsTracker(menu?.id, hideChrome, previewMode);
 
