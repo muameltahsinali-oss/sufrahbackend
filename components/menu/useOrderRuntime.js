@@ -233,6 +233,8 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
   );
   const availableFulfillmentMethods = guestFulfillment.methods;
   const showFulfillmentPicker = guestFulfillment.showPicker;
+  const defaultFulfillmentApiType = guestFulfillment.defaultApiType;
+  const fulfillmentMethodsKey = guestFulfillment.methods.join(",");
   const checkoutTheme = useMemo(
     () => resolveCheckoutTheme(menu?.settings, menu?.template),
     [menu?.settings, menu?.template],
@@ -369,7 +371,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     setDeliveryGovernorateId("");
     setDeliveryNeighborhoodId("");
     setCustomerNote("");
-    setFulfillmentType(guestFulfillment.defaultApiType);
+    setFulfillmentType(defaultFulfillmentApiType);
     setRequestedTime("");
     setSuccess(false);
     setWaLink("");
@@ -377,7 +379,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     idempotencyKeyRef.current = "";
     idempotencyPayloadFingerprintRef.current = "";
     if (!lightweight && menu?.id) clearPersistedCheckout(menu.id);
-  }, [guestFulfillment.defaultApiType, lightweight, menu?.id]);
+  }, [defaultFulfillmentApiType, lightweight, menu?.id]);
 
   const dismissCheckoutSuccess = useCallback(() => {
     resetCheckoutFields();
@@ -483,11 +485,14 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
   }, [trackFromUrl, menu?.id, menu?.slug, lightweight, isMallOrderFlow, mallSlug]);
 
   useEffect(() => {
-    const normalized = normalizeApiFulfillmentType(fulfillmentType, guestFulfillment);
+    const normalized = normalizeApiFulfillmentType(fulfillmentType, {
+      methods: guestFulfillment.methods,
+      defaultApiType: defaultFulfillmentApiType,
+    });
     if (normalized !== fulfillmentType) {
       setFulfillmentType(normalized);
     }
-  }, [fulfillmentType, guestFulfillment]);
+  }, [fulfillmentType, fulfillmentMethodsKey, defaultFulfillmentApiType]);
 
   useEffect(() => {
     setCustomizeOpen(false);
