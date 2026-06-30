@@ -90,8 +90,8 @@ export default function FulfillmentMethodsPanel({
 
         <MethodToggle
           id="table_service"
-          title={t(FULFILLMENT_I18N_KEYS.table.title)}
-          subtitle={t(FULFILLMENT_I18N_KEYS.table.subtitle)}
+          title={t(FULFILLMENT_I18N_KEYS.table_service.title)}
+          subtitle={t(FULFILLMENT_I18N_KEYS.table_service.subtitle)}
           checked={methods.table_service}
           onChange={(checked) => patchMethods({ table_service: checked })}
         />
