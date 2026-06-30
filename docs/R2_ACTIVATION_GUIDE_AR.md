@@ -104,7 +104,23 @@ curl -I https://cdn.tawlah.rest
 
 المطلوب: **لا** خطأ SSL. 404 على مسار فارغ طبيعي.
 
-### 1.6 سياسة CORS
+### 1.6 تفعيل الوصول العام (Public Access) — **مهم جداً**
+
+بدون هذه الخطوة، الرفع قد ينجح لكن `cdn.tawlah.rest` يُرجع **404 Object not found**.
+
+1. افتح bucket `tawlah-assets` → **Settings**
+2. ابحث عن **Public access** أو **Custom Domains**
+3. تأكد أن `cdn.tawlah.rest` **Connected** وحالة الوصول **Enabled / Allow Access**
+4. إن ظهر خيار **R2.dev subdomain** للاختبار فقط — لا تستخدمه في الإنتاج؛ استخدم `cdn.tawlah.rest`
+
+**تحقق بعد رفع صورة:**
+
+1. من Cloudflare → R2 → bucket → **Objects**
+2. ابحث عن الملف، مثلاً: `restaurants/3/logo/b480fe56-....jpg`
+3. إن **غير موجود** → المشكلة في Railway (الرفع لم يصل لـ R2) — راجع `UPLOAD_DISK=r2`
+4. إن **موجود** لكن CDN 404 → فعّل Public Access على النطاق المخصص
+
+### 1.7 سياسة CORS
 
 من bucket → **Settings** → **CORS policy** → الصق:
 
@@ -265,9 +281,10 @@ STORAGE_LEGACY_FALLBACK=true
 
 | السبب | الحل |
 |-------|------|
+| **Public Access غير مفعّل** على `cdn.tawlah.rest` | bucket → Settings → فعّل Allow Access للنطاق |
+| الملف **غير موجود** في bucket (Objects) | `UPLOAD_DISK=r2` + credentials صحيحة + redeploy |
+| `R2_PUBLIC_URL` مضبوط لكن الرفع على قرص `public` | اضبط `UPLOAD_DISK=r2` — بدونه الملف يبقى على Railway المؤقت |
 | Custom Domain غير مفعّل | أكمل ربط `cdn.tawlah.rest` في R2 |
-| DNS لم ينتشر | انتظر أو تحقق من CNAME |
-| مسار خاطئ في DB | ارفع من جديد من الداشبoard |
 
 ### الصورة تختفي بعد redeploy
 
