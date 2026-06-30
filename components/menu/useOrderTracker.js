@@ -10,18 +10,13 @@ import {
   isTerminalGuestStatus,
   mapBackendToGuestStatus,
   pickOrderStatus,
+  pickOrderStatusHistory,
   toastKeyForBackendStatus,
 } from "../../lib/orders/guestStatus";
 
-const ORDER_UPDATE_EVENTS = [
-  "App\\Events\\OrderStatusUpdated",
-  "OrderStatusUpdated",
-  "order.status_updated",
-  "order.updated",
-  "OrderUpdated",
-];
-
-const POLL_INTERVAL_MS = 10_000;
+const GUEST_ORDER_EVENT = "order.status_updated";
+const POLL_INTERVAL_ACTIVE_MS = 5_000;
+const POLL_INTERVAL_BG_MS = 10_000;
 
 async function fetchPublicOrder(orderId, menuId) {
   try {
@@ -33,6 +28,20 @@ async function fetchPublicOrder(orderId, menuId) {
     }
     throw err;
   }
+}
+
+function pickUpdatedAt(payload) {
+  if (!payload || typeof payload !== "object") return null;
+  const candidates = [
+    payload.updated_at,
+    payload.data?.updated_at,
+    payload.order?.updated_at,
+    payload.data?.order?.updated_at,
+  ];
+  for (const candidate of candidates) {
+    if (candidate) return String(candidate);
+  }
+  return null;
 }
 
 /**
@@ -52,6 +61,8 @@ export function useOrderTracker({
   const pushToast = useToastStore((s) => s.push);
   const [status, setStatus] = useState(() => mapBackendToGuestStatus(initialStatus, "sent"));
   const [rawStatus, setRawStatus] = useState(() => normalizeOrderStatus(initialStatus));
+  const [statusHistory, setStatusHistory] = useState([]);
+  const [updatedAt, setUpdatedAt] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [lastCheckedAt, setLastCheckedAt] = useState(0);
@@ -72,26 +83,33 @@ export function useOrderTracker({
   useEffect(() => {
     initialFetchedRef.current = false;
     skipNextToastRef.current = true;
+    setStatusHistory([]);
+    setUpdatedAt(null);
   }, [orderId, menuId]);
 
-  const applyStatusUpdate = useCallback(
-    (raw) => {
+  const applyOrderPayload = useCallback(
+    (payload) => {
+      const raw = pickOrderStatus(payload);
       if (!raw) return;
       const rawNormalized = normalizeOrderStatus(raw);
       const mapped = mapBackendToGuestStatus(rawNormalized, lastGuestStatusRef.current || "sent");
+      const history = pickOrderStatusHistory(payload);
+      const nextUpdatedAt = pickUpdatedAt(payload);
       setLastCheckedAt(Date.now());
 
       const rawChanged = rawNormalized !== lastRawStatusRef.current;
       const mappedChanged = mapped !== lastGuestStatusRef.current;
-      if (!rawChanged && !mappedChanged) return;
+      if (!rawChanged && !mappedChanged && history.length === 0) return;
 
       lastRawStatusRef.current = rawNormalized;
       lastGuestStatusRef.current = mapped;
       setRawStatus(rawNormalized);
       setStatus(mapped);
+      if (history.length > 0) setStatusHistory(history);
+      if (nextUpdatedAt) setUpdatedAt(nextUpdatedAt);
       setOrderStatus?.(rawNormalized);
 
-      if (showToast && !skipNextToastRef.current) {
+      if (showToast && !skipNextToastRef.current && rawChanged) {
         const toastKey = toastKeyForBackendStatus(rawNormalized);
         pushToast({
           title: t(`order.toast.${toastKey}`),
@@ -109,7 +127,7 @@ export function useOrderTracker({
     setError("");
     try {
       const res = await fetchPublicOrder(orderId, menuId);
-      applyStatusUpdate(pickStatus(res));
+      applyOrderPayload(res);
     } catch (err) {
       const raw = String(err?.message || "").trim();
       const looksMissingRoute =
@@ -120,11 +138,12 @@ export function useOrderTracker({
     } finally {
       setLoading(false);
     }
-  }, [applyStatusUpdate, menuId, orderId, t]);
+  }, [applyOrderPayload, menuId, orderId, t]);
 
   const trackingEnabled = Boolean(orderId) && sheetOpen !== false;
   const pollingEnabled =
     trackingEnabled && !isTerminalGuestStatus(lastGuestStatusRef.current);
+  const pollIntervalMs = sheetOpen === true ? POLL_INTERVAL_ACTIVE_MS : POLL_INTERVAL_BG_MS;
 
   useEffect(() => {
     if (!orderId || !trackingEnabled) return undefined;
@@ -142,10 +161,10 @@ export function useOrderTracker({
         return;
       }
       fetchOnce();
-    }, POLL_INTERVAL_MS);
+    }, pollIntervalMs);
 
     return () => window.clearInterval(pollId);
-  }, [orderId, trackingEnabled, pollingEnabled, fetchOnce]);
+  }, [orderId, trackingEnabled, pollingEnabled, fetchOnce, pollIntervalMs]);
 
   useEffect(() => {
     if (!orderId || !pollingEnabled) return undefined;
@@ -162,33 +181,33 @@ export function useOrderTracker({
       channel = pusher.subscribe(`public-orders.${orderId}`);
 
       const handleEvent = (data) => {
-        const nextRaw = pickOrderStatus(data?.order) || pickOrderStatus(data);
-        if (nextRaw) {
-          applyStatusUpdate(nextRaw);
+        if (data && typeof data === "object") {
+          applyOrderPayload(data.order ? data : { ...data, status: data.status });
           return;
         }
         fetchOnce();
       };
 
-      for (const eventName of ORDER_UPDATE_EVENTS) {
-        channel.bind(eventName, handleEvent);
-      }
+      channel.bind(GUEST_ORDER_EVENT, handleEvent);
+      channel.bind("OrderStatusUpdated", handleEvent);
     } catch (err) {
       console.error("Guest order Pusher connect failed:", err);
     }
 
     return () => {
       if (channel) {
-        channel.unbind_all();
+        channel.unbind(GUEST_ORDER_EVENT);
         pusher?.unsubscribe(`public-orders.${orderId}`);
       }
       pusher?.disconnect();
     };
-  }, [orderId, pollingEnabled, applyStatusUpdate, fetchOnce]);
+  }, [orderId, pollingEnabled, applyOrderPayload, fetchOnce]);
 
   return {
     status,
     rawStatus,
+    statusHistory,
+    updatedAt,
     loading,
     error,
     lastCheckedAt,

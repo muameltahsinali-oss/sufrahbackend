@@ -5,10 +5,11 @@ import { Modal } from "../../../components/ui/Modal";
 import { cn } from "../../../components/ui/cn";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { useOrderTracker } from "../../../components/menu/useOrderTracker";
-import { guestTimelineIndex, mapBackendToGuestStatus } from "../../../lib/orders/guestStatus";
+import { mapBackendToGuestStatus } from "../../../lib/orders/guestStatus";
 
 const STEPS = [
   { key: "sent", icon: "send" },
+  { key: "payment_pending", icon: "payment" },
   { key: "accepted", icon: "check" },
   { key: "preparing", icon: "fire" },
   { key: "ready", icon: "bag" },
@@ -29,6 +30,13 @@ function StepIcon({ name, className }) {
     return (
       <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20 6 9 17l-5-5" />
+      </svg>
+    );
+  if (name === "payment")
+    return (
+      <svg viewBox="0 0 24 24" className={cls} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <path d="M2 10h20" />
       </svg>
     );
   if (name === "fire")
@@ -89,9 +97,20 @@ export default function OrderStatusSheet({ open, onClose, menu, runtime, tracker
   if (!open) return null;
 
   const orderId = runtime?.lastOrderId || null;
-  const guestStatus = mapBackendToGuestStatus(tracker?.status || runtime?.lastOrderStatus, null);
+  const guestStatus = mapBackendToGuestStatus(tracker?.rawStatus || tracker?.status || runtime?.lastOrderStatus, null);
   const isCancelled = guestStatus === "cancelled";
-  const activeIdx = isCancelled ? -1 : guestStatus ? guestTimelineIndex(guestStatus) : -1;
+  const visibleSteps =
+    guestStatus === "payment_pending" || tracker?.rawStatus === "payment_pending"
+      ? STEPS
+      : STEPS.filter((step) => step.key !== "payment_pending");
+  const activeIdx = isCancelled
+    ? -1
+    : Math.max(0, visibleSteps.findIndex((step) => step.key === guestStatus));
+  const lastUpdatedLabel = tracker?.updatedAt
+    ? new Date(tracker.updatedAt).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+    : tracker?.lastCheckedAt
+      ? new Date(tracker.lastCheckedAt).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+      : null;
 
   return (
     <Modal open={open} onClose={onClose} title={t("notifications.title")} description={t("notifications.subtitle")}>
@@ -124,13 +143,19 @@ export default function OrderStatusSheet({ open, onClose, menu, runtime, tracker
             </button>
           </div>
 
+          {lastUpdatedLabel ? (
+            <p className="text-[11px] font-medium text-zinc-500">
+              {t("notifications.lastUpdated")}: {lastUpdatedLabel}
+            </p>
+          ) : null}
+
           {isCancelled ? (
             <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
               {t("order.toast.cancelled")}
             </div>
           ) : (
             <ol className="relative space-y-4">
-              {STEPS.map((step, idx) => {
+              {visibleSteps.map((step, idx) => {
                 const reached = idx <= activeIdx;
                 const isCurrent = idx === activeIdx;
                 const toastKey = step.key === "delivering" ? "out_for_delivery" : step.key;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../../../components/ui/cn";
 import { useOrderTracker } from "../../../components/menu/useOrderTracker";
 import { isTerminalGuestStatus } from "../../../lib/orders/guestStatus";
@@ -85,6 +85,13 @@ export default function StandardMenuShell({
     const target = ref?.current || fallback?.current || null;
     if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  useEffect(() => {
+    if (runtime?.orderTrackingOpen) {
+      setOrderSheetOpen(true);
+      runtime?.clearOrderTrackingOpen?.();
+    }
+  }, [runtime?.orderTrackingOpen, runtime]);
 
   const orderTracker = useOrderTracker({
     menuId: menu?.id,

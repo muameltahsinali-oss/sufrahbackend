@@ -62,13 +62,24 @@ Delivery orders must allow `ready → out_for_delivery → completed`.
 
 ## Realtime (Pusher)
 
+### Restaurant (private)
+
 Channel: `private-orders.{menuId}`
 
 Broadcast on status change (in addition to existing `order.created`):
 
 - Event names (bind any): `order.updated`, `OrderUpdated`, `order.status_updated`, `OrderStatusUpdated`
 
-Payload should include at least `id`, `status`, `updated_at`. Frontend debounces and refetches the order list.
+### Guest (public)
+
+Channel: `public-orders.{tracking_id}`
+
+Broadcast on order create and every status change:
+
+- Event: `order.status_updated`
+- Payload: `{ tracking_id, status, updated_at, guest_timeline_step, status_history, order }`
+
+`GET /public/orders/{tracking_id}` should include `status_history[]` with `{ status, at }` entries.
 
 ## Initial status on create
 

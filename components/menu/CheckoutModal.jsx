@@ -9,6 +9,7 @@ import { useClientMounted } from "../../lib/hooks/useClientMounted";
 import { governorateLabel, neighborhoodLabel } from "../../lib/geo/iraqLocations";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { ArrowRight, Check, MessageCircle, ShoppingBag, Trash2 } from "lucide-react";
+import CartLineList from "./CartLineList";
 
 function FulfillmentChip({ active, label, onClick, theme }) {
   return (
@@ -371,46 +372,13 @@ export default function CheckoutModal({ runtime }) {
                     className="rounded-2xl p-4"
                     style={{ backgroundColor: theme.surface, border: `1px solid ${theme.border}` }}
                   >
-                    <div className="space-y-4">
-                      {runtime.cartLines.map((l) => (
-                        <div key={l.id} className="flex gap-3">
-                          <div
-                            className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl"
-                            style={{ backgroundColor: theme.surfaceMuted, border: `1px solid ${theme.border}` }}
-                          >
-                            {l.item.image ? (
-                              <img src={resolveAssetUrl(l.item.image)} alt="" className="h-full w-full object-cover" />
-                            ) : (
-                              <span className="text-xl">🍽️</span>
-                            )}
-                          </div>
-                          <div className="flex flex-1 flex-col justify-between py-0.5">
-                            <h4 className="line-clamp-2 text-sm font-bold" style={{ color: theme.text }}>
-                              {l.item.name}
-                            </h4>
-                            <div className="mt-2 flex items-center justify-between gap-2">
-                              <span className="text-xs font-black" style={{ color: theme.primary }}>
-                                {runtime.formatMoney(l.unitPrice)}
-                              </span>
-                              <div
-                                className="flex items-center gap-3 rounded-xl px-2 py-1"
-                                style={{ backgroundColor: theme.surfaceMuted, border: `1px solid ${theme.border}` }}
-                              >
-                                <button type="button" onClick={() => runtime.setQty(l.id, l.quantity - 1)} style={{ color: theme.textMuted }}>
-                                  −
-                                </button>
-                                <span className="min-w-[12px] text-center text-xs font-bold" style={{ color: theme.text }}>
-                                  {l.quantity}
-                                </span>
-                                <button type="button" onClick={() => runtime.setQty(l.id, l.quantity + 1)} style={{ color: theme.primary }}>
-                                  +
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                    <CartLineList
+                      lines={runtime.cartLines}
+                      onSetQty={runtime.setQty}
+                      formatMoney={runtime.formatMoney}
+                      variant="checkout"
+                      theme={theme}
+                    />
                   </div>
 
                   <div

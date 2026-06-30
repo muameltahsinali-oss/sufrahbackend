@@ -11,6 +11,9 @@ import MallSubpageHeader from "../mall/shell/MallSubpageHeader";
 import { mallBtnPrimary } from "../mall/shell/mallClasses";
 import { useI18n } from "../../lib/i18n/useI18n";
 
+const GUEST_ORDER_EVENT = "order.status_updated";
+const POLL_INTERVAL_MS = 4_000;
+
 function formatTime(dateString, locale) {
   if (!dateString) return "--:--";
   const date = new Date(dateString);
@@ -66,9 +69,11 @@ export default function TrackingPage({ runtime }) {
         pusher = new Pusher(key, { cluster });
         channel = pusher.subscribe(`public-orders.${trackingId}`);
 
-        channel.bind("App\\Events\\OrderStatusUpdated", (data) => {
+        channel.bind(GUEST_ORDER_EVENT, (data) => {
           if (data?.order) {
             setOrder(data.order);
+          } else if (data?.status) {
+            setOrder((prev) => (prev ? { ...prev, ...data } : prev));
           } else {
             fetchOrder();
           }

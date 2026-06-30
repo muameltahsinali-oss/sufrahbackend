@@ -10,6 +10,7 @@ import { useOrderTracker } from "../../components/menu/useOrderTracker";
 import { useGuestOrderNotifications } from "../../components/menu/useGuestOrderNotifications";
 import { menuApi } from "../../features/menu/menu.api";
 import SmartBanner from "../_shared/parts/SmartBanner";
+import CartLineList from "../_shared/parts/TemplateCartLines";
 import { isItemAvailable } from "../../lib/menu/itemAvailability";
 import { computeUnitPrice, formatOptionPriceDisplay, shouldShowOptionPrice } from "../../lib/menu/optionPricing.js";
 
@@ -248,10 +249,11 @@ function ProductDetailsPage({ item, runtime, primaryColor, onBack, onAdded, isFa
     
     const key = runtime.buildLineKey(item.id, selectedOptionIds, preferencesMap);
     
-    // Call addToCart quantity times
-    for(let i=0; i<quantity; i++) {
-       runtime?.addToCart?.(item.id, { optionIds: selectedOptionIds, preferences: preferencesMap });
-    }
+    runtime?.addToCart?.(item.id, {
+      optionIds: selectedOptionIds,
+      preferences: preferencesMap,
+      quantity,
+    });
 
     setTimeout(() => {
       setIsAdding(false);
@@ -1041,36 +1043,14 @@ export default function MarketplaceModernTemplate({ menu, categories, settings, 
         <h2 className="text-2xl font-black mb-6 tracking-tight text-gray-900">{t("menu.cart.yourOrder")}</h2>
         {lines.length > 0 ? (
           <div className="space-y-4">
-             {lines.map((line) => (
-               <div key={line.id} className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex gap-4">
-                 <div className="w-20 h-20 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0">
-                    <MenuItemImage
-                      item={line.item}
-                      categoryName={line.item.categoryName}
-                      logoUrl={logoUrl}
-                      className="h-full w-full object-cover"
-                    />
-                 </div>
-                 <div className="flex-1 flex flex-col justify-between">
-                    <div>
-                      <h4 className="font-bold text-sm text-gray-900 leading-tight">{line.item.name}</h4>
-                      {line.optionSelections?.length > 0 && (
-                        <p className="text-xs text-gray-500 mt-1 line-clamp-2">
-                           {line.optionSelections.map(o => o.name).join(", ")}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex items-center justify-between mt-2">
-                       <span className="font-extrabold text-sm" style={{ color: primaryColor }}>{formatPrice(line.unitPrice, settings, locale)}</span>
-                       <div className="flex items-center bg-gray-100 rounded-full px-2 py-1 gap-3">
-                         <button onClick={() => runtime?.setQty?.(line.id, line.quantity - 1)} className="text-gray-600 p-1 active:scale-90"><MinusIcon className="w-3 h-3"/></button>
-                         <span className="text-xs font-bold">{line.quantity}</span>
-                         <button onClick={() => runtime?.setQty?.(line.id, line.quantity + 1)} className="text-gray-600 p-1 active:scale-90"><PlusIcon className="w-3 h-3"/></button>
-                       </div>
-                    </div>
-                 </div>
-               </div>
-             ))}
+            <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+              <CartLineList
+                lines={lines}
+                onSetQty={runtime?.setQty}
+                formatMoney={(value) => formatPrice(value, settings, locale)}
+                variant="mall"
+              />
+            </div>
              
              <div className="mt-6 bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
                <div className="flex justify-between items-center mb-3 text-sm font-bold text-gray-500">

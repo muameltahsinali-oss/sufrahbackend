@@ -103,13 +103,12 @@ export default function ItemCustomizePage({ item, runtime }) {
 
   function submit() {
     if (!item) return;
-    for (let i = 0; i < quantity; i += 1) {
-      const ok = runtime?.addToCart?.(item.id, {
-        optionIds: selectedOptionIds,
-        preferences: preferencesMap,
-      });
-      if (!ok) return;
-    }
+    const ok = runtime?.addToCart?.(item.id, {
+      optionIds: selectedOptionIds,
+      preferences: preferencesMap,
+      quantity,
+    });
+    if (!ok) return;
     runtime.closeCustomize();
   }
 

@@ -15,9 +15,19 @@ import { getGovernorates, getNeighborhoods, resolveNeighborhood, governorateLabe
 import { computeOrderPricing, isPricingPlaceable } from "../../lib/menu/orderPricing";
 import { resolveCheckoutTheme } from "./checkoutTheme";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
-import { computeUnitPrice } from "../../lib/menu/optionPricing.js";
 import { isItemAvailable } from "../../lib/menu/itemAvailability";
 import { writeMallLastOrderPointer } from "../../lib/mall/mallLastOrder";
+import {
+  clearPersistedCheckout,
+  readPersistedCheckout,
+  writePersistedCheckout,
+} from "../../lib/cart/cartStorage.js";
+import { normalizePreferencesMap } from "../../lib/cart/cartLineKey.js";
+import {
+  preferenceKeyForGroup,
+  resolveSelectedOptions,
+  useCart,
+} from "../../lib/cart/useCart.js";
 
 function lastOrderStorageKey(menuId) {
   const safe = String(menuId ?? "unknown");
@@ -48,66 +58,6 @@ function writePersistedLastOrder(menuId, payload) {
   } catch {
     /* localStorage may be disabled */
   }
-}
-
-function cartStorageKey(menuId) {
-  return `safrah:cart:${String(menuId ?? "unknown")}`;
-}
-
-function readPersistedCart(menuId) {
-  if (typeof window === "undefined" || !menuId) return [];
-  try {
-    const raw = window.localStorage.getItem(cartStorageKey(menuId));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writePersistedCart(menuId, lines) {
-  if (typeof window === "undefined" || !menuId) return;
-  try {
-    if (!Array.isArray(lines) || lines.length === 0) {
-      window.localStorage.removeItem(cartStorageKey(menuId));
-      return;
-    }
-    window.localStorage.setItem(cartStorageKey(menuId), JSON.stringify(lines));
-  } catch {
-    /* localStorage may be disabled */
-  }
-}
-
-function normalizePersistedCartLine(line) {
-  if (!line || typeof line !== "object") return null;
-  const itemId = String(line.itemId ?? "").trim();
-  const quantity = Number(line.quantity ?? 0);
-  if (!itemId || quantity <= 0) return null;
-  return {
-    id: String(line.id || `${itemId}-${Date.now()}`),
-    key: String(line.key || itemId),
-    itemId,
-    optionIds: Array.isArray(line.optionIds)
-      ? [...new Set(line.optionIds.map((id) => Number(id)).filter(Number.isFinite))]
-      : [],
-    preferences:
-      line.preferences && typeof line.preferences === "object" && !Array.isArray(line.preferences)
-        ? line.preferences
-        : {},
-    quantity: Math.min(99, Math.max(1, Math.floor(quantity))),
-  };
-}
-
-function sanitizeCartForMenu(lines, itemsFlat) {
-  if (!itemsFlat || itemsFlat.size === 0) return [];
-  const out = [];
-  for (const raw of lines || []) {
-    const line = normalizePersistedCartLine(raw);
-    if (!line || !itemsFlat.has(line.itemId)) continue;
-    out.push(line);
-  }
-  return out;
 }
 
 function readInitialLastOrder(menuId) {
@@ -169,68 +119,6 @@ function normalizePhone(s) {
 
 function normalizeWaNumber(s) {
   return normalizePhone(s).replace(/[^\d]/g, "");
-}
-
-function normalizePreferenceValue(value) {
-  if (Array.isArray(value)) {
-    return value
-      .map((v) => String(v ?? "").trim())
-      .filter(Boolean)
-      .sort();
-  }
-  return String(value ?? "").trim();
-}
-
-function normalizePreferencesMap(preferences) {
-  if (!preferences || typeof preferences !== "object" || Array.isArray(preferences)) return {};
-  const entries = Object.entries(preferences)
-    .map(([key, value]) => [String(key), normalizePreferenceValue(value)])
-    .filter(([key, value]) => {
-      if (!key.trim()) return false;
-      if (Array.isArray(value)) return value.length > 0;
-      return String(value).length > 0;
-    })
-    .sort((a, b) => a[0].localeCompare(b[0]));
-  return Object.fromEntries(entries);
-}
-
-function preferenceKeyForGroup(group) {
-  const key = String(group.preference_key ?? "").trim();
-  if (key) return key;
-  return String(group.id);
-}
-
-function resolvePreferenceSelections(item, preferencesInput) {
-  const normalizedPrefs = normalizePreferencesMap(preferencesInput);
-  const selections = [];
-  for (const group of item.optionGroups ?? []) {
-    if ((group.kind ?? "option") !== "preference") continue;
-    const key = preferenceKeyForGroup(group);
-    const raw = normalizedPrefs[key];
-    const inputType = group.preference_input_type ?? "single";
-    if (inputType === "text") {
-      const text = String(raw ?? "").trim();
-      if (text) {
-        selections.push({ groupId: Number(group.id), groupName: group.name, key, inputType, text, values: [] });
-      }
-      continue;
-    }
-    const requested = Array.isArray(raw) ? raw : raw ? [raw] : [];
-    const values = [];
-    for (const value of requested) {
-      const option = (group.options ?? []).find((opt) => {
-        if (!opt.available) return false;
-        if (String(opt.id) === String(value)) return true;
-        if (String(opt.value ?? "").trim() && String(opt.value) === String(value)) return true;
-        return String(opt.name) === String(value);
-      });
-      if (option) values.push(String(option.value ?? option.name));
-    }
-    if (values.length > 0) {
-      selections.push({ groupId: Number(group.id), groupName: group.name, key, inputType, text: "", values });
-    }
-  }
-  return selections;
 }
 
 function createOrderIdempotencyKey(menuId) {
@@ -371,27 +259,96 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     return map;
   }, [categories, lightweight]);
 
-  const [cartLinesState, setCartLinesState] = useState([]);
-  const cartLoadedForMenuRef = useRef(null);
-  const cartPersistReadyRef = useRef(false);
+  const tracker = useAnalyticsTracker(menu?.id, lightweight, lightweight);
+
+  const handleCartPruned = useCallback(
+    (removedCount) => {
+      if (removedCount <= 0) return;
+      pushToast({
+        title: t("cart.pruned.title"),
+        message: t("cart.pruned.msg"),
+        variant: "warning",
+      });
+    },
+    [pushToast, t],
+  );
+
+  const {
+    cartLines,
+    cartCount,
+    cartTotal,
+    mergeLine,
+    setQty,
+    clearCart,
+    buildLineKey,
+  } = useCart({
+    menuId: menu?.id,
+    itemsFlat,
+    lightweight,
+    onPruned: handleCartPruned,
+    onAddToCartTracked: (itemId) => tracker.trackAddToCart(itemId),
+  });
+
   const [checkoutOpen, setCheckoutOpenState] = useState(false);
+  const [orderTrackingOpen, setOrderTrackingOpen] = useState(false);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [customizingItemId, setCustomizingItemId] = useState("");
-
   const [mallView, setMallView] = useState("browse");
   const [mallActiveTab, setMallActiveTab] = useState("home");
+  const [customerName, setCustomerName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [addressDetail, setAddressDetail] = useState("");
+  const [deliveryGovernorateId, setDeliveryGovernorateId] = useState("");
+  const [deliveryNeighborhoodId, setDeliveryNeighborhoodId] = useState("");
+  const [customerNote, setCustomerNote] = useState("");
+  const [fulfillmentType, setFulfillmentType] = useState("counter_pickup");
+  const [requestedTime, setRequestedTime] = useState("");
+  const [placing, setPlacing] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+  const [waLink, setWaLink] = useState("");
+  const [submittedAt] = useState(() => Date.now());
+  const requestRef = useRef(null);
+  const idempotencyKeyRef = useRef("");
+  const idempotencyPayloadFingerprintRef = useRef("");
+  const [lastOrderId, setLastOrderIdState] = useState("");
+  const [lastOrderStatus, setLastOrderStatusState] = useState("");
+  const [lastOrderPlacedAt, setLastOrderPlacedAt] = useState(0);
+  const checkoutHydratedRef = useRef(false);
 
-  const setCheckoutOpen = useCallback((open) => {
-    if (open) {
-      setError("");
-      setSuccess(false);
-      setMallView("cart");
-      setMallActiveTab("cart");
-    } else {
-      setMallView("browse");
-      setMallActiveTab("home");
-    }
-    setCheckoutOpenState(open);
+  const openCheckout = useCallback(() => {
+    setError("");
+    setSuccess(false);
+    setCheckoutOpenState(true);
+  }, []);
+
+  const closeCheckout = useCallback(() => {
+    setCheckoutOpenState(false);
+  }, []);
+
+  const setCheckoutOpen = useCallback(
+    (open) => {
+      if (open) {
+        openCheckout();
+        if (isMallOrderFlow) {
+          setMallView("cart");
+          setMallActiveTab("cart");
+        }
+        return;
+      }
+      if (placing) return;
+      closeCheckout();
+      if (isMallOrderFlow && !success) {
+        setMallView("browse");
+        setMallActiveTab("home");
+      }
+    },
+    [openCheckout, closeCheckout, isMallOrderFlow, success, placing],
+  );
+
+  const clearOrderTrackingOpen = useCallback(() => {
+    setOrderTrackingOpen(false);
   }, []);
 
   const resetCheckoutFields = useCallback(() => {
@@ -409,56 +366,64 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     setError("");
     idempotencyKeyRef.current = "";
     idempotencyPayloadFingerprintRef.current = "";
-  }, []);
+    if (!lightweight && menu?.id) clearPersistedCheckout(menu.id);
+  }, [lightweight, menu?.id]);
 
   const dismissCheckoutSuccess = useCallback(() => {
     resetCheckoutFields();
     setCheckoutOpen(false);
-  }, [resetCheckoutFields, setCheckoutOpen]);
-
-  const [customerName, setCustomerName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [addressDetail, setAddressDetail] = useState("");
-  const [deliveryGovernorateId, setDeliveryGovernorateId] = useState("");
-  const [deliveryNeighborhoodId, setDeliveryNeighborhoodId] = useState("");
-  const [customerNote, setCustomerNote] = useState("");
-  const [fulfillmentType, setFulfillmentType] = useState("counter_pickup");
-  const [requestedTime, setRequestedTime] = useState("");
-
-  const [placing, setPlacing] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
-  const [waLink, setWaLink] = useState("");
-  const [submittedAt] = useState(() => Date.now());
-  const requestRef = useRef(null);
-  const idempotencyKeyRef = useRef("");
-  const idempotencyPayloadFingerprintRef = useRef("");
-
-  const [lastOrderId, setLastOrderIdState] = useState("");
-  const [lastOrderStatus, setLastOrderStatusState] = useState("");
-  const [lastOrderPlacedAt, setLastOrderPlacedAt] = useState(0);
+    if (lastOrderId) setOrderTrackingOpen(true);
+  }, [resetCheckoutFields, setCheckoutOpen, lastOrderId]);
 
   useEffect(() => {
-    cartLoadedForMenuRef.current = null;
-    cartPersistReadyRef.current = false;
+    if (lightweight || !menu?.id || checkoutHydratedRef.current) return;
+    const saved = readPersistedCheckout(menu.id);
+    if (!saved) {
+      checkoutHydratedRef.current = true;
+      return;
+    }
+    if (saved.customerName) setCustomerName(String(saved.customerName));
+    if (saved.phone) setPhone(String(saved.phone));
+    if (saved.address) setAddress(String(saved.address));
+    if (saved.addressDetail) setAddressDetail(String(saved.addressDetail));
+    if (saved.deliveryGovernorateId) setDeliveryGovernorateId(String(saved.deliveryGovernorateId));
+    if (saved.deliveryNeighborhoodId) setDeliveryNeighborhoodId(String(saved.deliveryNeighborhoodId));
+    if (saved.customerNote) setCustomerNote(String(saved.customerNote));
+    if (saved.fulfillmentType) setFulfillmentType(String(saved.fulfillmentType));
+    if (saved.requestedTime) setRequestedTime(String(saved.requestedTime));
+    checkoutHydratedRef.current = true;
+  }, [menu?.id, lightweight]);
+
+  useEffect(() => {
+    checkoutHydratedRef.current = false;
   }, [menu?.id]);
 
   useEffect(() => {
-    if (lightweight || !menu?.id || itemsFlat.size === 0) return;
-    const menuKey = String(menu.id);
-    if (cartLoadedForMenuRef.current === menuKey) return;
-    cartLoadedForMenuRef.current = menuKey;
-    cartPersistReadyRef.current = false;
-    const stored = readPersistedCart(menu.id);
-    setCartLinesState(sanitizeCartForMenu(stored, itemsFlat));
-    cartPersistReadyRef.current = true;
-  }, [menu?.id, itemsFlat, lightweight]);
-
-  useEffect(() => {
-    if (lightweight || !menu?.id || !cartPersistReadyRef.current) return;
-    writePersistedCart(menu.id, cartLinesState);
-  }, [cartLinesState, menu?.id, lightweight]);
+    if (lightweight || !menu?.id || !checkoutHydratedRef.current) return;
+    writePersistedCheckout(menu.id, {
+      customerName,
+      phone,
+      address,
+      addressDetail,
+      deliveryGovernorateId,
+      deliveryNeighborhoodId,
+      customerNote,
+      fulfillmentType,
+      requestedTime,
+    });
+  }, [
+    customerName,
+    phone,
+    address,
+    addressDetail,
+    deliveryGovernorateId,
+    deliveryNeighborhoodId,
+    customerNote,
+    fulfillmentType,
+    requestedTime,
+    menu?.id,
+    lightweight,
+  ]);
 
   useEffect(() => {
     if (lightweight) return;
@@ -537,50 +502,6 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     return itemsFlat.get(String(customizingItemId)) ?? null;
   }, [customizingItemId, itemsFlat]);
 
-  const cartLines = useMemo(() => {
-    if (lightweight) return [];
-    const lines = cartLinesState
-      .map((line) => {
-        const item = itemsFlat.get(String(line.itemId));
-        if (!item) return null;
-        const selected = resolveSelectedOptions(item, line.optionIds ?? []);
-        const preferenceSelections = resolvePreferenceSelections(item, line.preferences ?? {});
-        const basePrice = Number(item.price);
-        const unitPrice = computeUnitPrice({
-          basePrice,
-          optionGroups: item.optionGroups,
-          selectedOptions: selected,
-        });
-        const optionsPrice = unitPrice - basePrice;
-        return {
-          id: line.id,
-          key: line.key,
-          item,
-          quantity: line.quantity,
-          optionIds: line.optionIds ?? [],
-          preferences: line.preferences ?? {},
-          optionSelections: selected,
-          preferenceSelections,
-          basePrice,
-          optionsPrice,
-          unitPrice,
-          lineTotal: unitPrice * line.quantity,
-        };
-      })
-      .filter(Boolean);
-
-    lines.sort((a, b) => String(a.item?.name ?? "").localeCompare(String(b.item?.name ?? "")));
-    return lines;
-  }, [cartLinesState, itemsFlat, lightweight]);
-
-  const cartCount = useMemo(() => {
-    let total = 0;
-    for (const line of cartLines) total += line.quantity;
-    return total;
-  }, [cartLines]);
-
-  const cartTotal = useMemo(() => cartLines.reduce((sum, l) => sum + l.lineTotal, 0), [cartLines]);
-
   const isDelivery = fulfillmentType === "delivery";
   const isDineIn = fulfillmentType === "dine_in" || fulfillmentType === "table_delivery";
 
@@ -610,35 +531,6 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
       setDeliveryGovernorateId(customerGovernorateOptions[0].id);
     }
   }, [deliveryEnabled, fulfillmentType, customerGovernorateOptions, deliveryGovernorateId]);
-
-  function selectedKey(optionIds, preferences) {
-    const optionsKey = [...new Set((optionIds ?? []).map((id) => Number(id)).filter((id) => id > 0))]
-      .sort((a, b) => a - b)
-      .join(",");
-    const prefKey = JSON.stringify(normalizePreferencesMap(preferences));
-    return `${optionsKey}::${prefKey}`;
-  }
-
-  function buildLineKey(itemId, optionIds, preferences) {
-    return `${String(itemId)}::${selectedKey(optionIds, preferences)}`;
-  }
-
-  function resolveSelectedOptions(item, optionIds) {
-    const wanted = new Set((optionIds ?? []).map((id) => Number(id)));
-    const selected = [];
-    for (const group of item.optionGroups ?? []) {
-      for (const option of group.options ?? []) {
-        if (wanted.has(Number(option.id))) {
-          selected.push({
-            ...option,
-            group_id: Number(group.id),
-            group_name: group.name,
-          });
-        }
-      }
-    }
-    return selected;
-  }
 
   function validateOptionSelection(item, optionIds) {
     const normalized = [...new Set((optionIds ?? []).map((id) => Number(id)).filter((id) => id > 0))];
@@ -717,8 +609,6 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     return { ok: true };
   }
 
-  const tracker = useAnalyticsTracker(menu?.id, lightweight, lightweight);
-
   function openItemDetail(itemId) {
     if (!itemId) return false;
     const item = itemsFlat.get(String(itemId));
@@ -778,44 +668,8 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
       return false;
     }
 
-    const key = buildLineKey(itemId, optionIds, preferences);
-    setCartLinesState((prev) => {
-      const idx = prev.findIndex((line) => line.key === key);
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
-        return next;
-      }
-      return [
-        ...prev,
-        {
-          id: `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
-          key,
-          itemId: String(itemId),
-          optionIds: [...new Set(optionIds.map((id) => Number(id)))],
-          preferences,
-          quantity: 1,
-        },
-      ];
-    });
-    tracker.trackAddToCart(itemId);
+    mergeLine(itemId, optionIds, preferences, config.quantity ?? 1);
     return true;
-  }
-
-  function setQty(lineId, qty) {
-    setCartLinesState((prev) => {
-      const next = [...prev];
-      const idx = next.findIndex((line) => line.id === lineId);
-      if (idx < 0) return prev;
-      if (qty <= 0) next.splice(idx, 1);
-      else next[idx] = { ...next[idx], quantity: qty };
-      return next;
-    });
-  }
-
-  function clearCart() {
-    setCartLinesState([]);
-    if (!lightweight && menu?.id) writePersistedCart(menu.id, null);
   }
 
   const isDineInLegacy = isDineIn;
@@ -1012,7 +866,6 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
 
       clearCart();
       setPlacing(false);
-      setSuccess(true);
 
       if (trackingId && isMallOrderFlow) {
         resetCheckoutFields();
@@ -1027,6 +880,11 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
             menuId: menu.id,
           });
         }
+        pushToast({
+          title: t("toast.orderPlaced.title"),
+          message: t("toast.orderPlaced.msg"),
+          variant: "success",
+        });
         return;
       }
 
@@ -1035,6 +893,15 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
         message: t("toast.orderPlaced.msg"),
         variant: "success",
       });
+
+      if (newOrderId) {
+        resetCheckoutFields();
+        setCheckoutOpen(false);
+        setOrderTrackingOpen(true);
+        return;
+      }
+
+      setSuccess(true);
     } catch (e) {
       if (e?.name !== "AbortError") {
         const code = e?.payload?.code;
@@ -1132,5 +999,9 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     menuLogo,
     dismissCheckoutSuccess,
     resetCheckoutFields,
+    orderTrackingOpen,
+    clearOrderTrackingOpen,
+    openCheckout,
+    closeCheckout,
   };
 }
