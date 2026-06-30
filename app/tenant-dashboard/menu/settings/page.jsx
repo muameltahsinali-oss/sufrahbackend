@@ -20,12 +20,44 @@ import { useI18n } from "../../../../lib/i18n/useI18n";
 import MenuLanguagesSetting from "../../../../components/dashboard/MenuLanguagesSetting";
 import LocaleContentTabs from "../../../../components/dashboard/LocaleContentTabs";
 import DeliveryZonesPanel from "../../../../components/dashboard/DeliveryZonesPanel";
+import FulfillmentMethodsPanel from "../../../../components/dashboard/FulfillmentMethodsPanel";
 import OrderPaymentTimingSetting from "../../../../components/dashboard/OrderPaymentTimingSetting";
 import { useLocaleStore } from "../../../../store/localeStore";
 import { normalizeDeliverySettings } from "../../../../lib/menu/deliveryZones";
+import { normalizeFulfillmentMethods } from "../../../../lib/menu/fulfillmentOptions";
 
 const MODE_IDS = /** @type {const} */ (["online", "internal", "both"]);
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
+function SelectField({ value, onChange, label, disabled, children }) {
+  return (
+    <div className="relative">
+      <select
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        className={cn(
+          "h-12 w-full appearance-none rounded-xl border border-zinc-200 bg-white px-3 pt-4 text-sm text-zinc-900 shadow-sm outline-none transition",
+          "focus:border-zinc-300 focus:ring-2 focus:ring-zinc-900/10",
+          disabled && "bg-zinc-50 text-zinc-400 cursor-not-allowed border-zinc-200",
+        )}
+      >
+        {children}
+      </select>
+      <label className="pointer-events-none absolute left-3 top-2 text-xs font-semibold text-zinc-500">
+        {label}
+      </label>
+      <svg
+        viewBox="0 0 24 24"
+        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path d="M7 10l5 5 5-5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
 
 function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes, mall = null) {
   const baseMenu = menu && typeof menu === "object" ? menu : {};
@@ -624,6 +656,59 @@ export default function TenantMenuSettingsPage() {
             }
           />
 
+          <SelectField label={t("settings.orderingMode")} value={mode} onChange={(e) => setMode(e.target.value)}>
+            {MODE_IDS.map((mid) => (
+              <option key={mid} value={mid}>
+                {t(`settings.mode.${mid}`)}
+              </option>
+            ))}
+          </SelectField>
+          <p className="text-xs text-zinc-500">{t(`settings.mode.${mode}.desc`)}</p>
+          <p className="text-xs text-zinc-500">{t("settings.menuVisibilityHint")}</p>
+
+          <FulfillmentMethodsPanel
+            fulfillmentMethods={baseSettings.fulfillment_methods}
+            deliverySettings={deliverySettings}
+            onFulfillmentChange={(fulfillment_methods) =>
+              setBaseSettings(normalizeMenuSettings({ ...baseSettings, fulfillment_methods }))
+            }
+            onDeliveryChange={(delivery) => {
+              setDeliverySettings(delivery);
+              setBaseSettings((prev) =>
+                normalizeMenuSettings({
+                  ...prev,
+                  delivery,
+                  fulfillment_methods: normalizeFulfillmentMethods(
+                    { ...prev.fulfillment_methods, delivery: delivery.enabled },
+                    { deliveryEnabled: delivery.enabled },
+                  ),
+                }),
+              );
+            }}
+          />
+
+          {normalizeFulfillmentMethods(baseSettings.fulfillment_methods, {
+            deliveryEnabled: deliverySettings.enabled,
+          }).delivery ? (
+            <DeliveryZonesPanel
+              embedded
+              value={deliverySettings}
+              onChange={(delivery) => {
+                setDeliverySettings(delivery);
+                setBaseSettings((prev) =>
+                  normalizeMenuSettings({
+                    ...prev,
+                    delivery,
+                    fulfillment_methods: normalizeFulfillmentMethods(
+                      { ...prev.fulfillment_methods, delivery: delivery.enabled },
+                      { deliveryEnabled: delivery.enabled },
+                    ),
+                  }),
+                );
+              }}
+            />
+          ) : null}
+
           <MenuLanguagesSetting
             value={baseSettings.languages}
             onChange={(languages) => setBaseSettings((prev) => normalizeMenuSettings({ ...prev, languages }))}
@@ -632,8 +717,6 @@ export default function TenantMenuSettingsPage() {
             onFullMenuTranslated={applyFullMenuTranslation}
             editorBasePath="/tenant-dashboard/menu/editor"
           />
-
-          <DeliveryZonesPanel value={deliverySettings} onChange={setDeliverySettings} />
 
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" loading={saving} disabled={saving || !name.trim()}>

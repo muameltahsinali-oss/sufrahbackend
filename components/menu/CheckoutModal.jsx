@@ -10,23 +10,7 @@ import { governorateLabel, neighborhoodLabel } from "../../lib/geo/iraqLocations
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { ArrowRight, Check, MessageCircle, ShoppingBag, Trash2 } from "lucide-react";
 import CartLineList from "./CartLineList";
-
-function FulfillmentChip({ active, label, onClick, theme }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex-1 min-w-[96px] rounded-xl px-3 py-2.5 text-xs font-bold transition-all active:scale-[0.98]"
-      style={
-        active
-          ? { backgroundColor: theme.primary, color: theme.onPrimary, boxShadow: `0 8px 20px ${theme.primaryGlow}` }
-          : { backgroundColor: theme.surfaceMuted, color: theme.textMuted, border: `1px solid ${theme.border}` }
-      }
-    >
-      {label}
-    </button>
-  );
-}
+import FulfillmentMethodPicker from "./FulfillmentMethodPicker";
 
 function CheckoutSuccessView({ runtime, theme, t, onDone }) {
   return (
@@ -87,10 +71,8 @@ export default function CheckoutModal({ runtime }) {
 
   useBodyScrollLock(runtime.checkoutOpen);
 
-  const isPickup = runtime.fulfillmentType === "counter_pickup" || runtime.fulfillmentType === "takeaway";
   const isDelivery = runtime.fulfillmentType === "delivery";
-  const isTable = runtime.fulfillmentType === "table_delivery";
-  const showTableOption = !runtime.deliveryEnabled;
+  const isTable = runtime.fulfillmentType === "table_delivery" || runtime.fulfillmentType === "dine_in";
   const pricing = runtime.pricing ?? {
     subtotal: runtime.cartTotal,
     discount: 0,
@@ -235,30 +217,12 @@ export default function CheckoutModal({ runtime }) {
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                <FulfillmentChip
-                  active={isPickup}
-                  label={t("checkout.pickup")}
-                  onClick={() => runtime.setFulfillmentType("counter_pickup")}
-                  theme={theme}
-                />
-                {runtime.deliveryEnabled ? (
-                  <FulfillmentChip
-                    active={isDelivery}
-                    label={t("checkout.delivery")}
-                    onClick={() => runtime.setFulfillmentType("delivery")}
-                    theme={theme}
-                  />
-                ) : null}
-                {showTableOption ? (
-                  <FulfillmentChip
-                    active={isTable}
-                    label={t("checkout.table")}
-                    onClick={() => runtime.setFulfillmentType("table_delivery")}
-                    theme={theme}
-                  />
-                ) : null}
-              </div>
+              <FulfillmentMethodPicker
+                methods={runtime.availableFulfillmentMethods}
+                value={runtime.fulfillmentType}
+                onChange={runtime.setFulfillmentType}
+                theme={theme}
+              />
 
               {isDelivery ? (
                 <div

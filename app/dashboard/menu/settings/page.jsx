@@ -17,10 +17,12 @@ import { useI18n } from "../../../../lib/i18n/useI18n";
 import MenuLanguagesSetting from "../../../../components/dashboard/MenuLanguagesSetting";
 import LocaleContentTabs from "../../../../components/dashboard/LocaleContentTabs";
 import DeliveryZonesPanel from "../../../../components/dashboard/DeliveryZonesPanel";
+import FulfillmentMethodsPanel from "../../../../components/dashboard/FulfillmentMethodsPanel";
 import OrderPaymentTimingSetting from "../../../../components/dashboard/OrderPaymentTimingSetting";
 import { useLocaleStore } from "../../../../store/localeStore";
 import { listPublishedTemplateIds } from "../../../../templates/registry";
 import { TEMPLATES_PAGE_ENABLED } from "../../../../lib/dashboard/temporaryFeatureFlags";
+import { normalizeFulfillmentMethods } from "../../../../lib/menu/fulfillmentOptions";
 
 const TEMPLATE_IDS = listPublishedTemplateIds();
 
@@ -396,6 +398,29 @@ export default function MenuSettingsPage() {
               </option>
             ))}
           </SelectField>
+          <p className="text-xs text-zinc-500">{t(`settings.mode.${mode}.desc`)}</p>
+          <p className="text-xs text-zinc-500">{t("settings.menuVisibilityHint")}</p>
+
+          <FulfillmentMethodsPanel
+            fulfillmentMethods={baseSettings.fulfillment_methods}
+            deliverySettings={baseSettings.delivery}
+            onFulfillmentChange={(fulfillment_methods) =>
+              setBaseSettings(normalizeMenuSettings({ ...baseSettings, fulfillment_methods }))
+            }
+            onDeliveryChange={(delivery) =>
+              setBaseSettings(normalizeMenuSettings({ ...baseSettings, delivery }))
+            }
+          />
+
+          {normalizeFulfillmentMethods(baseSettings.fulfillment_methods, {
+            deliveryEnabled: baseSettings.delivery?.enabled,
+          }).delivery ? (
+            <DeliveryZonesPanel
+              embedded
+              value={baseSettings.delivery}
+              onChange={(delivery) => setBaseSettings(normalizeMenuSettings({ ...baseSettings, delivery }))}
+            />
+          ) : null}
 
           <OrderPaymentTimingSetting
             value={baseSettings.order_payment_timing}
@@ -424,11 +449,6 @@ export default function MenuSettingsPage() {
             menuId={activeMenu?.id}
             catalog={translationCatalog}
             onFullMenuTranslated={applyFullMenuTranslation}
-          />
-
-          <DeliveryZonesPanel
-            value={baseSettings.delivery}
-            onChange={(delivery) => setBaseSettings(normalizeMenuSettings({ ...baseSettings, delivery }))}
           />
 
           <div className="flex flex-wrap gap-2 pt-2">

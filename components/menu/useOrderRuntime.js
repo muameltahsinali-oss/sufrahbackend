@@ -10,6 +10,10 @@ import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { useLocaleStore } from "../../store/localeStore";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { useAnalyticsTracker } from "./useAnalyticsTracker";
+import {
+  resolveGuestFulfillmentOptions,
+  normalizeApiFulfillmentType,
+} from "../../lib/menu/fulfillmentOptions";
 import { isDeliveryEnabled, buildDeliveryAddress, resolveCoverage } from "../../lib/menu/deliveryZones";
 import { getGovernorates, getNeighborhoods, resolveNeighborhood, governorateLabel, neighborhoodLabel } from "../../lib/geo/iraqLocations";
 import { computeOrderPricing, isPricingPlaceable } from "../../lib/menu/orderPricing";
@@ -223,6 +227,12 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
   const currency = useMemo(() => normalizeMenuSettings(menu?.settings).currency || "IQD", [menu?.settings]);
 
   const menuSettings = useMemo(() => normalizeMenuSettings(menu?.settings), [menu?.settings]);
+  const guestFulfillment = useMemo(
+    () => resolveGuestFulfillmentOptions({ menu, menuSettings }),
+    [menu, menuSettings],
+  );
+  const availableFulfillmentMethods = guestFulfillment.methods;
+  const showFulfillmentPicker = guestFulfillment.showPicker;
   const checkoutTheme = useMemo(
     () => resolveCheckoutTheme(menu?.settings, menu?.template),
     [menu?.settings, menu?.template],
@@ -359,7 +369,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     setDeliveryGovernorateId("");
     setDeliveryNeighborhoodId("");
     setCustomerNote("");
-    setFulfillmentType("counter_pickup");
+    setFulfillmentType(guestFulfillment.defaultApiType);
     setRequestedTime("");
     setSuccess(false);
     setWaLink("");
@@ -367,7 +377,7 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     idempotencyKeyRef.current = "";
     idempotencyPayloadFingerprintRef.current = "";
     if (!lightweight && menu?.id) clearPersistedCheckout(menu.id);
-  }, [lightweight, menu?.id]);
+  }, [guestFulfillment.defaultApiType, lightweight, menu?.id]);
 
   const dismissCheckoutSuccess = useCallback(() => {
     resetCheckoutFields();
@@ -471,6 +481,13 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
       }
     }
   }, [trackFromUrl, menu?.id, menu?.slug, lightweight, isMallOrderFlow, mallSlug]);
+
+  useEffect(() => {
+    const normalized = normalizeApiFulfillmentType(fulfillmentType, guestFulfillment);
+    if (normalized !== fulfillmentType) {
+      setFulfillmentType(normalized);
+    }
+  }, [fulfillmentType, guestFulfillment]);
 
   useEffect(() => {
     setCustomizeOpen(false);
@@ -945,6 +962,8 @@ export function useOrderRuntime({ menu, categories, lightweight = false, mallSlu
     currency,
     formatMoney,
     deliveryEnabled,
+    availableFulfillmentMethods,
+    showFulfillmentPicker,
     deliverySettings,
     deliveryCoverage,
     customerGovernorateOptions,

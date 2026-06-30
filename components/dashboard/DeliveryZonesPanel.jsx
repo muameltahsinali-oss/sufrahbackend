@@ -76,7 +76,7 @@ function PricingFields({ pricing, onChange, compact = false }) {
   );
 }
 
-export default function DeliveryZonesPanel({ value, onChange }) {
+export default function DeliveryZonesPanel({ value, onChange, embedded = false }) {
   const { t, locale } = useI18n();
   const delivery = useMemo(() => normalizeDeliverySettings(value), [value]);
   const [govSearch, setGovSearch] = useState("");
@@ -178,22 +178,33 @@ export default function DeliveryZonesPanel({ value, onChange }) {
 
   return (
     <div id="delivery" className="space-y-5 rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">{t("delivery.settings.title")}</h2>
-          <p className="mt-1 text-sm text-zinc-600">{t("delivery.settings.subtitle")}</p>
+      {!embedded ? (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500">{t("delivery.settings.title")}</h2>
+            <p className="mt-1 text-sm text-zinc-600">{t("delivery.settings.subtitle")}</p>
+          </div>
+          <label className="flex items-center gap-2 text-sm font-medium text-zinc-800">
+            <Switch
+              checked={delivery.enabled}
+              onChange={(checked) => patch({ enabled: checked })}
+              label={t("delivery.settings.enable")}
+            />
+            {t("delivery.settings.enable")}
+          </label>
         </div>
-        <label className="flex items-center gap-2 text-sm font-medium text-zinc-800">
-          <Switch
-            checked={delivery.enabled}
-            onChange={(checked) => patch({ enabled: checked })}
-            label={t("delivery.settings.enable")}
-          />
-          {t("delivery.settings.enable")}
-        </label>
-      </div>
+      ) : (
+        <div>
+          <h3 className="text-sm font-semibold text-zinc-900">{t("delivery.settings.title")}</h3>
+          <p className="mt-1 text-xs text-zinc-600">{t("delivery.settings.subtitle")}</p>
+        </div>
+      )}
 
-      {summary ? (
+      {!delivery.enabled ? (
+        <p className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-600">
+          {t("delivery.settings.disabledHint")}
+        </p>
+      ) : summary ? (
         <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-4 py-3 text-sm text-emerald-900">
           {summary.deliverAll
             ? t("delivery.settings.summaryAll", { govCount: summary.govCount, nbCount: summary.neighborhoodCount })
