@@ -18,7 +18,7 @@ import { isSmartPlaceholderImagesEnabled } from "../../lib/ai/placeholderImages.
  */
 export async function createMenuFromAiCatalog(catalog, options = {}) {
   const attachPlaceholders =
-    isSmartPlaceholderImagesEnabled() && options.attachPlaceholderImages !== false;
+    options.attachPlaceholderImages === true && isSmartPlaceholderImagesEnabled();
   const run = async () => {
     const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, {
       enabled: attachPlaceholders,
@@ -92,7 +92,7 @@ export async function createMenuFromAiCatalog(catalog, options = {}) {
  */
 export async function importAiCatalogToMenu(menuId, catalog, options = {}) {
   const attachPlaceholders =
-    isSmartPlaceholderImagesEnabled() && options.attachPlaceholderImages !== false;
+    options.attachPlaceholderImages === true && isSmartPlaceholderImagesEnabled();
   const run = async () => {
     const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, {
       enabled: attachPlaceholders,

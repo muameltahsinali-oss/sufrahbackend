@@ -3,7 +3,7 @@
  * Backend must implement these routes; see docs/admin/openapi-admin.yaml.
  */
 
-import { api } from "../../lib/api/apiClient";
+import { api, uploadForm } from "../../lib/api/apiClient";
 
 function idSeg(id) {
   return encodeURIComponent(id);
@@ -116,4 +116,12 @@ export const adminApi = {
   getLandingSections: () => api.get("/admin/landing/sections"),
 
   patchLandingSections: (body) => api.patch("/admin/landing/sections", body),
+
+  listMediaLibrary: (params = {}) => api.get(`/admin/media-library${qs(params)}`),
+
+  createMediaLibraryEntry: (formData) => uploadForm("/admin/media-library", formData),
+
+  updateMediaLibraryEntry: (id, body) => api.patch(`/admin/media-library/${idSeg(id)}`, body),
+
+  deleteMediaLibraryEntry: (id) => api.delete(`/admin/media-library/${idSeg(id)}`),
 };

@@ -50,21 +50,13 @@ import {
 } from "../../../lib/menu/translationsEditor";
 import VoiceMenuInputPanel from "../../../components/dashboard/VoiceMenuInputPanel";
 import AiCatalogReviewModal from "../../../components/dashboard/AiCatalogReviewModal";
+import { MenuImageLibraryModal } from "../../../components/dashboard/MenuImageLibraryModal";
 import {
   buildAiItemCreatePayload,
   mergeAiIdentityIntoSettings,
   normalizeAiCatalog,
   parseAiWithFallback,
 } from "../../../lib/ai/menuParseUtils";
-import {
-  backfillMenuPlaceholderImages,
-  enrichAiCatalogWithPlaceholderImages,
-} from "../../../lib/ai/attachPlaceholderImages";
-import { withPlaceholderImagesWork } from "../../../lib/ai/placeholderImagesProgress";
-import {
-  isSmartPlaceholderImagesEnabled,
-  isStockPlaceholderImage,
-} from "../../../lib/ai/placeholderImages.shared";
 import { applyItemSaleDiscount, clearItemSaleDiscount } from "../../../lib/menu/bulkPriceAdjust";
 import { downloadMenuCsv } from "../../../lib/menu/csvExport";
 import { hasItemSale, getSaleDiscountPercent, isBrokenSaleItem, hasDiscountState, isCollapsedMenuPrice, readCompareAtPrice } from "../../../lib/menu/itemPricing";
@@ -284,6 +276,12 @@ export default function ItemsTab({ embedded = false }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [translationFilter, setTranslationFilter] = useState("all");
   const [collapsedCategoryIds, setCollapsedCategoryIds] = useState(() => new Set());
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryTarget, setLibraryTarget] = useState({
+    kind: "item",
+    category: null,
+    onPicked: null,
+  });
 
   useEffect(() => {
     ensureLoaded();
@@ -301,20 +299,6 @@ export default function ItemsTab({ embedded = false }) {
     }
     setDiscountScope((current) => (current === "selected" ? "all" : current));
   }, [selectedItemIds.size]);
-
-  const placeholderBackfillRef = useRef("");
-  useEffect(() => {
-    if (!isSmartPlaceholderImagesEnabled()) return;
-    if (!activeMenu?.id || loading) return;
-    const menuKey = String(activeMenu.id);
-    if (placeholderBackfillRef.current === menuKey) return;
-    placeholderBackfillRef.current = menuKey;
-    backfillMenuPlaceholderImages(activeMenu.id, { refreshStock: true })
-      .then((count) => {
-        if (count > 0) fetchMenu();
-      })
-      .catch(() => {});
-  }, [activeMenu?.id, loading, fetchMenu]);
 
   useEffect(() => {
     hydratePlan();
@@ -875,9 +859,7 @@ export default function ItemsTab({ embedded = false }) {
       items: items.length,
       unavailable: items.filter((item) => !item.available).length,
       onSale: items.filter((item) => hasItemSale(item)).length,
-      missingImages: items.filter(
-        (item) => !String(item?.imageUrl || "").trim() || isStockPlaceholderImage(item?.imageUrl),
-      ).length,
+      missingImages: items.filter((item) => !String(item?.imageUrl || item?.image || "").trim()).length,
     }),
     [categories.length, items],
   );
@@ -1330,6 +1312,38 @@ export default function ItemsTab({ embedded = false }) {
     }
   }
 
+  function openItemLibrary(onPicked) {
+    setLibraryTarget({ kind: "item", category: null, onPicked: onPicked ?? null });
+    setLibraryOpen(true);
+  }
+
+  function openCategoryLibrary(category = null) {
+    setLibraryTarget({ kind: "category", category, onPicked: null });
+    setLibraryOpen(true);
+  }
+
+  async function handleLibraryPicked(storedRef) {
+    const target = libraryTarget;
+    if (!storedRef) return;
+    if (target.kind === "category") {
+      if (target.category?.id) {
+        await editCategoryInStore(target.category.id, target.category.name, storedRef);
+      }
+      setCategoryImageUrl(storedRef);
+    } else if (typeof target.onPicked === "function") {
+      await target.onPicked(storedRef);
+    } else {
+      setImageUrl(storedRef);
+    }
+    pushToast({ title: t("items.toast.uploaded"), message: t("mediaLibrary.picked"), variant: "success" });
+  }
+
+  async function applyLibraryImageToItem(item, storedRef) {
+    if (!activeMenu?.id) return;
+    await menuApi.updateItem(activeMenu.id, item.id, { image: storedRef });
+    await fetchMenu();
+  }
+
   async function uploadCategoryImageInline(category, file) {
     if (!file || !activeMenu?.id) return;
     try {
@@ -1349,103 +1363,82 @@ export default function ItemsTab({ embedded = false }) {
     }
   }
 
-  async function applyAiCatalogToCurrentMenu(
-    catalog,
-    { applyIdentity = true, attachPlaceholderImages = isSmartPlaceholderImagesEnabled() } = {},
-  ) {
+  async function applyAiCatalogToCurrentMenu(catalog, { applyIdentity = true } = {}) {
     if (!activeMenu?.id) return;
 
-    const placeholdersEnabled =
-      isSmartPlaceholderImagesEnabled() && attachPlaceholderImages !== false;
+    const enrichedCatalog = catalog;
+    const aiCategories = Array.isArray(enrichedCatalog?.categories) ? enrichedCatalog.categories : [];
+    if (!aiCategories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
 
-    const run = async () => {
-      const enrichedCatalog = await enrichAiCatalogWithPlaceholderImages(catalog, {
-        enabled: placeholdersEnabled,
-        trackProgress: placeholdersEnabled,
-      });
-      const aiCategories = Array.isArray(enrichedCatalog?.categories) ? enrichedCatalog.categories : [];
-      if (!aiCategories.length) throw new Error(t("ai.onboarding.err.emptyCatalog"));
+    const existingCategoryByName = new Map(
+      categories.map((cat) => [String(cat?.name || "").trim().toLowerCase(), Number(cat.id)]),
+    );
+    const existingItemByCategoryName = new Map();
+    for (const item of items) {
+      const categoryName = String(categoryById.get(item.categoryId)?.name || "").trim().toLowerCase();
+      if (!categoryName) continue;
+      const itemName = String(item?.name || "").trim().toLowerCase();
+      if (!itemName) continue;
+      if (!existingItemByCategoryName.has(categoryName)) existingItemByCategoryName.set(categoryName, new Set());
+      existingItemByCategoryName.get(categoryName).add(itemName);
+    }
 
-      const existingCategoryByName = new Map(
-        categories.map((cat) => [String(cat?.name || "").trim().toLowerCase(), Number(cat.id)]),
-      );
-      const existingItemByCategoryName = new Map();
-      for (const item of items) {
-        const categoryName = String(categoryById.get(item.categoryId)?.name || "").trim().toLowerCase();
-        if (!categoryName) continue;
-        const itemName = String(item?.name || "").trim().toLowerCase();
-        if (!itemName) continue;
-        if (!existingItemByCategoryName.has(categoryName)) existingItemByCategoryName.set(categoryName, new Set());
-        existingItemByCategoryName.get(categoryName).add(itemName);
+    let createdCategories = 0;
+    let createdItems = 0;
+    let skippedItems = 0;
+
+    for (const category of aiCategories) {
+      const categoryName = String(category?.name || "").trim();
+      if (!categoryName) continue;
+      const key = categoryName.toLowerCase();
+      let categoryId = existingCategoryByName.get(key) ?? null;
+      if (!categoryId) {
+        const createdCategoryJson = await menuApi.createCategory(activeMenu.id, { name: categoryName });
+        const createdCategory = createdCategoryJson?.data;
+        if (!createdCategory?.id) continue;
+        categoryId = Number(createdCategory.id);
+        existingCategoryByName.set(key, categoryId);
+        createdCategories += 1;
       }
 
-      let createdCategories = 0;
-      let createdItems = 0;
-      let skippedItems = 0;
-
-      for (const category of aiCategories) {
-        const categoryName = String(category?.name || "").trim();
-        if (!categoryName) continue;
-        const key = categoryName.toLowerCase();
-        let categoryId = existingCategoryByName.get(key) ?? null;
-        if (!categoryId) {
-          const createdCategoryJson = await menuApi.createCategory(activeMenu.id, { name: categoryName });
-          const createdCategory = createdCategoryJson?.data;
-          if (!createdCategory?.id) continue;
-          categoryId = Number(createdCategory.id);
-          existingCategoryByName.set(key, categoryId);
-          createdCategories += 1;
-        }
-
-        if (!existingItemByCategoryName.has(key)) {
-          existingItemByCategoryName.set(key, new Set());
-        }
-        const seenItemNames = existingItemByCategoryName.get(key);
-        const aiItems = Array.isArray(category?.items) ? category.items : [];
-        for (const item of aiItems) {
-          const itemName = String(item?.name || "").trim();
-          const itemPrice = Number(item?.price);
-          if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
-          const itemKey = itemName.toLowerCase();
-          if (seenItemNames.has(itemKey)) {
-            skippedItems += 1;
-            continue;
-          }
-          await menuApi.createItem(activeMenu.id, {
-            category_id: categoryId,
-            ...buildAiItemCreatePayload(item),
-          });
-          seenItemNames.add(itemKey);
-          createdItems += 1;
-        }
+      if (!existingItemByCategoryName.has(key)) {
+        existingItemByCategoryName.set(key, new Set());
       }
-
-      if (applyIdentity) {
-        const currentSettings =
-          activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {};
-        const mergedSettings = mergeAiIdentityIntoSettings(currentSettings, enrichedCatalog?.identity);
-        const updatedMenuJson = await menuApi.updateMenu(activeMenu.id, { settings: mergedSettings });
-        const updatedMenu = updatedMenuJson?.data && typeof updatedMenuJson.data === "object"
-          ? { ...activeMenu, ...updatedMenuJson.data, settings: updatedMenuJson.data.settings ?? mergedSettings }
-          : { ...activeMenu, settings: mergedSettings };
-        setActiveMenu(updatedMenu);
-      }
-
-      if (placeholdersEnabled) {
-        await backfillMenuPlaceholderImages(activeMenu.id, {
-          refreshStock: true,
-          trackProgress: false,
+      const seenItemNames = existingItemByCategoryName.get(key);
+      const aiItems = Array.isArray(category?.items) ? category.items : [];
+      for (const item of aiItems) {
+        const itemName = String(item?.name || "").trim();
+        const itemPrice = Number(item?.price);
+        if (!itemName || !Number.isFinite(itemPrice) || itemPrice < 0) continue;
+        const itemKey = itemName.toLowerCase();
+        if (seenItemNames.has(itemKey)) {
+          skippedItems += 1;
+          continue;
+        }
+        await menuApi.createItem(activeMenu.id, {
+          category_id: categoryId,
+          ...buildAiItemCreatePayload(item),
         });
+        seenItemNames.add(itemKey);
+        createdItems += 1;
       }
-      await fetchMenu();
-      await maybeTranslateAfterImport(createdCategories, createdItems);
+    }
 
-      return { enrichedCatalog, createdCategories, createdItems, skippedItems };
-    };
+    if (applyIdentity) {
+      const currentSettings =
+        activeMenu?.settings && typeof activeMenu.settings === "object" ? activeMenu.settings : {};
+      const mergedSettings = mergeAiIdentityIntoSettings(currentSettings, enrichedCatalog?.identity);
+      const updatedMenuJson = await menuApi.updateMenu(activeMenu.id, { settings: mergedSettings });
+      const updatedMenu = updatedMenuJson?.data && typeof updatedMenuJson.data === "object"
+        ? { ...activeMenu, ...updatedMenuJson.data, settings: updatedMenuJson.data.settings ?? mergedSettings }
+        : { ...activeMenu, settings: mergedSettings };
+      setActiveMenu(updatedMenu);
+    }
 
-    const result = placeholdersEnabled
-      ? await withPlaceholderImagesWork(run)
-      : await run();
+    await fetchMenu();
+    await maybeTranslateAfterImport(createdCategories, createdItems);
+
+    const result = { enrichedCatalog, createdCategories, createdItems, skippedItems };
 
     setVoiceModalOpen(false);
     setAiReviewOpen(false);
@@ -1465,14 +1458,6 @@ export default function ItemsTab({ embedded = false }) {
             }),
       variant: "success",
     });
-    if (Number(result?.enrichedCatalog?.placeholderImageCount) > 0) {
-      pushToast({
-        title: t("ai.review.placeholderImagesTitle"),
-        message: t("ai.review.placeholderImagesMsg", { count: result.enrichedCatalog.placeholderImageCount }),
-        variant: "default",
-        timeoutMs: 2600,
-      });
-    }
     if (result.skippedItems > 0) {
       pushToast({
         title: t("items.voice.duplicatesTitle"),
@@ -1537,40 +1522,9 @@ export default function ItemsTab({ embedded = false }) {
     try {
       await applyAiCatalogToCurrentMenu(reviewDraft, {
         applyIdentity: reviewDraft?.applyIdentity,
-        attachPlaceholderImages: reviewDraft?.attachPlaceholderImages !== false,
       });
     } finally {
       setAiReviewBusy(false);
-    }
-  }
-
-  async function backfillPlaceholderImages() {
-    if (!activeMenu?.id || bulkBusy) return;
-    setBulkBusy(true);
-    try {
-      const count = await backfillMenuPlaceholderImages(activeMenu.id, { refreshStock: true });
-      await fetchMenu();
-      if (count > 0) {
-        pushToast({
-          title: t("items.import.backfillPlaceholdersSuccessTitle"),
-          message: t("items.import.backfillPlaceholdersSuccessMsg", { count }),
-          variant: "success",
-        });
-      } else {
-        pushToast({
-          title: t("items.import.backfillPlaceholdersSuccessTitle"),
-          message: t("items.import.backfillPlaceholdersNone"),
-          variant: "default",
-        });
-      }
-    } catch (err) {
-      pushToast({
-        title: t("items.import.backfillPlaceholdersFailTitle"),
-        message: err?.message || t("dash.home.tryAgain"),
-        variant: "danger",
-      });
-    } finally {
-      setBulkBusy(false);
     }
   }
 
@@ -1605,8 +1559,6 @@ export default function ItemsTab({ embedded = false }) {
         onImportCsv={() => setImportOpen(true)}
         onExportCsv={exportCurrentMenuCsv}
         onDeleteAll={() => setDeleteAllOpen(true)}
-        onBackfillPlaceholders={isSmartPlaceholderImagesEnabled() ? backfillPlaceholderImages : null}
-        itemsMissingImages={catalogStats.missingImages}
       />
 
       <CatalogImportHeroes
@@ -1785,6 +1737,9 @@ export default function ItemsTab({ embedded = false }) {
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
+                        <Button variant="ghost" size="sm" onClick={() => openCategoryLibrary(cat)}>
+                          {t("mediaLibrary.choose")}
+                        </Button>
                         <Button variant="ghost" size="sm" onClick={() => { setCategoryId(cat.id); openAdd(); }}>
                           {t("items.addShort")}
                         </Button>
@@ -1809,6 +1764,9 @@ export default function ItemsTab({ embedded = false }) {
                         selectedItemIds={selectedItemIds}
                         onToggleSelect={toggleItemSelection}
                         formatCoverageBadge={menuLanguages.enabled.length > 1 ? formatCoverageBadge : undefined}
+                        onPickLibrary={(item) =>
+                          openItemLibrary((storedRef) => applyLibraryImageToItem(item, storedRef))
+                        }
                       />
                     ) : null}
                   </div>
@@ -1832,6 +1790,9 @@ export default function ItemsTab({ embedded = false }) {
                     selectedItemIds={selectedItemIds}
                     onToggleSelect={toggleItemSelection}
                     formatCoverageBadge={menuLanguages.enabled.length > 1 ? formatCoverageBadge : undefined}
+                    onPickLibrary={(item) =>
+                      openItemLibrary((storedRef) => applyLibraryImageToItem(item, storedRef))
+                    }
                   />
                 </div>
               ) : null}
@@ -1912,7 +1873,6 @@ export default function ItemsTab({ embedded = false }) {
           copy={{
             menuName: t("ai.review.menuName"),
             applyIdentity: t("ai.review.applyIdentity"),
-            attachPlaceholderImages: t("ai.review.attachPlaceholderImages"),
             primaryColor: t("ai.review.primaryColor"),
             secondaryColor: t("ai.review.secondaryColor"),
             accentColor: t("ai.review.accentColor"),
@@ -2055,12 +2015,17 @@ export default function ItemsTab({ embedded = false }) {
           </div>
 
           <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700 shadow-soft">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="font-semibold">{t("items.uploadTitle")}</div>
                 <div className="mt-0.5 text-xs text-zinc-600">{t("items.uploadHint")}</div>
               </div>
-              <input type="file" accept="image/*" onChange={onPickImageFile} disabled={uploadingImage || !activeMenu?.id} />
+              <div className="flex flex-wrap gap-2">
+                <input type="file" accept="image/*" onChange={onPickImageFile} disabled={uploadingImage || !activeMenu?.id} />
+                <Button type="button" variant="secondary" disabled={!activeMenu?.id} onClick={() => openItemLibrary()}>
+                  {t("mediaLibrary.choose")}
+                </Button>
+              </div>
             </div>
           </div>
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200/70 bg-white px-4 py-3">
@@ -2258,12 +2223,17 @@ export default function ItemsTab({ embedded = false }) {
             autoComplete="off"
           />
           <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700 shadow-soft">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="font-semibold">{t("cat.uploadTitle")}</div>
                 <div className="mt-0.5 text-xs text-zinc-600">{t("cat.uploadHint")}</div>
               </div>
-              <input type="file" accept="image/*" onChange={onPickCategoryImageFile} disabled={uploadingCategoryImage || !activeMenu?.id} />
+              <div className="flex flex-wrap gap-2">
+                <input type="file" accept="image/*" onChange={onPickCategoryImageFile} disabled={uploadingCategoryImage || !activeMenu?.id} />
+                <Button type="button" variant="secondary" disabled={!activeMenu?.id} onClick={() => openCategoryLibrary()}>
+                  {t("mediaLibrary.choose")}
+                </Button>
+              </div>
             </div>
           </div>
           {categoryImageUrl ? (
@@ -2339,12 +2309,28 @@ export default function ItemsTab({ embedded = false }) {
             autoComplete="off"
           />
           <div className="rounded-2xl border border-zinc-200/70 bg-white px-4 py-3 text-sm text-zinc-700 shadow-soft">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="font-semibold">{t("cat.uploadTitle")}</div>
                 <div className="mt-0.5 text-xs text-zinc-600">{t("cat.uploadHint")}</div>
               </div>
-              <input type="file" accept="image/*" onChange={onPickCategoryImageFile} disabled={uploadingCategoryImage || !activeMenu?.id} />
+              <div className="flex flex-wrap gap-2">
+                <input type="file" accept="image/*" onChange={onPickCategoryImageFile} disabled={uploadingCategoryImage || !activeMenu?.id} />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={!activeMenu?.id}
+                  onClick={() =>
+                    openCategoryLibrary(
+                      categoryEditingId
+                        ? { id: categoryEditingId, name: categoryPrimaryName || categoryEditingName }
+                        : null,
+                    )
+                  }
+                >
+                  {t("mediaLibrary.choose")}
+                </Button>
+              </div>
             </div>
           </div>
           {categoryImageUrl ? (
@@ -2435,6 +2421,14 @@ export default function ItemsTab({ embedded = false }) {
           </div>
         </div>
       </Modal>
+
+      <MenuImageLibraryModal
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        menuId={activeMenu?.id}
+        targetKind={libraryTarget.kind}
+        onSelect={handleLibraryPicked}
+      />
     </div>
   );
 }

@@ -14,6 +14,7 @@ function ItemTableRow({
   toggleAvailability,
   openEdit,
   askDelete,
+  onPickLibrary,
   selectionMode = false,
   selected = false,
   onToggleSelect,
@@ -33,7 +34,7 @@ function ItemTableRow({
         </td>
       ) : null}
       <td className="w-12 px-2 py-2 align-middle">
-        <div className="h-9 w-9 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+        <div className="relative h-9 w-9 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
           {item.image || item.imageUrl ? (
             <AssetImage
               storedRef={item.image || item.imageUrl}
@@ -45,6 +46,16 @@ function ItemTableRow({
               {initials}
             </div>
           )}
+          {!item.image && !item.imageUrl && onPickLibrary ? (
+            <button
+              type="button"
+              onClick={() => onPickLibrary(item)}
+              className="absolute inset-0 flex items-center justify-center bg-zinc-900/0 text-[9px] font-semibold text-white opacity-0 transition hover:bg-zinc-900/55 hover:opacity-100"
+              title={t("mediaLibrary.choose")}
+            >
+              {t("mediaLibrary.choose")}
+            </button>
+          ) : null}
         </div>
       </td>
       <td className="min-w-[10rem] px-2 py-2 align-middle">
@@ -95,6 +106,7 @@ export default function ItemCatalogTable({
   toggleAvailability,
   openEdit,
   askDelete,
+  onPickLibrary,
   selectionMode = false,
   selectedItemIds,
   onToggleSelect,
@@ -130,6 +142,7 @@ export default function ItemCatalogTable({
                 toggleAvailability={toggleAvailability}
                 openEdit={openEdit}
                 askDelete={askDelete}
+                onPickLibrary={onPickLibrary}
                 selectionMode={selectionMode}
                 selected={selectedItemIds?.has(item.id)}
                 onToggleSelect={onToggleSelect}

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { cn } from "../ui/cn";
-import { isSmartPlaceholderImagesEnabled } from "../../lib/ai/placeholderImages.shared";
 
 function cleanText(value) {
   return String(value || "").trim();
@@ -64,10 +63,8 @@ export default function AiCatalogReviewModal({
   onClose,
   onConfirm,
 }) {
-  const smartPlaceholdersEnabled = isSmartPlaceholderImagesEnabled();
   const [draft, setDraft] = useState(() => createDraft(catalog));
   const [applyIdentity, setApplyIdentity] = useState(true);
-  const [attachPlaceholderImages, setAttachPlaceholderImages] = useState(smartPlaceholdersEnabled);
   const identity = draft?.identity && typeof draft.identity === "object" ? draft.identity : {};
   const identitySummary = [];
   if (identity.primaryColor) identitySummary.push(`${copy.primaryColor}: ${identity.primaryColor}`);
@@ -136,7 +133,6 @@ export default function AiCatalogReviewModal({
       estimatedCount: Number(draft.estimatedCount) || 0,
       identity: draft.identity,
       applyIdentity,
-      attachPlaceholderImages,
     });
   }
 
@@ -170,18 +166,6 @@ export default function AiCatalogReviewModal({
             <span>{copy.applyIdentity}</span>
           </label>
         </div>
-
-        {smartPlaceholdersEnabled ? (
-          <label className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm text-zinc-700">
-            <input
-              type="checkbox"
-              checked={attachPlaceholderImages}
-              onChange={(event) => setAttachPlaceholderImages(event.target.checked)}
-              disabled={busy}
-            />
-            <span>{copy.attachPlaceholderImages}</span>
-          </label>
-        ) : null}
 
         {identitySummary.length > 0 ? (
           <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">

@@ -11,6 +11,21 @@ function idSeg(id) {
   return encodeURIComponent(id);
 }
 
+function qs(params) {
+  if (!params || typeof params !== "object") return "";
+  const u = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === "") continue;
+    if (Array.isArray(v)) {
+      v.forEach((item) => u.append(`${k}[]`, String(item)));
+    } else {
+      u.set(k, String(v));
+    }
+  }
+  const s = u.toString();
+  return s ? `?${s}` : "";
+}
+
 export const menuApi = {
   getMe: () => api.get("/auth/me"),
   updateMe: (data) => api.patch("/auth/me", data),
@@ -108,6 +123,11 @@ export const menuApi = {
 
   /** Landing page section visibility (no Bearer). */
   getLandingSectionsVisibility: () => publicJson("/public/landing/sections"),
+
+  /** Platform image library for menu editor picker. */
+  listMediaLibrary: (params = {}) => api.get(`/media-library${qs(params)}`),
+
+  pickLibraryImage: (menuId, body) => api.post(`/menus/${idSeg(menuId)}/library-pick`, body),
 
   /** Fetch public mall details including restaurants list. */
   getPublicMall: (slug) => publicJson(`/public/malls/${idSeg(slug)}`),
