@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
 import { FloatingInput } from "../../../components/ui/FloatingInput";
 import { Switch } from "../../../components/ui/Switch";
 import { cn } from "../../../components/ui/cn";
+import AdminDriveImportPanel from "../../../components/admin/AdminDriveImportPanel";
 
 const TABS = [
   { id: "item", labelKey: "admin.mediaLibrary.tabItems" },
@@ -184,6 +185,23 @@ export default function AdminMediaLibraryPage() {
               </Button>
             </div>
           </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <h2 className="text-sm font-semibold text-ink">{t("admin.mediaLibrary.drive.title")}</h2>
+          <p className="mt-1 text-xs text-ash">{t("admin.mediaLibrary.drive.subtitle")}</p>
+        </CardHeader>
+        <CardContent>
+          <AdminDriveImportPanel
+            defaultType={activeTab}
+            onImported={(data) => {
+              const count = data?.summary?.created_count ?? 0;
+              setSuccess(t("admin.mediaLibrary.drive.reportCreated", { count }));
+              void load();
+            }}
+          />
         </CardContent>
       </Card>
 

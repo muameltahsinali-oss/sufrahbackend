@@ -124,4 +124,6 @@ export const adminApi = {
   updateMediaLibraryEntry: (id, body) => api.patch(`/admin/media-library/${idSeg(id)}`, body),
 
   deleteMediaLibraryEntry: (id) => api.delete(`/admin/media-library/${idSeg(id)}`),
+
+  importMediaLibraryFromDrive: (formData) => uploadForm("/admin/media-library/import-drive", formData),
 };

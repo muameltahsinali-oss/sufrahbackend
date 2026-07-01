@@ -1,23 +1,30 @@
 #!/usr/bin/env node
 /**
- * One-time seed: import stock dish images from placeholderImages.shared.js into the platform media library.
+ * Seed platform media library from verified STOCK_IMAGES URLs.
  *
  * Usage:
  *   API_URL=https://api.example.com/api ADMIN_TOKEN=<platform_admin_bearer> node scripts/seed-media-library.mjs
  *
  * Options (env):
- *   SEED_LIMIT=60        — max entries to upload (default 60)
- *   SEED_DRY_RUN=1       — list candidates only, no uploads
- *   SEED_SKIP_EXISTING=1 — skip when label_en already exists (default on)
+ *   SEED_LIMIT=60           — max dish (item) entries (default 60)
+ *   SEED_CATEGORY_LIMIT=8   — max category covers (default 8)
+ *   SEED_ICON_LIMIT=8       — max icon entries (default 8)
+ *   SEED_DRY_RUN=1          — list candidates only, no uploads
+ *   SEED_SKIP_EXISTING=1    — skip when label_en already exists (default on)
  */
 
 import { STOCK_IMAGES } from "../lib/ai/placeholderImages.shared.js";
 
 const base = String(process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 const token = process.env.ADMIN_TOKEN || process.env.STAGING_ADMIN_TOKEN || "";
-const limit = Math.max(1, Number(process.env.SEED_LIMIT || 60) || 60);
+const itemLimit = Math.max(1, Number(process.env.SEED_LIMIT || 60) || 60);
+const categoryLimit = Math.max(0, Number(process.env.SEED_CATEGORY_LIMIT || 8) || 8);
+const iconLimit = Math.max(0, Number(process.env.SEED_ICON_LIMIT || 8) || 8);
 const dryRun = ["1", "true", "yes"].includes(String(process.env.SEED_DRY_RUN || "").toLowerCase());
 const skipExisting = !["0", "false", "no"].includes(String(process.env.SEED_SKIP_EXISTING ?? "1").toLowerCase());
+
+const CATEGORY_KEYS = ["burger", "pizza", "coffee", "juiceGlass", "dessert", "salad", "shawarma", "grill"];
+const ICON_KEYS = ["fries", "cola", "tea", "iceCreamCup", "fruitPlate", "pasta", "rice", "smoothieBanana"];
 
 function humanizeKey(key) {
   return String(key)
@@ -50,24 +57,24 @@ async function downloadImage(url) {
   return { buffer, contentType };
 }
 
-async function uploadEntry({ key, url }) {
+async function uploadEntry({ key, url, type, groupKey }) {
   const labelEn = humanizeKey(key);
   const labelAr = labelEn;
   const tags = tagsFromKey(key);
 
   if (dryRun) {
-    console.log(`[dry-run] would upload: ${key} → ${labelEn}`);
+    console.log(`[dry-run] would upload (${type}): ${key} → ${labelEn}`);
     return { skipped: false, dryRun: true };
   }
 
   const { buffer, contentType } = await downloadImage(url);
   const ext = contentType.includes("webp") ? "webp" : contentType.includes("png") ? "png" : "jpg";
   const form = new FormData();
-  form.append("type", "item");
+  form.append("type", type);
   form.append("label_en", labelEn);
   form.append("label_ar", labelAr);
   form.append("tags", JSON.stringify(tags));
-  form.append("group_key", tags[0] || "stock");
+  form.append("group_key", groupKey || tags[0] || "stock");
   form.append("is_active", "1");
   form.append("file", new Blob([buffer], { type: contentType }), `${key}.${ext}`);
 
@@ -83,6 +90,36 @@ async function uploadEntry({ key, url }) {
   return { skipped: false, id: json?.data?.id };
 }
 
+function buildCandidates() {
+  const allEntries = Object.entries(STOCK_IMAGES);
+  const items = allEntries.slice(0, itemLimit).map(([key, url]) => ({
+    key,
+    url,
+    type: "item",
+    groupKey: tagsFromKey(key)[0] || "stock",
+  }));
+
+  const categories = CATEGORY_KEYS.filter((key) => STOCK_IMAGES[key])
+    .slice(0, categoryLimit)
+    .map((key) => ({
+      key,
+      url: STOCK_IMAGES[key],
+      type: "category",
+      groupKey: "categories",
+    }));
+
+  const icons = ICON_KEYS.filter((key) => STOCK_IMAGES[key])
+    .slice(0, iconLimit)
+    .map((key) => ({
+      key,
+      url: STOCK_IMAGES[key],
+      type: "icon",
+      groupKey: "icons",
+    }));
+
+  return [...items, ...categories, ...icons];
+}
+
 async function main() {
   if (!base) {
     console.error("Set API_URL (e.g. https://api.example.com/api)");
@@ -93,39 +130,45 @@ async function main() {
     process.exit(1);
   }
 
-  const candidates = Object.entries(STOCK_IMAGES).slice(0, limit);
-  console.log(`Seed media library → ${base} (${candidates.length} candidates, dryRun=${dryRun})`);
+  const candidates = buildCandidates();
+  console.log(
+    `Seed media library → ${base} (${candidates.length} candidates: items≤${itemLimit}, categories≤${categoryLimit}, icons≤${iconLimit}, dryRun=${dryRun})`,
+  );
 
-  let existingLabels = new Set();
+  const existingByType = { item: new Set(), category: new Set(), icon: new Set() };
   if (skipExisting && !dryRun) {
-    const listed = await apiGet("/admin/media-library?type=item");
-    const rows = Array.isArray(listed?.data) ? listed.data : [];
-    existingLabels = new Set(rows.map((row) => String(row.label_en || "").trim().toLowerCase()).filter(Boolean));
-    console.log(`Existing item library entries: ${existingLabels.size}`);
+    for (const type of ["item", "category", "icon"]) {
+      const listed = await apiGet(`/admin/media-library?type=${type}`);
+      const rows = Array.isArray(listed?.data) ? listed.data : [];
+      existingByType[type] = new Set(
+        rows.map((row) => String(row.label_en || "").trim().toLowerCase()).filter(Boolean),
+      );
+      console.log(`Existing ${type} library entries: ${existingByType[type].size}`);
+    }
   }
 
   let uploaded = 0;
   let skipped = 0;
   let failed = 0;
 
-  for (const [key, url] of candidates) {
-    const labelEn = humanizeKey(key).toLowerCase();
-    if (skipExisting && existingLabels.has(labelEn)) {
+  for (const candidate of candidates) {
+    const labelEn = humanizeKey(candidate.key).toLowerCase();
+    if (skipExisting && existingByType[candidate.type]?.has(labelEn)) {
       skipped += 1;
-      console.log(`skip (exists): ${key}`);
+      console.log(`skip (exists): [${candidate.type}] ${candidate.key}`);
       continue;
     }
     try {
-      const result = await uploadEntry({ key, url });
+      const result = await uploadEntry(candidate);
       if (result.dryRun) uploaded += 1;
       else if (result.id) {
         uploaded += 1;
-        existingLabels.add(labelEn);
-        console.log(`ok: ${key} (#${result.id})`);
+        existingByType[candidate.type]?.add(labelEn);
+        console.log(`ok [${candidate.type}]: ${candidate.key} (#${result.id})`);
       }
     } catch (err) {
       failed += 1;
-      console.error(`fail: ${key} — ${err.message}`);
+      console.error(`fail [${candidate.type}]: ${candidate.key} — ${err.message}`);
     }
   }
 
