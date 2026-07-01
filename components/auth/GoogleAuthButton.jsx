@@ -1,7 +1,7 @@
 "use client";
 
-import { GoogleLogin } from "@react-oauth/google";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { GoogleLogin, useGoogleOAuth } from "@react-oauth/google";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "../../lib/api";
 import { ApiError } from "../../lib/api/errors";
@@ -21,32 +21,69 @@ function GoogleGlyph() {
   );
 }
 
-export default function GoogleAuthButton({ nextPath, onError, disabled = false }) {
+function GoogleAuthButtonInner({ nextPath, onError, disabled = false }) {
   const router = useRouter();
   const { t } = useI18n();
+  const { scriptLoadedSuccessfully } = useGoogleOAuth();
   const setFromApiUser = useUserPlanStore((s) => s.setFromApiUser);
   const setAuthOnboardingCompletedFor = useDashboardUxStore((s) => s.setAuthOnboardingCompletedFor);
-  const [loading, setLoading] = useState(false);
   const containerRef = useRef(null);
-  const googleHostRef = useRef(null);
-  const [buttonWidth, setButtonWidth] = useState(0);
-
-  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+  const [loading, setLoading] = useState(false);
+  const [buttonWidth, setButtonWidth] = useState(320);
+  const [buttonReady, setButtonReady] = useState(false);
 
   useEffect(() => {
     const node = containerRef.current;
     if (!node) return undefined;
 
+    let frame = 0;
     const syncWidth = () => {
-      const width = Math.floor(node.getBoundingClientRect().width);
-      setButtonWidth(Math.max(width, 280));
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const width = Math.floor(node.getBoundingClientRect().width);
+        if (width <= 0) return;
+        const next = Math.max(width, 280);
+        setButtonWidth((prev) => (prev === 0 || Math.abs(prev - next) > 8 ? next : prev));
+      });
     };
 
     syncWidth();
     const observer = new ResizeObserver(syncWidth);
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.cancelAnimationFrame(frame);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!scriptLoadedSuccessfully) {
+      setButtonReady(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    let attempts = 0;
+
+    const waitForRenderedButton = () => {
+      if (cancelled) return;
+      attempts += 1;
+      const host = containerRef.current?.querySelector("[data-google-button-host]");
+      const rendered = host?.querySelector('[role="button"], iframe');
+      if (rendered) {
+        setButtonReady(true);
+        return;
+      }
+      if (attempts < 40) {
+        window.setTimeout(waitForRenderedButton, 50);
+      }
+    };
+
+    waitForRenderedButton();
+    return () => {
+      cancelled = true;
+    };
+  }, [scriptLoadedSuccessfully, buttonWidth]);
 
   async function handleSuccess(credentialResponse) {
     const idToken = credentialResponse?.credential;
@@ -82,59 +119,53 @@ export default function GoogleAuthButton({ nextPath, onError, disabled = false }
     }
   }
 
-  const triggerGoogleSignIn = useCallback(() => {
-    if (loading || disabled || buttonWidth <= 0) return;
-
-    const host = googleHostRef.current;
-    if (!host) return;
-
-    const roleButton = host.querySelector('[role="button"]');
-    if (roleButton instanceof HTMLElement) {
-      roleButton.click();
-      return;
-    }
-
-    const iframe = host.querySelector("iframe");
-    if (iframe instanceof HTMLElement) {
-      iframe.parentElement?.click();
-    }
-  }, [buttonWidth, disabled, loading]);
-
-  if (!clientId) {
-    return null;
-  }
+  const interactive = scriptLoadedSuccessfully && buttonReady && !loading && !disabled;
+  const label = loading
+    ? t("auth.google.signingIn")
+    : !scriptLoadedSuccessfully || !buttonReady
+      ? t("auth.google.preparing")
+      : t("auth.google.continue");
 
   return (
-    <div ref={containerRef} className="w-full space-y-2">
-      <button
-        type="button"
-        onClick={triggerGoogleSignIn}
-        disabled={loading || disabled || buttonWidth <= 0}
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white text-sm font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:pointer-events-none disabled:opacity-60"
-      >
-        <GoogleGlyph />
-        <span>{loading ? t("auth.google.signingIn") : t("auth.google.continue")}</span>
-      </button>
-
-      {/* GIS requires a numeric pixel width; keep the real button in DOM but off-screen. */}
+    <div ref={containerRef} className="relative h-12 w-full">
       <div
-        ref={googleHostRef}
-        className="fixed left-[-9999px] top-0 h-12 overflow-hidden opacity-0"
+        data-google-button-host=""
+        className={`absolute inset-0 z-20 overflow-hidden rounded-xl transition-opacity duration-200 ${
+          interactive ? "opacity-[0.001]" : "pointer-events-none opacity-0"
+        }`}
         aria-hidden="true"
       >
-        {buttonWidth > 0 ? (
-          <GoogleLogin
-            onSuccess={handleSuccess}
-            onError={() => onError?.(t("auth.google.fail"))}
-            useOneTap={false}
-            theme="outline"
-            size="large"
-            width={buttonWidth}
-            text="continue_with"
-            shape="rectangular"
-          />
-        ) : null}
+        <GoogleLogin
+          onSuccess={handleSuccess}
+          onError={() => onError?.(t("auth.google.fail"))}
+          useOneTap={false}
+          theme="outline"
+          size="large"
+          width={buttonWidth}
+          text="continue_with"
+          shape="rectangular"
+          containerProps={{
+            className: "flex h-full w-full items-center justify-center [&>div]:!w-full",
+            style: { height: "100%", width: "100%" },
+          }}
+        />
+      </div>
+
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white text-sm font-semibold text-zinc-800 shadow-sm transition ${
+          interactive ? "" : "opacity-70"
+        } ${loading ? "opacity-60" : ""}`}
+      >
+        <GoogleGlyph />
+        <span>{label}</span>
       </div>
     </div>
   );
+}
+
+export default function GoogleAuthButton(props) {
+  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+  if (!clientId) return null;
+  return <GoogleAuthButtonInner {...props} />;
 }
