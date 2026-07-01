@@ -69,8 +69,8 @@ function PartnerLogo({ name, logoUrl, isActive, index }) {
     return (
       <div
         className={cn(
-          "flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border bg-mist/50 p-1.5 transition",
-          isActive ? "border-brand/20 shadow-sm" : "border-black/5",
+          "flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border bg-white p-1.5",
+          isActive ? "border-brand/25" : "border-black/8",
         )}
       >
         <img
@@ -86,8 +86,8 @@ function PartnerLogo({ name, logoUrl, isActive, index }) {
   return (
     <div
       className={cn(
-        "flex h-14 w-14 shrink-0 items-center justify-center rounded-xl text-sm font-bold transition",
-        isActive ? "bg-brand text-white shadow-sm" : "bg-brand/10 text-brand",
+        "flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-xs font-bold",
+        isActive ? "bg-brand text-white" : "bg-mist text-brand",
       )}
     >
       {partnerInitials(name) || String(index + 1).padStart(2, "0")}
@@ -111,17 +111,15 @@ function MenuPhonePreviewInner({ slug, name, isAr }) {
   }, [slug]);
 
   return (
-    <div className="relative mx-auto w-full max-w-[280px] sm:max-w-[300px] lg:max-w-[300px]">
-      <div className="absolute -inset-4 rounded-[2.5rem] bg-gradient-to-br from-brand/10 via-transparent to-brand/5 blur-2xl" aria-hidden />
+    <div className="mx-auto w-full max-w-[280px] sm:max-w-[300px] lg:max-w-[300px]">
+      <div className="mx-auto aspect-[9/18.5] w-full rounded-[2rem] border-[4px] border-zinc-800 bg-zinc-900 p-[0.3rem] shadow-[0_12px_40px_rgba(17,19,21,0.12)]">
+        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[1.65rem] bg-white">
+          <div className="absolute left-1/2 top-2 z-20 h-2.5 w-14 -translate-x-1/2 rounded-full bg-zinc-900" aria-hidden />
 
-      <div className="relative mx-auto aspect-[9/18.5] w-full rounded-[2.25rem] border-[5px] border-zinc-900 bg-zinc-950 p-[0.35rem] shadow-[0_20px_50px_rgba(17,19,21,0.18)]">
-        <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[1.9rem] bg-white">
-          <div className="absolute left-1/2 top-2 z-20 h-3 w-16 -translate-x-1/2 rounded-full bg-zinc-950" aria-hidden />
-
-          <div className="flex items-center justify-between border-b border-black/5 bg-mist/30 px-4 pb-2 pt-7">
-            <span className="truncate text-[10px] font-semibold text-ink">{name}</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide text-emerald-600">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500 motion-reduce:animate-none" />
+          <div className="flex items-center justify-between border-b border-black/5 bg-mist/40 px-3.5 pb-2 pt-6">
+            <span className="truncate text-[10px] font-medium text-ink">{name}</span>
+            <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Live
             </span>
           </div>
@@ -133,7 +131,7 @@ function MenuPhonePreviewInner({ slug, name, isAr }) {
                 loaded ? "pointer-events-none opacity-0" : "opacity-100",
               )}
             >
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand/20 border-t-brand motion-reduce:animate-none" />
+              <div className="h-7 w-7 animate-spin rounded-full border-2 border-black/10 border-t-brand motion-reduce:animate-none" />
               <p className="text-[10px] text-ash">{isAr ? "جاري التحميل…" : "Loading…"}</p>
             </div>
 
@@ -152,8 +150,8 @@ function MenuPhonePreviewInner({ slug, name, isAr }) {
             ) : null}
           </div>
 
-          <div className="flex items-center justify-center border-t border-black/5 bg-mist/20 py-1.5">
-            <div className="h-1 w-10 rounded-full bg-zinc-300" aria-hidden />
+          <div className="flex items-center justify-center border-t border-black/5 bg-mist/30 py-1.5">
+            <div className="h-1 w-9 rounded-full bg-zinc-300" aria-hidden />
           </div>
         </div>
       </div>
@@ -189,42 +187,37 @@ export function ShowcaseMenusSection({ partners = [], loading = false }) {
   return (
     <section
       id="showcase"
-      className="relative scroll-mt-24 overflow-hidden border-t border-black/5 bg-gradient-to-b from-mist/50 via-white to-mist/30 px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
+      className="scroll-mt-24 border-t border-black/5 bg-white px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
       dir={dir}
     >
-      <div className="pointer-events-none absolute -end-24 top-10 h-64 w-64 rounded-full bg-brand/5 blur-3xl" aria-hidden />
-      <div className="pointer-events-none absolute -start-16 bottom-0 h-48 w-48 rounded-full bg-brand/8 blur-3xl" aria-hidden />
-
-      <div className="relative mx-auto max-w-6xl">
+      <div className="mx-auto max-w-6xl">
         <div className="mx-auto max-w-2xl text-center lg:mx-0 lg:text-start">
-          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand">
-            <span className="h-1 w-6 rounded-full bg-brand" aria-hidden />
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
             {t("landing.showcase.livePreview")}
           </p>
-          <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+          <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
             {t("landing.showcase.title")}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-ash sm:text-[15px]">{t("landing.showcase.sub")}</p>
-          <p className="mt-2 text-xs font-medium text-ash/80">{t("landing.showcase.curatedNote")}</p>
-          <div className="mx-auto mt-4 h-1 w-20 rounded-full bg-brand/80 lg:mx-0" aria-hidden />
+          <p className="mt-2 text-xs text-ash/80">{t("landing.showcase.curatedNote")}</p>
         </div>
 
         {loading ? (
-          <div className="mt-10 rounded-3xl border border-black/5 bg-white/70 p-6 shadow-soft lg:p-8">
-            <div className="grid gap-6 lg:grid-cols-[minmax(280px,1fr)_minmax(300px,420px)] lg:items-center lg:gap-8">
+          <div className="mt-10 rounded-2xl border border-black/6 bg-paper p-6 lg:p-8">
+            <div className="grid gap-6 lg:grid-cols-[minmax(280px,1fr)_minmax(300px,420px)] lg:items-center lg:gap-10">
               <div className="flex gap-3 overflow-hidden lg:flex-col lg:space-y-3">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-20 min-w-[85%] shrink-0 animate-pulse rounded-2xl border border-black/5 bg-mist/30 lg:min-w-0" />
+                  <div key={i} className="h-[4.5rem] min-w-[85%] shrink-0 animate-pulse rounded-xl border border-black/5 bg-mist/40 lg:min-w-0" />
                 ))}
               </div>
-              <div className="mx-auto aspect-[9/18.5] w-full max-w-[300px] animate-pulse rounded-[2.25rem] border border-black/5 bg-mist/30" />
+              <div className="mx-auto aspect-[9/18.5] w-full max-w-[300px] animate-pulse rounded-[2rem] border border-black/5 bg-mist/40" />
             </div>
           </div>
         ) : hasAny ? (
-          <div className="mt-10 rounded-3xl border border-black/5 bg-white/70 p-5 shadow-soft sm:p-6 lg:p-8">
-            <div className="grid gap-8 lg:grid-cols-[minmax(280px,1fr)_minmax(300px,420px)] lg:items-center lg:gap-8">
+          <div className="mt-10 rounded-2xl border border-black/6 bg-paper p-5 sm:p-6 lg:p-8">
+            <div className="grid gap-8 lg:grid-cols-[minmax(280px,1fr)_minmax(300px,420px)] lg:items-center lg:gap-10">
               <div
-                className="-mx-1 flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:flex-col lg:gap-3 lg:overflow-visible lg:pb-0"
+                className="-mx-1 flex gap-2.5 overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:flex-col lg:gap-2.5 lg:overflow-visible lg:pb-0"
                 role="tablist"
                 aria-label={t("landing.showcase.selectMenu")}
               >
@@ -240,29 +233,29 @@ export function ShowcaseMenusSection({ partners = [], loading = false }) {
                       onMouseEnter={() => handleCardHover(m.slug)}
                       onFocus={() => handleCardHover(m.slug)}
                       className={cn(
-                        "group relative flex min-w-[85%] shrink-0 snap-center items-center gap-4 rounded-2xl border p-4 text-start transition-all duration-200 sm:min-w-[72%] lg:min-w-0 lg:w-full",
+                        "group relative flex min-w-[85%] shrink-0 snap-center items-center gap-3.5 rounded-xl border p-3.5 text-start transition-colors duration-150 sm:min-w-[72%] lg:min-w-0 lg:w-full",
                         isActive
-                          ? "border-brand/40 bg-white shadow-[0_8px_30px_rgba(220,37,33,0.08)] ring-1 ring-brand/15 lg:scale-[1.01]"
-                          : "border-black/8 bg-white/90 hover:border-brand/25 hover:bg-white hover:shadow-soft",
+                          ? "border-brand/30 bg-white"
+                          : "border-black/8 bg-white hover:border-black/12 hover:bg-white",
                       )}
                     >
                       {isActive ? (
-                        <span className="absolute inset-y-3 start-0 w-1 rounded-full bg-brand" aria-hidden />
+                        <span className="absolute inset-y-3 start-0 hidden w-0.5 rounded-full bg-brand lg:block" aria-hidden />
                       ) : null}
 
                       <PartnerLogo name={m.name} logoUrl={m.logoUrl} isActive={isActive} index={i} />
 
                       <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-base font-semibold text-ink">{m.name}</h3>
-                        <p className={cn("mt-0.5 text-xs transition", isActive ? "text-brand" : "text-ash")}>
+                        <h3 className="truncate text-[15px] font-semibold text-ink">{m.name}</h3>
+                        <p className={cn("mt-0.5 text-xs", isActive ? "text-brand" : "text-ash")}>
                           {isActive ? t("landing.showcase.livePreview") : t("landing.showcase.open")}
                         </p>
                       </div>
 
                       <ArrowIcon
                         className={cn(
-                          "h-5 w-5 shrink-0 transition",
-                          isActive ? "text-brand" : "text-ash/50 group-hover:text-brand",
+                          "h-4 w-4 shrink-0 text-ash/40 transition-colors group-hover:text-brand",
+                          isActive && "text-brand",
                           "rtl:rotate-180",
                         )}
                       />
@@ -275,27 +268,23 @@ export function ShowcaseMenusSection({ partners = [], loading = false }) {
                     href={`/${activeMenu.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hidden min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-sm font-semibold text-brand transition hover:gap-3 hover:text-brand/80 lg:inline-flex"
+                    className="hidden min-w-0 items-center gap-1.5 rounded-lg px-1 py-2 text-sm font-medium text-brand transition-colors hover:text-brand/80 lg:inline-flex"
                   >
                     <span>{t("landing.showcase.viewFull")}</span>
-                    <ExternalIcon className="h-4 w-4" />
+                    <ExternalIcon className="h-3.5 w-3.5" />
                   </Link>
                 ) : null}
               </div>
 
-              <div className="relative flex flex-col items-center">
+              <div className="flex flex-col items-center">
                 {activeMenu ? (
                   <>
-                    <div
-                      className="pointer-events-none absolute -start-6 top-1/2 hidden h-px w-12 -translate-y-1/2 bg-gradient-to-r from-brand/40 to-transparent lg:block rtl:bg-gradient-to-l rtl:from-brand/40 rtl:to-transparent"
-                      aria-hidden
-                    />
                     <MenuPhonePreview slug={activeMenu.slug} name={activeMenu.name} isAr={isAr} />
                     <Link
                       href={`/${activeMenu.slug}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-6 inline-flex w-full max-w-[300px] items-center justify-center gap-2 rounded-full border border-brand/25 bg-brand px-5 py-3 text-sm font-semibold text-white shadow-md shadow-brand/20 transition hover:-translate-y-0.5 hover:bg-brand/90 hover:shadow-lg sm:w-auto"
+                      className="mt-5 inline-flex w-full max-w-[300px] items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand/90 sm:w-auto"
                     >
                       <span>{t("landing.showcase.open")}</span>
                       <ArrowIcon className="h-4 w-4 rtl:rotate-180" />
@@ -304,10 +293,10 @@ export function ShowcaseMenusSection({ partners = [], loading = false }) {
                       href={`/${activeMenu.slug}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand transition hover:gap-3 hover:text-brand/80 lg:hidden"
+                      className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-brand transition-colors hover:text-brand/80 lg:hidden"
                     >
                       <span>{t("landing.showcase.viewFull")}</span>
-                      <ExternalIcon className="h-4 w-4" />
+                      <ExternalIcon className="h-3.5 w-3.5" />
                     </Link>
                   </>
                 ) : null}
