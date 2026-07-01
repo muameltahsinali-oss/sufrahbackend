@@ -109,4 +109,7 @@ export const adminApi = {
   deleteShowcaseMenu: (id) => api.delete(`/admin/showcase/menus/${idSeg(id)}`),
 
   reorderShowcaseMenus: (body) => api.post("/admin/showcase/menus/reorder", body),
+
+  searchShowcaseMenuOptions: (q, limit = 8) =>
+    api.get(`/admin/showcase/menu-options${qs({ q, limit })}`),
 };
