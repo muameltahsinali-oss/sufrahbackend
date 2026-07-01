@@ -627,11 +627,12 @@ function SolutionResponseItem({ problemLabel, solutionLabel, isAr }) {
   );
 }
 
-export function LandingPage() {
+export function LandingPage({ initialSectionVisibility = null }) {
   const { locale, dir, isAr } = useI18n();
   const { partners, loading: partnersLoading } = useLandingPartners();
   const { partners: showcasePartners, loading: showcaseLoading } = useShowcasePartners();
-  const { visibility: sectionVisibility, isVisible } = useLandingSections();
+  const { visibility: sectionVisibility, ready: sectionsReady, isVisible } =
+    useLandingSections(initialSectionVisibility);
   const currencyLocale = locale === "ar" ? "ar" : "en";
   const year = new Date().getFullYear();
   const [activeStepId, setActiveStepId] = useState("1");
@@ -640,8 +641,11 @@ export function LandingPage() {
   const heroImageRef = useRef(null);
   const L = (v) => (typeof v === "string" ? v : v?.[locale] ?? v?.en ?? "");
   const landingPricingPlans = useMemo(() => getPlanCatalog(), []);
+  const sectionsVisibilityKey = useMemo(() => JSON.stringify(sectionVisibility), [sectionVisibility]);
 
   useLayoutEffect(() => {
+    if (!sectionsReady) return;
+
     registerLandingGsap();
     const root = rootRef.current;
     if (!root) return;
@@ -777,7 +781,23 @@ export function LandingPage() {
       hoverCleanup.forEach((dispose) => dispose());
       ctx.revert();
     };
-  }, []);
+  }, [sectionsReady, sectionsVisibilityKey]);
+
+  if (!sectionsReady) {
+    return (
+      <div className="min-h-dvh bg-paper text-ink antialiased" dir={dir}>
+        <LandingNav sectionVisibility={sectionVisibility} />
+        <main className="relative">
+          <div className="mx-auto max-w-6xl animate-pulse px-4 py-16 sm:px-6 lg:px-8">
+            <div className="h-8 w-48 rounded-lg bg-mist/60" />
+            <div className="mt-6 h-12 max-w-xl rounded-lg bg-mist/50" />
+            <div className="mt-4 h-24 max-w-2xl rounded-lg bg-mist/40" />
+          </div>
+        </main>
+        <LandingFooter year={year} />
+      </div>
+    );
+  }
 
   return (
     <div ref={rootRef} className="min-h-dvh bg-paper text-ink antialiased" dir={dir}>
@@ -806,7 +826,7 @@ export function LandingPage() {
               <Link href="/auth/register" className={cn(landingCtaPrimary)} data-hover="button">
                 {isAr ? "ابدأ الآن" : "Get started"}
               </Link>
-              <a href="#features" className={cn(landingCtaSecondary)} data-hover="button">
+              <a href={isVisible("features") ? "#features" : "#how-it-works"} className={cn(landingCtaSecondary)} data-hover="button">
                 {isAr ? "استكشف المميزات" : "Explore features"}
               </a>
             </div>
