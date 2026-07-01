@@ -9,8 +9,14 @@ import { useI18n } from "../../lib/i18n/useI18n";
 import { isAuthenticated } from "../../lib/auth";
 import { cn } from "../ui/cn";
 import { landingCtaPrimarySm, landingCtaSecondary } from "./ctaStyles";
+import { isLandingSectionVisible } from "../../lib/landing/landingSections";
 
-export function LandingNav({ className }) {
+/**
+ * @param {object} props
+ * @param {string} [props.className]
+ * @param {Record<string, boolean> | null | undefined} [props.sectionVisibility]
+ */
+export function LandingNav({ className, sectionVisibility = null }) {
   const pathname = usePathname();
   const { isAr } = useI18n();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -36,11 +42,19 @@ export function LandingNav({ className }) {
   };
 
   const navLinks = [
-    { href: getLinkHref("#features"), label: isAr ? "المميزات" : "Features" },
-    { href: getLinkHref("#how-it-works"), label: isAr ? "كيف تعمل" : "How It Works" },
-    { href: getLinkHref("#showcase"), label: isAr ? "قوائم حية" : "Live Menus" },
-    { href: "/pricing", label: isAr ? "الأسعار" : "Pricing" },
-  ];
+    isLandingSectionVisible(sectionVisibility, "features")
+      ? { href: getLinkHref("#features"), label: isAr ? "المميزات" : "Features" }
+      : null,
+    isLandingSectionVisible(sectionVisibility, "how_it_works")
+      ? { href: getLinkHref("#how-it-works"), label: isAr ? "كيف تعمل" : "How It Works" }
+      : null,
+    isLandingSectionVisible(sectionVisibility, "showcase")
+      ? { href: getLinkHref("#showcase"), label: isAr ? "قوائم حية" : "Live Menus" }
+      : null,
+    isLandingSectionVisible(sectionVisibility, "pricing")
+      ? { href: "/pricing", label: isAr ? "الأسعار" : "Pricing" }
+      : null,
+  ].filter(Boolean);
 
   return (
     <header

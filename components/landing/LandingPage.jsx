@@ -11,6 +11,7 @@ import { LandingWhatsAppButton } from "./LandingWhatsAppButton";
 import { RestaurantsSection } from "./RestaurantsSection";
 import { ShowcaseMenusSection } from "./ShowcaseMenusSection";
 import { useLandingPartners } from "../../lib/landing/useLandingPartners";
+import { useLandingSections } from "../../lib/landing/useLandingSections";
 import { useShowcasePartners } from "../../lib/landing/useShowcasePartners";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
@@ -630,6 +631,7 @@ export function LandingPage() {
   const { locale, dir, isAr } = useI18n();
   const { partners, loading: partnersLoading } = useLandingPartners();
   const { partners: showcasePartners, loading: showcaseLoading } = useShowcasePartners();
+  const { visibility: sectionVisibility, isVisible } = useLandingSections();
   const currencyLocale = locale === "ar" ? "ar" : "en";
   const year = new Date().getFullYear();
   const [activeStepId, setActiveStepId] = useState("1");
@@ -779,9 +781,10 @@ export function LandingPage() {
 
   return (
     <div ref={rootRef} className="min-h-dvh bg-paper text-ink antialiased" dir={dir}>
-      <LandingNav />
+      <LandingNav sectionVisibility={sectionVisibility} />
 
       <main className="relative">
+        {isVisible("hero") ? (
         <section id="hero" className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-center lg:gap-16 lg:px-8 lg:min-h-[calc(100vh-5rem)]">
           <div ref={heroCopyRef}>
             <div
@@ -824,7 +827,9 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+        ) : null}
 
+        {isVisible("problem") ? (
         <section id="problem" className="border-t border-black/5 bg-mist/40">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
             <div className="relative grid gap-8 lg:grid-cols-2 lg:gap-10">
@@ -907,15 +912,23 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+        ) : null}
 
+        {isVisible("before_after") ? (
         <div>
           <BeforeAfterSection />
         </div>
+        ) : null}
 
+        {isVisible("showcase") ? (
         <ShowcaseMenusSection partners={showcasePartners} loading={showcaseLoading} />
+        ) : null}
 
+        {isVisible("restaurants") ? (
         <RestaurantsSection partners={partners} loading={partnersLoading} />
+        ) : null}
 
+        {isVisible("how_it_works") ? (
         <section id="how-it-works" className="border-t border-black/5 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:translate-y-1">
             <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl" data-reveal>
@@ -947,7 +960,9 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+        ) : null}
 
+        {isVisible("features") ? (
         <section id="features" className="border-t border-brand/15 bg-gradient-to-b from-paper via-white to-paper">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
             <div className="max-w-2xl">
@@ -1003,9 +1018,13 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+        ) : null}
 
+        {isVisible("smart_import") ? (
         <LandingProductDemo />
+        ) : null}
 
+        {isVisible("pricing") ? (
         <section id="pricing" className="border-t border-brand/15 bg-gradient-to-b from-paper to-white">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
             <div className="max-w-2xl">
@@ -1082,7 +1101,9 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+        ) : null}
 
+        {isVisible("final_cta") ? (
         <section className="border-t border-black/5 bg-gradient-to-b from-white to-paper">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
             <div className="rounded-2xl border border-black/5 bg-white px-6 py-14 text-center shadow-[0_30px_80px_rgba(0,0,0,0.06)] sm:px-10">
@@ -1106,10 +1127,11 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+        ) : null}
       </main>
 
       <LandingFooter year={year} />
-      <LandingWhatsAppButton />
+      {isVisible("whatsapp") ? <LandingWhatsAppButton /> : null}
     </div>
   );
 }

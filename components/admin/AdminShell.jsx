@@ -55,6 +55,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin/reports", key: "admin.nav.reports" },
       { href: "/admin/showcase", key: "admin.nav.showcase" },
+      { href: "/admin/landing", key: "admin.nav.landing" },
       { href: "/admin/announcements", key: "admin.nav.announcements" },
       { href: "/admin/settings", key: "admin.nav.settings" },
     ],

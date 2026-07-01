@@ -112,4 +112,8 @@ export const adminApi = {
 
   searchShowcaseMenuOptions: (q, limit = 8) =>
     api.get(`/admin/showcase/menu-options${qs({ q, limit })}`),
+
+  getLandingSections: () => api.get("/admin/landing/sections"),
+
+  patchLandingSections: (body) => api.patch("/admin/landing/sections", body),
 };

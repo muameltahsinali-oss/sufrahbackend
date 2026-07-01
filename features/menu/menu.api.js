@@ -106,6 +106,9 @@ export const menuApi = {
   getCuratedShowcaseMenus: (limit = 6) =>
     publicJson(`/public/showcase/curated?limit=${encodeURIComponent(limit)}`),
 
+  /** Landing page section visibility (no Bearer). */
+  getLandingSectionsVisibility: () => publicJson("/public/landing/sections"),
+
   /** Fetch public mall details including restaurants list. */
   getPublicMall: (slug) => publicJson(`/public/malls/${idSeg(slug)}`),
 
