@@ -102,6 +102,10 @@ export const menuApi = {
   getShowcaseMenus: (limit = 6) =>
     publicJson(`/public/showcase/menus?limit=${encodeURIComponent(limit)}`),
 
+  /** Curated landing showcase menus configured by platform admin. */
+  getCuratedShowcaseMenus: (limit = 6) =>
+    publicJson(`/public/showcase/curated?limit=${encodeURIComponent(limit)}`),
+
   /** Fetch public mall details including restaurants list. */
   getPublicMall: (slug) => publicJson(`/public/malls/${idSeg(slug)}`),
 

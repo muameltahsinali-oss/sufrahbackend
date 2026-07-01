@@ -99,4 +99,14 @@ export const adminApi = {
   reactivateMall: (mallId) => api.post(`/admin/malls/${idSeg(mallId)}/reactivate`),
 
   transferMallOwnership: (mallId, body) => api.post(`/admin/malls/${idSeg(mallId)}/transfer`, body),
+
+  listShowcaseMenus: () => api.get("/admin/showcase/menus"),
+
+  createShowcaseMenu: (body) => api.post("/admin/showcase/menus", body),
+
+  updateShowcaseMenu: (id, body) => api.patch(`/admin/showcase/menus/${idSeg(id)}`, body),
+
+  deleteShowcaseMenu: (id) => api.delete(`/admin/showcase/menus/${idSeg(id)}`),
+
+  reorderShowcaseMenus: (body) => api.post("/admin/showcase/menus/reorder", body),
 };
