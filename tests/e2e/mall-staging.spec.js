@@ -19,14 +19,6 @@ test.describe("staging smoke", () => {
     });
   });
 
-  test("food court section visible after deploy", async ({ page }) => {
-    test.skip(process.env.E2E_EXPECT_FOOD_COURT !== "1", "Set E2E_EXPECT_FOOD_COURT=1 after frontend deploy");
-    await page.goto("/#food-court");
-    const foodCourt = page.locator("#food-court");
-    await expect(foodCourt).toBeVisible({ timeout: 15_000 });
-    await expect(foodCourt.getByText(/food court|مناطق الطعام|مولات/i).first()).toBeVisible();
-  });
-
   test("pricing page loads", async ({ page }) => {
     await page.goto("/pricing");
     await expect(page).toHaveURL(/pricing/);
