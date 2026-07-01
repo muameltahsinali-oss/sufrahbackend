@@ -12,6 +12,7 @@ import { LandingWhatsAppButton } from "./LandingWhatsAppButton";
 import { RestaurantsSection } from "./RestaurantsSection";
 import { ShowcaseMenusSection } from "./ShowcaseMenusSection";
 import { useLandingPartners } from "../../lib/landing/useLandingPartners";
+import { useShowcasePartners } from "../../lib/landing/useShowcasePartners";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 import {
@@ -629,6 +630,7 @@ function SolutionResponseItem({ problemLabel, solutionLabel, isAr }) {
 export function LandingPage() {
   const { locale, dir, isAr } = useI18n();
   const { partners, loading: partnersLoading } = useLandingPartners();
+  const { partners: showcasePartners, loading: showcaseLoading } = useShowcasePartners();
   const currencyLocale = locale === "ar" ? "ar" : "en";
   const year = new Date().getFullYear();
   const [activeStepId, setActiveStepId] = useState("1");
@@ -911,7 +913,7 @@ export function LandingPage() {
           <BeforeAfterSection />
         </div>
 
-        <ShowcaseMenusSection partners={partners} loading={partnersLoading} />
+        <ShowcaseMenusSection partners={showcasePartners} loading={showcaseLoading} />
 
         <RestaurantsSection partners={partners} loading={partnersLoading} />
 
