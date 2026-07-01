@@ -34,8 +34,10 @@ test("login surface renders and authenticated session reaches dashboard", async 
   });
 
   await page.goto("/auth/login");
-  await expect(page.locator('input[type="tel"]')).toBeVisible();
   await expect(page.getByText(/Continue with Google|المتابعة مع Google/i)).toBeVisible();
+  await expect(page.locator('input[type="tel"]')).not.toBeVisible();
+  await page.getByRole("button", { name: /Sign in with phone|تسجيل الدخول بالهاتف/i }).click();
+  await expect(page.locator('input[type="tel"]')).toBeVisible();
   await page.goto("/dashboard");
 
   await expect(page).toHaveURL(/\/dashboard/);

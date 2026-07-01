@@ -49,10 +49,16 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
   const [nextPath, setNextPath] = useState(DEFAULT_DASHBOARD_PATH);
   const [cooldown, setCooldown] = useState(0);
   const [verifiedPhone, setVerifiedPhone] = useState("");
+  const [showPhoneAuth, setShowPhoneAuth] = useState(false);
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const autoVerifyCodeRef = useRef("");
 
   const normalizedPhone = useMemo(() => normalizePhone(phone), [phone]);
   const trimmedOwnerName = useMemo(() => displayName.trim(), [displayName]);
   const phoneLooksValid = PHONE_REGEX.test(normalizedPhone);
+  const phoneHasLocalDigits = normalizedPhone.length > 4;
+  const registerNameValid = !isRegister || (trimmedOwnerName.length >= OWNER_NAME_MIN && trimmedOwnerName.length <= OWNER_NAME_MAX);
+  const canSendOtp = phoneLooksValid && registerNameValid;
   const otpCode = otpDigits.join("");
   const canVerify = otpCode.length === OTP_LENGTH && otpDigits.every((d) => /^\d$/.test(d));
   const isSendingCooldown = cooldown > 0;
@@ -93,6 +99,26 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
     if (step !== "otp") return;
     otpRefs.current[0]?.focus();
   }, [step]);
+
+  useEffect(() => {
+    if (step !== "otp" || !canVerify || loadingVerify) return;
+    const code = otpDigits.join("");
+    if (code === autoVerifyCodeRef.current) return;
+    autoVerifyCodeRef.current = code;
+    verifyOtp({ preventDefault: () => {} });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- auto-submit when 6 digits entered
+  }, [otpDigits, step, canVerify, loadingVerify]);
+
+  function phoneInputBorderClass() {
+    if (fieldErrors.phone) return "border-red-300 focus:border-red-400 focus:ring-red-200";
+    if (phoneTouched && phoneHasLocalDigits && phoneLooksValid) {
+      return "border-emerald-300 focus:border-emerald-400 focus:ring-emerald-200";
+    }
+    if (phoneTouched && phoneHasLocalDigits && !phoneLooksValid) {
+      return "border-red-300 focus:border-red-400 focus:ring-red-200";
+    }
+    return "border-zinc-200 focus:border-brand focus:ring-brand/20";
+  }
 
   function handlePhoneChange(e) {
     let val = e.target.value;
@@ -156,6 +182,8 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       setOtpDigits(Array.from({ length: OTP_LENGTH }, () => ""));
       setCooldown(60);
       setStep("otp");
+      setShowPhoneAuth(true);
+      autoVerifyCodeRef.current = "";
     } catch (err) {
       if (err instanceof ApiError) {
         const errors = err?.payload?.errors;
@@ -231,6 +259,7 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
         }
       }
       setError(err?.message || t("auth.otp.verifyFail"));
+      autoVerifyCodeRef.current = "";
     } finally {
       setLoadingVerify(false);
     }
@@ -272,6 +301,62 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
     otpRefs.current[focusIndex]?.focus();
   }
 
+  function AuthStepIndicator() {
+    const phoneActive = step === "phone";
+    const codeActive = step === "otp";
+    const phoneDone = step === "otp";
+
+    return (
+      <div className="flex items-center gap-3 select-none" aria-label={t("auth.step.phone")}>
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${
+              phoneActive ? "bg-brand text-white" : phoneDone ? "bg-brand/15 text-brand" : "bg-zinc-100 text-zinc-400"
+            }`}
+          >
+            {phoneDone ? "✓" : "1"}
+          </span>
+          <span className={`text-xs font-semibold truncate ${phoneActive || phoneDone ? "text-zinc-800" : "text-zinc-400"}`}>
+            {t("auth.step.phone")}
+          </span>
+        </div>
+        <div className={`h-px flex-1 min-w-[1rem] transition ${phoneDone ? "bg-brand/40" : "bg-zinc-200"}`} />
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${
+              codeActive ? "bg-brand text-white" : "bg-zinc-100 text-zinc-400"
+            }`}
+          >
+            2
+          </span>
+          <span className={`text-xs font-semibold truncate ${codeActive ? "text-zinc-800" : "text-zinc-400"}`}>
+            {t("auth.step.code")}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  function TrustBadges() {
+    if (!isRegister) return null;
+    return (
+      <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-zinc-500">
+        <li className="flex items-center gap-1.5">
+          <span className="text-emerald-600" aria-hidden="true">✓</span>
+          {t("auth.trust.trial")}
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="text-emerald-600" aria-hidden="true">✓</span>
+          {t("auth.trust.noCard")}
+        </li>
+        <li className="flex items-center gap-1.5">
+          <span className="text-emerald-600" aria-hidden="true">✓</span>
+          {t("auth.trust.quickSetup")}
+        </li>
+      </ul>
+    );
+  }
+
   return (
     <div className="w-full max-w-md mx-auto space-y-6" dir={dir}>
       {/* Header Info */}
@@ -291,29 +376,46 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
         </div>
       </div>
 
-      {step === "phone" ? (
+      {step === "phone" && !showPhoneAuth ? (
         <div className="space-y-4">
           <GoogleAuthButton nextPath={nextPath} onError={setError} disabled={loadingSend || loadingVerify} />
-          <div className="flex items-center gap-3">
-            <div className="h-px flex-1 bg-zinc-200" />
-            <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-              {t("auth.google.orDivider")}
-            </span>
-            <div className="h-px flex-1 bg-zinc-200" />
+          <TrustBadges />
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setShowPhoneAuth(true);
+                setError("");
+                setFieldErrors({ phone: "", code: "", name: "" });
+              }}
+              className="text-sm font-semibold text-zinc-600 underline decoration-zinc-300 underline-offset-4 transition hover:text-brand hover:decoration-brand/40"
+            >
+              {isRegister ? t("auth.phone.usePhoneRegister") : t("auth.phone.usePhoneLogin")}
+            </button>
           </div>
         </div>
       ) : null}
 
-      {/* Steps indicator */}
-      <div className="flex items-center gap-4 border-b border-zinc-100 pb-4 select-none">
-        <span className={`text-xs font-semibold uppercase tracking-wider transition ${step === "phone" ? "text-brand" : "text-zinc-400"}`}>
-          {t("auth.otp.phoneLabel")}
-        </span>
-        <span className="text-zinc-300 text-xs">/</span>
-        <span className={`text-xs font-semibold uppercase tracking-wider transition ${step === "otp" ? "text-brand" : "text-zinc-400"}`}>
-          {t("auth.otp.verifyButton")}
-        </span>
-      </div>
+      {(showPhoneAuth || step === "otp") ? (
+        <div className="space-y-4 border-t border-zinc-100 pt-4">
+          {step === "phone" ? (
+            <button
+              type="button"
+              onClick={() => {
+                setShowPhoneAuth(false);
+                setPhoneTouched(false);
+                setFieldErrors({ phone: "", code: "", name: "" });
+                setError("");
+              }}
+              className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 transition hover:text-zinc-800"
+            >
+              <span className={dir === "rtl" ? "rotate-180" : ""}>←</span>
+              {t("auth.phone.backToGoogle")}
+            </button>
+          ) : null}
+          <AuthStepIndicator />
+        </div>
+      ) : null}
 
       {/* Main Error */}
       {error ? (
@@ -327,7 +429,7 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       ) : null}
 
       {/* Forms */}
-      {step === "phone" ? (
+      {step === "phone" && showPhoneAuth ? (
         <form onSubmit={sendOtp} className="space-y-4" noValidate>
           {isRegister ? (
             <div>
@@ -362,11 +464,18 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
                 autoComplete="tel"
                 value={phone}
                 onChange={handlePhoneChange}
-                className="w-full h-12 pl-11 pr-4 rounded-xl border border-zinc-200 bg-white text-zinc-900 placeholder-zinc-400 text-sm focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none transition shadow-sm font-mono text-left"
-                placeholder="+964 770 123 4567"
+                onBlur={() => setPhoneTouched(true)}
+                className={`w-full h-12 pl-11 pr-4 rounded-xl border bg-white text-zinc-900 placeholder-zinc-400 text-sm focus:ring-2 outline-none transition shadow-sm font-mono text-left ${phoneInputBorderClass()}`}
+                placeholder="770 123 4567"
               />
             </div>
-
+            <p className="mt-1.5 text-xs text-zinc-500">{t("auth.phone.deliveryHint")}</p>
+            {!phoneLooksValid && phoneTouched && phoneHasLocalDigits ? (
+              <p className="mt-1 text-xs text-red-600 font-medium">{t("auth.otp.invalidPhone")}</p>
+            ) : null}
+            {!phoneHasLocalDigits && phoneTouched ? (
+              <p className="mt-1 text-xs text-amber-700 font-medium">{t("auth.phone.enterDigitsHint")}</p>
+            ) : null}
             {fieldErrors.phone ? <p className="mt-1.5 text-xs text-red-600 font-medium">{fieldErrors.phone}</p> : null}
           </div>
 
@@ -381,7 +490,7 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
             size="lg"
             className="w-full h-12 rounded-xl bg-brand text-white font-semibold shadow-md shadow-brand/20 hover:bg-brand/95 transition duration-300 flex items-center justify-center gap-2"
             loading={loadingSend}
-            disabled={loadingSend || isSendingCooldown}
+            disabled={loadingSend || isSendingCooldown || !canSendOtp}
           >
             {loadingSend
               ? t("auth.otp.sending")
@@ -389,8 +498,17 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
                 ? t("auth.otp.resendIn", { seconds: cooldown })
                 : t("common.continue")}
           </Button>
+          {!canSendOtp && !loadingSend && !isSendingCooldown ? (
+            <p className="text-center text-xs text-zinc-500">
+              {!phoneLooksValid
+                ? t("auth.phone.enterDigitsHint")
+                : isRegister
+                  ? t("auth.register.ownerNameRequired")
+                  : ""}
+            </p>
+          ) : null}
         </form>
-      ) : (
+      ) : step === "otp" ? (
         <form onSubmit={verifyOtp} className="space-y-4" noValidate>
           <div className="space-y-3">
             <p className="text-sm text-zinc-600 leading-relaxed">
@@ -446,9 +564,11 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
               size="lg"
               onClick={() => {
                 setStep("phone");
+                setShowPhoneAuth(true);
                 setOtpDigits(Array.from({ length: OTP_LENGTH }, () => ""));
                 setFieldErrors({ phone: "", code: "", name: "" });
                 setError("");
+                autoVerifyCodeRef.current = "";
               }}
               className="flex-1 h-12 rounded-xl text-zinc-600 hover:bg-zinc-50 font-medium transition duration-300"
             >
@@ -459,7 +579,7 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
             {isSendingCooldown ? t("auth.otp.resendIn", { seconds: cooldown }) : t("auth.otp.resendReady")}
           </p>
         </form>
-      )}
+      ) : null}
 
       {/* Switch mode link */}
       <div className="pt-4 border-t border-zinc-100 text-sm text-zinc-500 text-center">
