@@ -110,7 +110,7 @@ export default function GoogleAuthButton({ nextPath, onError, disabled = false }
         type="button"
         onClick={triggerGoogleSignIn}
         disabled={loading || disabled || buttonWidth <= 0}
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white text-sm font-semibold text-zinc-800 shadow-sm transition hover:bg-zinc-50 disabled:pointer-events-none disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white text-sm font-semibold text-zinc-800 shadow-sm transition hover:border-zinc-300 hover:bg-zinc-50 hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:pointer-events-none disabled:opacity-60"
       >
         <GoogleGlyph />
         <span>{loading ? t("auth.google.signingIn") : t("auth.google.continue")}</span>

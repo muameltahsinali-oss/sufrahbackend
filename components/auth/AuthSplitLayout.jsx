@@ -87,6 +87,19 @@ export default function AuthSplitLayout({ children }) {
 
         {/* Right Side: Form */}
         <div className={`relative flex flex-col justify-between p-6 sm:p-8 lg:p-10 ${isOnboarding ? "min-h-[480px]" : "min-h-[560px]"}`}>
+          {!isOnboarding ? (
+            <div
+              className="lg:hidden -mx-6 sm:-mx-8 -mt-6 sm:-mt-8 mb-6 px-6 sm:px-8 py-5 text-white"
+              style={{
+                background:
+                  "radial-gradient(at 0% 0%, rgba(220, 37, 33, 0.95) 0%, transparent 60%), radial-gradient(at 100% 100%, rgba(17, 19, 21, 0.9) 0%, transparent 55%), #dc2521",
+              }}
+            >
+              <BrandLogo isAr={isAr} onDark={true} className="max-h-8" />
+              <p className="mt-2.5 text-sm font-medium leading-relaxed text-white/95">{t("auth.split.headline")}</p>
+            </div>
+          ) : null}
+
           {/* Top header navigation */}
           <div className="flex items-center justify-between w-full mb-8">
             <Link
