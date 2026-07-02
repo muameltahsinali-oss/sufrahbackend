@@ -288,7 +288,7 @@ function CartItemCard({ line, updateQty, remove, theme, accent, settings }) {
               <PlusIcon className="w-3 h-3" />
             </button>
           </div>
-          <span className="font-black text-sm" style={{ color: accent }}>{formatPrice(total, settings, locale)}</span>
+          <span className="font-black text-sm" style={{ color: theme.accentFg }}>{formatPrice(total, settings, locale)}</span>
         </div>
       </div>
       <button type="button" onClick={() => remove(line.id)} className="absolute -left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-white shadow-lg active:scale-90" style={{ backgroundColor: theme.mode === "dark" ? "#444" : "#1A1A1A" }}>
@@ -429,7 +429,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
 
       <div className="flex-1 overflow-y-auto menu-scroll px-6 pb-36 -mt-6">
         <div className="flex flex-col items-center text-center mb-6 pt-4">
-          <h1 className="text-2xl font-black mb-2" style={{ color: accent }}>{item.name}</h1>
+          <h1 className="text-2xl font-black mb-2" style={{ color: theme.accentFg }}>{item.name}</h1>
           {item.categoryName ? (
             <span className="inline-block text-xs font-bold px-3 py-1 rounded-full mb-3" style={{ backgroundColor: theme.badgeBg, color: theme.textMuted }}>{item.categoryName}</span>
           ) : null}
@@ -566,6 +566,7 @@ function ProductDetailsPage({ item, runtime, accent, theme, onBack, onAdded, isF
 export default function MoodyFoodTemplate({ menu, categories, settings, runtime, builder }) {
   const { t, dir, locale } = useI18n();
   const primaryColor = settings?.primaryColor || "#FFB38E";
+  const secondaryColor = settings?.secondaryColor || "";
   const extras = useMemo(() => resolveMoodyExtras(settings?.extras ?? {}, menu, settings, t), [settings, menu, t]);
   const logoUrl = settings?.logo || menu?.settings?.logo;
   const coverUrl = settings?.cover || menu?.settings?.cover;
@@ -581,7 +582,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
 
   const defaultMode = extras.appearanceMode === "light" ? "light" : "dark";
   const { mode, toggle: toggleTheme } = useThemePreference(defaultMode, menu?.id, isBuilder);
-  const theme = useMemo(() => resolveMoodyTheme(mode, primaryColor), [mode, primaryColor]);
+  const theme = useMemo(() => resolveMoodyTheme(mode, primaryColor, secondaryColor), [mode, primaryColor, secondaryColor]);
 
   const [history, setHistory] = useState(["explore"]);
   const activePage = history[history.length - 1] || "explore";
@@ -799,9 +800,9 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
                     boxShadow: selectedCategoryId === "all" ? `0 0 0 2px ${theme.accentRing}, 0 0 20px ${theme.glowAccent}` : "none",
                   }}
                 >
-                  <GridIcon className="w-7 h-7" style={{ color: selectedCategoryId === "all" ? primaryColor : theme.textMuted }} />
+                  <GridIcon className="w-7 h-7" style={{ color: selectedCategoryId === "all" ? theme.accentFg : theme.textMuted }} />
                 </div>
-                <span className="text-[11px] font-bold" style={{ color: selectedCategoryId === "all" ? primaryColor : theme.textMuted }}>{t("menu.search.all")}</span>
+                <span className="text-[11px] font-bold" style={{ color: selectedCategoryId === "all" ? theme.accentFg : theme.textMuted }}>{t("menu.search.all")}</span>
               </button>
               {categories.map((c) => {
                 const active = selectedCategoryId === String(c.id);
@@ -819,7 +820,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
                         ? <img src={resolveAssetUrl(c.image)} alt={c.name} className="w-full h-full object-cover" />
                         : <span className="text-xl">{c.emoji || "🍽️"}</span>}
                     </div>
-                    <span className="text-[11px] font-bold max-w-[64px] truncate" style={{ color: active ? primaryColor : theme.textMuted }}>{c.name}</span>
+                    <span className="text-[11px] font-bold max-w-[64px] truncate" style={{ color: active ? theme.accentFg : theme.textMuted }}>{c.name}</span>
                   </button>
                 );
               })}
@@ -1046,7 +1047,7 @@ export default function MoodyFoodTemplate({ menu, categories, settings, runtime,
               style={{ backgroundColor: theme.card, border: `1px solid ${theme.cardBorder}` }}
             >
               <div className="w-full h-28 rounded-xl flex items-center justify-center" style={{ backgroundColor: theme.emptyBg }}>
-                <MapPinIcon className="w-8 h-8" style={{ color: primaryColor }} />
+                <MapPinIcon className="w-8 h-8" style={{ color: theme.accentFg }} />
               </div>
               <p className="text-center font-bold text-sm mt-3 line-clamp-1" style={{ color: theme.text }}>{extras.restaurantLocation || t("menu.restaurant.location")}</p>
             </a>
