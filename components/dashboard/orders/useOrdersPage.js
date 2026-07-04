@@ -8,6 +8,10 @@ import { menuApi } from "../../../features/menu/menu.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { formatMenuCurrency } from "../../../lib/currencyFormat";
 import { normalizeMenuSettings } from "../../../lib/menuSettings";
+import {
+  unlockCashierAudio,
+  playCashierOrderAlert,
+} from "../../../lib/audio/cashierOrderAlert";
 import { createOrdersRealtime } from "../../../lib/realtime";
 import { isAuthenticated } from "../../../lib/auth";
 import { orderMatchesSearch } from "../../../lib/orders/formatOrderMeta";
@@ -19,31 +23,6 @@ import {
   requiresConfirm,
   sortOrders,
 } from "../../../lib/orders/workflow";
-
-function playOrderBeep() {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.connect(g);
-    g.connect(ctx.destination);
-    o.frequency.value = 880;
-    g.gain.value = 0.07;
-    o.start();
-    window.setTimeout(() => {
-      try {
-        o.stop();
-        ctx.close();
-      } catch {
-        /* ignore */
-      }
-    }, 140);
-  } catch {
-    /* ignore */
-  }
-}
 
 export function useOrdersPage() {
   const router = useRouter();
@@ -183,7 +162,7 @@ export function useOrdersPage() {
       },
       onNewOrders: (newOrders) => {
         if (!newOrders.length) return;
-        if (audioUnlocked.current) playOrderBeep();
+        if (audioUnlocked.current) void playCashierOrderAlert();
         const latest = newOrders[0];
         pushToast({
           title: t("orders.newToast"),
@@ -305,16 +284,9 @@ export function useOrdersPage() {
   function unlockAudio() {
     audioUnlocked.current = true;
     setShowSoundBanner(false);
-    try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (Ctx) {
-        const ctx = new Ctx();
-        ctx.resume().catch(() => {});
-        ctx.close().catch(() => {});
-      }
-    } catch {
-      /* ignore */
-    }
+    void unlockCashierAudio().then((ok) => {
+      if (ok) void playCashierOrderAlert({ preview: true });
+    });
   }
 
   return {
