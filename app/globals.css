@@ -556,6 +556,74 @@ html[lang="ar"] .safrah-hero-headline {
   background: transparent;
 }
 
+/* Luxury Pizza template — in-template view transitions */
+@keyframes pizzaViewEnterForward {
+  from {
+    opacity: 0;
+    transform: translate3d(12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pizzaViewEnterBack {
+  from {
+    opacity: 0;
+    transform: translate3d(-12px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pizzaGridItemIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.pizza-view-enter-forward {
+  animation: pizzaViewEnterForward 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.pizza-view-enter-back {
+  animation: pizzaViewEnterBack 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+[dir="rtl"] .pizza-view-enter-forward {
+  animation-name: pizzaViewEnterBack;
+}
+
+[dir="rtl"] .pizza-view-enter-back {
+  animation-name: pizzaViewEnterForward;
+}
+
+.pizza-grid-item {
+  animation: pizzaGridItemIn 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.safrah-anim[data-motion="off"] .pizza-view-enter-forward,
+.safrah-anim[data-motion="off"] .pizza-view-enter-back,
+.safrah-anim[data-motion="off"] .pizza-grid-item {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pizza-view-enter-forward,
+  .pizza-view-enter-back,
+  .pizza-grid-item {
+    animation: none;
+  }
+}
+
 /* Space / Futuristic template — GPU-friendly motion (avoid filter: blur in keyframes — very costly) */
 @keyframes safrahSpaceHeroIn {
   from {

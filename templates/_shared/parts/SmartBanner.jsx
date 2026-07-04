@@ -166,5 +166,49 @@ export default function SmartBanner({
     );
   }
 
+  if (variant === "pizza") {
+    return (
+      <div
+        className="relative mb-6 overflow-hidden rounded-[28px] p-5 text-white shadow-md active:scale-[0.98] transition-transform"
+        style={{
+          backgroundColor: primaryColor,
+          boxShadow: `0 10px 25px -12px ${primaryColor}`,
+        }}
+        onClick={handleCtaClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") handleCtaClick(e);
+        }}
+      >
+        <div
+          className="pointer-events-none absolute inset-0 opacity-15"
+          style={{
+            backgroundImage:
+              "url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2260%22><path d=%22M30 0L60 30L30 60L0 30Z%22 fill=%22none%22 stroke=%22white%22 stroke-width=%220.5%22/></svg>')",
+            backgroundSize: "28px 28px",
+          }}
+        />
+        <div className="relative z-10">
+          {resolved.badge ? (
+            <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">{resolved.badge}</p>
+          ) : null}
+          <h3 className="font-serif text-xl font-semibold leading-snug whitespace-pre-line">{resolved.title}</h3>
+          {resolved.ctaLabel ? (
+            <a
+              href={resolved.ctaHref || "#"}
+              onClick={handleCtaClick}
+              className="mt-3 inline-block rounded-full bg-white px-4 py-2 text-xs font-bold shadow-sm"
+              style={{ color: primaryColor }}
+            >
+              {resolved.ctaLabel}
+            </a>
+          ) : null}
+        </div>
+        <div className="pointer-events-none absolute -bottom-2 end-4 text-5xl opacity-90">{resolved.emoji || "🍕"}</div>
+      </div>
+    );
+  }
+
   return null;
 }
