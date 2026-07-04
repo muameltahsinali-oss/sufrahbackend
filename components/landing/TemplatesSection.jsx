@@ -4,58 +4,48 @@ import Link from "next/link";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { cn } from "../ui/cn";
 import { Reveal } from "./Reveal";
-import {
-  TemplatePreviewClayReveal,
-  TemplatePreviewDishEditorial,
-  TemplatePreviewSocialStory,
-} from "./TemplatePreviewFrames";
+import { TemplatePreviewCafeModern, TemplatePreviewFastFood, TemplatePreviewFuturistic } from "./TemplatePreviewFrames";
 
 const PREVIEWS = {
-  "social-story": TemplatePreviewSocialStory,
-  "dish-editorial": TemplatePreviewDishEditorial,
-  "clay-reveal": TemplatePreviewClayReveal,
+  "fast-food": TemplatePreviewFastFood,
+  "cafe-modern": TemplatePreviewCafeModern,
+  futuristic: TemplatePreviewFuturistic,
 };
 
 const CARD_SHELL = [
   {
     frame: "rounded-[1.15rem] sm:rounded-[1.35rem]",
-    border: "border border-white/10",
-    shadow: "shadow-[0_20px_50px_-24px_rgba(0,0,0,0.55)]",
-    hoverGlow: "group-hover:shadow-[0_28px_60px_-20px_rgba(139,92,246,0.35)]",
+    border: "border border-dashed border-orange-400/25",
+    shadow: "shadow-[0_20px_50px_-24px_rgba(234,88,12,0.35)]",
+    hoverGlow: "group-hover:shadow-[0_28px_60px_-20px_rgba(234,88,12,0.45)]",
     rotate: "lg:-rotate-[1.2deg]",
     y: 26,
     dur: 0.78,
-    titleKey: "landing.templates.story",
-    ctaClass: "text-violet-300/95 hover:text-violet-200",
   },
   {
     frame: "rounded-2xl",
     border: "border border-white/[0.12]",
     shadow: "shadow-[0_24px_60px_-28px_rgba(0,0,0,0.65)]",
-    hoverGlow: "group-hover:shadow-[0_32px_70px_-24px_rgba(255,255,255,0.12)]",
+    hoverGlow: "group-hover:shadow-[0_32px_70px_-24px_rgba(167,139,250,0.22)]",
     rotate: "lg:translate-y-8 lg:rotate-[0.5deg]",
     y: 34,
     dur: 0.92,
-    titleKey: "landing.templates.editorial",
-    ctaClass: "text-zinc-200/90 hover:text-white",
   },
   {
     frame: "rounded-3xl",
-    border: "border border-violet-400/25 ring-1 ring-inset ring-white/[0.05]",
-    shadow: "shadow-[0_18px_48px_-20px_rgba(139,92,246,0.25)]",
-    hoverGlow: "group-hover:shadow-[0_26px_56px_-18px_rgba(16,185,129,0.28)]",
+    border: "border border-cyan-400/30 ring-1 ring-inset ring-white/[0.05]",
+    shadow: "shadow-[0_18px_48px_-20px_rgba(34,211,238,0.2)]",
+    hoverGlow: "group-hover:shadow-[0_26px_56px_-18px_rgba(34,211,238,0.32)]",
     rotate: "lg:rotate-[1deg]",
     y: 30,
     dur: 0.82,
-    titleKey: "landing.templates.interactive",
-    ctaClass: "text-emerald-300/90 hover:text-emerald-200",
   },
 ];
 
 export function TemplatesSection() {
   const { t, dir } = useI18n();
 
-  const ids = ["social-story", "dish-editorial", "clay-reveal"];
+  const ids = ["fast-food", "cafe-modern", "futuristic"];
 
   return (
     <section id="templates" className="relative scroll-mt-24 px-4 py-20 sm:px-6 lg:px-8" dir={dir}>
@@ -72,7 +62,12 @@ export function TemplatesSection() {
           {ids.map((id, i) => {
             const shell = CARD_SHELL[i];
             const Preview = PREVIEWS[id];
-            const title = t(shell.titleKey);
+            const title =
+              id === "fast-food"
+                ? t("landing.templates.street")
+                : id === "cafe-modern"
+                  ? t("landing.templates.coffee")
+                  : t("landing.templates.space");
 
             const innerCard = (
               <div
@@ -91,7 +86,7 @@ export function TemplatesSection() {
                     "relative aspect-[4/3] overflow-hidden",
                     i === 1 && "sm:min-h-[220px]",
                     i === 0 && "border-b border-white/[0.06]",
-                    i === 2 && "border-b border-violet-500/10",
+                    i === 2 && "border-b border-cyan-500/10",
                   )}
                 >
                   <Preview />
@@ -101,7 +96,12 @@ export function TemplatesSection() {
                   <div className="mt-5">
                     <Link
                       href="/auth/register?next=%2Fdashboard%2Fcreate"
-                      className={cn("inline-flex items-center text-sm font-medium transition", shell.ctaClass)}
+                      className={cn(
+                        "inline-flex items-center text-sm font-medium transition",
+                        i === 0 && "text-orange-300/95 hover:text-orange-200",
+                        i === 1 && "text-amber-200/90 hover:text-amber-100",
+                        i === 2 && "text-cyan-300/90 hover:text-cyan-200",
+                      )}
                     >
                       {t("landing.templates.cta")}
                       <span className="ms-1 transition group-hover:translate-x-0.5 rtl:-scale-x-100" aria-hidden>

@@ -3,20 +3,16 @@
 import { cn } from "../ui/cn";
 import {
   TemplatePreviewBakery,
-  TemplatePreviewBentoCafe,
   TemplatePreviewClayReveal,
   TemplatePreviewDishEditorial,
   TemplatePreviewFastFood,
   TemplatePreviewLuxuryElite,
-  TemplatePreviewSocialStory,
 } from "../landing/TemplatePreviewFrames";
 
 const TEMPLATE_PREVIEW_BY_ID = {
   "fast-food-modern": TemplatePreviewFastFood,
   "clay-reveal": TemplatePreviewClayReveal,
   "dish-editorial": TemplatePreviewDishEditorial,
-  "social-story": TemplatePreviewSocialStory,
-  "bento-cafe": TemplatePreviewBentoCafe,
   "paper-flip-lite": TemplatePreviewDishEditorial,
   bakery: TemplatePreviewBakery,
   "luxury-elite": TemplatePreviewLuxuryElite,

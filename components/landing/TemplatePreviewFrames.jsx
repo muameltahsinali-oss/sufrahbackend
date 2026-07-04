@@ -170,7 +170,7 @@ export function TemplatePreviewClayReveal({ className }) {
       <div className="pointer-events-none absolute -top-10 start-1/2 h-28 w-28 -translate-x-1/2 rounded-full bg-violet-400/30 blur-2xl" />
       <div className="relative flex items-center justify-between">
         <div className="text-[8px] font-semibold uppercase tracking-[0.18em] text-violet-200/90">Reveal</div>
-        <span className="rounded-full bg-emerald-300/90 px-2 py-0.5 text-[8px] font-bold text-zinc-900">Growth</span>
+        <span className="rounded-full bg-emerald-300/90 px-2 py-0.5 text-[8px] font-bold text-zinc-900">Pro</span>
       </div>
       <div className="relative mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
         <div className="mx-auto aspect-[3/2] w-full max-w-[7.8rem] rounded-lg bg-gradient-to-br from-violet-500/60 via-fuchsia-500/40 to-emerald-400/35 shadow-[0_10px_30px_-14px_rgba(34,197,94,0.55)]" />
@@ -292,56 +292,3 @@ export function TemplatePreviewLuxuryElite({ className }) {
 export const TemplatePreviewStreetFood = TemplatePreviewFastFood;
 export const TemplatePreviewCoffee = TemplatePreviewCafeModern;
 export const TemplatePreviewSpace = TemplatePreviewFuturistic;
-
-export function TemplatePreviewSocialStory({ className }) {
-  return (
-    <div
-      className={cn(
-        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] bg-black p-3 sm:p-3.5",
-        className,
-      )}
-    >
-      <div className="flex gap-1">
-        {[0, 1, 2, 3].map((idx) => (
-          <div key={idx} className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/20">
-            <div className={cn("h-full rounded-full bg-white", idx === 0 ? "w-2/3" : idx < 2 ? "w-full" : "w-0")} />
-          </div>
-        ))}
-      </div>
-      <div className="relative mt-3 flex flex-1 flex-col justify-end rounded-xl bg-gradient-to-t from-black via-zinc-900/80 to-violet-900/40 p-3">
-        <div className="pointer-events-none absolute inset-0 rounded-xl bg-[radial-gradient(circle_at_70%_20%,rgba(139,92,246,0.35),transparent_55%)]" />
-        <span className="relative text-[9px] font-semibold uppercase tracking-[0.2em] text-white/60">Story</span>
-        <p className="relative mt-1 text-[15px] font-bold leading-tight text-white">Swipe to discover</p>
-        <div className="relative mt-3 flex items-center gap-2">
-          <div className="h-8 w-8 rounded-full bg-white/15" />
-          <div className="h-1.5 flex-1 rounded-full bg-white/20" />
-          <div className="rounded-full bg-white px-2.5 py-1 text-[8px] font-bold text-zinc-900">Add</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function TemplatePreviewBentoCafe({ className }) {
-  return (
-    <div
-      className={cn(
-        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] bg-[#fff8ef] p-3 sm:p-3.5",
-        className,
-      )}
-    >
-      <div className="pointer-events-none absolute -end-8 top-0 h-20 w-20 rounded-full bg-amber-200/50 blur-2xl" />
-      <p className="relative font-serif text-[12px] font-semibold text-amber-950">Bento Café</p>
-      <div className="relative mt-2 grid flex-1 auto-rows-[52px] grid-cols-2 gap-1.5">
-        <div className="col-span-2 row-span-2 rounded-xl bg-gradient-to-br from-amber-300/80 to-orange-200/70 p-2">
-          <div className="mt-auto flex h-full flex-col justify-end">
-            <div className="h-1.5 w-16 rounded-full bg-white/50" />
-          </div>
-        </div>
-        <div className="rounded-lg bg-gradient-to-br from-rose-200/80 to-amber-100/80" />
-        <div className="rounded-lg bg-gradient-to-br from-amber-200/70 to-orange-100/80" />
-        <div className="col-span-2 rounded-lg bg-gradient-to-r from-amber-100/90 to-rose-100/80" />
-      </div>
-    </div>
-  );
-}
