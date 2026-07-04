@@ -523,6 +523,8 @@ html[lang="ar"] .safrah-hero-headline {
 .menu-scroll {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--menu-scroll-thumb, #9ca3af) 48%, transparent) transparent;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
 .menu-scroll::-webkit-scrollbar {

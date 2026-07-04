@@ -741,7 +741,7 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
 
   const shellClass = isBuilder
     ? "relative mx-auto flex h-[720px] max-h-[720px] min-h-[720px] w-full max-w-md flex-col overflow-hidden"
-    : "relative mx-auto flex h-full min-h-0 w-full max-w-md flex-col overflow-hidden";
+    : "relative mx-auto flex h-[100dvh] max-h-[100dvh] min-h-[100dvh] w-full max-w-md flex-col overflow-hidden";
 
   const viewAnimClass = motionOn ? (viewDirection === "back" ? "pizza-view-enter-back" : "pizza-view-enter-forward") : "";
 
