@@ -14,6 +14,15 @@ import {
   formatOptionPriceDisplay,
   shouldShowOptionPrice,
 } from "../../lib/menu/optionPricing.js";
+import PizzaIntroReveal from "./PizzaIntroReveal";
+import {
+  resolveMotionConfig,
+  shouldPlayPizzaIntro,
+  usePizzaHeroReveal,
+  usePizzaMountReveal,
+  usePizzaOverlayReveal,
+  usePizzaScrollReveals,
+} from "./usePizzaMotion";
 
 const CREAM = "#F9F4EC";
 const FOREST = "#1B4332";
@@ -120,7 +129,7 @@ function normalizeMenuItem(item, category) {
 function Flourish({ className, flip, color = FOREST }) {
   return (
     <svg viewBox="0 0 120 24" className={className} style={flip ? { transform: "scaleX(-1)" } : undefined} aria-hidden>
-      <path d="M2 12c8-10 18-10 26 0s18 10 26 0 18-10 26 0 18 10 26 0" fill="none" stroke={color} strokeWidth="1.2" opacity="0.55" />
+      <path data-pizza-flourish-path d="M2 12c8-10 18-10 26 0s18 10 26 0 18-10 26 0 18 10 26 0" fill="none" stroke={color} strokeWidth="1.2" opacity="0.55" />
       <path d="M58 12c-3-4-7-4-10 0 3 4 7 4 10 0" fill="none" stroke={color} strokeWidth="1" opacity="0.7" />
     </svg>
   );
@@ -140,7 +149,7 @@ function DecorLayer() {
 function SectionTitle({ children, green = FOREST }) {
   return (
     <div className="overflow-hidden px-6 text-center">
-      <h2 className="font-serif text-xl font-semibold uppercase tracking-[0.12em]" style={{ color: green }}>
+      <h2 data-pizza-section-title className="font-serif text-xl font-semibold uppercase tracking-[0.12em]" style={{ color: green }}>
         {children}
       </h2>
       <Flourish className="mx-auto mt-2 h-4 w-32" color={green} />
@@ -152,6 +161,7 @@ function CategoryPill({ label, onClick, green }) {
   return (
     <button
       type="button"
+      data-pizza-card
       onClick={onClick}
       className="w-full rounded-full px-5 py-3 text-center text-xs font-bold uppercase tracking-[0.14em] transition-transform active:scale-[0.98]"
       style={{ backgroundColor: green, color: "#fff" }}
@@ -161,16 +171,16 @@ function CategoryPill({ label, onClick, green }) {
   );
 }
 
-function CircularItemCard({ item, onPress, settings, locale, green, index = 0, motionOn = true }) {
+function CircularItemCard({ item, onPress, settings, locale, green }) {
   const { t } = useI18n();
   const unavailable = !isItemAvailable(item);
   return (
     <button
       type="button"
+      data-pizza-card
       onClick={onPress}
       disabled={unavailable}
-      className={`relative flex flex-col items-center text-center transition-transform active:scale-[0.97]${unavailable ? " opacity-60" : ""}${motionOn ? " pizza-grid-item" : ""}`}
-      style={motionOn ? { animationDelay: `${Math.min(index, 8) * 45}ms` } : undefined}
+      className={`relative flex flex-col items-center text-center transition-transform active:scale-[0.97]${unavailable ? " opacity-60" : ""}`}
     >
       <div className="relative">
         <div
@@ -210,12 +220,12 @@ function CircularItemCard({ item, onPress, settings, locale, green, index = 0, m
   );
 }
 
-function CartFab({ count, onClick, green, dir, label }) {
+function CartFab({ count, onClick, green, dir, label, motionOn }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="absolute z-30 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg active:scale-95"
+      className={`absolute z-30 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg active:scale-95${motionOn ? " pizza-fab-enter" : ""}`}
       style={{
         backgroundColor: green,
         [dir === "rtl" ? "left" : "right"]: "1.25rem",
@@ -236,8 +246,15 @@ function CartFab({ count, onClick, green, dir, label }) {
   );
 }
 
-function ProductSheet({ item, onBack, runtime, settings, locale, orderingEnabled, green, motionOn }) {
+function ProductSheet({ item, onBack, runtime, settings, locale, orderingEnabled, green, motionOn, motionMultiplier }) {
   const { t } = useI18n();
+  const sheetRef = useRef(null);
+  usePizzaOverlayReveal(sheetRef, {
+    motionOn,
+    multiplier: motionMultiplier,
+    active: Boolean(item),
+    imageSelector: "[data-pizza-product-image]",
+  });
   const optionGroups = Array.isArray(item?.optionGroups) ? item.optionGroups : [];
   const optionOnlyGroups = optionGroups.filter((g) => (g.kind ?? "option") === "option");
   const preferenceGroups = optionGroups.filter((g) => (g.kind ?? "option") === "preference");
@@ -333,7 +350,7 @@ function ProductSheet({ item, onBack, runtime, settings, locale, orderingEnabled
   const overlayClass = motionOn ? "animate-in slide-in-from-bottom duration-300" : "";
 
   return (
-    <div className={`absolute inset-0 z-20 flex flex-col overflow-hidden ${overlayClass}`} style={{ backgroundColor: CREAM, color: FOREST }}>
+    <div ref={sheetRef} className={`absolute inset-0 z-20 flex flex-col overflow-hidden ${overlayClass}`} style={{ backgroundColor: CREAM, color: FOREST }}>
       <div className="flex flex-shrink-0 items-center gap-3 px-4 pb-2 pt-4">
         <button
           type="button"
@@ -348,7 +365,7 @@ function ProductSheet({ item, onBack, runtime, settings, locale, orderingEnabled
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain touch-pan-y px-6 menu-scroll">
         <div className="flex justify-center py-4">
-          <div className="h-44 w-44 overflow-hidden rounded-full border-4 shadow-lg" style={{ borderColor: "#fff", backgroundColor: "#e8e0d4" }}>
+          <div data-pizza-product-image className="h-44 w-44 overflow-hidden rounded-full border-4 shadow-lg" style={{ borderColor: "#fff", backgroundColor: "#e8e0d4" }}>
             {item.image ? (
               <img src={resolveAssetUrl(item.image)} alt={item.name} className="h-full w-full object-cover" />
             ) : (
@@ -626,13 +643,21 @@ function ReviewsSheet({ menuId, isBuilder, green, motionOn }) {
   );
 }
 
-function CartSheet({ lines, onBack, runtime, settings, locale, orderingEnabled, green, motionOn }) {
+function CartSheet({ lines, onBack, runtime, settings, locale, orderingEnabled, green, motionOn, motionMultiplier }) {
   const { t } = useI18n();
+  const sheetRef = useRef(null);
   const subtotal = runtime?.cartTotal || 0;
   const overlayClass = motionOn ? "animate-in slide-in-from-bottom duration-300" : "";
 
+  usePizzaOverlayReveal(sheetRef, {
+    motionOn,
+    multiplier: motionMultiplier,
+    active: lines.length > 0,
+    lineSelector: "[data-pizza-cart-line]",
+  });
+
   return (
-    <div className={`absolute inset-0 z-20 flex flex-col overflow-hidden ${overlayClass}`} style={{ backgroundColor: CREAM, color: FOREST }}>
+    <div ref={sheetRef} className={`absolute inset-0 z-20 flex flex-col overflow-hidden ${overlayClass}`} style={{ backgroundColor: CREAM, color: FOREST }}>
       <div className="flex flex-shrink-0 items-center gap-3 px-4 pb-2 pt-4">
         <button type="button" onClick={onBack} className="flex h-10 w-10 items-center justify-center rounded-full active:scale-90" style={{ backgroundColor: `${green}12`, color: green }}>
           <ArrowLeftIcon className="h-5 w-5 rotate-180" />
@@ -652,7 +677,7 @@ function CartSheet({ lines, onBack, runtime, settings, locale, orderingEnabled, 
             if (!item) return null;
             const total = Number(line.unitPrice || 0) * line.quantity;
             return (
-              <div key={line.id} className="mb-3 flex items-center gap-3 rounded-2xl p-3" style={{ backgroundColor: "#fff", border: `1px solid ${FOREST}14` }}>
+              <div key={line.id} data-pizza-cart-line className="mb-3 flex items-center gap-3 rounded-2xl p-3" style={{ backgroundColor: "#fff", border: `1px solid ${FOREST}14` }}>
                 <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-full">
                   {item.image ? <img src={resolveAssetUrl(item.image)} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full w-full items-center justify-center text-2xl">🍕</div>}
                 </div>
@@ -693,13 +718,17 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
   const isBuilder = !!builder?.enabled;
   const orderingEnabled = isBuilder || Boolean(runtime?.orderingEnabled);
   const cartCount = Number(runtime?.cartCount || 0);
-  const motionOn = settings?.motion !== "off";
+  const { motionOn, multiplier } = resolveMotionConfig(settings);
   const extras = useMemo(() => resolvePizzaExtras(settings?.extras ?? {}, menu, settings, t), [settings, menu, t]);
   const menuLabel = String(extras.menuSubtitle || menu?.name || t("menu.restaurant.defaultName")).trim();
   const logoUrl = settings?.logo || menu?.settings?.logo;
 
   const scrollRef = useRef(null);
+  const heroRefs = useRef({});
   const lastScrollView = useRef("hub");
+  const playIntro = shouldPlayPizzaIntro({ menuId: menu?.id, motionOn, isBuilder });
+  const [introActive, setIntroActive] = useState(playIntro);
+  const [introDone, setIntroDone] = useState(!playIntro);
   const [view, setView] = useState("hub");
   const [viewDirection, setViewDirection] = useState("forward");
   const [searchQ, setSearchQ] = useState("");
@@ -748,24 +777,41 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
   const showCartOverlay = view === "cart";
   const showProductOverlay = view.startsWith("item:") && activeItem;
 
+  usePizzaHeroReveal(heroRefs, { motionOn, multiplier, active: view === "hub", introDone });
+  usePizzaScrollReveals(scrollRef, {
+    motionOn,
+    multiplier,
+    viewKey: view === "hub" && introDone ? `hub-${searchQ}` : "off",
+  });
+  usePizzaMountReveal(scrollRef, {
+    motionOn,
+    multiplier,
+    viewKey: view.startsWith("cat:") ? view : "off",
+    selector: "[data-pizza-mount-section]",
+  });
+
   function renderHub() {
     return (
       <>
-        <div className="px-6 pb-2 pt-8 text-center">
+        <div ref={(el) => { heroRefs.current.hero = el; }} className={`px-6 pb-2 pt-8 text-center${motionOn && !introDone ? " opacity-0" : ""}`}>
           {logoUrl ? (
-            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 shadow-md" style={{ borderColor: "#fff", backgroundColor: "#fff" }}>
+            <div ref={(el) => { heroRefs.current.logo = el; }} className="mx-auto mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full border-4 shadow-md" style={{ borderColor: "#fff", backgroundColor: "#fff" }}>
               <img src={resolveAssetUrl(logoUrl)} alt="" className="h-full w-full object-cover" />
             </div>
           ) : null}
-          <Flourish className="mx-auto h-5 w-40" color={green} />
-          <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.28em] opacity-75">{menuLabel}</p>
-          <h1 className="mt-2 font-serif text-4xl font-semibold uppercase tracking-[0.08em]" style={{ color: green }}>
+          <div ref={(el) => { heroRefs.current.flourishTop = el; }}>
+            <Flourish className="mx-auto h-5 w-40" color={green} />
+          </div>
+          <p ref={(el) => { heroRefs.current.subtitle = el; }} className="mt-3 text-[10px] font-bold uppercase tracking-[0.28em] opacity-75">{menuLabel}</p>
+          <h1 ref={(el) => { heroRefs.current.title = el; }} className="mt-2 font-serif text-4xl font-semibold uppercase tracking-[0.08em]" style={{ color: green }}>
             {t("tmpl.pizza.menuTitle")}
           </h1>
-          <Flourish className="mx-auto mt-3 h-5 w-40" color={green} flip />
+          <div ref={(el) => { heroRefs.current.flourishBottom = el; }}>
+            <Flourish className="mx-auto mt-3 h-5 w-40" color={green} flip />
+          </div>
         </div>
 
-        <div className="px-8 pb-2">
+        <section ref={(el) => { heroRefs.current.search = el; }} className="px-8 pb-2">
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50" />
             <input
@@ -777,27 +823,27 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
               style={{ backgroundColor: "#fff", borderColor: `${green}22`, color: FOREST }}
             />
           </div>
-        </div>
+        </section>
 
         {!orderingEnabled ? (
-          <div className="mx-8 mb-4 rounded-2xl px-4 py-3 text-center text-sm font-bold" style={{ backgroundColor: `${PRICE_RED}12`, color: PRICE_RED, border: `1px solid ${PRICE_RED}28` }}>
+          <section data-pizza-section className="mx-8 mb-4 rounded-2xl px-4 py-3 text-center text-sm font-bold" style={{ backgroundColor: `${PRICE_RED}12`, color: PRICE_RED, border: `1px solid ${PRICE_RED}28` }}>
             {t("menu.closed.banner")}
-          </div>
+          </section>
         ) : null}
 
-        <div className="px-8">
+        <section data-pizza-section className="px-8">
           <SmartBanner variant="pizza" settings={settings} flatItems={allItems} locale={locale} primaryColor={green} />
-        </div>
+        </section>
 
         {!searchQ ? (
-          <div className="mt-4 flex flex-col gap-3 px-8">
+          <section data-pizza-section className="mt-4 flex flex-col gap-3 px-8">
             {(categories || []).map((cat) => (
               <CategoryPill key={cat.id} label={cat.name} green={green} onClick={() => navigateTo(`cat:${cat.id}`)} />
             ))}
-          </div>
+          </section>
         ) : null}
 
-        <div className="mt-6 px-8">
+        <section data-pizza-section className="mt-6 px-8">
           <button
             type="button"
             onClick={() => navigateTo("reviews")}
@@ -807,18 +853,16 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
             <StarIcon className="h-4 w-4" style={{ color: STAR_GOLD }} />
             {t("rating.title")}
           </button>
-        </div>
+        </section>
 
         {searchQ ? (
-          <div className="mt-8 px-6">
+          <section data-pizza-section className="mt-8 px-6">
             <SectionTitle green={green}>{t("menu.search.resultsCount", { count: filteredItems.length })}</SectionTitle>
             <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8">
-              {filteredItems.map((item, idx) => (
+              {filteredItems.map((item) => (
                 <CircularItemCard
                   key={item.id}
                   item={item}
-                  index={idx}
-                  motionOn={motionOn}
                   settings={settings}
                   locale={locale}
                   green={green}
@@ -826,21 +870,19 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
                 />
               ))}
             </div>
-          </div>
+          </section>
         ) : (
           (categories || []).map((cat) => {
             const catItems = allItems.filter((i) => i.categoryId === String(cat.id));
             if (!catItems.length) return null;
             return (
-              <div key={cat.id} className="mt-10">
+              <section key={cat.id} data-pizza-section className="mt-10">
                 <SectionTitle green={green}>{cat.name}</SectionTitle>
                 <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 px-6">
-                  {catItems.map((item, idx) => (
+                  {catItems.map((item) => (
                     <CircularItemCard
                       key={item.id}
                       item={item}
-                      index={idx}
-                      motionOn={motionOn}
                       settings={settings}
                       locale={locale}
                       green={green}
@@ -848,14 +890,14 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
                     />
                   ))}
                 </div>
-              </div>
+              </section>
             );
           })
         )}
 
         {(extras.restaurantLocation || extras.contactPhone || extras.openingHours || extras.aboutStory) ? (
-          <div className="mx-6 mt-12 mb-6 rounded-3xl p-5" style={{ backgroundColor: "#fff", border: `1px solid ${green}18` }}>
-            <h3 className="mb-4 text-center font-serif text-base font-semibold">{t("menu.restaurant.ourStory")}</h3>
+          <section data-pizza-section className="mx-6 mt-12 mb-6 rounded-3xl p-5" style={{ backgroundColor: "#fff", border: `1px solid ${green}18` }}>
+            <h3 data-pizza-section-title className="mb-4 text-center font-serif text-base font-semibold">{t("menu.restaurant.ourStory")}</h3>
             {extras.aboutStory ? <p className="mb-4 text-center text-sm leading-relaxed opacity-80">{extras.aboutStory}</p> : null}
             <div className="space-y-3 text-sm">
               {extras.restaurantLocation ? (
@@ -877,7 +919,7 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
                 </div>
               ) : null}
             </div>
-          </div>
+          </section>
         ) : null}
       </>
     );
@@ -892,23 +934,23 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
             <ArrowLeftIcon className="h-5 w-5 rotate-180" />
           </button>
         </div>
-        <SectionTitle green={green}>{activeCategory.name}</SectionTitle>
-        <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 px-6 pb-8">
-          {(activeCategory.items || []).map((raw, idx) => {
-            const item = normalizeMenuItem(raw, activeCategory);
-            return (
-              <CircularItemCard
-                key={item.id}
-                item={item}
-                index={idx}
-                motionOn={motionOn}
-                settings={settings}
-                locale={locale}
-                green={green}
-                onPress={() => navigateTo(`item:${item.id}`)}
-              />
-            );
-          })}
+        <div data-pizza-mount-section>
+          <SectionTitle green={green}>{activeCategory.name}</SectionTitle>
+          <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 px-6 pb-8">
+            {(activeCategory.items || []).map((raw) => {
+              const item = normalizeMenuItem(raw, activeCategory);
+              return (
+                <CircularItemCard
+                  key={item.id}
+                  item={item}
+                  settings={settings}
+                  locale={locale}
+                  green={green}
+                  onPress={() => navigateTo(`item:${item.id}`)}
+                />
+              );
+            })}
+          </div>
         </div>
       </>
     );
@@ -945,6 +987,22 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
     >
       <DecorLayer />
 
+      {introActive ? (
+        <PizzaIntroReveal
+          active={introActive}
+          menuId={menu?.id}
+          logoUrl={logoUrl}
+          menuLabel={menuLabel}
+          menuTitle={t("tmpl.pizza.menuTitle")}
+          green={green}
+          multiplier={multiplier}
+          onDone={() => {
+            setIntroActive(false);
+            setIntroDone(true);
+          }}
+        />
+      ) : null}
+
       <div
         ref={scrollRef}
         className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain touch-pan-y menu-scroll"
@@ -956,7 +1014,7 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
       </div>
 
       {!showCartOverlay && !showProductOverlay ? (
-        <CartFab count={cartCount} onClick={() => navigateTo("cart")} green={green} dir={dir} label={t("menu.nav.cart")} />
+        <CartFab count={cartCount} onClick={() => navigateTo("cart")} green={green} dir={dir} label={t("menu.nav.cart")} motionOn={motionOn && introDone} />
       ) : null}
 
       {showProductOverlay ? (
@@ -976,6 +1034,7 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
           orderingEnabled={orderingEnabled}
           green={green}
           motionOn={motionOn}
+          motionMultiplier={multiplier}
         />
       ) : null}
 
@@ -989,6 +1048,7 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
           orderingEnabled={orderingEnabled}
           green={green}
           motionOn={motionOn}
+          motionMultiplier={multiplier}
         />
       ) : null}
     </div>
