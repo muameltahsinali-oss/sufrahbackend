@@ -12,6 +12,7 @@ import ProductOrbitTemplate from "./product-orbit/Template";
 import MoodyFoodTemplate from "./moody-food/Template";
 import CozyCoffeeTemplate from "./cozy-coffee/Template";
 import MallBrowseTemplate from "./mall-browse/Template";
+import PizzaItalianTemplate from "./pizza-italian/Template";
 import {
   DEFAULT_TEMPLATE_ID,
   TEMPLATE_REGISTRY_META,
@@ -39,6 +40,7 @@ const TEMPLATE_COMPONENTS = {
   "moody-food": MoodyFoodTemplate,
   "cozy-coffee": CozyCoffeeTemplate,
   "mall-browse": MallBrowseTemplate,
+  "pizza-italian": PizzaItalianTemplate,
 };
 
 /** @type {import('./_shared/propsContract').TemplateRegistryEntry[]} */

@@ -292,3 +292,45 @@ export function TemplatePreviewLuxuryElite({ className }) {
 export const TemplatePreviewStreetFood = TemplatePreviewFastFood;
 export const TemplatePreviewCoffee = TemplatePreviewCafeModern;
 export const TemplatePreviewSpace = TemplatePreviewFuturistic;
+
+export function TemplatePreviewPizzaItalian({ className }) {
+  return (
+    <div
+      className={cn(
+        "relative flex h-full min-h-[200px] flex-col overflow-hidden rounded-[inherit] bg-[#F9F4EC] p-3 sm:p-3.5",
+        className,
+      )}
+    >
+      <div className="pointer-events-none absolute -left-2 top-6 text-lg opacity-60" aria-hidden>
+        🌿
+      </div>
+      <div className="pointer-events-none absolute -right-1 bottom-8 text-lg opacity-60" aria-hidden>
+        🌿
+      </div>
+      <div className="relative text-center">
+        <p className="text-[7px] font-bold uppercase tracking-[0.28em] text-[#1B4332]/70">Luxury Pizza</p>
+        <p className="mt-1 font-serif text-[15px] font-semibold uppercase tracking-[0.1em] text-[#1B4332]">Menu</p>
+      </div>
+      <div className="relative mt-3 flex flex-col gap-1.5 px-1">
+        {["Signature", "Pastas", "Desserts"].map((label) => (
+          <div
+            key={label}
+            className="rounded-full px-3 py-1.5 text-center text-[7px] font-bold uppercase tracking-[0.12em] text-white"
+            style={{ backgroundColor: "#1B4332" }}
+          >
+            {label}
+          </div>
+        ))}
+      </div>
+      <div className="relative mt-3 flex flex-1 items-end justify-center gap-3 pb-1">
+        {[0, 1].map((i) => (
+          <div key={i} className="flex flex-col items-center">
+            <div className="h-12 w-12 rounded-full border-2 border-[#F9F4EC] bg-gradient-to-br from-amber-700/50 to-orange-900/40 shadow-sm" />
+            <div className="mt-1 h-1 w-8 rounded-full bg-[#1B4332]/25" />
+            <div className="mt-0.5 h-1 w-5 rounded-full bg-[#C41E3A]/80" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

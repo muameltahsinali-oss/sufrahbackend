@@ -7,6 +7,7 @@ import {
   TemplatePreviewDishEditorial,
   TemplatePreviewFastFood,
   TemplatePreviewLuxuryElite,
+  TemplatePreviewPizzaItalian,
 } from "../landing/TemplatePreviewFrames";
 
 const TEMPLATE_PREVIEW_BY_ID = {
@@ -16,6 +17,7 @@ const TEMPLATE_PREVIEW_BY_ID = {
   "paper-flip-lite": TemplatePreviewDishEditorial,
   bakery: TemplatePreviewBakery,
   "luxury-elite": TemplatePreviewLuxuryElite,
+  "pizza-italian": TemplatePreviewPizzaItalian,
 };
 
 export function TemplateStylePreview({ templateId, className }) {
