@@ -11,6 +11,10 @@ import FreshBistroTemplate from "./fresh-bistro/Template";
 import ProductOrbitTemplate from "./product-orbit/Template";
 import MoodyFoodTemplate from "./moody-food/Template";
 import CozyCoffeeTemplate from "./cozy-coffee/Template";
+import SocialStoryTemplate from "./social-story/Template";
+import DishEditorialTemplate from "./dish-editorial/Template";
+import ClayRevealTemplate from "./clay-reveal/Template";
+import BentoCafeTemplate from "./bento-cafe/Template";
 import MallBrowseTemplate from "./mall-browse/Template";
 import {
   DEFAULT_TEMPLATE_ID,
@@ -38,6 +42,10 @@ const TEMPLATE_COMPONENTS = {
   "product-orbit": ProductOrbitTemplate,
   "moody-food": MoodyFoodTemplate,
   "cozy-coffee": CozyCoffeeTemplate,
+  "social-story": SocialStoryTemplate,
+  "dish-editorial": DishEditorialTemplate,
+  "clay-reveal": ClayRevealTemplate,
+  "bento-cafe": BentoCafeTemplate,
   "mall-browse": MallBrowseTemplate,
 };
 

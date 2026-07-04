@@ -65,7 +65,7 @@ const PUBLISHED_IDS = ids.filter((id) => {
   return !/hidden:\s*true/.test(snippet);
 });
 
-const EXPECTED_COUNT = 5;
+const EXPECTED_COUNT = 9;
 if (PUBLISHED_IDS.length !== EXPECTED_COUNT) {
   fail(`expected ${EXPECTED_COUNT} published templates, got ${PUBLISHED_IDS.length} (${PUBLISHED_IDS.join(", ")})`);
 } else {
@@ -78,6 +78,10 @@ const expected = [
   "product-orbit",
   "moody-food",
   "cozy-coffee",
+  "social-story",
+  "dish-editorial",
+  "clay-reveal",
+  "bento-cafe",
 ];
 for (const id of expected) {
   if (!ids.includes(id)) fail(`missing template id: ${id}`);

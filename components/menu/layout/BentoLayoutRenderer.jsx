@@ -1,7 +1,6 @@
 export default function BentoLayoutRenderer({ children, templateProps }) {
-  // Bento layout uses dynamic grid boxes
   return (
-    <div className="layout-engine bento-layout">
+    <div className="layout-engine bento-layout min-h-full bg-[#fff8ef]">
       {children}
     </div>
   );
