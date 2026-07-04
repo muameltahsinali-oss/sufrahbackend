@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "../../lib/i18n/useI18n";
 import { resolveAssetUrl } from "../../lib/api/assetUrl";
 import { formatPrice } from "../_shared/utils/formatPrice";
 import ItemPriceDisplay from "../_shared/parts/ItemPriceDisplay";
 import { resolveThemeColors } from "../../lib/menuSettings";
 import { isItemAvailable } from "../../lib/menu/itemAvailability";
+import { menuApi } from "../../features/menu/menu.api";
 
 const CREAM = "#F9F4EC";
 const FOREST = "#1B4332";
@@ -35,6 +36,14 @@ const CartIcon = (p) => (
     <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
   </svg>
 );
+const StarIcon = (p) => (
+  <svg {...p} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+  </svg>
+);
+
+const STAR_GOLD = "#FBBF24";
+const STAR_INACTIVE = "#C4B8A8";
 
 function normalizeMenuItem(item, category) {
   return {
@@ -255,6 +264,207 @@ function ProductSheet({ item, onBack, runtime, settings, locale, orderingEnabled
   );
 }
 
+function StarRow({ value, onPick }) {
+  return (
+    <div className="flex items-center justify-center gap-2" dir="ltr">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <button
+          key={star}
+          type="button"
+          onClick={() => onPick(star)}
+          className="active:scale-90 transition-transform"
+          aria-label={`star-${star}`}
+        >
+          <StarIcon className="h-9 w-9" style={{ color: value >= star ? STAR_GOLD : STAR_INACTIVE }} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ReviewsSheet({
+  menuId,
+  isBuilder,
+  onBack,
+  green,
+}) {
+  const { t } = useI18n();
+  const [restaurantRating, setRestaurantRating] = useState(0);
+  const [serviceRating, setServiceRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
+  const [publicReviews, setPublicReviews] = useState([]);
+  const [loadingReviews, setLoadingReviews] = useState(false);
+
+  useEffect(() => {
+    if (!menuId || isBuilder) return;
+    setLoadingReviews(true);
+    menuApi
+      .getMenuRatings(menuId, { per_page: 10 })
+      .then((res) => {
+        if (res && Array.isArray(res.data)) setPublicReviews(res.data);
+      })
+      .catch(() => {})
+      .finally(() => setLoadingReviews(false));
+  }, [menuId, isBuilder]);
+
+  async function handleSubmit() {
+    setError("");
+    if (restaurantRating < 1 || serviceRating < 1) {
+      setError(t("rating.needStars"));
+      return;
+    }
+    if (isBuilder || !menuId) return;
+    setSubmitting(true);
+    try {
+      await menuApi.submitPublicRating({
+        menu_id: Number(menuId),
+        restaurant_rating: restaurantRating,
+        service_rating: serviceRating,
+        comment: comment.trim() || undefined,
+        source: "pizza-italian",
+      });
+      setSuccess(true);
+      setComment("");
+      setRestaurantRating(0);
+      setServiceRating(0);
+      const res = await menuApi.getMenuRatings(menuId, { per_page: 10 });
+      if (res && Array.isArray(res.data)) setPublicReviews(res.data);
+    } catch (err) {
+      setError(err?.message || t("rating.submitFail"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col" style={{ backgroundColor: CREAM, color: FOREST }}>
+      <div className="flex items-center gap-3 px-4 pb-2 pt-4">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex h-10 w-10 items-center justify-center rounded-full active:scale-90"
+          style={{ backgroundColor: `${green}12`, color: green }}
+        >
+          <ArrowLeftIcon className="h-5 w-5 rotate-180" />
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-28 menu-scroll">
+        <div className="text-center">
+          <SectionTitle>{t("rating.title")}</SectionTitle>
+          <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed opacity-75">{t("rating.subtitle")}</p>
+        </div>
+
+        {success ? (
+          <div
+            className="mx-auto mt-8 max-w-sm rounded-3xl p-6 text-center"
+            style={{ backgroundColor: "#fff", border: `1px solid ${green}22` }}
+          >
+            <span className="text-4xl">❤️</span>
+            <h3 className="mt-4 font-serif text-lg font-semibold">{t("menu.reviews.thanks")}</h3>
+            <button
+              type="button"
+              onClick={() => setSuccess(false)}
+              className="mt-5 rounded-full px-6 py-2.5 text-xs font-bold text-white active:scale-95"
+              style={{ backgroundColor: green }}
+            >
+              {t("menu.reviews.anotherShort")}
+            </button>
+          </div>
+        ) : (
+          <div
+            className="mx-auto mt-8 max-w-sm space-y-5 rounded-3xl p-5"
+            style={{ backgroundColor: "#fff", border: `1px solid ${green}22` }}
+          >
+            <div
+              className="rounded-2xl px-4 py-4 text-center"
+              style={{ backgroundColor: `${green}08`, border: `1px solid ${green}14` }}
+            >
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] opacity-80">{t("rating.restaurant")}</p>
+              <StarRow value={restaurantRating} onPick={setRestaurantRating} />
+            </div>
+
+            <div
+              className="rounded-2xl px-4 py-4 text-center"
+              style={{ backgroundColor: `${green}08`, border: `1px solid ${green}14` }}
+            >
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] opacity-80">{t("rating.service")}</p>
+              <StarRow value={serviceRating} onPick={setServiceRating} />
+            </div>
+
+            <textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder={t("rating.commentPlaceholder")}
+              maxLength={1000}
+              rows={4}
+              className="w-full resize-none rounded-2xl border px-4 py-3 text-sm outline-none text-right"
+              style={{
+                backgroundColor: CREAM,
+                borderColor: `${green}28`,
+                color: FOREST,
+              }}
+            />
+
+            {error ? <p className="text-center text-xs font-semibold" style={{ color: PRICE_RED }}>{error}</p> : null}
+
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={submitting || isBuilder}
+              className="flex h-12 w-full items-center justify-center rounded-full text-sm font-bold text-white active:scale-[0.98] disabled:opacity-50"
+              style={{ backgroundColor: green }}
+            >
+              {submitting ? t("rating.sending") : t("rating.submit")}
+            </button>
+          </div>
+        )}
+
+        <div className="mx-auto mt-10 max-w-sm">
+          <h3 className="mb-4 text-center font-serif text-base font-semibold">{t("menu.reviews.customers")}</h3>
+          {loadingReviews ? (
+            <p className="text-center text-sm opacity-70">{t("menu.reviews.loading")}</p>
+          ) : publicReviews.length === 0 ? (
+            <div
+              className="rounded-2xl p-5 text-center text-sm font-semibold opacity-70"
+              style={{ backgroundColor: "#fff", border: `1px solid ${green}14` }}
+            >
+              {t("menu.reviews.none")}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {publicReviews.map((rev) => (
+                <div
+                  key={rev.id}
+                  className="rounded-2xl p-4"
+                  style={{ backgroundColor: "#fff", border: `1px solid ${green}14` }}
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-bold">{rev.guest_name || t("menu.reviews.guest")}</h4>
+                    <div className="flex items-center gap-0.5" dir="ltr">
+                      {[...Array(5)].map((_, idx) => (
+                        <StarIcon
+                          key={idx}
+                          className="h-3 w-3"
+                          style={{ color: idx < (rev.restaurant_rating || 0) ? STAR_GOLD : STAR_INACTIVE }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <p className="text-xs leading-relaxed opacity-75">{rev.comment || t("menu.reviews.noComment")}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CartSheet({ lines, onBack, runtime, settings, locale, orderingEnabled, green }) {
   const { t } = useI18n();
   const subtotal = runtime?.cartTotal || 0;
@@ -407,6 +617,40 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
     );
   }
 
+  if (view === "reviews") {
+    return (
+      <div dir={dir} className={shellClass}>
+        <ReviewsSheet
+          menuId={menu?.id}
+          isBuilder={isBuilder}
+          onBack={() => setView("hub")}
+          green={green}
+        />
+        <button
+          type="button"
+          onClick={() => setView("cart")}
+          className="absolute bottom-5 z-20 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg active:scale-95"
+          style={{
+            backgroundColor: green,
+            [dir === "rtl" ? "left" : "right"]: "1.25rem",
+            bottom: "max(1.25rem, env(safe-area-inset-bottom, 0px))",
+          }}
+          aria-label={t("menu.nav.cart")}
+        >
+          <CartIcon className="h-6 w-6" />
+          {cartCount > 0 ? (
+            <span
+              className="absolute -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-[10px] font-black text-white"
+              style={{ backgroundColor: PRICE_RED, [dir === "rtl" ? "left" : "right"]: "-0.25rem" }}
+            >
+              {cartCount}
+            </span>
+          ) : null}
+        </button>
+      </div>
+    );
+  }
+
   const previewCategory = categories?.[0];
   const previewItems = previewCategory
     ? (previewCategory.items || []).slice(0, 2).map((item) => normalizeMenuItem(item, previewCategory))
@@ -478,6 +722,22 @@ export default function PizzaItalianTemplate({ menu, categories, settings, runti
                   onClick={() => openCategory(cat.id)}
                 />
               ))}
+            </div>
+
+            <div className="mt-6 px-8">
+              <button
+                type="button"
+                onClick={() => setView("reviews")}
+                className="flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] transition-transform active:scale-[0.98]"
+                style={{
+                  backgroundColor: `${green}12`,
+                  color: green,
+                  border: `1px solid ${green}28`,
+                }}
+              >
+                <StarIcon className="h-4 w-4" style={{ color: STAR_GOLD }} />
+                {t("rating.title")}
+              </button>
             </div>
 
             {previewItems.length > 0 ? (
