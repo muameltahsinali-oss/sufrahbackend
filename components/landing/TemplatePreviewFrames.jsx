@@ -170,7 +170,7 @@ export function TemplatePreviewClayReveal({ className }) {
       <div className="pointer-events-none absolute -top-10 start-1/2 h-28 w-28 -translate-x-1/2 rounded-full bg-violet-400/30 blur-2xl" />
       <div className="relative flex items-center justify-between">
         <div className="text-[8px] font-semibold uppercase tracking-[0.18em] text-violet-200/90">Reveal</div>
-        <span className="rounded-full bg-emerald-300/90 px-2 py-0.5 text-[8px] font-bold text-zinc-900">Pro</span>
+        <span className="rounded-full bg-emerald-300/90 px-2 py-0.5 text-[8px] font-bold text-zinc-900">Growth</span>
       </div>
       <div className="relative mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
         <div className="mx-auto aspect-[3/2] w-full max-w-[7.8rem] rounded-lg bg-gradient-to-br from-violet-500/60 via-fuchsia-500/40 to-emerald-400/35 shadow-[0_10px_30px_-14px_rgba(34,197,94,0.55)]" />

@@ -104,16 +104,16 @@ if (!ids.includes("fast-food-modern")) fail("fast-food-modern template must rema
 else pass("fast-food-modern remains registered (hidden from catalog)");
 
 // 4. Plans
-const planRanks = { free: 1, pro: 2 };
-let freeCount = 0;
-let proCount = 0;
+const planRanks = { starter: 1, growth: 2, free: 1, pro: 2 };
+let starterCount = 0;
+let growthCount = 0;
 for (const id of ids) {
   const p = plans[id];
   if (!planRanks[p]) fail(`unknown plan for ${id}: ${p}`);
-  if (p === "free") freeCount += 1;
-  if (p === "pro") proCount += 1;
+  if (p === "starter" || p === "free") starterCount += 1;
+  if (p === "growth" || p === "pro") growthCount += 1;
 }
-pass(`free tier has ${freeCount} templates, pro adds ${proCount}`);
+pass(`starter tier has ${starterCount} templates, growth adds ${growthCount}`);
 
 // 5. Aliases — each alias must resolve to a unique canonical id (no overlap)
 const aliasOwners = {};

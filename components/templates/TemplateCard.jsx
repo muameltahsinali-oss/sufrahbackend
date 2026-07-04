@@ -78,7 +78,7 @@ export function TemplateCard({ template, selected, isCurrent, lockPro, onSelect,
 
       {lockPro && !selected ? (
         <div className="pointer-events-none absolute end-3 top-3 z-20 rounded-full bg-zinc-900/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur-sm">
-          {t("common.pro")}
+          {t("common.growth")}
         </div>
       ) : null}
 

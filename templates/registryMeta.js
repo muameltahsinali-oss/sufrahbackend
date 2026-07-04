@@ -26,7 +26,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "app",
     layoutType: "marketplace",
     capabilities: { colors: true, branding: true, typography: true, pages: true, sections: false, layoutEditing: false },
-    plan: "free",
+    plan: "starter",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.marketplace.name",
@@ -93,7 +93,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "builder",
     layoutType: "feed",
     capabilities: { colors: true, branding: true, typography: true, pages: true, sections: true, layoutEditing: true },
-    plan: "free",
+    plan: "starter",
     meta: {
       hidden: true,
       nameKey: "tmpl.catalog.fast-food-modern.name",
@@ -154,7 +154,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "app",
     layoutType: "app",
     capabilities: { colors: true, branding: true, typography: false, pages: false, sections: false, layoutEditing: false },
-    plan: "free",
+    plan: "starter",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.fresh-bistro.name",
@@ -222,7 +222,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "app",
     layoutType: "showcase",
     capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
-    plan: "free",
+    plan: "starter",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.product-orbit.name",
@@ -278,7 +278,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "app",
     layoutType: "app",
     capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
-    plan: "free",
+    plan: "starter",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.moody-food.name",
@@ -375,7 +375,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "app",
     layoutType: "app",
     capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
-    plan: "free",
+    plan: "starter",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.cozy-coffee.name",
@@ -474,7 +474,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "story",
     layoutType: "story",
     capabilities: { colors: true, branding: true, typography: false, pages: false, sections: false, layoutEditing: false },
-    plan: "pro",
+    plan: "growth",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.social-story.name",
@@ -512,7 +512,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "editorial",
     layoutType: "magazine",
     capabilities: { colors: true, branding: true, typography: true, pages: false, sections: true, layoutEditing: false },
-    plan: "pro",
+    plan: "growth",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.dish-editorial.name",
@@ -562,7 +562,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "builder",
     layoutType: "feed",
     capabilities: { colors: true, branding: true, typography: true, pages: true, sections: true, layoutEditing: true },
-    plan: "pro",
+    plan: "growth",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.clay-reveal.name",
@@ -617,7 +617,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "app",
     layoutType: "bento",
     capabilities: { colors: true, branding: true, typography: false, pages: false, sections: false, layoutEditing: false },
-    plan: "free",
+    plan: "starter",
     meta: {
       hidden: false,
       nameKey: "tmpl.catalog.bento-cafe.name",
@@ -656,7 +656,7 @@ export const TEMPLATE_REGISTRY_META = [
     experienceType: "app",
     layoutType: "app",
     capabilities: { colors: true, branding: true, typography: false, pages: false, sections: false, layoutEditing: false },
-    plan: "free",
+    plan: "starter",
     scope: "mall",
     meta: {
       hidden: true,
@@ -769,8 +769,13 @@ export function listPublishedTemplateIds() {
  * @returns {import('./_shared/propsContract').TemplateRegistryEntry[]}
  */
 export function templatesAllowedForPlan(plan) {
-  const normalized = plan === "pro" || plan === "growth" ? "growth" : "starter";
-  const tier = normalized === "growth" ? 2 : 1;
-  const rank = (p) => (p === "pro" || p === "growth" ? 2 : 1);
-  return TEMPLATE_REGISTRY_META.filter((t) => rank(t.plan) <= tier);
+  const tier = planTierRank(plan);
+  return TEMPLATE_REGISTRY_META.filter((t) => planTierRank(t.plan) <= tier);
+}
+
+/** @param {'starter'|'growth'|'free'|'pro'|string|null|undefined} plan */
+function planTierRank(plan) {
+  const s = String(plan || "").toLowerCase();
+  if (s === "growth" || s === "pro") return 2;
+  return 1;
 }

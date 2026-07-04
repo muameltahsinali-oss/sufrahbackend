@@ -1268,7 +1268,7 @@ export default function MenuEditorPage() {
                       )}
                     >
                       {!allowed ? (
-                        <span className="absolute right-1.5 top-1 text-[9px] font-bold uppercase text-zinc-500">{t("common.pro")}</span>
+                        <span className="absolute right-1.5 top-1 text-[9px] font-bold uppercase text-zinc-500">{t("common.growth")}</span>
                       ) : null}
                       {templateDisplayLabel(t, o.id, "editor.templateOpt")}
                     </button>

@@ -569,7 +569,7 @@ export default function CreateMenuWizardPage() {
                     >
                       {!allowed ? (
                         <span className="absolute end-3 top-3 text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-                          {t("common.pro")}
+                          {t("common.growth")}
                         </span>
                       ) : null}
                       <div className="text-sm font-semibold text-zinc-900">{t(`create.template.${tid}.name`)}</div>

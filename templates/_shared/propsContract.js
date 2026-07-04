@@ -104,7 +104,7 @@
  * @property {'feed'|'magazine'|'bento'|'marketplace'|'story'|'app'} layoutType
  * @property {{colors: boolean, branding: boolean, typography: boolean, pages: boolean, sections: boolean, layoutEditing: boolean}} capabilities
  * @property {React.ComponentType<TemplateProps>} component
- * @property {'free'|'pro'}    plan
+ * @property {'starter'|'growth'}    plan
  * @property {{
  *   nameKey: string,
  *   descKey: string,
