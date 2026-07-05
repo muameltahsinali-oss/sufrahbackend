@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { resellerApi } from "../../features/reseller/reseller.api";
-import { useI18n } from "../../lib/i18n/useI18n";
-import { Button } from "../../components/ui/Button";
-import { FloatingInput } from "../../components/ui/FloatingInput";
-import { Card, CardContent, CardHeader } from "../../components/ui/Card";
+import { resellerApi } from "../../../features/reseller/reseller.api";
+import { useI18n } from "../../../lib/i18n/useI18n";
+import { Button } from "../../../components/ui/Button";
+import { FloatingInput } from "../../../components/ui/FloatingInput";
+import { Card, CardContent, CardHeader } from "../../../components/ui/Card";
 
 function MenusContent() {
   const { t } = useI18n();
