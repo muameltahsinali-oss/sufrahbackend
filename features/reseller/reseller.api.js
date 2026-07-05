@@ -40,8 +40,6 @@ export const resellerApi = {
 
   deleteLead: (id) => api.delete(`/reseller/leads/${idSeg(id)}`),
 
-  wizardCreateMenu: (body) => api.post("/reseller/menus/wizard", body),
-
   listMenus: () => api.get("/reseller/menus"),
 
   createMenu: (body) => api.post("/reseller/menus", body),

@@ -19,7 +19,7 @@ Backend changes live in **`sufrahlogic`**; frontend in **`Safrah`**. All existin
 |------|-------|-------|
 | Backend architecture | 85 | Services layered; migration backfills legacy data |
 | API completeness | 82 | 20+ new routes; collaborator + settlement covered |
-| Frontend UX | 76 | Core pages done; wizard is basics-only |
+| Frontend UX | 76 | Core pages done |
 | Security | 78 | IDOR checks on menus; formal policy pass pending |
 | Operations | 72 | Cron scheduled; refund hook stub only |
 | Tests | 70 | 3 feature tests pass (with .env warnings locally) |
@@ -38,7 +38,7 @@ Backend changes live in **`sufrahlogic`**; frontend in **`Safrah`**. All existin
 | 6 | Wallet + ledger | ✅ Done |
 | 7 | Commission settlement lifecycle | ✅ Done (+ daily cron) |
 | 8 | Portfolio page | ✅ Done |
-| 9 | Restaurant builder wizard | ⚠️ Basics/branding/template; no category/item steps yet |
+| 9 | Restaurant builder wizard | ❌ Removed — use «منيو جديد» only |
 | 10 | Reseller analytics dashboard | ✅ Done (KPIs on main dashboard) |
 | 11 | Notification center | ✅ Done |
 | 12 | Audit log | ✅ API + reseller UI |
@@ -123,7 +123,7 @@ Backend changes live in **`sufrahlogic`**; frontend in **`Safrah`**. All existin
 
 | Controller | Changes |
 |------------|---------|
-| `ResellerPhase15Controller` | Wallet, analytics, portfolio, referral, notifications, audit, CRM, wizard, transfer accept/resend/cancel, public portfolio/referral |
+| `ResellerPhase15Controller` | Wallet, analytics, portfolio, referral, notifications, audit, CRM, transfer accept/resend/cancel, public portfolio/referral |
 | `MenuCollaboratorController` | Owner GET/PUT collaborator permissions |
 | `AdminResellerController` | `dashboard()` KPI endpoint |
 | `ResellerMenuController` | Transfer returns invitation; menu payload includes transfer fields |
@@ -153,7 +153,6 @@ Backend changes live in **`sufrahlogic`**; frontend in **`Safrah`**. All existin
 - `POST /reseller/notifications/read-all`
 - `GET /reseller/audit-logs`
 - `GET|POST|PATCH|DELETE /reseller/leads`
-- `POST /reseller/menus/wizard`
 - `POST /reseller/menus/{id}/transfer/resend`
 - `POST /reseller/menus/{id}/transfer/cancel`
 
@@ -181,14 +180,13 @@ Backend changes live in **`sufrahlogic`**; frontend in **`Safrah`**. All existin
 | `/reseller/leads` | `app/reseller/leads/page.jsx` |
 | `/reseller/notifications` | `app/reseller/notifications/page.jsx` |
 | `/reseller/audit` | `app/reseller/audit/page.jsx` |
-| `/reseller/menus/wizard` | `app/reseller/menus/wizard/page.jsx` |
 | `/r/[code]` | `app/r/[code]/page.jsx` |
 
 ### Updated pages
 
 | Route | Changes |
 |-------|---------|
-| `/reseller` | Analytics KPIs + wizard CTA |
+| `/reseller` | Analytics KPIs |
 | `/reseller/layout.jsx` | Nav: leads, portfolio, wallet, notifications, audit |
 | `/reseller/menus/[id]/transfer` | Pending invitation UI (resend/cancel) |
 | `/auth/login` | Accept transfer via `?transfer=token` after OTP/Google login |
@@ -196,14 +194,14 @@ Backend changes live in **`sufrahlogic`**; frontend in **`Safrah`**. All existin
 
 ### API client
 
-- `features/reseller/reseller.api.js` — wallet, analytics, portfolio, referral, notifications, audit, leads, wizard, transfer actions, acceptTransfer
+- `features/reseller/reseller.api.js` — wallet, analytics, portfolio, referral, notifications, audit, leads, transfer actions, acceptTransfer
 - `features/admin/admin.api.js` — `getResellersDashboard()`
 - `lib/auth/transferAccept.js` — owner transfer acceptance helper
 - `lib/auth/postLogin.js` — invokes transfer accept on login
 
 ### i18n
 
-- Phase 1.5 keys in `lib/i18n/dictionaries.js` (nav, wallet, portfolio, leads, notifications, audit, wizard, analytics, transfer pending, admin KPIs)
+- Phase 1.5 keys in `lib/i18n/dictionaries.js` (nav, wallet, portfolio, leads, notifications, audit, analytics, transfer pending, admin KPIs)
 
 ---
 
@@ -310,7 +308,7 @@ npm run build — SUCCESS (117 routes including /reseller/audit, /r/[code])
 2. Run `php artisan migrate`
 3. Confirm scheduler runs `reseller:settle-commissions` daily
 4. Deploy **Safrah** frontend
-5. Smoke test: reseller wizard → transfer → owner login with `?transfer=` → wallet credit on test payment
+5. Smoke test: create draft menu → transfer → owner login with `?transfer=` → wallet credit on test payment
 
 ---
 
@@ -319,7 +317,7 @@ npm run build — SUCCESS (117 routes including /reseller/audit, /r/[code])
 ### High priority
 
 1. **Owner collaborator UI** — settings panel in restaurant dashboard to toggle reseller permissions
-2. **Full restaurant wizard** — reuse category/item editor components for first dish step
+2. **Guided menu setup** — optional step-by-step flow reusing category/item editor (if needed later)
 3. **Refund/chargeback hook** — wire `ResellerSettlementService::cancelForPayment` to payment webhooks
 4. **Payout requests** — partner-initiated withdrawal workflow (manual bank for now)
 5. **Expanded admin** — top resellers, referral funnel, portfolio moderation
@@ -401,7 +399,6 @@ npm run build — SUCCESS (117 routes including /reseller/audit, /r/[code])
 - `app/reseller/leads/page.jsx`
 - `app/reseller/notifications/page.jsx`
 - `app/reseller/audit/page.jsx`
-- `app/reseller/menus/wizard/page.jsx`
 - `app/r/[code]/page.jsx`
 - `app/reseller/page.jsx` (updated)
 - `app/reseller/layout.jsx` (updated)
@@ -421,7 +418,7 @@ Phase 1.5 successfully elevates the reseller program from a **functional MVP** t
 
 What still feels "MVP+" rather than "enterprise-ready":
 
-- Wizard stops before first menu item (partners still jump into full editor)
+- Partners create drafts via «منيو جديد» then use the full editor
 - Owner-side collaborator management is API-only
 - No automated payout or tax documentation
 - Security relies on query scoping, not formal policies

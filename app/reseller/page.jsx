@@ -39,9 +39,6 @@ export default function ResellerDashboardPage() {
           <h1 className="text-xl font-semibold text-ink">{t("reseller.dashboard.title")}</h1>
           <p className="mt-1 text-sm text-graphite">{t("reseller.dashboard.subtitle")}</p>
         </div>
-        <Link href="/reseller/menus/wizard" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-black/10 bg-white px-4 text-sm font-semibold text-ink shadow-sm transition hover:bg-mist">
-          {t("reseller.wizard.title")}
-        </Link>
         <Link href="/reseller/menus?new=1" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-ink/90">
           {t("reseller.menus.create")}
         </Link>
