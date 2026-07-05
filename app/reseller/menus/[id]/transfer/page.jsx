@@ -48,14 +48,42 @@ export default function ResellerTransferPage() {
     setError("");
     setSuccess("");
     try {
-      await resellerApi.transferMenu(menuId, {
+      const res = await resellerApi.transferMenu(menuId, {
         name: form.name.trim() || undefined,
         owner_name: form.owner_name.trim(),
         owner_phone: form.owner_phone.trim(),
         owner_email: form.owner_email.trim() || undefined,
       });
-      setSuccess(t("reseller.transfer.success"));
-      router.push("/reseller/clients");
+      setSuccess(res?.message || t("reseller.transfer.pendingSuccess"));
+      const refreshed = await resellerApi.getMenu(menuId);
+      setMenu(refreshed?.data ?? menu);
+    } catch (e) {
+      setError(e?.message || t("reseller.transfer.error"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onResend() {
+    setSaving(true);
+    setError("");
+    try {
+      await resellerApi.resendTransfer(menuId);
+      setSuccess(t("reseller.transfer.resent"));
+    } catch (e) {
+      setError(e?.message || t("reseller.transfer.error"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onCancelPending() {
+    if (!window.confirm(t("reseller.transfer.confirmCancel"))) return;
+    setSaving(true);
+    setError("");
+    try {
+      await resellerApi.cancelTransfer(menuId);
+      router.push(`/reseller/menus/${menuId}/workspace`);
     } catch (e) {
       setError(e?.message || t("reseller.transfer.error"));
     } finally {
@@ -80,7 +108,8 @@ export default function ResellerTransferPage() {
   if (loading) return <p className="text-sm text-graphite">{t("common.loading")}</p>;
   if (!menu) return <p className="text-sm text-red-700">{t("reseller.menus.notFound")}</p>;
 
-  const isTransferred = menu.is_transferred || menu.transferred_at;
+  const isAccepted = menu.transfer_status === "accepted" || (menu.is_transferred && menu.transfer_status !== "pending");
+  const isPending = menu.transfer_status === "pending";
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
@@ -93,12 +122,23 @@ export default function ResellerTransferPage() {
       {error ? <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div> : null}
       {success ? <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{success}</div> : null}
 
-      {isTransferred ? (
+      {isAccepted ? (
         <Card>
           <CardHeader><h2 className="font-semibold">{t("reseller.transfer.alreadyTitle")}</h2></CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-graphite">{t("reseller.transfer.alreadyBody")}</p>
             <Button type="button" variant="secondary" loading={saving} onClick={onRevert}>{t("reseller.transfer.revert")}</Button>
+          </CardContent>
+        </Card>
+      ) : isPending ? (
+        <Card>
+          <CardHeader><h2 className="font-semibold">{t("reseller.transfer.pending")}</h2></CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-graphite">{t("reseller.transfer.pendingBody")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" loading={saving} onClick={onResend}>{t("reseller.transfer.resend")}</Button>
+              <Button type="button" variant="ghost" loading={saving} onClick={onCancelPending}>{t("reseller.transfer.cancel")}</Button>
+            </div>
           </CardContent>
         </Card>
       ) : (

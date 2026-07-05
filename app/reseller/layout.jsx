@@ -128,8 +128,12 @@ export default function ResellerLayout({ children }) {
   const navItems = [
     { href: "/reseller", key: "reseller.nav.dashboard" },
     { href: "/reseller/menus", key: "reseller.nav.menus" },
+    { href: "/reseller/leads", key: "reseller.nav.leads" },
+    { href: "/reseller/portfolio", key: "reseller.nav.portfolio" },
+    { href: "/reseller/wallet", key: "reseller.nav.wallet" },
     { href: "/reseller/clients", key: "reseller.nav.clients" },
-    { href: "/reseller/commissions", key: "reseller.nav.commissions" },
+    { href: "/reseller/notifications", key: "reseller.nav.notifications" },
+    { href: "/reseller/audit", key: "reseller.nav.audit" },
   ];
 
   return (

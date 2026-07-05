@@ -8,6 +8,7 @@ import { ApiError } from "../../lib/api/errors";
 import { isAuthenticated } from "../../lib/auth";
 import { getAuthUser } from "../../lib/authSession";
 import { completeAuthLogin, DEFAULT_DASHBOARD_PATH, normalizeNextPath, resolvePostLoginPath } from "../../lib/auth/postLogin";
+import { readTransferTokenFromSearch, tryAcceptMenuTransfer } from "../../lib/auth/transferAccept";
 import GoogleAuthButton from "./GoogleAuthButton";
 import { Button } from "../ui/Button";
 import { BrandLogo } from "../ui/BrandLogo";
@@ -47,6 +48,7 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({ phone: "", code: "", name: "" });
   const [nextPath, setNextPath] = useState(DEFAULT_DASHBOARD_PATH);
+  const [transferToken, setTransferToken] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [cooldownTotal, setCooldownTotal] = useState(60);
   const [verifiedPhone, setVerifiedPhone] = useState("");
@@ -66,8 +68,10 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const nextPathRaw = new URLSearchParams(window.location.search).get("next");
+    const params = new URLSearchParams(window.location.search);
+    const nextPathRaw = params.get("next");
     setNextPath(normalizeNextPath(nextPathRaw));
+    setTransferToken(readTransferTokenFromSearch(window.location.search));
   }, []);
 
   useEffect(() => {
@@ -84,9 +88,14 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
           // keep default cashier path
         }
       }
-      router.replace(resolvePostLoginPath(authUser?.role, nextPath, { isMallCashier: isMallCashierUser }));
+      const transferResult = await tryAcceptMenuTransfer(transferToken, authUser);
+      let destination = resolvePostLoginPath(authUser?.role, nextPath, { isMallCashier: isMallCashierUser });
+      if (transferResult.ok && transferResult.data?.menu_id) {
+        destination = "/dashboard/menu";
+      }
+      router.replace(destination);
     })();
-  }, [nextPath, router]);
+  }, [nextPath, router, transferToken]);
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
@@ -255,6 +264,7 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
         token,
         user,
         nextPath,
+        transferToken,
         setFromApiUser,
         setAuthOnboardingCompletedFor,
       });
@@ -441,7 +451,7 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
 
       {step === "phone" && !showPhoneAuth ? (
         <div className="space-y-4 animate-in fade-in duration-300">
-          <GoogleAuthButton nextPath={nextPath} onError={setError} disabled={loadingSend || loadingVerify} />
+          <GoogleAuthButton nextPath={nextPath} transferToken={transferToken} onError={setError} disabled={loadingSend || loadingVerify} />
           <TrustBadges />
           <AuthOrDivider />
           <div className="flex justify-center">

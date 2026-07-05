@@ -97,6 +97,8 @@ export const adminApi = {
 
   markResellerCommissionPaid: (id) => api.post(`/admin/reseller-commissions/${idSeg(id)}/mark-paid`),
 
+  getResellersDashboard: () => api.get("/admin/resellers/dashboard"),
+
   // —— Malls ——
   listMalls: (params = {}) => api.get(`/admin/malls${qs(params)}`),
 

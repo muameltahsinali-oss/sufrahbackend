@@ -19,8 +19,11 @@ export default function ResellerDashboardPage() {
     (async () => {
       setLoading(true);
       try {
-        const res = await resellerApi.getDashboard();
-        setData(res?.data ?? null);
+        const [dash, analytics] = await Promise.all([
+          resellerApi.getDashboard(),
+          resellerApi.getAnalytics().catch(() => null),
+        ]);
+        setData({ ...(dash?.data ?? {}), analytics: analytics?.data ?? null });
       } catch (e) {
         setError(e?.message || t("reseller.error.load"));
       } finally {
@@ -36,6 +39,9 @@ export default function ResellerDashboardPage() {
           <h1 className="text-xl font-semibold text-ink">{t("reseller.dashboard.title")}</h1>
           <p className="mt-1 text-sm text-graphite">{t("reseller.dashboard.subtitle")}</p>
         </div>
+        <Link href="/reseller/menus/wizard" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-black/10 bg-white px-4 text-sm font-semibold text-ink shadow-sm transition hover:bg-mist">
+          {t("reseller.wizard.title")}
+        </Link>
         <Link href="/reseller/menus?new=1" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-ink/90">
           {t("reseller.menus.create")}
         </Link>
@@ -57,11 +63,27 @@ export default function ResellerDashboardPage() {
           <p className="text-xs text-graphite">{t("reseller.kpi.clients")}</p>
           <p className="mt-1 text-lg font-semibold text-ink">{loading ? "…" : data?.clients ?? 0}</p>
         </Link>
-        <Link href="/reseller/commissions" className="rounded-xl border border-black/10 bg-white px-3 py-3 transition hover:bg-mist/50">
-          <p className="text-xs text-graphite">{t("reseller.kpi.commissionsPending")}</p>
-          <p className="mt-1 text-lg font-semibold text-ink">{loading ? "…" : formatUsd(data?.commissions_pending_cents)}</p>
+        <Link href="/reseller/wallet" className="rounded-xl border border-black/10 bg-white px-3 py-3 transition hover:bg-mist/50">
+          <p className="text-xs text-graphite">{t("reseller.wallet.available")}</p>
+          <p className="mt-1 text-lg font-semibold text-ink">{loading ? "…" : formatUsd(data?.analytics?.wallet?.available_cents ?? data?.commissions_pending_cents)}</p>
         </Link>
       </div>
+      {!loading && data?.analytics ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-black/10 px-3 py-3 text-sm">
+            <p className="text-xs text-graphite">{t("reseller.analytics.active")}</p>
+            <p className="text-lg font-semibold">{data.analytics.restaurants_active ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-black/10 px-3 py-3 text-sm">
+            <p className="text-xs text-graphite">{t("reseller.analytics.renewals")}</p>
+            <p className="text-lg font-semibold">{data.analytics.renewals_count ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-black/10 px-3 py-3 text-sm">
+            <p className="text-xs text-graphite">{t("reseller.analytics.conversion")}</p>
+            <p className="text-lg font-semibold">{data.analytics.conversion_rate ?? 0}%</p>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

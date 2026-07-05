@@ -21,7 +21,7 @@ function GoogleGlyph() {
   );
 }
 
-function GoogleAuthButtonInner({ nextPath, onError, disabled = false }) {
+function GoogleAuthButtonInner({ nextPath, transferToken = "", onError, disabled = false }) {
   const router = useRouter();
   const { t } = useI18n();
   const { scriptLoadedSuccessfully } = useGoogleOAuth();
@@ -102,6 +102,7 @@ function GoogleAuthButtonInner({ nextPath, onError, disabled = false }) {
         token,
         user,
         nextPath,
+        transferToken,
         setFromApiUser,
         setAuthOnboardingCompletedFor,
       });

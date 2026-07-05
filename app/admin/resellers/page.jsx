@@ -9,6 +9,7 @@ import { Button } from "../../../components/ui/Button";
 export default function AdminResellersPage() {
   const { t } = useI18n();
   const [rows, setRows] = useState([]);
+  const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState(null);
@@ -17,8 +18,12 @@ export default function AdminResellersPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await adminApi.listResellers();
-      setRows(Array.isArray(res?.data) ? res.data : []);
+      const [listRes, dashRes] = await Promise.all([
+        adminApi.listResellers(),
+        adminApi.getResellersDashboard().catch(() => null),
+      ]);
+      setRows(Array.isArray(listRes?.data) ? listRes.data : []);
+      setDashboard(dashRes?.data ?? null);
     } catch (e) {
       setError(e?.message || t("admin.resellers.error.load"));
     } finally {
@@ -56,6 +61,26 @@ export default function AdminResellersPage() {
         <Link href="/admin/reseller-commissions" className="text-sm font-semibold text-brand underline">{t("admin.resellers.commissionsLink")}</Link>
       </div>
       {error ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div> : null}
+      {dashboard ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
+            <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.pending")}</p>
+            <p className="mt-1 text-2xl font-semibold text-ink">{dashboard.applications?.pending ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
+            <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.approved")}</p>
+            <p className="mt-1 text-2xl font-semibold text-ink">{dashboard.applications?.approved ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
+            <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.wallets")}</p>
+            <p className="mt-1 text-2xl font-semibold text-ink">{dashboard.wallets ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
+            <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.commissionsPending")}</p>
+            <p className="mt-1 text-2xl font-semibold text-ink">{((dashboard.commissions_pending_cents ?? 0) / 100).toFixed(2)}</p>
+          </div>
+        </div>
+      ) : null}
       {loading ? <p className="text-sm text-graphite">{t("common.loading")}</p> : null}
       <div className="overflow-x-auto rounded-xl border border-black/10">
         <table className="min-w-full text-sm">
