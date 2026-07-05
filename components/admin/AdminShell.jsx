@@ -38,6 +38,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/admin/operations", key: "admin.nav.operations" },
       { href: "/admin/malls", key: "admin.nav.malls" },
+      { href: "/admin/resellers", key: "admin.nav.resellers" },
     ],
   },
   {

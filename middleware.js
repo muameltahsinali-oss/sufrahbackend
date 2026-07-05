@@ -5,6 +5,7 @@ const PROTECTED_PREFIXES = [
   { prefix: "/dashboard", login: "/auth/login", roles: ["owner", "cashier", "platform_admin", "sales_rep", "sales_manager"] },
   { prefix: "/sales", login: "/auth/login", roles: ["sales_manager", "platform_admin"] },
   { prefix: "/rep", login: "/auth/login", roles: ["sales_rep", "platform_admin"] },
+  { prefix: "/reseller", login: "/auth/reseller-login", roles: ["reseller", "platform_admin"] },
   { prefix: "/admin", login: "/auth/admin-login", roles: ["platform_admin"] },
   { prefix: "/mall-dashboard", login: "/auth/login", roles: ["mall_owner", "platform_admin"] },
   { prefix: "/tenant-dashboard", login: "/auth/login", roles: ["owner", "platform_admin"] },
@@ -49,6 +50,7 @@ export function middleware(request) {
     if (role === "mall_owner") url.pathname = "/mall-dashboard";
     else if (role === "sales_manager") url.pathname = "/sales";
     else if (role === "sales_rep") url.pathname = "/rep";
+    else if (role === "reseller") url.pathname = "/reseller";
     else if (role === "platform_admin") url.pathname = "/admin";
     else url.pathname = "/dashboard";
     return NextResponse.redirect(url);
@@ -62,6 +64,7 @@ export const config = {
     "/dashboard/:path*",
     "/sales/:path*",
     "/rep/:path*",
+    "/reseller/:path*",
     "/admin/:path*",
     "/mall-dashboard/:path*",
     "/tenant-dashboard/:path*",

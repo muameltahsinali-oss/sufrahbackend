@@ -17,7 +17,13 @@ export default function MenuWorkspace() {
   const { t } = useI18n();
 
   const pathname = usePathname();
-  const basePath = pathname?.startsWith("/tenant-dashboard") ? "/tenant-dashboard" : "/dashboard";
+  const resellerMatch = pathname?.match(/^\/reseller\/menus\/(\d+)/);
+  const basePath = pathname?.startsWith("/tenant-dashboard")
+    ? "/tenant-dashboard"
+    : resellerMatch
+      ? resellerMatch[0]
+      : "/dashboard";
+  const workspacePath = resellerMatch ? `${basePath}/workspace` : `${basePath}/menu`;
 
   const rawTab = searchParams.get("tab") || "content";
   const activeTab = TAB_IDS.includes(rawTab) ? rawTab : "content";
@@ -26,7 +32,11 @@ export default function MenuWorkspace() {
     if (rawTab === "design") {
       const isTenant = basePath.startsWith("/tenant-dashboard");
       router.replace(
-        isTenant ? `${basePath}/menu/settings` : `${basePath}/menu/appearance`,
+        isTenant
+          ? `${basePath}/menu/settings`
+          : resellerMatch
+            ? `${basePath}/appearance`
+            : `${basePath}/menu/appearance`,
         { scroll: false },
       );
       return;
@@ -34,17 +44,17 @@ export default function MenuWorkspace() {
     if (!TAB_IDS.includes(rawTab)) {
       const next = new URLSearchParams(searchParams.toString());
       next.set("tab", "content");
-      router.replace(`${basePath}/menu?${next.toString()}`, { scroll: false });
+      router.replace(`${workspacePath}?${next.toString()}`, { scroll: false });
     }
-  }, [rawTab, router, searchParams, basePath]);
+  }, [rawTab, router, searchParams, basePath, workspacePath, resellerMatch]);
 
   const setTab = useCallback(
     (tab) => {
       const next = new URLSearchParams(searchParams.toString());
       next.set("tab", tab);
-      router.replace(`${basePath}/menu?${next.toString()}`, { scroll: false });
+      router.replace(`${workspacePath}?${next.toString()}`, { scroll: false });
     },
-    [router, searchParams, basePath],
+    [router, searchParams, workspacePath],
   );
 
   const tabs = useMemo(

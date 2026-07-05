@@ -85,6 +85,18 @@ export const adminApi = {
 
   updateSalesRep: (repId, body) => api.patch(`/admin/sales-reps/${idSeg(repId)}`, body),
 
+  listResellers: () => api.get("/admin/resellers"),
+
+  approveReseller: (id) => api.post(`/admin/resellers/${idSeg(id)}/approve`),
+
+  rejectReseller: (id, body) => api.post(`/admin/resellers/${idSeg(id)}/reject`, body),
+
+  suspendReseller: (id, body) => api.post(`/admin/resellers/${idSeg(id)}/suspend`, body),
+
+  listResellerCommissions: (params = {}) => api.get(`/admin/reseller-commissions${qs(params)}`),
+
+  markResellerCommissionPaid: (id) => api.post(`/admin/reseller-commissions/${idSeg(id)}/mark-paid`),
+
   // —— Malls ——
   listMalls: (params = {}) => api.get(`/admin/malls${qs(params)}`),
 
