@@ -34,7 +34,7 @@ function ColorPicker({ id, value, onChange, ariaLabel, label }) {
   );
 }
 
-export default function DesignTab({ embedded = false }) {
+export default function DesignTab({ embedded = false, fallbackHref = "/dashboard", backHref }) {
   const router = useRouter();
   const { t, isAr } = useI18n();
   const pushToast = useToastStore((s) => s.push);
@@ -140,8 +140,8 @@ export default function DesignTab({ embedded = false }) {
   }, []);
 
   useEffect(() => {
-    if (hydrated && !activeMenuId) router.replace("/dashboard");
-  }, [hydrated, activeMenuId, router]);
+    if (hydrated && !activeMenuId) router.replace(fallbackHref);
+  }, [hydrated, activeMenuId, router, fallbackHref]);
 
   async function onSave() {
     if (!activeMenuId) return;
@@ -258,7 +258,7 @@ export default function DesignTab({ embedded = false }) {
             {isAr ? "تراجع" : "Revert"}
           </Button>
           {!embedded ? (
-            <Button type="button" variant="secondary" onClick={() => router.push("/dashboard")}>
+            <Button type="button" variant="secondary" onClick={() => router.push(backHref || fallbackHref)}>
               {t("common.back")}
             </Button>
           ) : null}

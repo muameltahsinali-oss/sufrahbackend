@@ -76,7 +76,26 @@ export default function MenuWorkspace() {
         </div>
       </div>
 
-
+      {!resellerMatch ? (
+        <div className="flex gap-1 overflow-x-auto border-b border-zinc-200/70 pb-1">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              aria-controls={`menu-workspace-panel-${tab.id}`}
+              onClick={() => setTab(tab.id)}
+              className={cn(
+                "shrink-0 rounded-xl px-3 py-2 text-sm font-medium transition",
+                activeTab === tab.id ? "bg-zinc-100 text-zinc-900" : "text-zinc-600 hover:bg-zinc-50",
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div
         className={cn(
