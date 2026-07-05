@@ -226,9 +226,9 @@ export const menuApi = {
     if (options?.restaurant_rating) qp.set("restaurant_rating", String(options.restaurant_rating));
     if (options?.service_rating) qp.set("service_rating", String(options.service_rating));
     const query = qp.toString();
-    return api.get(`/menus/${idSeg(menuId)}/ratings${query ? `?${query}` : ""}`);
+    return api.get(`/menus/${idSeg(menuId)}/ratings${query ? `?${query}` : ""}`, { skipAuth: true });
   },
-  getMenuRatingsSummary: (menuId) => api.get(`/menus/${idSeg(menuId)}/ratings/summary`),
+  getMenuRatingsSummary: (menuId) => api.get(`/menus/${idSeg(menuId)}/ratings/summary`, { skipAuth: true }),
 
   // —— Staff management (owner only) ——
   getCashiers: () => api.get("/staff/cashiers"),
