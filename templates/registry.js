@@ -11,6 +11,7 @@ import FreshBistroTemplate from "./fresh-bistro/Template";
 import ProductOrbitTemplate from "./product-orbit/Template";
 import MoodyFoodTemplate from "./moody-food/Template";
 import CozyCoffeeTemplate from "./cozy-coffee/Template";
+import HudooTemplate from "./hudoo/Template";
 import MallBrowseTemplate from "./mall-browse/Template";
 import PizzaItalianTemplate from "./pizza-italian/Template";
 import {
@@ -39,6 +40,7 @@ const TEMPLATE_COMPONENTS = {
   "product-orbit": ProductOrbitTemplate,
   "moody-food": MoodyFoodTemplate,
   "cozy-coffee": CozyCoffeeTemplate,
+  "hudoo": HudooTemplate,
   "mall-browse": MallBrowseTemplate,
   "pizza-italian": PizzaItalianTemplate,
 };

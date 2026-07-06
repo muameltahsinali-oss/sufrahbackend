@@ -65,7 +65,7 @@ const PUBLISHED_IDS = ids.filter((id) => {
   return !/hidden:\s*true/.test(snippet);
 });
 
-const EXPECTED_COUNT = 6;
+const EXPECTED_COUNT = 7;
 if (PUBLISHED_IDS.length !== EXPECTED_COUNT) {
   fail(`expected ${EXPECTED_COUNT} published templates, got ${PUBLISHED_IDS.length} (${PUBLISHED_IDS.join(", ")})`);
 } else {
@@ -78,6 +78,7 @@ const expected = [
   "product-orbit",
   "moody-food",
   "cozy-coffee",
+  "hudoo",
   "pizza-italian",
 ];
 for (const id of expected) {
