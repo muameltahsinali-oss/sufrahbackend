@@ -6,6 +6,12 @@ import { adminApi } from "../../../features/admin/admin.api";
 import { useI18n } from "../../../lib/i18n/useI18n";
 import { Button } from "../../../components/ui/Button";
 
+const TIERS = ["bronze", "silver", "gold"];
+
+function fmt(cents) {
+  return `$${((Number(cents) || 0) / 100).toFixed(2)}`;
+}
+
 export default function AdminResellersPage() {
   const { t } = useI18n();
   const [rows, setRows] = useState([]);
@@ -51,6 +57,18 @@ export default function AdminResellersPage() {
     }
   }
 
+  async function setTier(id, tier) {
+    setBusyId(id);
+    try {
+      await adminApi.updateReseller(id, { tier });
+      await load();
+    } catch (e) {
+      setError(e?.message || t("admin.resellers.error.action"));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -58,28 +76,51 @@ export default function AdminResellersPage() {
           <h1 className="text-xl font-semibold text-ink">{t("admin.resellers.title")}</h1>
           <p className="mt-1 text-sm text-graphite">{t("admin.resellers.subtitle")}</p>
         </div>
-        <Link href="/admin/reseller-commissions" className="text-sm font-semibold text-brand underline">{t("admin.resellers.commissionsLink")}</Link>
+        <div className="flex flex-wrap gap-3 text-sm font-semibold">
+          <Link href="/admin/reseller-commissions" className="text-brand underline">{t("admin.resellers.commissionsLink")}</Link>
+          <Link href="/admin/reseller-payouts" className="text-brand underline">{t("admin.resellers.payoutsLink")}</Link>
+        </div>
       </div>
       {error ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{error}</div> : null}
       {dashboard ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
-            <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.pending")}</p>
-            <p className="mt-1 text-2xl font-semibold text-ink">{dashboard.applications?.pending ?? 0}</p>
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
+              <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.pending")}</p>
+              <p className="mt-1 text-2xl font-semibold text-ink">{dashboard.applications?.pending ?? 0}</p>
+            </div>
+            <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
+              <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.approved")}</p>
+              <p className="mt-1 text-2xl font-semibold text-ink">{dashboard.applications?.approved ?? 0}</p>
+            </div>
+            <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
+              <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.wallets")}</p>
+              <p className="mt-1 text-2xl font-semibold text-ink">{dashboard.wallets ?? 0}</p>
+            </div>
+            <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
+              <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.commissionsPending")}</p>
+              <p className="mt-1 text-2xl font-semibold text-ink">{fmt(dashboard.commissions_pending_cents ?? 0)}</p>
+            </div>
           </div>
-          <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
-            <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.approved")}</p>
-            <p className="mt-1 text-2xl font-semibold text-ink">{dashboard.applications?.approved ?? 0}</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-xl border border-black/10 bg-mist/20 p-4 text-sm">
+              <p className="text-xs text-graphite">{t("admin.resellers.kpi.referralVisits")}</p>
+              <p className="text-lg font-semibold">{dashboard.referral_funnel?.visits ?? 0}</p>
+            </div>
+            <div className="rounded-xl border border-black/10 bg-mist/20 p-4 text-sm">
+              <p className="text-xs text-graphite">{t("admin.resellers.kpi.referralConversions")}</p>
+              <p className="text-lg font-semibold">{dashboard.referral_funnel?.conversions ?? 0} ({dashboard.referral_funnel?.rate ?? 0}%)</p>
+            </div>
+            <div className="rounded-xl border border-black/10 bg-mist/20 p-4 text-sm">
+              <p className="text-xs text-graphite">{t("admin.resellers.kpi.pendingPayouts")}</p>
+              <p className="text-lg font-semibold">{dashboard.pending_payouts?.count ?? 0} · {fmt(dashboard.pending_payouts?.amount_cents ?? 0)}</p>
+            </div>
+            <div className="rounded-xl border border-black/10 bg-mist/20 p-4 text-sm">
+              <p className="text-xs text-graphite">{t("admin.resellers.kpi.pendingTransfers")}</p>
+              <p className="text-lg font-semibold">{dashboard.pending_transfers ?? 0}</p>
+            </div>
           </div>
-          <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
-            <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.wallets")}</p>
-            <p className="mt-1 text-2xl font-semibold text-ink">{dashboard.wallets ?? 0}</p>
-          </div>
-          <div className="rounded-xl border border-black/10 bg-mist/30 p-4">
-            <p className="text-xs font-semibold uppercase text-graphite">{t("admin.resellers.kpi.commissionsPending")}</p>
-            <p className="mt-1 text-2xl font-semibold text-ink">{((dashboard.commissions_pending_cents ?? 0) / 100).toFixed(2)}</p>
-          </div>
-        </div>
+        </>
       ) : null}
       {loading ? <p className="text-sm text-graphite">{t("common.loading")}</p> : null}
       <div className="overflow-x-auto rounded-xl border border-black/10">
@@ -89,6 +130,7 @@ export default function AdminResellersPage() {
               <th className="px-3 py-2">{t("admin.resellers.col.name")}</th>
               <th className="px-3 py-2">{t("admin.resellers.col.email")}</th>
               <th className="px-3 py-2">{t("admin.resellers.col.phone")}</th>
+              <th className="px-3 py-2">{t("admin.resellers.col.tier")}</th>
               <th className="px-3 py-2">{t("admin.resellers.col.status")}</th>
               <th className="px-3 py-2">{t("admin.resellers.col.actions")}</th>
             </tr>
@@ -99,6 +141,22 @@ export default function AdminResellersPage() {
                 <td className="px-3 py-2 font-medium text-ink">{row.name}</td>
                 <td className="px-3 py-2">{row.email}</td>
                 <td className="px-3 py-2">{row.phone}</td>
+                <td className="px-3 py-2">
+                  {row.profile?.status === "approved" ? (
+                    <select
+                      value={row.profile?.tier || "bronze"}
+                      disabled={busyId === row.id}
+                      onChange={(e) => setTier(row.id, e.target.value)}
+                      className="rounded-lg border border-black/10 px-2 py-1 text-xs"
+                    >
+                      {TIERS.map((tier) => (
+                        <option key={tier} value={tier}>{t(`reseller.tier.${tier}`)}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    "—"
+                  )}
+                </td>
                 <td className="px-3 py-2">{row.profile?.status || "pending"}</td>
                 <td className="px-3 py-2">
                   <div className="flex flex-wrap gap-2">

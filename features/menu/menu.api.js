@@ -304,4 +304,7 @@ export const menuApi = {
   updateMallPromotion: (id, body) => api.put(`/v2/mall-dashboard/promotions/${idSeg(id)}`, body),
   deleteMallPromotion: (id) => api.delete(`/v2/mall-dashboard/promotions/${idSeg(id)}`),
   postMallEvent: (slug, body) => api.post(`/public/malls/${idSeg(slug)}/events`, body, { skipAuth: true }),
+
+  getResellerCollaborator: (menuId) => api.get(`/menus/${idSeg(menuId)}/collaborators/reseller`),
+  updateResellerCollaborator: (menuId, body) => api.put(`/menus/${idSeg(menuId)}/collaborators/reseller`, body),
 };

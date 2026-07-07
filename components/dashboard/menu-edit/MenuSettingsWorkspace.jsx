@@ -24,6 +24,7 @@ import { useLocaleStore } from "../../../store/localeStore";
 import { listPublishedTemplateIds } from "../../../templates/registry";
 import { TEMPLATES_PAGE_ENABLED } from "../../../lib/dashboard/temporaryFeatureFlags";
 import { normalizeFulfillmentMethods } from "../../../lib/menu/fulfillmentMethods";
+import ResellerCollaboratorPanel from "../ResellerCollaboratorPanel";
 
 const TEMPLATE_IDS = listPublishedTemplateIds();
 
@@ -520,6 +521,10 @@ export default function MenuSettingsWorkspace({
                 onFullMenuTranslated={applyFullMenuTranslation}
               />
             </>
+          ) : null}
+
+          {!isReseller && activeMenu?.id ? (
+            <ResellerCollaboratorPanel menuId={activeMenu.id} />
           ) : null}
 
           <div className="flex flex-wrap gap-2 pt-2">

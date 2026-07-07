@@ -58,9 +58,17 @@ export const resellerApi = {
 
   revertTransfer: (id) => api.post(`/reseller/menus/${idSeg(id)}/revert-transfer`),
 
-  acceptTransfer: (token) => api.post("/reseller/transfers/accept", { token }),
+  acceptTransfer: (token, body = {}) => api.post("/reseller/transfers/accept", { token, ...body }),
 
   listClients: () => api.get("/reseller/clients"),
 
   listCommissions: () => api.get("/reseller/commissions"),
+
+  listPayoutRequests: () => api.get("/reseller/payout-requests"),
+
+  requestPayout: (body) => api.post("/reseller/payout-requests", body),
+
+  getPortfolioBranding: () => api.get("/reseller/portfolio/branding"),
+
+  updatePortfolioBranding: (body) => api.put("/reseller/portfolio/branding", body),
 };

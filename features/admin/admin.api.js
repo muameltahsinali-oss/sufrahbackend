@@ -99,6 +99,16 @@ export const adminApi = {
 
   getResellersDashboard: () => api.get("/admin/resellers/dashboard"),
 
+  updateReseller: (id, body) => api.patch(`/admin/resellers/${idSeg(id)}`, body),
+
+  listResellerPayoutRequests: (params = {}) => api.get(`/admin/reseller-payout-requests${qs(params)}`),
+
+  approveResellerPayout: (id) => api.post(`/admin/reseller-payout-requests/${idSeg(id)}/approve`),
+
+  rejectResellerPayout: (id, body) => api.post(`/admin/reseller-payout-requests/${idSeg(id)}/reject`, body),
+
+  markResellerPayoutPaid: (id) => api.post(`/admin/reseller-payout-requests/${idSeg(id)}/mark-paid`),
+
   // —— Malls ——
   listMalls: (params = {}) => api.get(`/admin/malls${qs(params)}`),
 

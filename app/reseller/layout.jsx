@@ -131,6 +131,7 @@ export default function ResellerLayout({ children }) {
     { href: "/reseller/leads", key: "reseller.nav.leads" },
     { href: "/reseller/portfolio", key: "reseller.nav.portfolio" },
     { href: "/reseller/wallet", key: "reseller.nav.wallet" },
+    { href: "/reseller/commissions", key: "reseller.nav.commissions" },
     { href: "/reseller/clients", key: "reseller.nav.clients" },
     { href: "/reseller/notifications", key: "reseller.nav.notifications" },
     { href: "/reseller/audit", key: "reseller.nav.audit" },

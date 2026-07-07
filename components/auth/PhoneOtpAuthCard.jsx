@@ -9,6 +9,7 @@ import { isAuthenticated } from "../../lib/auth";
 import { getAuthUser } from "../../lib/authSession";
 import { completeAuthLogin, DEFAULT_DASHBOARD_PATH, normalizeNextPath, resolvePostLoginPath } from "../../lib/auth/postLogin";
 import { readTransferTokenFromSearch, tryAcceptMenuTransfer } from "../../lib/auth/transferAccept";
+import { readReferralCodeFromCookie } from "../../lib/auth/referralCookie";
 import GoogleAuthButton from "./GoogleAuthButton";
 import { Button } from "../ui/Button";
 import { BrandLogo } from "../ui/BrandLogo";
@@ -253,6 +254,8 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
       if (isRegister && trimmedOwnerName.length >= OWNER_NAME_MIN) {
         verifyBody.name = trimmedOwnerName.slice(0, OWNER_NAME_MAX);
       }
+      const referralCode = readReferralCodeFromCookie();
+      if (referralCode) verifyBody.referral_code = referralCode;
 
       const json = await api.post("/auth/verify-otp", verifyBody, { skipAuth: true });
 

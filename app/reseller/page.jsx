@@ -9,6 +9,11 @@ function formatUsd(cents) {
   return `$${(Number(cents || 0) / 100).toFixed(2)}`;
 }
 
+function tierLabel(tier, t) {
+  const key = `reseller.tier.${tier || "bronze"}`;
+  return t(key);
+}
+
 export default function ResellerDashboardPage() {
   const { t } = useI18n();
   const [data, setData] = useState(null);
@@ -36,8 +41,23 @@ export default function ResellerDashboardPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-ink">{t("reseller.dashboard.title")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-semibold text-ink">{t("reseller.dashboard.title")}</h1>
+            {!loading && data?.tier ? (
+              <span className="rounded-full border border-black/10 bg-mist px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-ink">
+                {tierLabel(data.tier, t)}
+              </span>
+            ) : null}
+          </div>
           <p className="mt-1 text-sm text-graphite">{t("reseller.dashboard.subtitle")}</p>
+          {!loading && data?.commission_rates ? (
+            <p className="mt-1 text-xs text-graphite">
+              {t("reseller.tier.rates", {
+                first: formatUsd(data.commission_rates.first_sale_cents),
+                renewal: data.commission_rates.renewal_percent,
+              })}
+            </p>
+          ) : null}
         </div>
         <Link href="/reseller/menus?new=1" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-ink/90">
           {t("reseller.menus.create")}
