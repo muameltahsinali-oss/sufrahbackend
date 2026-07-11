@@ -65,6 +65,7 @@ export function resolveNavGroupFromRoute(pathname, searchParams, opts = {}) {
 
   if (
     pathname.startsWith("/dashboard/settings/staff") ||
+    pathname.startsWith("/dashboard/settings/connector") ||
     pathname.startsWith("/dashboard/billing") ||
     pathname.startsWith("/dashboard/account") ||
     pathname.startsWith("/dashboard/support")
