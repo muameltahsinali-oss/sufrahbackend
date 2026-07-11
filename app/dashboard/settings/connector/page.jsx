@@ -5,13 +5,14 @@ import QRCode from "qrcode";
 import { Card, CardContent, CardHeader } from "../../../../components/ui/Card";
 import { Button } from "../../../../components/ui/Button";
 import { connectorApi, TIC_MSI_DOWNLOAD_URL } from "../../../../features/connector/connector.api";
-import { useActiveMenuStore } from "../../../../store/activeMenuStore";
+import { useMenuContext } from "../../../../store/menuContext";
 import { useI18n } from "../../../../lib/i18n/useI18n";
 import { getAuthUser } from "../../../../lib/authSession";
 
 export default function ConnectorSettingsPage() {
   const { t } = useI18n();
-  const activeMenu = useActiveMenuStore((s) => s.activeMenu);
+  const activeMenu = useMenuContext((s) => s.activeMenu);
+  const hydrated = useMenuContext((s) => s.hydrated);
   const authUser = getAuthUser();
   const isOwner = authUser?.role === "owner";
 
@@ -100,6 +101,8 @@ export default function ConnectorSettingsPage() {
       </div>
     );
   }
+
+  if (!hydrated) return null;
 
   if (!menuId) {
     return (
