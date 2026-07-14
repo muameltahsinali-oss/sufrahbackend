@@ -262,11 +262,12 @@ drinks-cover.png,مشروبات,Beverages,drinks,beverages,category
 ### 4.4 ماذا يحدث تقنياً؟
 
 ```text
-المتصفح (أدمن)  →  access_token + folder_id  →  POST /api/admin/media-library/import-drive
-الـ Backend       →  يقرأ قائمة الصور من Drive API
-                 →  يحمّل كل صورة
-                 →  يحوّلها WebP ويرفعها إلى R2: platform/library/{type}/...
+المتصفح (أدمن)  →  Drive API (قائمة + تنزيل الصور) بالمتصفح
+                 →  POST /api/admin/media-library لكل صورة
+الـ Backend       →  يحوّل WebP ويرفعها إلى R2: platform/library/{type}/...
                  →  يسجّل صفاً في جدول menu_image_library
+
+ملاحظة: الاستيراد يتم من المتصفح مباشرة لتفادي انتهاء مهلة Cloudflare على الطلب الطويل عبر السيرفر.
 ```
 
 مالك المطعم عند «اختر من المكتبة» تُنسخ الصورة إلى مجلد مطعمه — لا يبقى رابط Drive.
@@ -291,7 +292,7 @@ drinks-cover.png,مشروبات,Beverages,drinks,beverages,category
 | «access_denied» عند الربط         | الحساب ليس Test user والتطبيق في وضع Testing     | أضف البريد في Test users أو انشر التطبيق                     |
 | «No items in this folder» رغم وجود صور | كان الـ Picker على وضع المجلدات فقط (`ViewId.FOLDERS`) | بعد الإصلاح يظهر عرض الصور + المجلدات؛ افتح المجلد للتأكد ثم اختر **المجلد** واضغط Select ثم استيراد |
 | Picker لا يفتح                    | API Key مقيّد بشكل خاطئ                          | راجع HTTP referrers وقيود Picker API                         |
-| «انتهى التوكن» أثناء الاستيراد    | `access_token` صالح ~ساعة                        | أعد **ربط Google Drive** ثم الاستيراد                        |
+| «واجهة الإدارة غير متاحة» عند الاستيراد | طلب الاستيراد الطويل عبر السيرفر ينقطع (Cloudflare/المهلة) | الإصدار الحالي يستورد من المتصفح صورةً بصورة؛ أعد المحاولة بعد Redeploy |
 | «لا صلاحية للمجلد»                | المجلد بحساب Google آخر                          | استخدم نفس الحساب الذي ربطته                                 |
 | صورة في CSV لا تُطابق             | اسم `filename` مختلف عن Drive                    | طابق الاسم حرفياً بما فيه `.jpg` / `.JPG`                    |
 | «duplicate» في التقرير            | نفس الاسم الإنجليزي موجود                        | طبيعي — غيّر `label_en` أو احذف القديمة                      |
