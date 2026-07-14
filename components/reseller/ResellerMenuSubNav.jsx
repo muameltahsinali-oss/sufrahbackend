@@ -16,12 +16,14 @@ export default function ResellerMenuSubNav({ menuId, menuName }) {
     { id: "content", href: `${base}/workspace?tab=content`, label: t("reseller.menuNav.content") },
     { id: "prices", href: `${base}/workspace?tab=prices`, label: t("reseller.menuNav.prices") },
     { id: "appearance", href: `${base}/appearance`, label: t("reseller.menuNav.appearance") },
+    { id: "menuContent", href: `${base}/content`, label: t("reseller.menuNav.menuContent") },
     { id: "settings", href: `${base}/settings`, label: t("reseller.menuNav.settings") },
     { id: "share", href: `${base}/workspace?tab=share`, label: t("reseller.menuNav.share") },
   ];
 
   function isActive(item) {
     if (item.id === "appearance") return pathname === `${base}/appearance`;
+    if (item.id === "menuContent") return pathname === `${base}/content`;
     if (item.id === "settings") return pathname === `${base}/settings`;
     if (pathname !== `${base}/workspace`) return false;
     if (item.id === "share") return tab === "share";

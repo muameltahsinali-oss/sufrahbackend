@@ -65,7 +65,10 @@ function buildPreviewDataFromAuthMenu(menu, categoriesRes, itemsRes) {
   };
 }
 
-export default function MenuContentPanel({ embedded = false }) {
+export default function MenuContentPanel({
+  embedded = false,
+  editorHref = "/dashboard/menu/editor",
+}) {
   const { t } = useI18n();
   const pushToast = useToastStore((s) => s.push);
   const hydrated = useMenuContext((s) => s.hydrated);
@@ -271,12 +274,14 @@ export default function MenuContentPanel({ embedded = false }) {
             ) : (
               <div className="rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-6 text-sm text-zinc-600">
                 <p>{t("menuContent.page.noFields")}</p>
-                <Link
-                  href="/dashboard/menu/editor"
-                  className="mt-3 inline-flex text-sm font-semibold text-zinc-900 underline-offset-2 hover:underline"
-                >
-                  {t("menuContent.page.openEditor")}
-                </Link>
+                {editorHref ? (
+                  <Link
+                    href={editorHref}
+                    className="mt-3 inline-flex text-sm font-semibold text-zinc-900 underline-offset-2 hover:underline"
+                  >
+                    {t("menuContent.page.openEditor")}
+                  </Link>
+                ) : null}
               </div>
             )}
           </CardContent>

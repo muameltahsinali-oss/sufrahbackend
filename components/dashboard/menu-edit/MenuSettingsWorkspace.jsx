@@ -285,7 +285,7 @@ export default function MenuSettingsWorkspace({
     try {
       const mergedSettings = normalizeMenuSettings({
         ...baseSettings,
-        googleMapLink: isReseller ? baseSettings.googleMapLink : googleMapLink.trim(),
+        googleMapLink: googleMapLink.trim(),
       });
       const payload = {
         name: name.trim(),
@@ -394,19 +394,15 @@ export default function MenuSettingsWorkspace({
           />
           <p className="text-xs text-zinc-500">{t("settings.contactHint")}</p>
 
-          {!isReseller ? (
-            <>
-              <FloatingInput
-                id="menu-google-map-link"
-                label={t("settings.googleMapLink")}
-                value={googleMapLink}
-                onChange={(e) => setGoogleMapLink(e.target.value)}
-                placeholder=" "
-                autoComplete="off"
-              />
-              <p className="text-xs text-zinc-500">{t("settings.googleMapLinkHint")}</p>
-            </>
-          ) : null}
+          <FloatingInput
+            id="menu-google-map-link"
+            label={t("settings.googleMapLink")}
+            value={googleMapLink}
+            onChange={(e) => setGoogleMapLink(e.target.value)}
+            placeholder=" "
+            autoComplete="off"
+          />
+          <p className="text-xs text-zinc-500">{t("settings.googleMapLinkHint")}</p>
 
           <SelectField
             label={t("settings.templateLabel")}
