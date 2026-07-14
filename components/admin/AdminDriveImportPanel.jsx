@@ -8,10 +8,20 @@ import { useI18n } from "../../lib/i18n/useI18n";
 import { Button } from "../ui/Button";
 
 const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
+const FOLDER_MIME = "application/vnd.google-apps.folder";
 
 function formatApiError(err, fallback) {
   if (err instanceof ApiError && err.message) return err.message;
   return fallback;
+}
+
+function isDriveFolder(doc) {
+  if (!doc) return false;
+  if (doc.mimeType === FOLDER_MIME) return true;
+  // Folder picks often omit mimeType; image/file picks include an image mime or type.
+  if (doc.mimeType && String(doc.mimeType).startsWith("image/")) return false;
+  if (doc.type === "photo" || doc.type === "file" || doc.type === "document") return false;
+  return !doc.mimeType;
 }
 
 function AdminDriveImportPanelInner({ defaultType = "item", onImported }) {
@@ -70,7 +80,9 @@ function AdminDriveImportPanelInner({ defaultType = "item", onImported }) {
   const openPicker = useCallback(() => {
     if (!accessToken || !pickerReady || !window.google?.picker) return;
 
-    const view = new window.google.picker.DocsView(window.google.picker.ViewId.FOLDERS).setSelectFolderEnabled(true);
+    const view = new window.google.picker.DocsView(window.google.picker.ViewId.DOCS_IMAGES)
+      .setIncludeFolders(true)
+      .setSelectFolderEnabled(true);
 
     const builder = new window.google.picker.PickerBuilder()
       .addView(view)
@@ -81,6 +93,10 @@ function AdminDriveImportPanelInner({ defaultType = "item", onImported }) {
         if (data?.action !== window.google.picker.Action.PICKED) return;
         const doc = data.docs?.[0];
         if (!doc?.id) return;
+        if (!isDriveFolder(doc)) {
+          setError(t("admin.mediaLibrary.drive.pickFolderNotFile"));
+          return;
+        }
         setFolderId(String(doc.id));
         setFolderName(String(doc.name || doc.id));
         setError("");
@@ -146,6 +162,8 @@ function AdminDriveImportPanelInner({ defaultType = "item", onImported }) {
           <span className="self-center text-xs text-ash">{t("admin.mediaLibrary.drive.pickerLoading")}</span>
         ) : null}
       </div>
+
+      <p className="text-xs text-ash">{t("admin.mediaLibrary.drive.pickFolderHint")}</p>
 
       {folderId ? (
         <p className="text-sm text-graphite">{t("admin.mediaLibrary.drive.folderSelected", { name: folderName || folderId })}</p>
