@@ -26,36 +26,29 @@ import {
 import { formatMenuCurrency } from "../../lib/currencyFormat";
 import { getPlanCatalog } from "../../lib/saas/planCatalog";
 
-const heroHighlights = [
-  { en: "Digital menu & templates", ar: "قائمة رقمية وقوالب جاهزة" },
-  { en: "QR & shareable link", ar: "QR ورابط مشاركة" },
-  { en: "Mobile orders", ar: "طلبات من الجوال" },
-  { en: "Smart import from photo", ar: "استيراد ذكي من صورة" },
-];
-
 const stepFlow = [
   {
     id: "1",
-    title: { en: "Create your menu", ar: "أنشئ قائمتك" },
+    title: { en: "Create your menu", ar: "أنشئ القائمة" },
     detail: {
-      en: "Add categories and dishes manually, or upload a photo and let AI pre-fill items and prices for review.",
-      ar: "أضف الأقسام والأطباق يدوياً، أو ارفع صورة ودع الذكاء الاصطناعي يعبّئ الأصناف والأسعار لتُراجعها.",
+      en: "Add dishes and prices in minutes — or upload a photo and review what AI fills in.",
+      ar: "أضف الأصناف والأسعار خلال دقائق — أو ارفع صورة وراجع ما يعبّئه الذكاء الاصطناعي.",
     },
   },
   {
     id: "2",
-    title: { en: "Customize your look", ar: "خصّص المظهر" },
+    title: { en: "Match your brand", ar: "خصّص الهوية" },
     detail: {
-      en: "Pick a template, add your logo and colors, and attach dish photos before publishing.",
-      ar: "اختر قالباً، أضف شعارك وألوانك، وارفق صور الأطباق قبل النشر.",
+      en: "Pick a template, add your logo and colors, then publish a look that feels like your restaurant.",
+      ar: "اختر قالباً، أضف شعارك وألوانك، وانشر مظهراً يعكس هوية مطعمك.",
     },
   },
   {
     id: "3",
-    title: { en: "Share QR & take orders", ar: "شارك QR واستقبل الطلبات" },
+    title: { en: "Share & take orders", ar: "انشر واستقبل الطلبات" },
     detail: {
-      en: "Guests scan, browse, and order from their phone — you manage everything in one dashboard.",
-      ar: "الزبون يمسح ويتصفح ويطلب من جواله — وأنت تدير كل شيء من لوحة واحدة.",
+      en: "Print a QR, share one link, and manage every order from a single dashboard.",
+      ar: "اطبع QR، شارك رابطاً واحداً، وأدر كل الطلبات من لوحة واحدة.",
     },
   },
 ];
@@ -77,39 +70,38 @@ const solutionRows = [
 
 const featureCards = [
   {
-    title: { en: "Digital menu & templates", ar: "قائمة رقمية وقوالب جاهزة" },
+    title: { en: "Menu guests actually order from", ar: "منيو يطلب منه الزبون فعلاً" },
     body: {
-      en: "A polished menu page your guests can browse on any phone — no app download.",
-      ar: "صفحة منيو أنيقة يتصفحها زبونك من أي جوال — بدون تحميل تطبيق.",
+      en: "A clean mobile menu — no app download — so guests browse and decide faster at the table.",
+      ar: "قائمة واضحة على الجوال بدون تطبيق — الزبون يتصفح ويقرر أسرع على الطاولة.",
     },
     icon: "UI",
   },
   {
-    title: { en: "QR, link & mobile orders", ar: "QR ورابط وطلبات موبايل" },
+    title: { en: "QR, link & orders in one place", ar: "QR ورابط وطلبات في مكان واحد" },
     body: {
-      en: "Share one link, print a QR code, and receive orders straight in your dashboard.",
-      ar: "شارك رابطاً واحداً، اطبع QR، واستقبل الطلبات مباشرة في لوحتك.",
+      en: "One link, one QR, and orders land in your dashboard instead of scattered WhatsApp chats.",
+      ar: "رابط واحد وQR واحد — والطلبات تصل للوحتك بدل فوضى رسائل الواتساب.",
     },
     icon: "QR",
     highlight: true,
   },
   {
-    title: { en: "Live updates & control", ar: "تحديثات فورية وتحكم كامل" },
+    title: { en: "Update prices in seconds", ar: "حدّث الأسعار خلال ثوانٍ" },
     body: {
-      en: "Change prices, hide sold-out items, and publish updates instantly from one place.",
-      ar: "غيّر الأسعار، أخفِ الأصناف النافدة، وانشر التحديث فوراً من مكان واحد.",
+      en: "Hide sold-out items, change prices, and publish instantly — no reprinting paper menus.",
+      ar: "أخفِ النافذ، غيّر السعر، وانشر فوراً — بدون إعادة طباعة المنيو الورقي.",
     },
     icon: "⚡",
   },
   {
-    title: { en: "Smart import from photo", ar: "استيراد ذكي من صورة" },
+    title: { en: "Start from a photo", ar: "ابدأ من صورة المنيو" },
     body: {
-      en: "Upload a paper menu photo — AI extracts items and prices so you review instead of retyping.",
-      ar: "ارفع صورة المنيو الورقي — الذكاء الاصطناعي يستخرج الأصناف والأسعار لتُراجعها بدل الكتابة اليدوية.",
+      en: "Upload your paper menu — AI drafts items and prices so you review instead of retyping everything.",
+      ar: "ارفع المنيو الورقي — الذكاء الاصطناعي يجهّز الأصناف والأسعار لتُراجعها بدل إعادة الكتابة.",
     },
     icon: "AI",
     badge: { en: "New", ar: "جديد" },
-    anchor: "#smart-import",
   },
 ];
 
@@ -815,27 +807,20 @@ export function LandingPage({ initialSectionVisibility = null }) {
               {isAr ? "منصة المنيو الرقمي للمطاعم" : "Digital menu platform for restaurants"}
             </div>
             <h1 className="mt-5 font-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl" data-hero-item>
-              {isAr ? "حوّل قائمة مطعمك إلى تجربة رقمية احترافية" : "Turn your restaurant menu into a polished digital experience"}
+              {isAr ? "منيو رقمي وطلبات منظمة — بدون فوضى الواتساب" : "A digital menu and clear orders — without WhatsApp chaos"}
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-8 text-ash" data-hero-item>
               {isAr
-                ? "أنشئ قائمتك، اختر قالباً، شارك QR، واستقبل الطلبات — مع استيراد ذكي من صورة عندما تحتاج سرعة أكبر."
-                : "Build your menu, pick a template, share a QR, and take orders — with smart photo import when you need a faster start."}
+                ? "أنشئ قائمتك، شارك QR، واستقبل الطلبات في لوحة واحدة. حدّث الأسعار فوراً ووفّر وقت فريقك."
+                : "Build your menu, share a QR, and take orders in one dashboard. Update prices instantly and save your team time."}
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4" data-hero-item>
               <Link href="/auth/register" className={cn(landingCtaPrimary)} data-hover="button">
-                {isAr ? "ابدأ الآن" : "Get started"}
+                {isAr ? "احجز الآن" : "Book now"}
               </Link>
               <a href={isVisible("features") ? "#features" : "#how-it-works"} className={cn(landingCtaSecondary)} data-hover="button">
                 {isAr ? "استكشف المميزات" : "Explore features"}
               </a>
-            </div>
-            <div className="mt-7 flex flex-wrap gap-2" data-hero-item>
-              {heroHighlights.map((item) => (
-                <span key={item.en} className="rounded-full border border-black/5 bg-white px-3 py-1.5 text-xs text-ash shadow-sm">
-                  {L(item)}
-                </span>
-              ))}
             </div>
           </div>
           <div className="flex justify-center items-center">
@@ -925,7 +910,7 @@ export function LandingPage({ initialSectionVisibility = null }) {
                 </div>
                 <div className="flex flex-wrap gap-3 pt-1">
                   <Link href="/auth/register" className={cn(landingCtaPrimaryOnDark, "!text-brand hover:!text-white font-bold")} data-hover="button">
-                    {isAr ? "ابدأ الآن" : "Start now"}
+                    {isAr ? "احجز الآن" : "Book now"}
                   </Link>
                 </div>
               </div>
@@ -952,7 +937,7 @@ export function LandingPage({ initialSectionVisibility = null }) {
         <section id="how-it-works" className="border-t border-black/5 bg-white">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:translate-y-1">
             <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl" data-reveal>
-              {isAr ? "3 خطوات بسيطة ويكون عندك منيو جاهز" : "Three simple steps to launch your menu"}
+              {isAr ? "ثلاث خطوات ويصير منيوك جاهز للطلبات" : "Three steps and your menu is ready for orders"}
             </h2>
             <div className="mt-8 grid gap-6" data-stagger="steps">
               {stepFlow.map((step, index) => (
@@ -988,7 +973,7 @@ export function LandingPage({ initialSectionVisibility = null }) {
             <div className="max-w-2xl">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">{isAr ? "المميزات" : "Features"}</p>
               <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-                {isAr ? "كلشي تحتاجه حتى يطلع منيوك بشكل احترافي" : "Everything you need for a polished digital menu"}
+                {isAr ? "أدوات تساعدك تدير المطعم يومياً — مو بس منيو جميل" : "Tools that help you run the restaurant daily — not just a pretty menu"}
               </h2>
               <div className="mt-4 h-1 w-24 rounded-full bg-brand/80" aria-hidden />
             </div>
@@ -1022,19 +1007,13 @@ export function LandingPage({ initialSectionVisibility = null }) {
                   </div>
                   <h3 className={cn("text-lg font-semibold", card.highlight ? "text-white" : "text-ink")}>{L(card.title)}</h3>
                   <p className={cn("mt-3 text-sm leading-7", card.highlight ? "text-white/90" : "text-ash")}>{L(card.body)}</p>
-                  {card.anchor ? (
-                    <a
-                      href={card.anchor}
-                      className={cn(
-                        "mt-4 inline-flex text-sm font-semibold transition hover:opacity-80",
-                        card.highlight ? "text-white" : "text-brand",
-                      )}
-                    >
-                      {isAr ? "اعرف أكثر ←" : "Learn more →"}
-                    </a>
-                  ) : null}
                 </article>
               ))}
+            </div>
+            <div className="mt-10 flex justify-center">
+              <Link href="/auth/register" className={cn(landingCtaPrimary)} data-hover="button">
+                {isAr ? "احجز الآن" : "Book now"}
+              </Link>
             </div>
           </div>
         </section>
@@ -1093,7 +1072,7 @@ export function LandingPage({ initialSectionVisibility = null }) {
                     className={cn("mt-7 w-full", plan.highlight ? landingCtaPrimaryOnDark : landingCtaPrimary)}
                     data-hover="button"
                   >
-                    {isAr ? "ابدأ مع طاولة" : "Start with Tawlah"}
+                    {isAr ? "احجز الآن" : "Book now"}
                   </Link>
                 </article>
               ))}
@@ -1128,16 +1107,16 @@ export function LandingPage({ initialSectionVisibility = null }) {
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
             <div className="rounded-2xl border border-black/5 bg-white px-6 py-14 text-center shadow-[0_30px_80px_rgba(0,0,0,0.06)] sm:px-10">
               <h2 className="text-3xl font-semibold tracking-tight text-ink">
-                {isAr ? "ابدأ قائمة طعامك الرقمية اليوم" : "Start your digital menu today"}
+                {isAr ? "جاهز تطلع منيو مطعمك أونلاين؟" : "Ready to put your restaurant menu online?"}
               </h2>
               <p className="mx-auto mt-3 max-w-2xl text-ash">
                 {isAr
-                  ? "منيو رقمي، QR، طلبات موبايل، واستيراد ذكي من صورة — كلها من منصة واحدة."
-                  : "Digital menu, QR, mobile orders, and smart photo import — all from one platform."}
+                  ? "احجز حسابك الآن وابدأ باستقبال الطلبات عبر QR خلال دقائق."
+                  : "Book your account now and start taking QR orders in minutes."}
               </p>
               <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                 <Link href="/auth/register" className={cn(landingCtaPrimaryLg)} data-hover="button">
-                  {isAr ? "ابدأ الآن" : "Get started"}
+                  {isAr ? "احجز الآن" : "Book now"}
                 </Link>
                 <a href="#how-it-works" className={cn(landingCtaSecondaryMuted)} data-hover="button">
                   {isAr ? "كيف تعمل" : "How it works"}

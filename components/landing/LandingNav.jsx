@@ -90,7 +90,7 @@ export function LandingNav({ className, sectionVisibility = null }) {
           >
             {loggedIn
               ? isAr ? "لوحة التحكم" : "Dashboard"
-              : isAr ? "ابدأ الآن" : "Get started"}
+              : isAr ? "احجز الآن" : "Book now"}
           </Link>
           <LanguageToggle variant="icon" className="ms-1" />
         </nav>
@@ -142,7 +142,7 @@ export function LandingNav({ className, sectionVisibility = null }) {
               >
                 {loggedIn
                   ? isAr ? "لوحة التحكم" : "Dashboard"
-                  : isAr ? "ابدأ الآن" : "Get started"}
+                  : isAr ? "احجز الآن" : "Book now"}
               </Link>
 
               {!loggedIn && (
