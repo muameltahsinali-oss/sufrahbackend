@@ -219,16 +219,20 @@ export const menuApi = {
   getCustomerProfile: (menuId, phone) => api.get(`/menus/${idSeg(menuId)}/customers/${encodeURIComponent(phone)}`),
 
   // —— Ratings (public + dashboard) ——
+  // Default skipAuth: true so guest menus never send a stale owner token.
+  // Dashboard passes { skipAuth: false } to load draft-menu ratings.
   submitPublicRating: (payload, options = {}) => api.post("/ratings", payload, { ...options, skipAuth: true }),
   getMenuRatings: (menuId, options = {}) => {
+    const skipAuth = options?.skipAuth !== false;
     const qp = new URLSearchParams();
     if (options?.per_page) qp.set("per_page", String(options.per_page));
     if (options?.restaurant_rating) qp.set("restaurant_rating", String(options.restaurant_rating));
     if (options?.service_rating) qp.set("service_rating", String(options.service_rating));
     const query = qp.toString();
-    return api.get(`/menus/${idSeg(menuId)}/ratings${query ? `?${query}` : ""}`, { skipAuth: true });
+    return api.get(`/menus/${idSeg(menuId)}/ratings${query ? `?${query}` : ""}`, { skipAuth });
   },
-  getMenuRatingsSummary: (menuId) => api.get(`/menus/${idSeg(menuId)}/ratings/summary`, { skipAuth: true }),
+  getMenuRatingsSummary: (menuId, options = {}) =>
+    api.get(`/menus/${idSeg(menuId)}/ratings/summary`, { skipAuth: options?.skipAuth !== false }),
 
   // —— Staff management (owner only) ——
   getCashiers: () => api.get("/staff/cashiers"),

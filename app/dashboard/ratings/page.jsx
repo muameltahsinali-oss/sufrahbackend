@@ -53,8 +53,9 @@ export default function RatingsPage() {
           per_page: 50,
           restaurant_rating: restaurantFilter || undefined,
           service_rating: serviceFilter || undefined,
+          skipAuth: false,
         }),
-        menuApi.getMenuRatingsSummary(activeMenu.id),
+        menuApi.getMenuRatingsSummary(activeMenu.id, { skipAuth: false }),
       ]);
       setRows(Array.isArray(listRes?.data) ? listRes.data : []);
       setSummary(summaryRes?.data || { total: 0, restaurant_avg: 0, service_avg: 0 });

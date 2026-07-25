@@ -133,7 +133,7 @@ export default function DashboardHomePage() {
 
       const [analyticsRes, ratingsRes, ordersRes] = await Promise.allSettled([
         menuApi.getAnalytics(menuForOverview.id, 14),
-        menuApi.getMenuRatingsSummary(menuForOverview.id),
+        menuApi.getMenuRatingsSummary(menuForOverview.id, { skipAuth: false }),
         menuApi.getOrders(menuForOverview.id),
       ]);
 
