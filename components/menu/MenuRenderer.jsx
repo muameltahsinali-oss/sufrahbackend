@@ -135,7 +135,7 @@ function MenuRendererInner({ data, previewTemplate, previewMallSlug, previewSett
     menuLanguages.showSwitcher !== false &&
     menuLanguages.enabled.length > 1;
 
-  const APP_TEMPLATES_WITH_NAV = new Set(["fresh-bistro", "product-orbit", "moody-food", "cozy-coffee", "hudoo", "pizza-italian"]);
+  const APP_TEMPLATES_WITH_NAV = new Set(["fresh-bistro", "product-orbit", "moody-food", "cozy-coffee", "hudoo", "pizza-italian", "vivid-bite"]);
   const tone = entry?.meta?.tone || "light";
   const isAlwaysVisible = resolvedId === "fast-food";
   const hideFloatingCart = APP_TEMPLATES_WITH_NAV.has(resolvedId);

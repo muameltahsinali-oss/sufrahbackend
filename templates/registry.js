@@ -14,6 +14,7 @@ import CozyCoffeeTemplate from "./cozy-coffee/Template";
 import HudooTemplate from "./hudoo/Template";
 import MallBrowseTemplate from "./mall-browse/Template";
 import PizzaItalianTemplate from "./pizza-italian/Template";
+import VividBiteTemplate from "./vivid-bite/Template";
 import {
   DEFAULT_TEMPLATE_ID,
   TEMPLATE_REGISTRY_META,
@@ -43,6 +44,7 @@ const TEMPLATE_COMPONENTS = {
   "hudoo": HudooTemplate,
   "mall-browse": MallBrowseTemplate,
   "pizza-italian": PizzaItalianTemplate,
+  "vivid-bite": VividBiteTemplate,
 };
 
 /** @type {import('./_shared/propsContract').TemplateRegistryEntry[]} */
