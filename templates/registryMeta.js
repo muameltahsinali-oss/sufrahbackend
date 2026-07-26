@@ -650,7 +650,7 @@ export const TEMPLATE_REGISTRY_META = [
     capabilities: { colors: true, branding: true, typography: true, pages: false, sections: false, layoutEditing: false },
     plan: "starter",
     meta: {
-      hidden: true,
+      hidden: false,
       nameKey: "tmpl.catalog.vivid-bite.name",
       descKey: "tmpl.catalog.vivid-bite.desc",
       tags: ["App", "Delivery", "Orange", "Modern"],
