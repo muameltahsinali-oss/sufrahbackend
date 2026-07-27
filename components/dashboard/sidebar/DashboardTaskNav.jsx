@@ -194,13 +194,6 @@ export function buildDashboardTaskNavSchema({ t, isCashier, activeMenu }) {
       label: t("dash.nav.staff"),
       nested: true,
     },
-    {
-      kind: "link",
-      href: "/dashboard/settings/connector",
-      icon: "settings",
-      label: t("dash.nav.connector"),
-      nested: true,
-    },
     { kind: "link", href: "/dashboard/billing", icon: "card", label: t("dash.nav.billing"), nested: true },
     { kind: "link", href: "/dashboard/account", icon: "user", label: t("dash.nav.account"), nested: true },
     { kind: "link", href: "/dashboard/support", icon: "help", label: t("dash.nav.support"), nested: true },
