@@ -855,7 +855,7 @@ export function LandingPage({ initialSectionVisibility = null }) {
               {isAr ? "منصة المنيو الرقمي للمطاعم" : "Digital menu platform for restaurants"}
             </div>
             <h1 className="mt-5 font-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl" data-hero-item>
-              {isAr ? "منيو رقمي وطلبات منظمة — بدون فوضى الواتساب" : "A digital menu and clear orders — without WhatsApp chaos"}
+              {isAr ? "لأن تعبك يستحق أكثر من مجرد منيو!" : "Because your hard work deserves more than just a menu!"}
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-8 text-ash" data-hero-item>
               {isAr
