@@ -981,40 +981,6 @@ export function LandingPage({ initialSectionVisibility = null }) {
         <RestaurantsSection partners={partners} loading={partnersLoading} />
         ) : null}
 
-        {isVisible("how_it_works") ? (
-        <section id="how-it-works" className="border-t border-black/5 bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:translate-y-1">
-            <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl" data-reveal>
-              {isAr ? "ثلاث خطوات ويصير منيوك جاهز للطلبات" : "Three steps and your menu is ready for orders"}
-            </h2>
-            <div className="mt-8 grid gap-6" data-stagger="steps">
-              {stepFlow.map((step, index) => (
-                <article
-                  key={step.id}
-                  className={`group grid items-center gap-6 rounded-xl border p-5 transition md:grid-cols-[auto_1fr_220px] md:p-6 hover:bg-white ${activeStepId === step.id ? "border-brand/35 bg-white" : "border-black/5 bg-mist/40"
-                    }`}
-                  data-stagger-item
-                  data-hover="card"
-                  onMouseEnter={() => setActiveStepId(step.id)}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
-                      {step.id}
-                    </span>
-                    {index < stepFlow.length - 1 ? <span className="hidden h-px w-12 bg-silver md:block" aria-hidden /> : null}
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-medium text-ink">{L(step.title)}</h3>
-                    <p className="mt-1 text-sm text-ash">{L(step.detail)}</p>
-                  </div>
-                  <StepVisual stepId={step.id} isAr={isAr} isActive={activeStepId === step.id} />
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-        ) : null}
-
         {isVisible("features") ? (
         <section id="features" className="border-t border-brand/15 bg-gradient-to-b from-paper via-white to-paper">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
@@ -1067,6 +1033,40 @@ export function LandingPage({ initialSectionVisibility = null }) {
               <Link href="/auth/register" className={cn(landingCtaPrimary)} data-hover="button">
                 {isAr ? "احجز الآن" : "Book now"}
               </Link>
+            </div>
+          </div>
+        </section>
+        ) : null}
+
+        {isVisible("how_it_works") ? (
+        <section id="how-it-works" className="border-t border-black/5 bg-white">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:translate-y-1">
+            <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl" data-reveal>
+              {isAr ? "ثلاث خطوات ويصير منيوك جاهز للطلبات" : "Three steps and your menu is ready for orders"}
+            </h2>
+            <div className="mt-8 grid gap-6" data-stagger="steps">
+              {stepFlow.map((step, index) => (
+                <article
+                  key={step.id}
+                  className={`group grid items-center gap-6 rounded-xl border p-5 transition md:grid-cols-[auto_1fr_220px] md:p-6 hover:bg-white ${activeStepId === step.id ? "border-brand/35 bg-white" : "border-black/5 bg-mist/40"
+                    }`}
+                  data-stagger-item
+                  data-hover="card"
+                  onMouseEnter={() => setActiveStepId(step.id)}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
+                      {step.id}
+                    </span>
+                    {index < stepFlow.length - 1 ? <span className="hidden h-px w-12 bg-silver md:block" aria-hidden /> : null}
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-medium text-ink">{L(step.title)}</h3>
+                    <p className="mt-1 text-sm text-ash">{L(step.detail)}</p>
+                  </div>
+                  <StepVisual stepId={step.id} isAr={isAr} isActive={activeStepId === step.id} />
+                </article>
+              ))}
             </div>
           </div>
         </section>
