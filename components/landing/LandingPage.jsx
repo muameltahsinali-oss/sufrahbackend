@@ -70,38 +70,86 @@ const solutionRows = [
 
 const featureCards = [
   {
-    title: { en: "Menu guests actually order from", ar: "منيو يطلب منه الزبون فعلاً" },
+    title: { en: "Digital menu", ar: "المنيو الرقمي" },
     body: {
-      en: "A clean mobile menu — no app download — so guests browse and decide faster at the table.",
-      ar: "قائمة واضحة على الجوال بدون تطبيق — الزبون يتصفح ويقرر أسرع على الطاولة.",
+      en: "Create a branded digital menu reachable by QR or direct link — no app download. Update prices, add or hide items instantly for every guest.",
+      ar: "أنشئ منيو رقمياً احترافياً يُفتح عبر QR أو رابط مباشر دون تطبيق. حدّث الأسعار وأضف أو أخفِ الأصناف فوراً لجميع الزبائن.",
     },
-    icon: "UI",
-  },
-  {
-    title: { en: "QR, link & orders in one place", ar: "QR ورابط وطلبات في مكان واحد" },
-    body: {
-      en: "One link, one QR, and orders land in your dashboard instead of scattered WhatsApp chats.",
-      ar: "رابط واحد وQR واحد — والطلبات تصل للوحتك بدل فوضى رسائل الواتساب.",
-    },
-    icon: "QR",
+    icon: "01",
     highlight: true,
   },
   {
-    title: { en: "Update prices in seconds", ar: "حدّث الأسعار خلال ثوانٍ" },
+    title: { en: "AI menu creation", ar: "إنشاء المنيو بالذكاء الاصطناعي" },
     body: {
-      en: "Hide sold-out items, change prices, and publish instantly — no reprinting paper menus.",
-      ar: "أخفِ النافذ، غيّر السعر، وانشر فوراً — بدون إعادة طباعة المنيو الورقي.",
+      en: "Build a full menu in minutes from photos or PDF files — AI extracts items into structured data so you review instead of retyping everything.",
+      ar: "أنشئ منيو كاملاً خلال دقائق من الصور أو ملفات PDF — الذكاء الاصطناعي يستخرج الأصناف إلى بيانات منظمة لتراجعها بدل الإدخال اليدوي.",
     },
-    icon: "⚡",
+    icon: "02",
+    badge: { en: "AI", ar: "AI" },
   },
   {
-    title: { en: "Start from a photo", ar: "ابدأ من صورة المنيو" },
+    title: { en: "Order management", ar: "إدارة الطلبات" },
     body: {
-      en: "Upload your paper menu — AI drafts items and prices so you review instead of retyping everything.",
-      ar: "ارفع المنيو الورقي — الذكاء الاصطناعي يجهّز الأصناف والأسعار لتُراجعها بدل إعادة الكتابة.",
+      en: "Receive dine-in and takeaway orders from the menu, send them to the kitchen, track them from the dashboard, and print tickets when a printer is connected — plus WhatsApp routing when you need it.",
+      ar: "استقبل الطلبات داخل المطعم وخارجه من المنيو، أرسلها للمطبخ، تابعها من لوحة التحكم، واطبع الفواتير عند ربط الطابعة — مع دعم واتساب عند الحاجة.",
     },
-    icon: "AI",
-    badge: { en: "New", ar: "جديد" },
+    icon: "03",
+  },
+  {
+    title: { en: "Customer CRM", ar: "إدارة العملاء (CRM)" },
+    body: {
+      en: "Automatically build a guest database with order history, visit count, average order value, favorite dishes, and last visit — ready for offers and long-term relationships.",
+      ar: "ابنِ قاعدة بيانات للعملاء تلقائياً: سجل الطلبات، عدد الزيارات، متوسط قيمة الطلب، الأطباق المفضلة، وآخر زيارة — لتقديم عروض مخصصة وبناء علاقة أطول.",
+    },
+    icon: "04",
+  },
+  {
+    title: { en: "Loyalty program", ar: "نظام الولاء" },
+    body: {
+      en: "Run an integrated points, rewards, and discounts program that brings guests back and raises retention.",
+      ar: "برنامج ولاء متكامل بالنقاط والمكافآت والخصومات يشجّع الزبائن على العودة ويرفع معدل الاحتفاظ بهم.",
+    },
+    icon: "05",
+  },
+  {
+    title: { en: "Guest experience ratings", ar: "تقييم تجربة العملاء" },
+    body: {
+      en: "Let guests rate food, service, cleanliness, and the overall experience — then collect feedback that helps you improve every day.",
+      ar: "مكّن الزبائن من تقييم الطعام والخدمة والنظافة والتجربة العامة، واجمع الملاحظات والاقتراحات لتحسين مستوى الخدمة باستمرار.",
+    },
+    icon: "06",
+  },
+  {
+    title: { en: "Analytics & reports", ar: "التحليلات والتقارير" },
+    body: {
+      en: "See visitors, QR scans, top viewed and ordered items, peak hours, average order value, active guests, revenue, and growth — decisions grounded in real data.",
+      ar: "اعرض عدد الزوار، مسح QR، أكثر الأصناف مشاهدة وطلباً، ساعات الذروة، متوسط الطلب، العملاء الأكثر نشاطاً، الإيرادات، ومعدل نمو الطلبات — قرارات مبنية على الواقع.",
+    },
+    icon: "07",
+  },
+  {
+    title: { en: "AI insights", ar: "الذكاء الاصطناعي" },
+    body: {
+      en: "Beyond charts: get practical suggestions on pricing, dish descriptions, offers, guest behavior, and ways to raise average order value.",
+      ar: "لا نعرض البيانات فحسب — نقدّم اقتراحات عملية لتحسين الأسعار، ووصف الأطباق، والعروض، وتحليل سلوك العملاء، ورفع متوسط قيمة الطلب.",
+    },
+    icon: "08",
+  },
+  {
+    title: { en: "Full customization", ar: "التخصيص الكامل" },
+    body: {
+      en: "Control brand identity, colors, fonts, banners, images, and themes — including seasonal looks for Ramadan, holidays, and New Year without redesigning from scratch.",
+      ar: "حرّية كاملة في الهوية البصرية والألوان والخطوط والبنرات والصور والثيمات — مع ثيمات للمناسبات مثل رمضان والأعياد ورأس السنة دون إعادة تصميم المنيو كل مرة.",
+    },
+    icon: "09",
+  },
+  {
+    title: { en: "Role-based dashboards", ar: "لوحات التحكم" },
+    body: {
+      en: "Separate dashboards for owners (performance, analytics, reports) and cashiers (orders, invoices, printing) so daily work stays organized.",
+      ar: "لوحات مخصصة لكل دور: للمالك لمتابعة الأداء والتحليلات والتقارير، وللكاشير لإدارة الطلبات والفواتير والطباعة — سير عمل أوضح وأسهل.",
+    },
+    icon: "10",
   },
 ];
 
@@ -819,7 +867,7 @@ export function LandingPage({ initialSectionVisibility = null }) {
                 {isAr ? "احجز الآن" : "Book now"}
               </Link>
               <a href={isVisible("features") ? "#features" : "#how-it-works"} className={cn(landingCtaSecondary)} data-hover="button">
-                {isAr ? "استكشف المميزات" : "Explore features"}
+                {isAr ? "استكشف الخدمات" : "Explore services"}
               </a>
             </div>
           </div>
@@ -971,13 +1019,18 @@ export function LandingPage({ initialSectionVisibility = null }) {
         <section id="features" className="border-t border-brand/15 bg-gradient-to-b from-paper via-white to-paper">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8" data-reveal>
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">{isAr ? "المميزات" : "Features"}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand">{isAr ? "الخدمات" : "Services"}</p>
               <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-                {isAr ? "أدوات تساعدك تدير المطعم يومياً — مو بس منيو جميل" : "Tools that help you run the restaurant daily — not just a pretty menu"}
+                {isAr ? "ماذا تقدّم طاولة" : "What Tawlah offers"}
               </h2>
+              <p className="mt-4 text-base leading-7 text-ash">
+                {isAr
+                  ? "نظام متكامل يجمع كل الأدوات التي يحتاجها المطعم في مكان واحد — من المنيو الرقمي حتى التحليلات والذكاء الاصطناعي."
+                  : "An integrated system that brings every tool your restaurant needs into one place — from the digital menu to analytics and AI."}
+              </p>
               <div className="mt-4 h-1 w-24 rounded-full bg-brand/80" aria-hidden />
             </div>
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-stagger="feature-cards">
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-stagger="feature-cards">
               {featureCards.map((card) => (
                 <article
                   key={card.title.en}

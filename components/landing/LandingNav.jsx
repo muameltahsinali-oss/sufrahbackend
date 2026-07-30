@@ -43,7 +43,7 @@ export function LandingNav({ className, sectionVisibility = null }) {
 
   const navLinks = [
     isLandingSectionVisible(sectionVisibility, "features")
-      ? { href: getLinkHref("#features"), label: isAr ? "المميزات" : "Features" }
+      ? { href: getLinkHref("#features"), label: isAr ? "الخدمات" : "Services" }
       : null,
     isLandingSectionVisible(sectionVisibility, "how_it_works")
       ? { href: getLinkHref("#how-it-works"), label: isAr ? "كيف تعمل" : "How It Works" }

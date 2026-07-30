@@ -105,7 +105,7 @@ export function LandingFooter({ className, year }) {
               </li>
               <li>
                 <Link href={getLinkHref("#features")} className={linkClass}>
-                  {isAr ? "المميزات" : "Features"}
+                  {isAr ? "الخدمات" : "Services"}
                 </Link>
               </li>
               <li>
