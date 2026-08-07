@@ -23,6 +23,23 @@ async function getMenu(slug, mallSlug) {
 
 export default async function PublicMenuPage({ params, searchParams }) {
   const { slug } = await params;
+  const reserved = new Set([
+    "app",
+    "dashboard",
+    "admin",
+    "sales",
+    "rep",
+    "reseller",
+    "auth",
+    "api",
+    "mall",
+    "pricing",
+    "contact",
+    "templates",
+  ]);
+  if (reserved.has(String(slug || "").toLowerCase())) {
+    return <PublicMenuNotFound />;
+  }
   const resolvedSearchParams = await searchParams;
   const mallSlug = resolvedSearchParams?.mall;
   const result = await getMenu(slug, mallSlug);
