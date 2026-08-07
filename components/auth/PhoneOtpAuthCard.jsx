@@ -459,7 +459,13 @@ export default function PhoneOtpAuthCard({ mode = "login", surface = "web" }) {
 
       {step === "phone" && !showPhoneAuth ? (
         <div className="space-y-4 animate-in fade-in duration-300">
-          <GoogleAuthButton nextPath={nextPath} transferToken={transferToken} onError={setError} disabled={loadingSend || loadingVerify} />
+          <GoogleAuthButton
+            nextPath={nextPath}
+            transferToken={transferToken}
+            onError={setError}
+            disabled={loadingSend || loadingVerify}
+            restaurantAppSurface={restaurantAppSurface}
+          />
           <TrustBadges />
           <AuthOrDivider />
           <div className="flex justify-center">
@@ -691,16 +697,22 @@ export default function PhoneOtpAuthCard({ mode = "login", surface = "web" }) {
         </form>
       ) : null}
 
-      {/* Switch mode link */}
-      <div className="pt-4 border-t border-zinc-100 text-sm text-zinc-500 text-center">
-        {isRegister ? t("auth.register.hasAccount") : t("auth.login.noAccount")}{" "}
-        <Link
-          href={isRegister ? "/auth/login" : "/auth/register"}
-          className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 transition hover:decoration-brand"
-        >
-          {isRegister ? t("login.submit") : t("login.switchRegister")}
-        </Link>
-      </div>
+      {/* Switch mode link — hidden inside restaurant native app */}
+      {!restaurantAppSurface ? (
+        <div className="pt-4 border-t border-zinc-100 text-sm text-zinc-500 text-center">
+          {isRegister ? t("auth.register.hasAccount") : t("auth.login.noAccount")}{" "}
+          <Link
+            href={isRegister ? "/auth/login" : "/auth/register"}
+            className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 transition hover:decoration-brand"
+          >
+            {isRegister ? t("login.submit") : t("login.switchRegister")}
+          </Link>
+        </div>
+      ) : (
+        <p className="pt-4 border-t border-zinc-100 text-center text-xs text-zinc-500">
+          هذا التطبيق لمالكي المطاعم والكاشير. للتسجيل الجديد استخدم موقع طاولة على المتصفح.
+        </p>
+      )}
     </div>
   );
 }

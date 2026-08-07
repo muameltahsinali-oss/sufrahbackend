@@ -13,14 +13,24 @@ const PROTECTED_PREFIXES = [
   { prefix: "/tenant-dashboard", login: "/auth/login", roles: ["owner", "platform_admin"] },
 ];
 
-const APP_HOST_BLOCKED_PREFIXES = [
+/** Paths that must never stay open inside the restaurant native/app surface. */
+const APP_SURFACE_BLOCKED_PREFIXES = [
   "/admin",
   "/sales",
   "/rep",
   "/reseller",
   "/mall-dashboard",
-  "/auth/admin-login",
-  "/auth/reseller-login",
+  "/tenant-dashboard",
+  "/dashboard",
+  "/auth",
+  "/pricing",
+  "/contact",
+  "/contact-us",
+  "/templates",
+  "/cookies",
+  "/privacy",
+  "/terms",
+  "/data-processing",
 ];
 
 function isProtectedPath(pathname) {
@@ -29,44 +39,67 @@ function isProtectedPath(pathname) {
   );
 }
 
+function redirectToApp(request, pathname = "/app") {
+  const url = request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = "";
+  return NextResponse.redirect(url);
+}
+
+/**
+ * Detect Capacitor / restaurant-app WebView via custom header or known app host.
+ * Capacitor does not always send a unique UA; host + referer path /app cover www interim.
+ */
+function isAppSurfaceRequest(request, host) {
+  if (isRestaurantAppHost(host)) return true;
+  const cap = request.headers.get("x-capacitor") || request.headers.get("x-tawlah-app");
+  if (cap) return true;
+  const referer = request.headers.get("referer") || "";
+  try {
+    if (referer) {
+      const refUrl = new URL(referer);
+      if (refUrl.pathname === "/app" || refUrl.pathname.startsWith("/app/")) return true;
+    }
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
 export function middleware(request) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get("host") || "";
   const onAppHost = isRestaurantAppHost(host);
+  const onAppSurface = isAppSurfaceRequest(request, host);
 
-  // Dedicated app hostname: keep users inside /app surface.
-  if (onAppHost) {
+  // Keep /app tree intact; never treat it as marketing.
+  if (pathname === "/app" || pathname.startsWith("/app/")) {
+    // fall through to auth gates below
+  } else if (onAppHost || onAppSurface) {
     if (pathname === "/" || pathname === "") {
-      const url = request.nextUrl.clone();
-      url.pathname = "/app";
-      return NextResponse.redirect(url);
+      return redirectToApp(request, "/app");
     }
-    if (APP_HOST_BLOCKED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/app";
-      url.search = "";
-      return NextResponse.redirect(url);
-    }
-    // Marketing / public browse → app shell
     if (
-      !pathname.startsWith("/app") &&
+      APP_SURFACE_BLOCKED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+    ) {
+      const toLogin = pathname.startsWith("/auth/");
+      return redirectToApp(request, toLogin ? "/app/login" : "/app");
+    }
+    // Any other non-API page on app host → shell
+    if (
+      onAppHost &&
       !pathname.startsWith("/api") &&
       !pathname.startsWith("/_next") &&
       pathname !== "/favicon.ico" &&
-      !pathname.startsWith("/app/version.json")
+      !pathname.startsWith("/logos") &&
+      !pathname.startsWith("/favicon")
     ) {
-      // Allow asset paths under /public that apps need; block landing-like roots only.
-      const marketingRoots = ["/", "/pricing", "/contact", "/templates"];
-      if (marketingRoots.includes(pathname) || pathname.startsWith("/auth/")) {
-        const url = request.nextUrl.clone();
-        url.pathname = pathname.startsWith("/auth/") ? "/app/login" : "/app";
-        return NextResponse.redirect(url);
-      }
+      return redirectToApp(request, "/app");
     }
   }
 
-  // Public app auth pages
-  if (pathname === "/app/login" || pathname.startsWith("/app/login?")) {
+  // Public app auth / offline / version
+  if (pathname === "/app/login" || pathname.startsWith("/app/login/")) {
     return NextResponse.next();
   }
   if (pathname === "/app/offline") {
@@ -79,7 +112,6 @@ export function middleware(request) {
   const match = isProtectedPath(pathname);
   if (!match) return NextResponse.next();
 
-  // /app public login already returned; protect remaining /app/*
   if (match.prefix === "/app" && (pathname === "/app/login" || pathname.startsWith("/app/login/"))) {
     return NextResponse.next();
   }
@@ -139,7 +171,13 @@ export const config = {
     "/auth/:path*",
     "/pricing",
     "/contact",
+    "/contact-us",
     "/templates",
+    "/cookies",
+    "/privacy",
+    "/terms",
+    "/data-processing",
+    "/dashboard",
     "/dashboard/:path*",
     "/sales/:path*",
     "/rep/:path*",

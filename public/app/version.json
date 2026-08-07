@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
-  "build": "dev",
+  "version": "1.0.1",
+  "build": "1",
   "surface": "restaurant-app"
 }

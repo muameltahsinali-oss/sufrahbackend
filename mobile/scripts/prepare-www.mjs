@@ -32,15 +32,20 @@ const html = `<!doctype html>
       (function () {
         try {
           if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SplashScreen) {
-            window.Capacitor.Plugins.SplashScreen.hide();
+            /* keep splash until remote shell hides it */
           }
         } catch (e) {}
         setTimeout(function () {
           if (location.hostname.indexOf("tawlah.rest") === -1) {
             var msg = document.getElementById("msg");
             if (msg) msg.textContent = "تعذر الاتصال بالخادم. تأكد من الإنترنت ثم أعد المحاولة.";
+            try {
+              if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SplashScreen) {
+                window.Capacitor.Plugins.SplashScreen.hide();
+              }
+            } catch (e) {}
           }
-        }, 4000);
+        }, 8000);
         location.replace("${APP_URL}");
       })();
     </script>

@@ -21,7 +21,13 @@ function GoogleGlyph() {
   );
 }
 
-function GoogleAuthButtonInner({ nextPath, transferToken = "", onError, disabled = false }) {
+function GoogleAuthButtonInner({
+  nextPath,
+  transferToken = "",
+  onError,
+  disabled = false,
+  restaurantAppSurface = false,
+}) {
   const router = useRouter();
   const { t } = useI18n();
   const { scriptLoadedSuccessfully } = useGoogleOAuth();
@@ -105,6 +111,7 @@ function GoogleAuthButtonInner({ nextPath, transferToken = "", onError, disabled
         transferToken,
         setFromApiUser,
         setAuthOnboardingCompletedFor,
+        restaurantAppSurface,
       });
 
       router.push(targetPath);

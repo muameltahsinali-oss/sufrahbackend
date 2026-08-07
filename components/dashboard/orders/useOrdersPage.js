@@ -52,7 +52,14 @@ export function useOrdersPage() {
   }, [hydrate]);
 
   useEffect(() => {
-    if (hydrated && !activeMenu) router.replace("/dashboard");
+    if (hydrated && !activeMenu) {
+      const path = typeof window !== "undefined" ? window.location.pathname : "";
+      if (path.startsWith("/app")) {
+        router.replace("/app/select-menu");
+      } else {
+        router.replace("/dashboard");
+      }
+    }
   }, [hydrated, activeMenu, router]);
 
   const [orders, setOrders] = useState([]);

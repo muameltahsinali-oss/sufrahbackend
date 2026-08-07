@@ -7,19 +7,18 @@
     "cleartext": false,
     "androidScheme": "https",
     "allowNavigation": [
-      "tawlah.rest",
-      "*.tawlah.rest",
       "www.tawlah.rest",
-      "app.tawlah.rest",
+      "tawlah.rest",
       "api.tawlah.rest"
     ]
   },
   "plugins": {
     "SplashScreen": {
-      "launchAutoHide": true,
-      "launchShowDuration": 1500,
+      "launchAutoHide": false,
       "backgroundColor": "#0B0B0C",
-      "showSpinner": false
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true
     },
     "StatusBar": {
       "style": "DARK",

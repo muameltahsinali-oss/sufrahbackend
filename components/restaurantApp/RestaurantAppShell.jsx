@@ -6,6 +6,7 @@ import { AppEnvProvider, useAppEnv } from "../../lib/appEnv";
 import { isAuthenticated } from "../../lib/auth";
 import { getAuthUser } from "../../lib/authSession";
 import { attachAndroidBackHandler } from "../../lib/native/backButton";
+import { applyNativeChrome } from "../../lib/native/chrome";
 import { getOnlineStatus, subscribeConnectivity } from "../../lib/native/connectivity";
 import { checkAndReloadIfStale } from "../../lib/native/webUpdate";
 import { registerDeviceSession } from "../../lib/native/deviceRegistration";
@@ -17,6 +18,10 @@ import RestaurantAppOffline from "./RestaurantAppOffline";
 import RestaurantAppSplash from "./RestaurantAppSplash";
 
 const PUBLIC_APP_PATHS = new Set(["/app/login", "/app/offline"]);
+
+function isInsideAppPath(pathname) {
+  return pathname === "/app" || String(pathname || "").startsWith("/app/");
+}
 
 function RestaurantAppShellInner({ children }) {
   const pathname = usePathname();
@@ -32,6 +37,20 @@ function RestaurantAppShellInner({ children }) {
   useEffect(() => {
     hydrate();
   }, [hydrate]);
+
+  // Seal: never leave /app while this shell is mounted (blocks landing/dashboard escapes).
+  useEffect(() => {
+    if (!ready) return;
+    if (!isInsideAppPath(pathname)) {
+      router.replace("/app");
+    }
+  }, [ready, pathname, router]);
+
+  useEffect(() => {
+    if (!isNative) return undefined;
+    applyNativeChrome().catch(() => {});
+    return undefined;
+  }, [isNative]);
 
   useEffect(() => {
     if (!ready || booting) return undefined;
@@ -135,21 +154,21 @@ function RestaurantAppShellInner({ children }) {
       className="min-h-dvh bg-zinc-50 text-zinc-900 antialiased"
       style={{
         paddingTop: "env(safe-area-inset-top)",
-        paddingBottom: showNav ? "calc(4.25rem + env(safe-area-inset-bottom))" : "env(safe-area-inset-bottom)",
+        paddingBottom: showNav ? "calc(4.75rem + env(safe-area-inset-bottom))" : "env(safe-area-inset-bottom)",
       }}
     >
-      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 px-4 py-3 backdrop-blur-md">
-        <div className="mx-auto flex max-w-lg items-center justify-between">
-          <div>
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/95 px-4 py-3 backdrop-blur-md">
+        <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
+          <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand">طاولة</p>
-            <p className="text-sm font-semibold text-zinc-800">
+            <p className="truncate text-sm font-semibold text-zinc-800">
               {String(user?.role || "").toLowerCase() === "cashier" ? "لوحة الكاشير" : "إدارة المطعم"}
             </p>
           </div>
           {activeMenu?.id ? (
             <button
               type="button"
-              className="rounded-full border border-zinc-200 px-3 py-1 text-xs font-semibold text-zinc-600"
+              className="shrink-0 rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-600 active:scale-[0.98]"
               onClick={() => router.push("/app/select-menu")}
             >
               {activeMenu?.name ? String(activeMenu.name).slice(0, 18) : "تبديل المطعم"}

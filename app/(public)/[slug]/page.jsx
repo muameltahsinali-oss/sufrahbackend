@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import PublicMenuClient from "../../../components/menu/PublicMenuClient";
 import PublicMenuNotFound from "../../../components/public/PublicMenuNotFound";
 import PublicMenuSuspended from "../../../components/public/PublicMenuSuspended";
@@ -23,8 +24,11 @@ async function getMenu(slug, mallSlug) {
 
 export default async function PublicMenuPage({ params, searchParams }) {
   const { slug } = await params;
+  const normalized = String(slug || "").toLowerCase();
+  if (normalized === "app") {
+    redirect("/app");
+  }
   const reserved = new Set([
-    "app",
     "dashboard",
     "admin",
     "sales",
@@ -37,7 +41,7 @@ export default async function PublicMenuPage({ params, searchParams }) {
     "contact",
     "templates",
   ]);
-  if (reserved.has(String(slug || "").toLowerCase())) {
+  if (reserved.has(normalized)) {
     return <PublicMenuNotFound />;
   }
   const resolvedSearchParams = await searchParams;
