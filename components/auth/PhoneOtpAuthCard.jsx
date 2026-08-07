@@ -29,11 +29,12 @@ function normalizePhone(value) {
   return cleaned.startsWith("+") ? cleaned : `+${cleaned}`;
 }
 
-export default function PhoneOtpAuthCard({ mode = "login" }) {
+export default function PhoneOtpAuthCard({ mode = "login", surface = "web" }) {
   const router = useRouter();
   const { t, dir } = useI18n();
   const setFromApiUser = useUserPlanStore((s) => s.setFromApiUser);
   const setAuthOnboardingCompletedFor = useDashboardUxStore((s) => s.setAuthOnboardingCompletedFor);
+  const restaurantAppSurface = surface === "restaurant-app";
   const errId = useId();
   const phoneInputId = useId();
   const nameInputId = useId();
@@ -90,13 +91,16 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
         }
       }
       const transferResult = await tryAcceptMenuTransfer(transferToken, authUser);
-      let destination = resolvePostLoginPath(authUser?.role, nextPath, { isMallCashier: isMallCashierUser });
-      if (transferResult.ok && transferResult.data?.menu_id) {
+      let destination = resolvePostLoginPath(authUser?.role, nextPath, {
+        isMallCashier: isMallCashierUser,
+        restaurantAppSurface,
+      });
+      if (!restaurantAppSurface && transferResult.ok && transferResult.data?.menu_id) {
         destination = "/dashboard/menu";
       }
       router.replace(destination);
     })();
-  }, [nextPath, router, transferToken]);
+  }, [nextPath, router, transferToken, restaurantAppSurface]);
 
   useEffect(() => {
     if (cooldown <= 0) return undefined;
@@ -270,6 +274,7 @@ export default function PhoneOtpAuthCard({ mode = "login" }) {
         transferToken,
         setFromApiUser,
         setAuthOnboardingCompletedFor,
+        restaurantAppSurface,
       });
 
       router.push(targetPath);

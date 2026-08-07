@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>طاولة</title>
+    <style>
+      html,body{margin:0;height:100%;background:#0B0B0C;color:#fff;font-family:system-ui,sans-serif;display:grid;place-items:center}
+      .box{max-width:20rem;padding:1.5rem;text-align:center}
+      h1{font-size:1.1rem;margin:0 0 .75rem}
+      p{opacity:.75;font-size:.9rem;line-height:1.5;margin:0 0 1rem}
+      a,button{appearance:none;border:0;border-radius:999px;background:#E11D2E;color:#fff;padding:.7rem 1.2rem;font-weight:700;text-decoration:none;display:inline-block}
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <h1>طاولة</h1>
+      <p id="msg">جاري فتح تطبيق المطعم…</p>
+      <a id="open" href="https://www.tawlah.rest/app">فتح التطبيق</a>
+    </div>
+    <script>
+      (function () {
+        var target = "https://www.tawlah.rest/app";
+        var msg = document.getElementById("msg");
+        var open = document.getElementById("open");
+        open.href = target;
+        try {
+          if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SplashScreen) {
+            window.Capacitor.Plugins.SplashScreen.hide();
+          }
+        } catch (e) {}
+        function fail(text) {
+          if (msg) msg.textContent = text;
+        }
+        // If we are still on the local bootstrap after a few seconds, remote load failed.
+        setTimeout(function () {
+          if (location.protocol === "https:" || location.protocol === "http:") {
+            if (location.hostname.indexOf("tawlah.rest") === -1) {
+              fail("تعذر الاتصال بالخادم. تأكد من الإنترنت ثم أعد المحاولة.");
+            }
+          }
+        }, 4000);
+        location.replace(target);
+      })();
+    </script>
+  </body>
+</html>

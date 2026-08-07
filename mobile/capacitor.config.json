@@ -1,0 +1,29 @@
+{
+  "appId": "rest.tawlah.app",
+  "appName": "طاولة",
+  "webDir": "www",
+  "server": {
+    "url": "https://www.tawlah.rest/app",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": [
+      "tawlah.rest",
+      "*.tawlah.rest",
+      "www.tawlah.rest",
+      "app.tawlah.rest",
+      "api.tawlah.rest"
+    ]
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 1500,
+      "backgroundColor": "#0B0B0C",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0B0B0C"
+    }
+  }
+}
