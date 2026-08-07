@@ -53,11 +53,20 @@ function RestaurantAppShellInner({ children }) {
   }, [isNative]);
 
   useEffect(() => {
-    if (!ready || booting) return undefined;
+    // Always clear native splash — even if boot/auth fails — so APK never sticks on icon.
+    const hard = window.setTimeout(() => {
+      hideNativeSplash().catch(() => {});
+    }, 4000);
+    if (!ready || booting) {
+      return () => window.clearTimeout(hard);
+    }
     const t = window.setTimeout(() => {
       hideNativeSplash().catch(() => {});
     }, 120);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(hard);
+    };
   }, [ready, booting]);
 
   useEffect(() => {
