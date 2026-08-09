@@ -12,6 +12,7 @@ import { checkAndReloadIfStale } from "../../lib/native/webUpdate";
 import { registerDeviceSession } from "../../lib/native/deviceRegistration";
 import { isRestaurantAppRole, restaurantAppHomeForRole } from "../../lib/native/restaurantAppAuth";
 import { hideNativeSplash } from "../../lib/native/splash";
+import { initPushNotifications } from "../../lib/native/pushNotifications";
 import { useMenuContext } from "../../store/menuContext";
 import RestaurantAppBottomNav from "./RestaurantAppBottomNav";
 import RestaurantAppOffline from "./RestaurantAppOffline";
@@ -122,6 +123,21 @@ function RestaurantAppShellInner({ children }) {
       },
     });
   }, [isNative, pathname]);
+
+  useEffect(() => {
+    if (!isNative || !user) return undefined;
+    let cleanup = () => {};
+    initPushNotifications({
+      restaurantId: activeMenu?.id || null,
+      onNotification: () => {
+        setToast("طلب جديد");
+        window.setTimeout(() => setToast(""), 2500);
+      },
+    }).then((fn) => {
+      cleanup = typeof fn === "function" ? fn : () => {};
+    });
+    return () => cleanup();
+  }, [isNative, user, activeMenu?.id]);
 
   useEffect(() => {
     let cleanup;

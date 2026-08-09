@@ -9,6 +9,7 @@
     "allowNavigation": [
       "www.tawlah.rest",
       "tawlah.rest",
+      "app.tawlah.rest",
       "api.tawlah.rest"
     ]
   },
@@ -24,6 +25,9 @@
     "StatusBar": {
       "style": "DARK",
       "backgroundColor": "#0B0B0C"
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
     }
   }
 }
